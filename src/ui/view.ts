@@ -79,7 +79,7 @@ const ICONS: Partial<Record<Space['type'], string>> = {
   goToJail: toolIcon('lock'),
 };
 
-function groupColor(space: Space): string | null {
+export function groupColor(space: Space): string | null {
   if (space.type !== 'property') return null;
   return board.groups.find((g) => g.id === space.group)?.color ?? null;
 }
@@ -373,7 +373,7 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
   }
   const p = state.players[actingPlayer(state)];
   const banner = state.trade ? renderTradeOffer(state) : state.phase === 'auction' ? renderAuction(state) : '';
-  if (p.isBot) return `${banner}<p class="hint">${toolIcon('bot')} ${t('turn.thinking', { name: escapeHtml(p.name) })}</p>`;
+  if (p.isBot) return `${banner}${p.bot ? `<q class="quip">${t(`quip.${p.bot.style}`)}</q>` : ''}<p class="hint">${toolIcon('bot')} ${t('turn.thinking', { name: escapeHtml(p.name) })}</p>`;
   const b: string[] = [banner];
   if (state.trade) {
     b.push(`<button class="primary" data-action="acceptTrade">${t('btn.accept')}</button>`);

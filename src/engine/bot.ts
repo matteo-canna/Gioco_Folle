@@ -1,9 +1,10 @@
 // Giocatore controllato dal computer: sceglie sempre un'azione valida in base allo stato.
 // Il livello (facile, normale, difficile) e il carattere (costruttore, collezionista…) cambiano
 // alcune manopole: riserva di soldi, voglia di comprare e costruire, offerte e scambi.
-import { actingPlayer, canTakeLoan, computeRent, groupHasBuildings, interestOn, landmarkPrice, minRaise, ownsWholeGroup, sameTeam, sharePrice, sharesOf, targetSpace, tradeCompletions, unmortgageCost, HOTEL, MAX_COUNTERS, MIN_BID, type Action } from './rules';
+import { actingPlayer, canTakeLoan, computeRent, groupHasBuildings, interestOn, landmarkPrice, minRaise, ownsWholeGroup, recentlyRejected, sameTeam, sharePrice, sharesOf, targetSpace, tradeCompletions, unmortgageCost, HOTEL, MAX_COUNTERS, MIN_BID, type Action } from './rules';
+import { buildReturn, developmentBudget, groupProspect, nextHouseCost, rentExposure, teammateNeeding } from './botPlan';
 import { heroBuildCost, heroBuyPrice, heroJailFine } from './heroes';
-import type { BotLevel, BotProfile, BotStyle, GameContext, GameState, Player, TradeSide } from './state';
+import type { BotLevel, BotProfile, BotStyle, GameContext, GameState, Player, TradeOffer } from './state';
 import { SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId } from './state';
 import type { PropertySpace, Space } from './types';
 import { cardValue, findCard } from './cards';
@@ -51,6 +52,20 @@ interface Knobs {
   payJail: boolean;
   // risponde alle offerte troppo basse con una controproposta
   counters: boolean;
+  // riserva in proporzione all'affitto più alto degli avversari (0 = riserva fissa)
+  dangerFactor: number;
+  // riserva in proporzione agli affitti attesi nei prossimi turni (0 = non conta)
+  exposureWeight: number;
+  // quanto conta impedire a un avversario di chiudere un quartiere (1 = metà riserva)
+  blockWeight: number;
+  // guarda la situazione su più turni: compagni di squadra, avversari vicini a completare
+  lookahead: boolean;
+  // collezionista: preferisce i quartieri che può ancora completare
+  collector: boolean;
+  // costruttore: tiene i soldi per la prossima casa e costruisce dove rende di più
+  planBuild: boolean;
+  // mercante: propone anche scambi via + soldi e controproposte su offerte miste
+  tradeVariety: boolean;
 }
 
 export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
@@ -68,6 +83,13 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
     stationBonus: 0,
     payJail: true,
     counters: true,
+    dangerFactor: 0,
+    exposureWeight: 0,
+    blockWeight: 1,
+    lookahead: true,
+    collector: false,
+    planBuild: false,
+    tradeVariety: false,
   };
   if (profile.level === 'facile') {
     Object.assign(k, {
@@ -79,6 +101,8 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       proposeTrades: false,
       payJail: false,
       counters: false,
+      blockWeight: 0.5,
+      lookahead: false,
     });
   } else if (profile.level === 'difficile') {
     Object.assign(k, {
@@ -86,6 +110,7 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       acceptMargin: 1.3,
       offerMult: 2.8,
       dangerAware: true,
+      dangerFactor: 0.6,
       mortgageToBuild: true,
     });
   }
@@ -95,11 +120,14 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       k.buildReserve = Math.round(k.buildReserve * 0.3);
       k.buyOnlyUseful = true;
       k.mortgageToBuild = true;
+      k.planBuild = true;
+      k.blockWeight *= 0.8;
       break;
     case 'collezionista':
       k.reserve = Math.round(k.reserve * 0.4);
       k.stationBonus = 0.5;
       k.auction = { ...k.auction, base: k.auction.base + 0.3 };
+      k.collector = true;
       break;
     case 'prudente':
       k.reserve *= 2;
@@ -107,11 +135,17 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       k.payJail = false;
       k.acceptMargin += 0.25;
       k.auction = { ...k.auction, base: k.auction.base - 0.15 };
+      // protegge la cassa davanti agli affitti alti (il facile un po' meno)
+      k.dangerFactor = Math.max(k.dangerFactor, profile.level === 'facile' ? 0.5 : 0.8);
+      k.exposureWeight = profile.level === 'facile' ? 0 : 1.5;
+      k.blockWeight *= 0.7;
       break;
     case 'mercante':
       k.proposeTrades = true;
       k.offerMult = Math.max(k.offerMult, 2.8);
       k.acceptMargin = Math.max(1, k.acceptMargin - 0.1);
+      k.tradeVariety = profile.level !== 'facile';
+      k.blockWeight *= 0.8;
       break;
   }
   return k;
@@ -139,15 +173,24 @@ function myHoldings(state: GameState, ctx: GameContext) {
     .map(([id, own]) => ({ id, own, space: spaceOf(ctx, id) }));
 }
 
-// Riserva da tenere: per il difficile cresce con gli affitti più cari degli avversari.
-function reserveFor(state: GameState, ctx: GameContext, k: Knobs): number {
-  if (!k.dangerAware) return k.reserve;
-  let threat = 0;
-  for (const [id, own] of Object.entries(state.ownership)) {
-    if (own.owner === state.current || state.players[own.owner].bankrupt) continue;
-    threat = Math.max(threat, computeRent(state, ctx, id, 7));
-  }
-  return Math.max(k.reserve, Math.round(threat * 0.6));
+// Riserva da tenere: per il difficile e il prudente cresce con gli affitti più cari degli
+// avversari (i compagni di squadra non fanno pagare); il prudente guarda anche gli affitti che
+// rischia di pagare nei prossimi turni.
+function reserveFor(state: GameState, ctx: GameContext, k: Knobs, who = state.current): number {
+  if (!k.dangerFactor) return k.reserve;
+  const { max, expected } = rentExposure(state, ctx, who);
+  return Math.max(k.reserve, Math.round(max * k.dangerFactor), Math.round(expected * k.exposureWeight));
+}
+
+// L'unico avversario (non compagno) che possiede tutte le altre vie del quartiere, se c'è.
+function rivalClosing(state: GameState, ctx: GameContext, me: number, spaceId: string): number | null {
+  const space = spaceOf(ctx, spaceId);
+  if (space.type !== 'property') return null;
+  const others = groupOf(ctx, space.group).filter((g) => g.id !== spaceId);
+  if (!others.length) return null;
+  const owner = state.ownership[others[0].id]?.owner;
+  if (owner === undefined || owner === me || state.players[owner].bankrupt || sameTeam(state, me, owner)) return null;
+  return others.every((g) => state.ownership[g.id]?.owner === owner) ? owner : null;
 }
 
 // Quanto vale per il computer una casella libera: completare un quartiere conta molto.
@@ -159,16 +202,32 @@ function wantsToBuy(state: GameState, ctx: GameContext, space: Space, k: Knobs):
   // il facile ogni tanto lascia perdere una buona occasione
   if (k.mistakes && chance(state, 1) < k.mistakes) return false;
   let reserve = reserveFor(state, ctx, k);
-  // a inizio partita il difficile compra quasi tutto: le vie libere finiscono presto
-  if (k.dangerAware && Object.keys(state.ownership).length < 14) reserve = Math.min(reserve, k.reserve / 2);
+  // a inizio partita il difficile compra quasi tutto (le vie libere finiscono presto); il prudente no
+  if (k.dangerAware && !k.exposureWeight && Object.keys(state.ownership).length < 14) reserve = Math.min(reserve, k.reserve / 2);
+  const me = state.current;
   if (space.type === 'property') {
-    const group = ctx.board.spaces.filter((s): s is PropertySpace => s.type === 'property' && s.group === space.group);
-    const ownedByMe = group.filter((g) => state.ownership[g.id]?.owner === state.current).length;
-    const ownedByOthers = group.filter((g) => state.ownership[g.id] && state.ownership[g.id].owner !== state.current).length;
+    const group = groupOf(ctx, space.group);
+    const ownedByMe = group.filter((g) => state.ownership[g.id]?.owner === me).length;
     // completa il quartiere: compra anche intaccando la riserva
     if (ownedByMe === group.length - 1) return true;
+    if (k.lookahead) {
+      // la via chiude il quartiere di un compagno: la lascia all'asta, dove il compagno la prende
+      const mate = teammateNeeding(state, ctx, me, space.id);
+      if (mate !== null && state.players[mate].money >= space.price + MIN_BID * 2) return false;
+    }
     // blocca un avversario che sta per completarlo
-    if (ownedByOthers === group.length - 1) return money - price >= reserve / 2;
+    if (rivalClosing(state, ctx, me, space.id) !== null) return money - price >= reserve / (1 + k.blockWeight);
+    if (k.collector) {
+      const prospect = groupProspect(state, ctx, me, space.group);
+      // quartiere ancora tutto libero o già avviato: compra volentieri; uno già di altri meno
+      if (prospect === 'open' || prospect === 'oneAway' || (prospect === 'contested' && ownedByMe > 0)) return money - price >= reserve / 3;
+      if (prospect === 'blocked') return money - price >= reserve * 1.2;
+    }
+    if (k.planBuild && ownedByMe === 0) {
+      // il costruttore non si lascia senza i soldi per portare il suo quartiere a 3 case
+      const budget = developmentBudget(state, ctx, me);
+      if (budget && money - price < budget + k.buildReserve) return false;
+    }
   } else if (k.buyOnlyUseful) {
     return money - price >= reserve * 2;
   } else if (k.stationBonus) {
@@ -233,10 +292,18 @@ function buildable(state: GameState, ctx: GameContext) {
 // Costruisce in modo uniforme sul quartiere più redditizio che può permettersi.
 function tryBuild(state: GameState, ctx: GameContext, k: Knobs): Action | null {
   const money = state.players[state.current].money;
-  const reserve = Math.max(k.buildReserve, k.dangerAware ? reserveFor(state, ctx, k) / 2 : 0);
+  const reserve = Math.max(k.buildReserve, k.dangerFactor ? reserveFor(state, ctx, k) / 2 : 0);
   const candidates = buildable(state, ctx)
     .filter((h) => money - heroBuildCost(state, state.current, h.space.housePrice) >= reserve)
-    .sort((a, b) => b.space.rent[a.own.houses + 1] - a.space.rent[a.own.houses] - (a.space.rent[b.own.houses + 1] - b.space.rent[b.own.houses]));
+    .sort(
+      k.planBuild
+        ? // il costruttore porta prima ogni quartiere a 3 case (lì l'affitto fa il salto), poi
+          // sceglie la casa che rende di più per foulbuck speso
+          (a, b) => Number(a.own.houses >= 3) - Number(b.own.houses >= 3) || buildReturn(b.space, b.own.houses) - buildReturn(a.space, a.own.houses) || a.id.localeCompare(b.id)
+        : // gli altri scelgono la casa che aggiunge più affitto (prima il confronto mescolava le
+          // case di una via con l'affitto dell'altra e su quartieri diversi sceglieva a caso)
+          (a, b) => b.space.rent[b.own.houses + 1] - b.space.rent[b.own.houses] - (a.space.rent[a.own.houses + 1] - a.space.rent[a.own.houses]) || a.id.localeCompare(b.id),
+    );
   if (!candidates.length) return null;
   // il facile non sceglie la via migliore, e a volte non costruisce affatto
   if (k.mistakes) {
@@ -403,16 +470,32 @@ function chooseAuctionAction(state: GameState, ctx: GameContext, me: number): Ac
   const k = knobsOf(player);
   const money = player.money;
   const completes = wouldComplete(state, ctx, me, a.spaceId);
-  const blocks = state.players.some((p) => p.id !== me && !p.bankrupt && wouldComplete(state, ctx, p.id, a.spaceId));
+  // si blocca solo un avversario: un compagno di squadra che completa va lasciato vincere
+  const blocks = state.players.some((p) => p.id !== me && !p.bankrupt && !sameTeam(state, me, p.id) && wouldComplete(state, ctx, p.id, a.spaceId));
+  if (k.lookahead && !completes) {
+    const mate = teammateNeeding(state, ctx, me, a.spaceId);
+    // il compagno è ancora in gara (o sta già vincendo): non gli si alza il prezzo
+    if (mate !== null && (a.highestBidder === mate || a.bidders.includes(mate))) return a.secret ? { type: 'secretBid', amount: 0 } : { type: 'pass' };
+  }
+  if (k.lookahead && !a.secret && a.highestBidder !== null && sameTeam(state, me, a.highestBidder) && !completes) return { type: 'pass' };
+  const space = spaceOf(ctx, a.spaceId);
+  const price = 'price' in space ? space.price : 0;
   let limit: number;
   if (player.bot?.level === 'difficile') {
     limit = Math.min(auctionValue(state, ctx, me, a.spaceId), money - (completes ? 20 : k.reserve / 2));
   } else {
-    const space = spaceOf(ctx, a.spaceId);
-    const price = 'price' in space ? space.price : 0;
-    const worth = price * (completes ? k.auction.completes : blocks ? k.auction.blocks : k.auction.base + (space.type !== 'property' ? k.stationBonus / 2 : 0));
+    let worth = price * (completes ? k.auction.completes : blocks ? k.auction.blocks : k.auction.base + (space.type !== 'property' ? k.stationBonus / 2 : 0));
+    if (!completes && !blocks && space.type === 'property') {
+      const prospect = groupProspect(state, ctx, me, space.group);
+      // il collezionista paga di più per un quartiere che può ancora chiudere
+      if (k.collector && (prospect === 'open' || prospect === 'contested')) worth *= 1.15;
+      // il costruttore con un quartiere da sviluppare non spreca soldi in vie sparse
+      if (k.planBuild && prospect === 'blocked' && nextHouseCost(state, ctx, me)) worth *= 0.8;
+    }
     limit = Math.min(worth, money - (completes ? 20 : k.reserve / 2));
   }
+  // il prudente non scende mai sotto la riserva per gli affitti, salvo per completare
+  if (k.exposureWeight && !completes) limit = Math.min(limit, money - reserveFor(state, ctx, k, me));
   if (a.secret) {
     // asta segreta: offre una quota ragionata del proprio tetto (più alta se completa o blocca)
     const factor = completes ? 0.92 : blocks ? 0.85 : 0.72;
@@ -514,6 +597,20 @@ function chooseTradeResponse(state: GameState, ctx: GameContext): Action {
       return { type: 'counterTrade', offer: { give: { money: 0, spaces: [...t.get.spaces] }, get: { money: ask, spaces: [] } } };
     }
   }
+  // mercante: offerta mista (vie e soldi) un po' bassa: chiede la differenza in soldi
+  if (
+    k.counters &&
+    k.tradeVariety &&
+    (t.counters ?? 0) < MAX_COUNTERS &&
+    t.get.spaces.length &&
+    !t.get.money &&
+    received > 0 &&
+    received >= required * 0.6
+  ) {
+    const extra = Math.ceil((required - received + interest) / 10) * 10;
+    const offer = { give: { ...t.get, spaces: [...t.get.spaces] }, get: { ...t.give, spaces: [...t.give.spaces], money: t.give.money + extra } };
+    if (offer.get.money + interestOn(state, ctx, t.get.spaces) <= Math.max(state.players[t.from].money, 0)) return { type: 'counterTrade', offer };
+  }
   return { type: 'rejectTrade' };
 
   // vero se la casella fa parte di un quartiere che possiedo già tutto
@@ -523,14 +620,18 @@ function chooseTradeResponse(state: GameState, ctx: GameContext): Action {
   }
 }
 
-// Se due giocatori si completerebbero un quartiere a vicenda propone lo scambio reciproco;
-// altrimenti, se manca una sola via per completare un quartiere, prova a comprarla.
-function tryProposeTrade(state: GameState, ctx: GameContext, k: Knobs): Action | null {
-  if (!k.proposeTrades || state.tradeProposedThisTurn) return null;
+// Proposte di scambio possibili, dalla più utile. Il computer propone la prima che non sia già
+// stata respinta da poco dalla stessa persona (vedi recentlyRejected nel motore).
+//  1. scambio reciproco: due giocatori si completano un quartiere a vicenda;
+//  2. squadre: regala al compagno la via che gli chiude un quartiere, a prezzo di costo;
+//  3. compra l'ultima via che gli manca (dal compagno a un prezzo d'amico);
+//  4. mercante: se i soldi non bastano offre una via sparsa più la differenza.
+function tradeCandidates(state: GameState, ctx: GameContext, k: Knobs): Omit<TradeOffer, 'from'>[] {
   const me = state.current;
   const player = state.players[me];
   const money = player.money;
   const isSmart = player.bot?.level !== 'facile';
+  const out: Omit<TradeOffer, 'from'>[] = [];
 
   if (isSmart) {
     for (const gMine of ctx.board.groups) {
@@ -557,15 +658,30 @@ function tryProposeTrade(state: GameState, ctx: GameContext, k: Knobs): Action |
         if (giveValue > getValue * 2.5 || getValue > giveValue * 2.5) continue;
         if (interestOn(state, ctx, getSpaces) > money) continue;
         if (interestOn(state, ctx, giveSpaces) > state.players[other].money) continue;
-        return {
-          type: 'proposeTrade',
-          offer: {
-            to: other,
-            give: { money: 0, spaces: giveSpaces },
-            get: { money: 0, spaces: getSpaces },
-          },
-        };
+        if (k.lookahead && !sameTeam(state, me, other)) {
+          // su più turni: conviene solo se il quartiere che si ottiene rende almeno quanto quello
+          // che si regala e se poi ci si può costruire prima dell'altro
+          const potential = (list: PropertySpace[]) => list.reduce((sum, sp) => sum + (sp.rent[3] ?? 0), 0);
+          if (potential(myGroup) < potential(theirGroup) * 0.9) continue;
+          const houses = myGroup.reduce((sum, sp) => sum + sp.housePrice, 0);
+          if (money < houses && money < state.players[other].money) continue;
+        }
+        out.push({ to: other, give: { money: 0, spaces: giveSpaces }, get: { money: 0, spaces: getSpaces } });
       }
+    }
+  }
+
+  if (k.lookahead && state.rules?.teams) {
+    for (const [id, own] of Object.entries(state.ownership)) {
+      if (own.owner !== me || own.houses > 0) continue;
+      const mate = teammateNeeding(state, ctx, me, id);
+      if (mate === null) continue;
+      const space = spaceOf(ctx, id);
+      // non smonta un quartiere suo che sta per chiudere
+      if (space.type !== 'property' || groupProspect(state, ctx, me, space.group) === 'oneAway') continue;
+      if (interestOn(state, ctx, [id]) > state.players[mate].money) continue;
+      const ask = Math.min(space.price, Math.max(0, Math.floor((state.players[mate].money - RESERVE) / 10) * 10));
+      out.push({ to: mate, give: { money: 0, spaces: [id] }, get: { money: ask, spaces: [] } });
     }
   }
 
@@ -577,15 +693,44 @@ function tryProposeTrade(state: GameState, ctx: GameContext, k: Knobs): Action |
     const own = state.ownership[target.id];
     if (!own || state.players[own.owner].bankrupt) continue;
     if (group.some((s) => (state.ownership[s.id]?.houses ?? 0) > 0)) continue;
+    if (interestOn(state, ctx, [target.id]) > money) continue;
+    if (k.lookahead && sameTeam(state, me, own.owner)) {
+      // dal compagno: un prezzo che il compagno accetta senza perderci
+      const friendly = Math.ceil((target.price * 1.4) / 10) * 10;
+      if (money - friendly >= RESERVE / 2) out.push({ to: own.owner, give: { money: friendly, spaces: [] }, get: { money: 0, spaces: [target.id] } });
+      continue;
+    }
     const minOffer = Math.max(target.price * 2.3, isSmart ? Math.round(target.price * 1.5) + 100 : 0);
     const desired = Math.max(Math.round(target.price * k.offerMult), Math.ceil(minOffer / 10) * 10);
     const offer = Math.min(desired, money - k.reserve);
+    // su più turni: completare il quartiere serve solo se poi restano i soldi per costruirci
+    // almeno una casa per via (altrimenti si regala cassa all'altro e il quartiere resta spoglio)
+    const canDevelop = !k.lookahead || money - offer >= target.housePrice * group.length;
     // sotto questa cifra l'altro computer rifiuterebbe comunque
-    if (offer < minOffer) continue;
-    const give: TradeSide = { money: offer, spaces: [] };
-    return { type: 'proposeTrade', offer: { to: own.owner, give, get: { money: 0, spaces: [target.id] } } };
+    if (offer >= minOffer && canDevelop) {
+      out.push({ to: own.owner, give: { money: offer, spaces: [] }, get: { money: 0, spaces: [target.id] } });
+      continue;
+    }
+    if (!k.tradeVariety) continue;
+    // mercante: una via sparsa (che non fa completare nulla all'altro) più i soldi che mancano
+    const lone = myHoldings(state, ctx)
+      .filter((h): h is { id: string; own: typeof h.own; space: PropertySpace } => h.space.type === 'property' && h.own.houses === 0 && !h.own.mortgaged)
+      .filter((h) => h.space.group !== g.id && groupProspect(state, ctx, me, h.space.group) === 'contested')
+      .filter((h) => !wouldComplete(state, ctx, own.owner, h.id))
+      .sort((a, b) => b.space.price - a.space.price || a.id.localeCompare(b.id))[0];
+    if (!lone) continue;
+    const cash = Math.max(0, Math.ceil((minOffer - lone.space.price) / 10) * 10);
+    if (money - cash < k.reserve / 2) continue;
+    if (interestOn(state, ctx, [lone.id]) > state.players[own.owner].money) continue;
+    out.push({ to: own.owner, give: { money: cash, spaces: [lone.id] }, get: { money: 0, spaces: [target.id] } });
   }
-  return null;
+  return out;
+}
+
+function tryProposeTrade(state: GameState, ctx: GameContext, k: Knobs): Action | null {
+  if (!k.proposeTrades || state.tradeProposedThisTurn) return null;
+  const offer = tradeCandidates(state, ctx, k).find((o) => !recentlyRejected(state, state.current, o));
+  return offer ? { type: 'proposeTrade', offer } : null;
 }
 
 export function chooseBotAction(state: GameState, ctx: GameContext): Action {

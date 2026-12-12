@@ -1033,10 +1033,39 @@ export function tradeCompletions(state: GameState, ctx: GameContext, t: { from: 
   return out;
 }
 
+// Per quanti giri si ricorda una proposta respinta, e quante se ne ricordano al massimo.
+export const REJECT_MEMORY_ROUNDS = 3;
+export const MAX_REJECT_MEMORY = 12;
+
+// Cosa si scambia, senza i soldi: due proposte con la stessa chiave sono "lo stesso scambio".
+export function tradeKey(t: { to: number; give: TradeSide; get: TradeSide }): string {
+  const side = (x: TradeSide) => [[...x.spaces].sort().join(','), x.jailCards ?? 0, [...(x.shares ?? [])].sort().join(',')].join('|');
+  return `${t.to}>${side(t.give)}>${side(t.get)}`;
+}
+
+// La stessa proposta (stesse caselle, soldi non più alti del 10%) è stata respinta da poco?
+export function recentlyRejected(state: GameState, from: number, offer: { to: number; give: TradeSide; get: TradeSide }): boolean {
+  const key = tradeKey(offer);
+  const money = offer.give.money - offer.get.money;
+  return (state.rejectedTrades ?? []).some(
+    (r) => r.from === from && r.to === offer.to && r.key === key && state.round - r.round < REJECT_MEMORY_ROUNDS && money <= r.money + Math.max(10, Math.abs(r.money) * 0.1),
+  );
+}
+
 function doRejectTrade(state: GameState): void {
   const t = state.trade;
   if (!t) throw new RuleError('err.noTrade');
   state.trade = null;
+  const memo = (state.rejectedTrades ??= []);
+  memo.push({ from: t.from, to: t.to, key: tradeKey(t), money: t.give.money - t.get.money, round: state.round });
+  // una controproposta respinta chiude la trattativa anche per chi aveva proposto per primo:
+  // non riproporrà le stesse caselle se non offrendo più di quanto gli era stato chiesto
+  if (t.counters) {
+    const back = { to: t.from, give: t.get, get: t.give };
+    memo.push({ from: t.to, to: t.from, key: tradeKey(back), money: back.give.money - back.get.money, round: state.round });
+  }
+  // si tengono solo le più recenti (e solo quelle ancora valide)
+  state.rejectedTrades = memo.filter((r) => state.round - r.round < REJECT_MEMORY_ROUNDS).slice(-MAX_REJECT_MEMORY);
   log(state, 'log.rejects', { name: state.players[t.to].name });
 }
 

@@ -1,4 +1,5 @@
 const paths = {
+  cinema: 'M3 8h18v12H3z M3 8L2 4l18-3 1 4z M6 4l3 3 M12 3l3 3 M10 11l5 3-5 3z',
   pencil: 'M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4',
   bin: 'M4 6h16M9 3h6M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
   save: 'M3 3h14l4 4v14H3z M7 3v6h9V3 M7 21v-8h10v8',

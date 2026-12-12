@@ -21,7 +21,10 @@ import { audio } from './audio';
 import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
-import { soundFor } from './sounds';
+import { explainBotAction,reactionReasons } from '../engine';
+import { careerGameKey } from '../progression/career';
+import { analyzeStates,analyzeMatch } from '../analysis/match';
+import { soundFor,moodForState } from './sounds';
 import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
 import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoard } from './boardStore';
 import { setupOffline } from './pwa';
@@ -38,7 +41,8 @@ import { announce, moveAnnouncement } from './announce';
 import { animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
 import { shareResult } from './share';
 import { dailyResult } from './daily';
-import { Replay, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
+import { openAtlas, transfer, highlights } from './atlas';
+import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
 import { boardTitle, getLang, t, text, type MsgKey } from '../i18n';
 import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
 import { createTournament, currentTournamentBoard, loadTournament, recordTournamentStage, saveTournament, tournamentStandings, type TournamentState } from './tournament';
@@ -485,6 +489,21 @@ function showSetup(): void {
     onStartTournament: (players, rules) => startTournament(players, rules),
     onResumeTournament: () => resumeTournament(),
   });
+  const preview=app.querySelector<HTMLButtonElement>('[data-gallery]')!;
+  preview.hidden=!webglAvailable();
+  app.classList.toggle('has-gallery',!preview.hidden);
+  async function showGallery(cup:boolean){
+    const id=app.querySelector<HTMLInputElement>('[name=board]:checked')?.value;
+    if(!cup && (!id || !['lago','alpi','venti'].includes(id))) return;
+    try {
+      const module=await load3d();
+      if(preview.isConnected) module.gallery(id ?? '',cup ? app.querySelector<HTMLProgressElement>('.trophy-progress')! : undefined);
+    } catch { audio.play('error'); }
+  }
+  preview.onclick=()=>void showGallery(false);
+  app.querySelector('#goals-slot')!.addEventListener('click',e=>{
+    if((e.target as Element).closest('[data-cup]')) void showGallery(true);
+  });
 }
 
 // Apre una partita salvata con un nome o importata: prende il posto di quella in corso.
@@ -704,6 +723,8 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
     button('settings', 'settings', t('settings.title')),
   ].join('');
   const extra = [
+    button('atlas','overview',t('tools.atlas')),
+    three ? button('cinema', 'cinema', t('tools.cinema')) : '',
     button('openShortcuts', 'keyboard', t('shortcuts.title'), t('shortcuts.button').replace(/^\S+ /, '')),
     button('toggleSfx', audio.sfxOn ? 'sound' : 'muted', t('tools.sfx'), t('tools.sfxShort'), audio.sfxOn),
     button('toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
@@ -713,6 +734,11 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
 
 function render(): void {
   const s = session.state;
+  if (!s || resumeOffered) audio.stopScene();
+  else {
+    audio.setScene(currentBoard());
+    audio.setMood(moodForState(s));
+  }
   if (online && !s) return showLobby();
   if (!s || resumeOffered) return showSetup();
   const focus = focusKey();
@@ -787,6 +813,7 @@ app.addEventListener('keydown', (e) => {
     nextBtn.focus();
     return;
   }
+  if (board3d?.cinema) return;
   if (el.matches('.board3d')) {
     // + e − per avvicinarsi, Maiusc con le frecce per girare, 0 per tornare alla vista proposta
     const view = { '+': () => board3d?.zoomBy(0.85), '=': () => board3d?.zoomBy(0.85), '-': () => board3d?.zoomBy(1 / 0.85), '0': () => board3d?.resetView() }[e.key];
@@ -827,6 +854,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         ${stage}
         <div class="view-buttons overlay"></div>
         <div class="card-slot"></div>
+        ${mode === '3d' ? `<button class="leave-film" data-action="cinema">${toolIcon('backward')} ${t('tools.return')}</button>` : ''}
       </div>
       <aside class="side" aria-label="${t('side.label')}">
         <button class="drawer-close" data-action="drawer">✕ ${t('btn.close')}</button>
@@ -1031,6 +1059,10 @@ function checkGoals(state: GameState): void {
     const progress = loadProgress();
     const base = { state, ctx, seat, stats: state.stats?.[seat] ?? emptyStats(), online: !!online };
     const profile = updateProfile(progress.profile, base, presetId, currentBoard());
+    const last=profile.career?.last;
+    if(last && last.key===careerGameKey(state,seat) && !progress.profile.career?.recorded.includes(last.key)){
+      newGoals.push({icon:'★',title:state.players[seat].name,prize:`+${last.gain.xp} XP · ${t('career.level')} ${last.gain.levelAfter}`});
+    }
     const fresh = newlyUnlocked({ ...base, profile }, progress.unlocked);
     saveProgress({ ...progress, profile, unlocked: [...progress.unlocked, ...fresh.map((a) => a.id)] });
     for (const a of fresh) {
@@ -1085,11 +1117,31 @@ function openReplay(): void {
     stepLabel.textContent = t('replay.step', { n: Math.round(v.progress * (replay!.length - 1)) + 1, all: replay!.length });
     toggle.innerHTML = replay!.playing ? `${toolIcon('pause')} ${t('replay.pause')}` : `${toolIcon('normale')} ${t('replay.play')}`;
   };
-  replay = Replay.from(file, ctx, (v) => draw(v));
+  const frames = replayStates(file,ctx);
+  replay = new Replay(frames,file.actions,draw);
+  const moments=analyzeStates(frames,file.actions,ctx).moments;
+  const cuts = moments.length ? moments.map(m=>m.move+1) : highlights(frames);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (cuts.length) {
+    const clips = document.createElement('button');
+    clips.dataset.replay='clips';
+    clips.textContent=t('tools.clips');
+    toggle.after(clips);
+  }
+  function montage(index=0) {
+    if (!replay || index>=cuts.length) return;
+    replay.seek((cuts[index]-1)/(frames.length-1));
+    timer=setTimeout(()=>{
+      replay?.seek(cuts[index]/(frames.length-1));
+      timer=setTimeout(()=>montage(index+1),1500);
+    },650);
+  }
   draw(replay.view());
   dialog.addEventListener('click', (e) => {
     const what = (e.target as HTMLElement).closest<HTMLElement>('[data-replay]')?.dataset.replay;
     if (!replay) return;
+    if (what) clearTimeout(timer);
+    if (what === 'clips') return montage();
     if (what === 'toggle') replay.playing ? replay.pause() : replay.play();
     else if (what === 'back') replay.step(-1);
     else if (what === 'forward') replay.step(1);
@@ -1100,10 +1152,12 @@ function openReplay(): void {
   dialog.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
     if (!replay) return;
+    clearTimeout(timer);
     if (el.dataset.replay === 'seek') replay.seek(Number(el.value) / 1000);
     if (el.dataset.replay === 'speed') replay.speed = Number(el.value) as ReplaySpeed;
   });
   dialog.addEventListener('close', () => {
+    clearTimeout(timer);
     replay?.stop();
     replay = null;
     dialog.remove();
@@ -1119,11 +1173,18 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
   const changes = moneyChanges(prev, state);
   const notices = moneyNotices(prev, state);
+  if(prev.phase!=='auction' && state.phase!=='auction' && Number.isFinite(speed.factor)){
+    const lines=['groupCompleted','rivalry','protectsCash','buildPlan','tradeProposed','counterOffer'];
+    const reason=[...reactionReasons(prev,state,action,ctx),...explainBotAction(prev,action,ctx)]
+      .find(r=>lines.includes(r.code) && state.players[r.player]?.isBot);
+    if(reason) notices.push({k:('say.'+reason.code) as MsgKey,p:{name:state.players[reason.player].name}});
+  }
   const moments = bigMoments(prev, state, ctx);
   // la bancarotta è già nel registro; quartieri e palazzi si dicono a parte
   announce(...moments.filter((m) => m.msg.k !== 'moment.bankrupt').map(momentText));
   const showResults = () => {
     if (session.state !== state) return;
+    if (Number.isFinite(speed.factor)) transfer(app,changes);
     animateMoney(app, changes, money, (seat) => session.state?.players[seat]?.money ?? 0);
     showNotices(notices, speed.factor);
     const m = moments.at(-1);
@@ -1152,7 +1213,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   if (action.type === 'secretBid' || prev.phase !== state.phase) secretRevealedFor = null;
   const sfx = soundFor(prev, state, action);
   // il suono del lancio c'è già: dopo un attimo quello del risultato
-  if (sfx && sfx !== 'dice') setTimeout(() => audio.play(sfx), action.type === 'roll' ? 450 / speed.factor : 0);
+  if (sfx && sfx !== 'dice') setTimeout(() => audio.play(sfx,board3d?.sourceAt(state.players[prev.current].position)), action.type === 'roll' ? 450 / speed.factor : 0);
   // dopo il lancio, se la casella di arrivo si può comprare, compare la sua carta
   if (action.type === 'roll' && (mine || !online)) selected = state.phase === 'buy' ? board.spaces[state.players[state.current].position]?.id ?? null : null;
   if (action.type === 'buy' || action.type === 'decline') selected = null;
@@ -1342,6 +1403,7 @@ app.addEventListener('click', (e) => {
       writePref(KEYS.view, viewMode);
       return render();
     case 'sky':
+      audio.play('click');
       if (readStyle().climate === 'sunset') writePref(KEYS.climate, 'auto');
       skyMode = skyMode === 'cycle' ? 'day' : skyMode === 'day' ? 'night' : 'cycle';
       writePref(KEYS.sky, skyMode);
@@ -1352,7 +1414,21 @@ app.addEventListener('click', (e) => {
       writePref(KEYS.speed, speed.id);
       if (board3d) board3d.speed = speed.factor;
       return render();
+    case 'atlas': {
+      const file=session.toFile();
+      openAtlas(state,selectSpace,file ? analyzeMatch(file,ctx).series : []);
+      return;
+    }
+    case 'cinema': {
+      audio.play('click');
+      if (!board3d) return;
+      const active = !board3d.cinema;
+      board3d.setCinema(active);
+      app.querySelector<HTMLElement>(active ? '.leave-film' : '[data-action="cinema"]:not(.leave-film)')?.focus();
+      return;
+    }
     case 'camera':
+      audio.play('click');
       cameraMode = cameraMode === 'follow' ? 'overview' : 'follow';
       if (board3d) board3d.cameraMode = cameraMode;
       return render();
@@ -1429,6 +1505,7 @@ app.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement | HTMLSelectElement;
   if (el.dataset.style === 'finish' || el.dataset.style === 'climate') {
     writePref(KEYS[el.dataset.style], el.value);
+    if (el.dataset.style === 'climate') audio.play('event');
     board3d?.setStyle(readStyle());
     return;
   }
@@ -1520,6 +1597,10 @@ function confirmTwice(button: HTMLElement): boolean {
 document.addEventListener('keydown', (e) => {
   const s = session.state;
   if (!s || resumeOffered || (online && lobbyShown)) return;
+  if (board3d?.cinema) {
+    if (e.key === 'Escape') app.querySelector<HTMLButtonElement>('.leave-film')?.click();
+    return;
+  }
   const tag = (e.target as HTMLElement | null)?.tagName;
   const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   if (e.key === 'Escape') {

@@ -1,0 +1,51 @@
+dialog.atlas, dialog.gallery {
+  width:min(94vw,740px); max-width:94vw; padding:16px; color:#fff5da;
+  border:1px solid #e6bf71; border-radius:22px;
+  background:radial-gradient(ellipse at 48% 36%,#21504d,#0b2228 72%);
+  box-shadow:inset 0 0 0 5px #03151266,0 24px 80px #0009;
+}
+:is(.atlas,.gallery)::backdrop {background:#061715c9}
+:is(.atlas,.gallery) form {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+:is(.atlas,.gallery) input, .trophy-progress {width:100%;accent-color:#e7bc65}
+.gallery canvas {display:block;max-width:100%;margin:auto}
+.gallery input {height:32px}
+.trophy-progress {display:block;height:10px;margin-block:12px}
+#app:not(.has-gallery) [data-cup], .step:has([name=board]:checked:not([value=lago],[value=alpi],[value=venti])) [data-gallery] {display:none}
+.atlas-grid {
+  display:grid; aspect-ratio:1; width:min(100%,75dvh); margin:auto;
+  grid-template:repeat(var(--side),minmax(0,1fr))/repeat(var(--side),minmax(0,1fr)); gap:2px;
+}
+.atlas-grid button {
+  position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;
+  padding:0;border:0;border-radius:20%;font-size:clamp(10px,2vw,15px);box-shadow:inset 0 -3px #0002;
+}
+.atlas-grid button i {width:7px; height:7px; border-radius:50%;border:1px solid white;box-shadow:0 1px 3px #000}
+.atlas-grid button:is(:hover,:focus-visible) {outline:3px solid #ffca60;z-index:2}
+.atlas-grid section {grid-area:2/2/-2/-2;align-content:center;overflow:auto;padding:3%;font-size:clamp(12px,2vw,16px)}
+.atlas-key {display:flex;justify-content:center;flex-wrap:wrap;gap:8px 14px}
+.atlas-key span {overflow-wrap:anywhere}
+.atlas-key b {display:inline-block;padding:3px;border-radius:5px}
+.atlas .chart svg {height:min(18vh,21vw);background:linear-gradient(to right,transparent calc(var(--pos) - 1px),#ffe3a3 var(--pos),transparent calc(var(--pos) + 1px)),#071b21}
+.atlas .chart :is(figcaption,.chart-scale) {color:#f3e7c9}
+.air-coin {
+  position:fixed;left:-12px;top:-12px;pointer-events:none;z-index:10000;opacity:0;
+  display:grid;place-items:center;width:24px;height:24px;background:linear-gradient(130deg,#fff1ad,#e69912);
+  color:#733a0c;font-weight:900;border-radius:50%;border:2px solid #ffec89;box-shadow:0 2px #ac6407,0 5px 10px #0004;
+}
+.game .player.active {box-shadow:inset 4px 0 var(--c),0 4px 16px #0002}
+.game .player-head {font-variant-numeric:tabular-nums}
+.replay-bar {flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=ridotto]) .chart polyline {stroke-dasharray:1;animation:draw-assets .75s ease-out both}
+  @keyframes draw-assets {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+.quip {display:block;margin:6px 0;font-style:italic;overflow-wrap:anywhere}
+.trade-cols fieldset:first-child {border-inline-start:4px solid #d88a51}
+.trade-cols fieldset:last-child {border-inline-start:4px solid #41aa99}
+.trade-cols legend {font-weight:750}
+.trade-cols input[type=number] {font-variant-numeric:tabular-nums}
+.career {padding:12px;border:1px solid #d5aa5e88;border-radius:14px;line-height:1.55;background:linear-gradient(135deg,#c59d4f16,transparent)}
+.career progress {accent-color:#38ae95;width:100%;display:block}
+.career h4 {margin:12px 0 4px}
+.career div {font-size:.92em;font-variant-numeric:tabular-nums}
+.prizes {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px}

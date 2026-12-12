@@ -1,3 +1,4 @@
+import { careerPanel } from './careerPanel';
 import { toolIcon } from './mapTools';
 // Schermata iniziale: chi gioca, personaggi, regole della casa e classifica tra amici.
 import { BOARDS, DEFAULT_BOARD, board, currentBoard, setBoard } from '../data';
@@ -272,7 +273,10 @@ export function renderGoals(): string {
     .join('');
   return `<details class="goals">
       <summary>${toolIcon('trophy')} ${t('goals.title2', { done: have.size, all: ACHIEVEMENTS.length })}</summary>
-      <h4>${t('profile.title')}</h4>
+      <h4>${t('profile.title')} · ${have.size}/${ACHIEVEMENTS.length}</h4>
+      ${careerPanel(p.profile.career)}
+      <button type="button" data-cup>${toolIcon('trophy')} ${t('tools.preview')}</button>
+      <progress class="trophy-progress"  aria-label="${t('profile.title')}" max="${ACHIEVEMENTS.length}" value="${have.size}"></progress>
       <ul class="profile-stats">${stats}</ul>
       <div class="profile-buttons">
         <button type="button" data-profile-export>${t('profile.export')}</button>
@@ -403,6 +407,7 @@ export function renderSetup(
               <legend class="visually-hidden">${t('setup.board')}</legend>
               <div class="preset-list" role="radiogroup">${boardListHtml()}</div>
             </fieldset>
+            <button type="button" data-gallery hidden>${toolIcon('cube')} ${t('tools.preview')}</button>
             <button type="button" class="link" data-board-editor>${toolIcon('pencil')} ${t('editor.open')}</button>
           </section>
           <section class="card step" aria-labelledby="type-title">

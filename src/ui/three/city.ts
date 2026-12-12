@@ -1,3 +1,4 @@
+import { gardens, balconies } from './gardens';
 import { alpineRiver, paintLand, scenery, streets, streetLife, woodland } from './landscape';
 import { foliage, waves } from './nature';
 // Diorama urbano realistico HD+ (v2) per Gioco Folle!:
@@ -595,6 +596,7 @@ interface CloudCluster {
 
 export class City {
   readonly group = new THREE.Group();
+  private decorateHouse?: ReturnType<typeof balconies>;
   private readonly boardId: string;
   private lampMat = new THREE.MeshStandardMaterial({ color: 0xfff5d6, emissive: 0xffcc66, emissiveIntensity: 0.15, roughness: 0.2 });
   private haloMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false });
@@ -768,7 +770,8 @@ export class City {
       if (boardId === 'alpi') alpineRiver(t);
       const roads = streets(boardId);
       const village = woodland(t,boardId,roads,data);
-      this.group.add(scenery(t,boardId,roads));
+      this.decorateHouse = balconies(boardId);
+      this.group.add(scenery(t,boardId,roads), gardens(t,boardId,roads));
       const local = streetLife(t, roads, this.lampMat);
       this.group.add(local.posts, ...local.actors.map(m => m.obj));
       this.movers.push(...local.actors);
@@ -872,6 +875,7 @@ export class City {
     rf.position.y = H;
     const eave = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.012, d + 0.055), STONE_LIGHT);
     eave.position.y = H - 0.004;
+    this.decorateHouse?.(g,w,d,H);
     const parts: THREE.Mesh[] = [walls, rf, eave];
     if (chimney) {
       const ch = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.03), BRICK_MAT);
@@ -900,10 +904,17 @@ export class City {
   private buildDioramaTrees(data: DioramaData, boardId: string): void {
     const t = this.terrain;
     if (!t) return;
+    const snow = new THREE.MeshStandardMaterial({color:0xe9f6ff,roughness:0.91});
     data.trees.forEach(([x, z, s, hex], k) => {
       if (t.isWater(x, z)) return;
       const kind: TreeKind = boardId === 'alpi' ? 'pine' : boardId === 'venti' ? (k % 3 === 0 ? 'cypress' : 'olive') : k % 4 === 0 ? 'cypress' : 'oak';
       const tree = makeTree(kind, s * (kind === 'pine' ? 1.16 : 1.36), hex, k + 1);
+      if (kind === 'pine' && t.heightAt(x,z)>0.63) {
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.043,0.074,8),snow);
+        cap.scale.setScalar(s*1.16);
+        cap.position.y=0.246*s*1.16;
+        tree.add(cap);
+      }
       for (const branch of tree.children.slice(1)) {
         const mesh = branch as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
         const mat = mesh.material;
@@ -1259,7 +1270,7 @@ export class City {
     this.makeBridge(555, 75, 610, 50, 0.1, 0.06, true);
     this.makeBridge(263, 189, 323, 164, 0.11, 0.055);
     this.makeBridge(379, 414, 427, 418, 0.1, 0.07);
-    this.makeBridge(640, 650, 675, 612, 0.08, 0.04, true);
+    this.makeBridge(530, 672, 630, 627, 0.135, 0.083, true);
     this.makeBridge(515, 885, 570, 875, 0.12, 0.06);
     // mucche al pascolo
     const cows: [number, number][] = [[340, 90], [440, 160], [770, 195], [825, 210], [330, 730], [420, 820], [250, 960]];

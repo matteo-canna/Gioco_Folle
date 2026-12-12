@@ -1,5 +1,6 @@
 // Quello che arriva dagli altri dispositivi non è affidabile: nomi e aspetto si ripuliscono.
 import { DEMO_MAX_PLAYERS, type Appearance } from '../engine';
+import { COSMETICS } from '../progression/cosmetics';
 import { REMATCH_TIMEOUT_MS } from './protocol';
 import { CHARACTERS, COLOR_CHOICES, defaultAppearance } from '../ui/characters';
 
@@ -22,6 +23,9 @@ export function cleanLook(raw: unknown, seat: number): Appearance {
     hat: typeof r.hat === 'boolean' ? r.hat : base.hat,
     cape: typeof r.cape === 'boolean' ? r.cape : base.cape,
     item: r.item && ['empty', 'cape', 'capeOnly'].includes(r.item) ? r.item : '',
+    ...(COSMETICS.some(x=>x.kind==='abito' && x.id===r.outfit)?{outfit:r.outfit}:{}),
+    ...(COSMETICS.some(x=>x.kind==='accessorio' && x.id===r.accessory)?{accessory:r.accessory}:{}),
+    ...(r.accentColor && COLOR_CHOICES.includes(r.accentColor) ? {accentColor:r.accentColor} : {}),
     ...(r.baseStyle && ['minimal', 'none', 'marble', 'walnut', 'coin', 'carbon'].includes(r.baseStyle) ? {baseStyle:r.baseStyle} : {}),
   };
 }

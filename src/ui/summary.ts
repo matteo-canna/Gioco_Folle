@@ -106,7 +106,7 @@ export function awards(state: GameState): Award[] {
 }
 
 // Grafico a linee del patrimonio giro per giro (SVG, si adatta alla larghezza).
-function chartSvg(state: GameState): string {
+export function chartSvg(state: GameState): string {
   const h = state.history ?? [];
   if (h.length < 2) return '';
   const W = 300;
@@ -118,7 +118,7 @@ function chartSvg(state: GameState): string {
   const lines = state.players
     .map((p) => {
       const pts = h.map((row, i) => `${x(i).toFixed(1)},${y(row[p.id] ?? 0).toFixed(1)}`).join(' ');
-      return `<polyline points="${pts}" fill="none" stroke="${playerColor(p)}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      return `<polyline pathLength="1" points="${pts}" fill="none" stroke="${playerColor(p)}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
     })
     .join('');
   return `<figure class="chart">
@@ -205,6 +205,7 @@ export function renderSummary(
       <div class="summary-actions">
         ${showRematch ? `<button type="button" class="primary" data-action="rematch">${t('summary.rematch')}</button>` : ''}
         <button type="button" data-action="share">${t('share.button')}</button>
+        <button type="button" data-action="atlas">${t('tools.atlas')}</button>
         ${extra?.canReplay ? `<button type="button" data-action="replay">${t('replay.button')}</button>` : ''}
       </div>
     </section>`;

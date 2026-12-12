@@ -51,6 +51,8 @@ export interface Appearance {
   // solo per le pedine da collezione: finitura del materiale, colore dei dettagli e basetta
   finish?: FinishId;
   accentColor?: string;
+  outfit?: string;
+  accessory?: string;
   baseStyle?: BaseStyleId;
 }
 
@@ -259,6 +261,17 @@ export interface TradeOffer {
   counters?: number;
 }
 
+// Proposta respinta, ricordata per qualche giro (vedi REJECT_MEMORY_ROUNDS in rules.ts).
+export interface RejectedTrade {
+  from: number;
+  to: number;
+  // caselle, carte e quote coinvolte (vedi tradeKey)
+  key: string;
+  // soldi netti offerti da chi proponeva (dati meno chiesti)
+  money: number;
+  round: number;
+}
+
 export interface GameState {
   players: Player[];
   current: number;
@@ -289,6 +302,9 @@ export interface GameState {
   trade: TradeOffer | null;
   // il computer propone al massimo uno scambio per turno
   tradeProposedThisTurn: boolean;
+  // ultime proposte di scambio respinte (assente nelle partite più vecchie): il computer non
+  // ripropone subito la stessa cosa alla stessa persona
+  rejectedTrades?: RejectedTrade[];
   rules: GameRules;
   // seme della partita e stato attuale del generatore casuale (assenti nei salvataggi più vecchi)
   seed?: number;

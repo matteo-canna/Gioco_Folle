@@ -1,3 +1,5 @@
+import { Kiosks } from './kiosks';
+import { DistrictScene } from './fair';
 import { Weather } from './weather';
 import type { Climate, Finish } from '../expedition';
 // Tabellone 3D: caselle, pedine animate, case e camera che segue la pedina in movimento.
@@ -24,6 +26,10 @@ import { deviceInfo, FrameWatch, QUALITY_SETTINGS, resolveQuality, type Quality,
 export class Board3D {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
+  sourceAt(index:number) {
+    const p=this.camera.worldToLocal(spaceCenter(index));
+    return {x:p.x,z:-p.z};
+  }
   private camera = new THREE.PerspectiveCamera(45, 1, 0.1, 140);
   private tiles: THREE.Mesh[] = [];
   private coast!: Coast;
@@ -41,16 +47,24 @@ export class Board3D {
   private finish!: (style: Finish) => void;
   private shot: (Shot & { duration: number; subject: THREE.Object3D | null }) | null = null;
   private focusPlayer = 0;
+  private shops = new Kiosks();
+  private fair = new DistrictScene();
   private eventFlag = document.createElement('span');
   private eventAnchor = new THREE.Vector3();
 
   private updateEvent(state: GameState) {
     const event = state.event;
     this.eventFlag.hidden = true;
-    if (!event) return;
+    if (!event) return this.fair.show();
     const affected = board.spaces.flatMap((s, i) => s.type === 'property' && s.group === event.group ? [i] : []);
-    if (!affected.length) return;
-    this.eventAnchor.copy(this.tiles[affected[Math.floor(affected.length/2)]].position).setY(0.61);
+    if (!affected.length) return this.fair.show();
+    const index = affected[Math.floor(affected.length/2)];
+    const stage = this.fair.root;
+    stage.rotation.y = textRotation(index);
+    stage.position.copy(this.tiles[index].position).setY(-0.04);
+    stage.translateZ(0.86);
+    this.fair.show(event.id);
+    this.eventAnchor.copy(stage.position).setY(0.79);
     this.eventFlag.textContent = t(`event.${event.id}`, { group: event.group });
     this.eventFlag.className = 'district-flag ev-' + event.id;
     this.eventFlag.hidden = false;
@@ -78,6 +92,9 @@ export class Board3D {
   private selected: string | null = null;
   private resizeObserver: ResizeObserver;
   private frame = 0;
+  private slowFrames = 0;
+  private lowResolution = false;
+  private dirty = true;
   // a scena ferma si smette di disegnare (la scheda grafica si riposa) fino al prossimo cambiamento
   private sleeping = false;
   private stillFor = 0;
@@ -101,6 +118,8 @@ export class Board3D {
     this.lowered = false;
     this.level = resolveQuality(q, deviceInfo());
     this.watch.reset();
+    this.lowResolution=false;
+    this.slowFrames=0;
     this.applyQuality();
     this.wake();
   }
@@ -227,7 +246,7 @@ export class Board3D {
 
     // le decorazioni sono disegnate per il centro del tabellone grande: si riducono con lui
     this.city.group.scale.setScalar((boardSide() - 2) / 9);
-    this.scene.add(this.city.group);
+    this.scene.add(this.city.group,this.fair.root,this.shops.mesh);
     this.scene.add(this.fx.group);
 
     const { tiles, buildings, coast, finish } = buildBoard(this.scene, this.renderer);
@@ -343,6 +362,7 @@ export class Board3D {
     // alla prima partita mostrata il cielo parte già dall'ora giusta
     if (this.skyPhase < 0) this.skyPhase = this.skyMode === 'cycle' ? (this.round - 1) % SKY_STEPS : this.skyMode === 'day' ? 0 : 2;
 
+    this.shops.update(state);
     this.updateBuildings(state, prev !== null);
     this.setSelected(selected);
   }
@@ -530,7 +550,7 @@ export class Board3D {
 
   private applyQuality(): void {
     const q = QUALITY_SETTINGS[this.level];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
+    this.renderer.setPixelRatio(this.lowResolution ? .65 : Math.min(window.devicePixelRatio, q.pixelRatio));
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
     if (q.shadows && this.sun.shadow.mapSize.width !== q.shadowMap) {
@@ -552,7 +572,7 @@ export class Board3D {
     // prima di conoscere la partita si aspetta (update() fissa l'ora giusta)
     if (this.skyPhase < 0) return;
     this.skyMoving = false;
-    if (this.reduceMotion) this.skyPhase = this.skyTarget;
+    if (this.reduceMotion || !Number.isFinite(this.speed)) this.skyPhase = this.skyTarget;
     else {
       // si va sempre avanti, come il tempo
       const ahead = (this.skyTarget - this.skyPhase + SKY_STEPS) % SKY_STEPS;
@@ -580,7 +600,18 @@ export class Board3D {
 
   private loop = (): void => {
     this.frame = requestAnimationFrame(this.loop);
-    const dt = Math.min(this.clock.getDelta(), 0.1);
+    const elapsed=this.clock.getDelta();
+    const dt = Math.min(elapsed, 0.1);
+    // In automatico si riduce solo il buffer WebGL se anche il livello minimo
+    // resta sotto 10 fps. Le scritte HTML conservano la risoluzione nativa.
+    if(this.qualityChoice==='auto' && this.level==='bassa' && !this.lowResolution){
+      this.slowFrames = elapsed>.1 ? this.slowFrames+1 : Math.max(0,this.slowFrames-1);
+      if(this.slowFrames>=8){
+        this.lowResolution=true;
+        this.dirty=true;
+        this.applyQuality();
+      }
+    }
     let moving = false;
     const still = this.reduceMotion || !Number.isFinite(this.speed);
     const playDt = still ? dt : dt * this.speed;
@@ -646,7 +677,7 @@ export class Board3D {
     }
     // freccia sopra la pedina di turno, che sale e scende piano
     const active = this.tokens[this.currentPlayer]?.mesh;
-    this.marker.visible = !!active && active.visible;
+    this.marker.visible = !this.cinema && !!active && active.visible;
     if (active) {
       const top = (CHARACTER_HEIGHT * 1.7 + 0.15) * tokenScale(this.playerCount);
       const hover = still ? 0 : Math.sin(this.clock.elapsedTime * 3) * 0.045;
@@ -675,7 +706,8 @@ export class Board3D {
       this.pendingDraw = null;
     }
     const drawing = this.city.updateDraws(playDt, still);
-    this.city.update(dt, this.reduceMotion);
+    this.city.update(dt, still);
+    this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();
     else this.fx.update(playDt);
     // Animazione elastica di apparizione per le nuove costruzioni
@@ -697,12 +729,18 @@ export class Board3D {
     if (this.shot && (this.shot.progress += playDt / this.shot.duration) >= 1) this.shot = null;
     const closeDice = diceRolling && !!follow && !this.rig.moved;
     const target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
-    this.rig.update(moving ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined);
-    this.renderer.render(this.scene, this.camera);
+    this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined);
+    // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
+    // basta ripresentare la scena quando cambia qualcosa.
+    if(!still || this.dirty || this.skyMoving || moving || !this.rig.settled || !this.dice.visibleUntil){
+      this.renderer.render(this.scene, this.camera);
+      this.dirty=false;
+    }
     this.placeTag();
     this.projectEvent();
     // tutto fermo da qualche secondo (pedine, dadi, camera, cielo, reazioni, particelle): ci si ferma
     const calm =
+      (!this.cinema || still || this.rig.moved) &&
       !moving &&
       !this.shot &&
       !this.skyMoving &&
@@ -714,7 +752,7 @@ export class Board3D {
       this.dice.visibleUntil === 0 &&
       !this.tokens.some((t) => t.pendingReaction || t.character.reacting);
     this.stillFor = calm ? this.stillFor + dt : 0;
-    if (this.stillFor > (this.reduceMotion ? 0.5 : 4)) {
+    if (this.stillFor > (still ? 0 : 4)) {
       this.sleeping = true;
       cancelAnimationFrame(this.frame);
     }
@@ -722,6 +760,7 @@ export class Board3D {
 
   // Riprende a disegnare dopo una pausa (nuovo stato, tocco, cambio di vista o di dimensione).
   wake(): void {
+    this.dirty=true;
     this.stillFor = 0;
     if (!this.sleeping || this.disposed) return;
     this.sleeping = false;
@@ -734,10 +773,29 @@ export class Board3D {
     return this.sleeping;
   }
 
+  get cinema(): boolean { return this.rig.cinema; }
+
+  private priorCamera = { yaw: 0, zoom: 1 };
+
+  setCinema(active: boolean): void {
+    if (active === this.cinema) return;
+    if (active) this.priorCamera = { yaw: this.rig.yaw, zoom: this.rig.zoom };
+    this.rig.cinema = active;
+    this.container.closest('.game')?.classList.toggle('cinema',active);
+    this.shot = null;
+    this.setHovered(null);
+    this.resize();
+    if (active) this.rig.reset();
+    else Object.assign(this.rig, this.priorCamera);
+    this.syncReset();
+    this.wake();
+  }
+
   private resize(): void {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
     this.renderer.setSize(w, h, false);
+    if (this.cinema) return this.rig.resize(w,h);
     const styles = getComputedStyle(this.container);
     const gap = parseFloat(styles.getPropertyValue('--gap')) || 0;
     const width = (name: string) => {
@@ -778,7 +836,7 @@ export class Board3D {
     const before = this.pointers.get(e.pointerId);
     if (!before) {
       // il mouse che passa sopra una casella mostra il suo cartellino
-      if (e.pointerType === 'mouse') this.setHovered(this.tileAt(e.clientX, e.clientY));
+      if (!this.cinema && e.pointerType === 'mouse') this.setHovered(this.tileAt(e.clientX, e.clientY));
       return;
     }
     const others = [...this.pointers.entries()].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
@@ -806,7 +864,7 @@ export class Board3D {
 
   private onPointerUp = (e: PointerEvent): void => {
     const was = this.pointers.delete(e.pointerId);
-    if (!was || this.dragged || this.pointers.size) return;
+    if (this.cinema || !was || this.dragged || this.pointers.size) return;
     // un tocco durante un'animazione la salta, invece di selezionare una casella
     if (this.busy) {
       this.skip();
@@ -920,6 +978,7 @@ export class Board3D {
   };
 
   dispose(): void {
+    this.container.closest('.game')?.classList.remove('cinema');
     this.disposed = true;
     this.fx.clear();
     this.popAnims.length = 0;
@@ -928,6 +987,8 @@ export class Board3D {
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.eventFlag.remove();
+    this.shops.dispose();
+    this.fair.dispose();
     this.weather.dispose();
     this.renderer.dispose();
     // restituisce subito il contesto WebGL al browser (altrimenti resta occupato fino alla pulizia della memoria)

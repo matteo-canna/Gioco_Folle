@@ -45,7 +45,7 @@ import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
 import { boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
 import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
-import { bankerAdvice, dangerAlerts } from './advice';
+import { bankerAdvice, dangerAlerts, matchLessons, type Lesson } from './advice';
 import { createTournament, currentTournamentBoard, loadTournament, recordTournamentStage, saveTournament, tournamentStandings, type TournamentState } from './tournament';
 
 // senza "rng": i dadi vengono dal generatore della partita, che parte da un seme casuale.
@@ -666,6 +666,28 @@ function controlsHtml(s: GameState): string {
     ${tipHtml(s)}`;
 }
 
+// "Dove ho perso": a fine partita il banchiere rivede le scelte di chi gioca su questo schermo.
+let lessons: { state: GameState; html: string } | null = null;
+function lessonHtml(l: Lesson): string {
+  const body =
+    l.kind === 'rent' && l.rent
+      ? `<p>${escapeHtml(text(l.rent))}</p>`
+      : `<p>${t('lesson.did', { did: escapeHtml(text(l.did!)) })}</p><p class="lesson-better">${t('lesson.better', { better: escapeHtml(text(l.better!)) })}</p>${l.why.map((w) => `<p class="lesson-why">${escapeHtml(text(w))}</p>`).join('')}`;
+  return `<li><strong>${t('lesson.round', { round: l.round })}</strong>${body}</li>`;
+}
+function buildLessons(s: GameState): string {
+  const file = session.toFile();
+  if (!file) return '';
+  const states = replayStates(file, ctx);
+  const seats = mySeats(s);
+  const parts = seats.map((seat) => {
+    const list = matchLessons(states, file.actions, ctx, seat, t('advice.nothing'));
+    const title = t(s.winner === seat ? 'lesson.titleWin' : 'lesson.title');
+    return `<h4>🔍 ${title}${seats.length > 1 ? ` · ${escapeHtml(s.players[seat].name)}` : ''}</h4>${list.length ? `<ol class="lessons">${list.map(lessonHtml).join('')}</ol>` : `<p>${t('lesson.none')}</p>`}`;
+  });
+  return `<section class="summary lessons-box" role="region" aria-label="${t('lesson.title')}">${parts.join('')}<p class="hint">${t('lesson.hint')}</p></section>`;
+}
+
 // Avvisi di pericolo e consiglio del banchiere per chi gioca su questo schermo (mai per i computer).
 // Il consiglio si chiede con un tocco (o col tasto C) e vale solo per la mossa di adesso.
 let adviceAt: number | null = null;
@@ -726,7 +748,7 @@ function infoHtml(s: GameState): string {
     : null;
   const onlineRematch = online && s.phase === 'gameOver' ? renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
   return `
-    ${s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()) }) + onlineRematch + renderTournamentBanner() : viewMode === '3d' ? renderEvents(s) : ''}
+    ${s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s }) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : viewMode === '3d' ? renderEvents(s) : ''}
     ${expedition(s, mySeats(s), viewMode === '3d')}
     ${news.length ? `<div class="news"><h4>${t('news.title')}</h4><ul>${news.map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ul></div>` : ''}
     ${selected ? '' : `<p class="hint">${t('hint.tapSpace')}</p>`}
@@ -1295,6 +1317,11 @@ app.addEventListener('click', (e) => {
     case 'advice':
       adviceAt = eventNo(state);
       return render();
+    case 'lessons':
+      lessons = { state, html: buildLessons(state) };
+      render();
+      app.querySelector('.lessons-box')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
     case 'adviceHide':
       adviceAt = null;
       return render();

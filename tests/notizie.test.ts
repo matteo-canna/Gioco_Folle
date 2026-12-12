@@ -20,7 +20,7 @@ describe('notizie raggruppate', () => {
   });
 
   it('le righe di testo e le altre voci non cambiano', () => {
-    const lines = ['vecchia riga', { k: 'log.turn', p: { name: 'Anna' } }];
+    const lines = ['vecchia riga', { k: 'log.turn' as const, p: { name: 'Anna' } }];
     expect(compactNews(lines, (id) => id)).toEqual(lines);
   });
 });

@@ -401,3 +401,10 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .48), inset 0 -3px 0 rgba(112, 74, 10, .45);
 }
 .game .advice .advice-buttons button.primary:hover { background: linear-gradient(180deg, #fae297 0%, #e5b249 100%); }
+
+/* "Dove ho perso" a fine partita */
+.lessons-box { margin-top: 8px; }
+.lessons { margin: 0 0 6px; padding-left: 1.3em; display: grid; gap: 8px; }
+.lessons p { margin: 2px 0; line-height: 1.4; }
+.lessons .lesson-better { font-weight: 700; }
+.lessons .lesson-why { opacity: .9; font-size: .92em; }

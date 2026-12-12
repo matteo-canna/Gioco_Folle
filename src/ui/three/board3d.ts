@@ -92,6 +92,9 @@ export class Board3D {
   private selected: string | null = null;
   private resizeObserver: ResizeObserver;
   private frame = 0;
+  private slowFrames = 0;
+  private lowResolution = false;
+  private dirty = true;
   // a scena ferma si smette di disegnare (la scheda grafica si riposa) fino al prossimo cambiamento
   private sleeping = false;
   private stillFor = 0;
@@ -115,6 +118,8 @@ export class Board3D {
     this.lowered = false;
     this.level = resolveQuality(q, deviceInfo());
     this.watch.reset();
+    this.lowResolution=false;
+    this.slowFrames=0;
     this.applyQuality();
     this.wake();
   }
@@ -545,7 +550,7 @@ export class Board3D {
 
   private applyQuality(): void {
     const q = QUALITY_SETTINGS[this.level];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
+    this.renderer.setPixelRatio(this.lowResolution ? .65 : Math.min(window.devicePixelRatio, q.pixelRatio));
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
     if (q.shadows && this.sun.shadow.mapSize.width !== q.shadowMap) {
@@ -567,7 +572,7 @@ export class Board3D {
     // prima di conoscere la partita si aspetta (update() fissa l'ora giusta)
     if (this.skyPhase < 0) return;
     this.skyMoving = false;
-    if (this.reduceMotion) this.skyPhase = this.skyTarget;
+    if (this.reduceMotion || !Number.isFinite(this.speed)) this.skyPhase = this.skyTarget;
     else {
       // si va sempre avanti, come il tempo
       const ahead = (this.skyTarget - this.skyPhase + SKY_STEPS) % SKY_STEPS;
@@ -595,7 +600,18 @@ export class Board3D {
 
   private loop = (): void => {
     this.frame = requestAnimationFrame(this.loop);
-    const dt = Math.min(this.clock.getDelta(), 0.1);
+    const elapsed=this.clock.getDelta();
+    const dt = Math.min(elapsed, 0.1);
+    // In automatico si riduce solo il buffer WebGL se anche il livello minimo
+    // resta sotto 10 fps. Le scritte HTML conservano la risoluzione nativa.
+    if(this.qualityChoice==='auto' && this.level==='bassa' && !this.lowResolution){
+      this.slowFrames = elapsed>.1 ? this.slowFrames+1 : Math.max(0,this.slowFrames-1);
+      if(this.slowFrames>=8){
+        this.lowResolution=true;
+        this.dirty=true;
+        this.applyQuality();
+      }
+    }
     let moving = false;
     const still = this.reduceMotion || !Number.isFinite(this.speed);
     const playDt = still ? dt : dt * this.speed;
@@ -690,7 +706,7 @@ export class Board3D {
       this.pendingDraw = null;
     }
     const drawing = this.city.updateDraws(playDt, still);
-    this.city.update(dt, this.reduceMotion);
+    this.city.update(dt, still);
     this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();
     else this.fx.update(playDt);
@@ -714,7 +730,12 @@ export class Board3D {
     const closeDice = diceRolling && !!follow && !this.rig.moved;
     const target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
     this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined);
-    this.renderer.render(this.scene, this.camera);
+    // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
+    // basta ripresentare la scena quando cambia qualcosa.
+    if(!still || this.dirty || this.skyMoving || moving || !this.rig.settled || !this.dice.visibleUntil){
+      this.renderer.render(this.scene, this.camera);
+      this.dirty=false;
+    }
     this.placeTag();
     this.projectEvent();
     // tutto fermo da qualche secondo (pedine, dadi, camera, cielo, reazioni, particelle): ci si ferma
@@ -731,7 +752,7 @@ export class Board3D {
       this.dice.visibleUntil === 0 &&
       !this.tokens.some((t) => t.pendingReaction || t.character.reacting);
     this.stillFor = calm ? this.stillFor + dt : 0;
-    if (this.stillFor > (this.reduceMotion ? 0.5 : 4)) {
+    if (this.stillFor > (still ? 0 : 4)) {
       this.sleeping = true;
       cancelAnimationFrame(this.frame);
     }
@@ -739,6 +760,7 @@ export class Board3D {
 
   // Riprende a disegnare dopo una pausa (nuovo stato, tocco, cambio di vista o di dimensione).
   wake(): void {
+    this.dirty=true;
     this.stillFor = 0;
     if (!this.sleeping || this.disposed) return;
     this.sleeping = false;

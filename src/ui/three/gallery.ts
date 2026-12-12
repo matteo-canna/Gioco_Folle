@@ -56,8 +56,9 @@ export function gallery(id:string, progress?:HTMLProgressElement) {
     const still=motionReduced();
     if(!still) frame=requestAnimationFrame(paint);
     if(now && now-last<40 && !still) return;
-    const dt=still ? 0 : Math.min(.06,(now-last)/1000);
-    last=now;
+    // I ridisegni manuali (slider e resize) non muovono il tempo della simulazione.
+    const dt=still || !now || !last ? 0 : Math.max(0,Math.min(.06,(now-last)/1000));
+    if(now) last=now;
     elapsed+=dt;
     const angle=Number(slider.value)*Math.PI/180 + (still ? 0 : Math.sin(elapsed*.35)*.38);
     const distance=(city ? 22 : 5.9)/Math.min(1,camera.aspect);

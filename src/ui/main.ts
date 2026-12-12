@@ -18,7 +18,7 @@ import { addResult, extractHighlights, renderSummary } from './summary';
 import { achievementTitle, EXTRA_COLORS, newlyUnlocked, titleLabel, updateProfile } from './achievements';
 import { colorName, playerColor } from './characters';
 import { audio } from './audio';
-import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
+import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadProgressFor, ownerName, setOwnerName, saveProgressFor, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
 import { explainBotAction,reactionReasons } from '../engine';
@@ -30,7 +30,7 @@ import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoa
 import { setupOffline } from './pwa';
 import { DESKTOP, setupDesktopLinks } from './platform';
 import { reportUrl } from './report';
-import { logToText } from './logText';
+import { compactNews, logToText } from './logText';
 import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, listSlots, parseSaveText, saveSlot } from './slots';
 import { cleanCode, codeFromHash, openTransport, renderLobby, renderOnlineRematch, tableCode, updateLobby, type LobbyView } from './online';
 import { HostRoom, type HostSnapshot } from '../net/host';
@@ -43,9 +43,9 @@ import { shareResult } from './share';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
-import { boardTitle, getLang, t, text, type MsgKey } from '../i18n';
+import { boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
 import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
-import { bankerAdvice, dangerAlerts } from './advice';
+import { bankerAdvice, dangerAlerts, matchLessons, type Lesson } from './advice';
 import { createTournament, currentTournamentBoard, loadTournament, recordTournamentStage, saveTournament, tournamentStandings, type TournamentState } from './tournament';
 
 // senza "rng": i dadi vengono dal generatore della partita, che parte da un seme casuale.
@@ -666,6 +666,28 @@ function controlsHtml(s: GameState): string {
     ${tipHtml(s)}`;
 }
 
+// "Dove ho perso": a fine partita il banchiere rivede le scelte di chi gioca su questo schermo.
+let lessons: { state: GameState; html: string } | null = null;
+function lessonHtml(l: Lesson): string {
+  const body =
+    l.kind === 'rent' && l.rent
+      ? `<p>${escapeHtml(text(l.rent))}</p>`
+      : `<p>${t('lesson.did', { did: escapeHtml(text(l.did!)) })}</p><p class="lesson-better">${t('lesson.better', { better: escapeHtml(text(l.better!)) })}</p>${l.why.map((w) => `<p class="lesson-why">${escapeHtml(text(w))}</p>`).join('')}`;
+  return `<li><strong>${t('lesson.round', { round: l.round })}</strong>${body}</li>`;
+}
+function buildLessons(s: GameState): string {
+  const file = session.toFile();
+  if (!file) return '';
+  const states = replayStates(file, ctx);
+  const seats = mySeats(s);
+  const parts = seats.map((seat) => {
+    const list = matchLessons(states, file.actions, ctx, seat, t('advice.nothing'));
+    const title = t(s.winner === seat ? 'lesson.titleWin' : 'lesson.title');
+    return `<h4>🔍 ${title}${seats.length > 1 ? ` · ${escapeHtml(s.players[seat].name)}` : ''}</h4>${list.length ? `<ol class="lessons">${list.map(lessonHtml).join('')}</ol>` : `<p>${t('lesson.none')}</p>`}`;
+  });
+  return `<section class="summary lessons-box" role="region" aria-label="${t('lesson.title')}">${parts.join('')}<p class="hint">${t('lesson.hint')}</p></section>`;
+}
+
 // Avvisi di pericolo e consiglio del banchiere per chi gioca su questo schermo (mai per i computer).
 // Il consiglio si chiede con un tocco (o col tasto C) e vale solo per la mossa di adesso.
 let adviceAt: number | null = null;
@@ -712,8 +734,9 @@ function renderTournamentBanner(): string {
 // Nel 2D l'evento del quartiere sta al centro del tabellone; nel 3D lì non c'è posto, quindi
 // compare nel pannello di fianco.
 function infoHtml(s: GameState): string {
-  const fresh = Math.min(Math.max((s.eventCount ?? 0) - newsFrom, 0), s.log.length, 8);
-  const news = fresh ? s.log.slice(-fresh) : [];
+  // si leggono fino a 40 righe nuove, poi quelle uguali di seguito diventano una (al massimo 8 righe)
+  const fresh = Math.min(Math.max((s.eventCount ?? 0) - newsFrom, 0), s.log.length, 40);
+  const news = fresh ? compactNews(s.log.slice(-fresh), (id) => spaceName(id)).slice(-8) : [];
   const rematchInfo = online?.room.rematch
     ? online.role === 'host'
       ? {
@@ -725,7 +748,7 @@ function infoHtml(s: GameState): string {
     : null;
   const onlineRematch = online && s.phase === 'gameOver' ? renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
   return `
-    ${s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()) }) + onlineRematch + renderTournamentBanner() : viewMode === '3d' ? renderEvents(s) : ''}
+    ${s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s }) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : viewMode === '3d' ? renderEvents(s) : ''}
     ${expedition(s, mySeats(s), viewMode === '3d')}
     ${news.length ? `<div class="news"><h4>${t('news.title')}</h4><ul>${news.map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ul></div>` : ''}
     ${selected ? '' : `<p class="hint">${t('hint.tapSpace')}</p>`}
@@ -1083,8 +1106,13 @@ let newGoals: { icon: string; title: string; prize: string }[] = [];
 function checkGoals(state: GameState): void {
   newGoals = [];
   const presetId = loadPreset();
-  for (const seat of mySeats(state)) {
-    const progress = loadProgress();
+  const seats = mySeats(state);
+  // alla prima partita finita il padrone del dispositivo è chi gioca al primo posto da persona
+  if (!online && seats.length && ownerName() === null) setOwnerName(state.players[seats[0]].name);
+  for (const seat of seats) {
+    // online il posto è sempre di chi ha il dispositivo; in casa ogni amico ha il suo profilo
+    const who = state.players[seat].name;
+    const progress = online ? loadProgress() : loadProgressFor(who);
     const base = { state, ctx, seat, stats: state.stats?.[seat] ?? emptyStats(), online: !!online };
     const profile = updateProfile(progress.profile, base, presetId, currentBoard());
     const last=profile.career?.last;
@@ -1092,7 +1120,9 @@ function checkGoals(state: GameState): void {
       newGoals.push({icon:'★',title:state.players[seat].name,prize:`+${last.gain.xp} XP · ${t('career.level')} ${last.gain.levelAfter}`});
     }
     const fresh = newlyUnlocked({ ...base, profile }, progress.unlocked);
-    saveProgress({ ...progress, profile, unlocked: [...progress.unlocked, ...fresh.map((a) => a.id)] });
+    const next = { ...progress, profile, unlocked: [...progress.unlocked, ...fresh.map((a) => a.id)] };
+    if (online) saveProgress(next);
+    else saveProgressFor(who, next);
     for (const a of fresh) {
       const prize = a.unlock.kind === 'color' ? t('goals.prizeColor', { name: colorName(EXTRA_COLORS[a.unlock.id]) }) : t('goals.prizeTitle', { name: titleLabel(a.unlock.id) });
       newGoals.push({ icon: a.icon, title: achievementTitle(a.id), prize });
@@ -1103,9 +1133,12 @@ function checkGoals(state: GameState): void {
 
 // Il titolo scelto, accanto al proprio nome nel riepilogo.
 function myTitles(s: GameState): Record<number, string> {
-  const title = loadProgress().title;
-  if (!title) return {};
-  return Object.fromEntries(mySeats(s).map((seat) => [seat, titleLabel(title)]));
+  const out: Record<number, string> = {};
+  for (const seat of mySeats(s)) {
+    const title = (online ? loadProgress() : loadProgressFor(s.players[seat].name)).title;
+    if (title) out[seat] = titleLabel(title);
+  }
+  return out;
 }
 
 
@@ -1294,6 +1327,11 @@ app.addEventListener('click', (e) => {
     case 'advice':
       adviceAt = eventNo(state);
       return render();
+    case 'lessons':
+      lessons = { state, html: buildLessons(state) };
+      render();
+      app.querySelector('.lessons-box')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
     case 'adviceHide':
       adviceAt = null;
       return render();

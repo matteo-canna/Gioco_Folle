@@ -14,7 +14,7 @@ import { buildLabel } from './build';
 import { renderLeaderboard } from './summary';
 import { colorName, characterDef, characterImg } from './characters';
 import { boardTitle, getLang, t, tn, type MsgKey } from '../i18n';
-import { KEYS, loadLeaderboard, loadProgress, parseProgress, readPref, saveLeaderboard, savePreset, saveProgress, writePref } from './prefs';
+import { KEYS, loadFriends, loadLeaderboard, loadProgress, ownerName, parseProgress, readPref, saveLeaderboard, savePreset, saveProgress, saveProgressFor, writePref } from './prefs';
 import { ACHIEVEMENTS, achievementText, achievementTitle, EXTRA_COLORS, titleLabel, unlockedTitles } from './achievements';
 import { downloadProfile, parseProfileFile, mergeProgress, profileRows, OLD_PROFILE_EXT, PROFILE_EXT } from './profile';
 import { DAILY_ROUNDS, dailyPlayers, dailySeed, dailyText, dayId, parseDaily } from './daily';
@@ -245,8 +245,20 @@ export function renderDaily(): string {
 }
 
 // Pannello dei traguardi: quelli raggiunti, quelli da raggiungere e il titolo da indossare.
-export function renderGoals(): string {
-  const p = loadProgress();
+// "who" sceglie il profilo da guardare: '' = chi possiede il dispositivo, altrimenti un amico.
+export function renderGoals(who = ''): string {
+  const friends = loadFriends();
+  const friend = who ? friends[who] : undefined;
+  const p = friend ? friend.progress : loadProgress();
+  const friendKeys = Object.keys(friends).sort((a, b) => friends[a].name.localeCompare(friends[b].name));
+  const picker = friendKeys.length
+    ? `<label class="hold profile-who">${t('profile.who')}
+        <select data-profile-who>
+          <option value="">${escapeHtml(ownerName() ?? t('profile.me'))}</option>
+          ${friendKeys.map((k) => `<option value="${escapeHtml(k)}" ${friend && k === who ? 'selected' : ''}>${escapeHtml(friends[k].name)}</option>`).join('')}
+        </select>
+      </label>`
+    : '';
   const have = new Set(p.unlocked);
   const rows = ACHIEVEMENTS.map((a) => {
     const done = have.has(a.id);
@@ -257,7 +269,7 @@ export function renderGoals(): string {
   const titles = unlockedTitles(p.unlocked);
   const chooser = titles.length
     ? `<label class="hold">${t('goals.title')}
-        <select data-title>
+        <select data-title data-who="${friend ? escapeHtml(who) : ''}">
           <option value="">${t('goals.noTitle')}</option>
           ${titles.map((id) => `<option value="${id}" ${id === p.title ? 'selected' : ''}>${escapeHtml(titleLabel(id))}</option>`).join('')}
         </select>
@@ -275,16 +287,17 @@ export function renderGoals(): string {
   return `<details class="goals">
       <summary>${toolIcon('trophy')} ${t('goals.title2', { done: have.size, all: ACHIEVEMENTS.length })}</summary>
       <h4>${t('profile.title')} · ${have.size}/${ACHIEVEMENTS.length}</h4>
+      ${picker}
       ${careerPanel(p.profile.career)}
       ${styleCard(p.profile.style, p.profile.career, board.currency.symbol)}
       <button type="button" data-cup>${toolIcon('trophy')} ${t('tools.preview')}</button>
       <progress class="trophy-progress"  aria-label="${t('profile.title')}" max="${ACHIEVEMENTS.length}" value="${have.size}"></progress>
       <ul class="profile-stats">${stats}</ul>
-      <div class="profile-buttons">
+      ${friend ? `<p class="hint">${t('profile.friendHint')}</p>` : `<div class="profile-buttons">
         <button type="button" data-profile-export>${t('profile.export')}</button>
         <label class="file-label">${t('profile.import')}<input type="file" accept="${PROFILE_EXT},${OLD_PROFILE_EXT},application/json" data-profile-import hidden></label>
       </div>
-      <p class="hint">${t('profile.hint')}</p>
+      <p class="hint">${t('profile.hint')}</p>`}
       <p class="profile-msg" data-profile-msg hidden></p>
       <h4>${toolIcon('card')} ${t('profile.history')}</h4>
       ${historyRows ? `<ul class="profile-history">${historyRows}</ul>` : `<p class="hint">${t('profile.historyEmpty')}</p>`}
@@ -561,10 +574,20 @@ export function renderSetup(
   const goalsBox = document.querySelector<HTMLElement>('#goals-slot')!;
   goalsBox.addEventListener('change', async (e) => {
     const target = e.target as HTMLElement;
+    const who = target.closest<HTMLSelectElement>('[data-profile-who]');
+    if (who) {
+      goalsBox.innerHTML = renderGoals(who.value);
+      goalsBox.querySelector<HTMLDetailsElement>('.goals')!.open = true;
+      goalsBox.querySelector<HTMLSelectElement>('[data-profile-who]')?.focus();
+      return;
+    }
     const sel = target.closest<HTMLSelectElement>('[data-title]');
     if (sel) {
-      const p = loadProgress();
-      saveProgress({ ...p, title: unlockedTitles(p.unlocked).includes(sel.value) ? sel.value : '' });
+      const friend = sel.dataset.who ? loadFriends()[sel.dataset.who] : undefined;
+      const p = friend ? friend.progress : loadProgress();
+      const next = { ...p, title: unlockedTitles(p.unlocked).includes(sel.value) ? sel.value : '' };
+      if (friend) saveProgressFor(friend.name, next);
+      else saveProgress(next);
       return;
     }
     const file = target.closest<HTMLInputElement>('[data-profile-import]')?.files?.[0];

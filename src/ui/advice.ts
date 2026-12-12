@@ -200,3 +200,80 @@ export function bankerAdvice(state: GameState, ctx: GameContext, none = '—'): 
   }
   return { action, what: whatText(state, ctx, action, none), why: whyText(state, ctx, action) };
 }
+
+// ---------- "Dove ho perso": a fine partita ----------
+
+export interface Lesson {
+  // indice della mossa nel registro (lo stato prima è states[move])
+  move: number;
+  round: number;
+  // quanto pesa, per scegliere le più importanti
+  score: number;
+  // "choice": cosa hai fatto e cosa avrebbe fatto il banchiere; "rent": l'affitto più caro pagato
+  kind: 'choice' | 'rent';
+  did?: Message;
+  better?: Message;
+  rent?: Message;
+  why: Message[];
+}
+
+// Quante lezioni al massimo.
+export const MAX_LESSONS = 3;
+// Sotto questo affitto il "colpo più duro" non si dice.
+export const HARD_RENT = 200;
+
+// Scelte che contano: comprare o no, gli scambi, le aste lasciate.
+const DECISIONS = new Set(['buy', 'decline', 'acceptTrade', 'rejectTrade', 'pass']);
+
+function priceAt(ctx: GameContext, spaceId: string | undefined): number {
+  const sp = spaceId ? ctx.board.spaces.find((s) => s.id === spaceId) : undefined;
+  return sp && 'price' in sp ? sp.price : 0;
+}
+
+// Le mosse di "seat" che il banchiere avrebbe fatto diversamente, più l'affitto più caro pagato.
+// "states" e "actions" vengono dal registro (replayStates): states[i] è lo stato prima di actions[i].
+export function matchLessons(states: readonly GameState[], actions: readonly Action[], ctx: GameContext, seat: number, none = '—'): Lesson[] {
+  const out: Lesson[] = [];
+  let hardest: Lesson | null = null;
+  const name = states[0]?.players[seat]?.name;
+  for (let i = 0; i < actions.length && i + 1 < states.length; i++) {
+    const before = states[i];
+    const did = actions[i];
+    // l'affitto più caro pagato da questo giocatore
+    const after = states[i + 1];
+    for (const line of after.log.slice(before.log.length)) {
+      if (typeof line !== 'object' || line.k !== 'log.rent' || line.p?.name !== name) continue;
+      const amount = Number(line.p?.amount ?? 0);
+      if (amount >= HARD_RENT && (!hardest || amount > hardest.score)) {
+        const space = ctx.board.spaces[after.players[seat].position]?.id ?? '';
+        hardest = { move: i, round: before.round, score: amount, kind: 'rent', rent: { k: 'lesson.rent', p: { amount: cash(ctx, amount), owner: String(line.p?.owner ?? ''), space } }, why: [] };
+      }
+    }
+    if (actingPlayer(before) !== seat || before.players[seat]?.isBot || !DECISIONS.has(did.type)) continue;
+    let better: Action;
+    try {
+      better = chooseBotAction(asBanker(before, seat), ctx);
+    } catch {
+      continue;
+    }
+    if (better.type === did.type) continue;
+    // all'asta conta solo chi ha lasciato perdere quando il banchiere avrebbe rilanciato
+    if (did.type === 'pass' && better.type !== 'bid' && better.type !== 'secretBid') continue;
+    const why = whyText(before, ctx, better);
+    const spaceId = did.type === 'pass' ? before.auction?.spaceId : ctx.board.spaces[before.players[before.current].position]?.id;
+    const closes = why.some((w) => w.k === 'why.completesGroup' || w.k === 'why.blocksRival' || w.k === 'why.tradeGroup');
+    const base = did.type === 'acceptTrade' || did.type === 'rejectTrade' ? 300 : priceAt(ctx, spaceId);
+    out.push({
+      move: i,
+      round: before.round,
+      score: base * (closes ? 2 : 1),
+      kind: 'choice',
+      did: whatText(before, ctx, did, none),
+      better: whatText(before, ctx, better, none),
+      why,
+    });
+  }
+  const picked = out.sort((a, b) => b.score - a.score || a.move - b.move).slice(0, hardest ? MAX_LESSONS - 1 : MAX_LESSONS);
+  if (hardest) picked.push(hardest);
+  return picked.sort((a, b) => a.move - b.move);
+}

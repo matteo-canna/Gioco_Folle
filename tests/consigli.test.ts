@@ -99,3 +99,33 @@ describe('consiglio del banchiere', () => {
     }
   }, 20000);
 });
+
+describe('dove ho perso', () => {
+  it('trova al massimo 3 scelte da rivedere, in ordine di mossa', async () => {
+    const { applyAction, chooseBotAction, createGame, actingPlayer } = await import('../src/engine');
+    const { matchLessons, MAX_LESSONS } = await import('../src/ui/advice');
+    const { it: IT } = await import('../src/i18n/it');
+    // Anna (0) gioca "da persona" con le scelte di un computer facile; gli altri sono normali
+    let s = createGame([{ name: 'Anna' }, { name: 'B', isBot: true, bot: { level: 'normale', style: 'equilibrato' } }, { name: 'C', isBot: true, bot: { level: 'normale', style: 'equilibrato' } }], ctx, {}, 11);
+    const states = [s];
+    const actions = [];
+    while (s.phase !== 'gameOver' && actions.length < 2500) {
+      const seat = actingPlayer(s);
+      const view = seat === 0 ? { ...s, players: s.players.map((p, i) => (i === 0 ? { ...p, isBot: true, bot: { level: 'facile' as const, style: 'collezionista' as const } } : p)) } : s;
+      const a = chooseBotAction(view, ctx);
+      s = applyAction(s, a, ctx);
+      actions.push(a);
+      states.push(s);
+    }
+    const lessons = matchLessons(states, actions, ctx, 0);
+    expect(lessons.length).toBeGreaterThan(0);
+    expect(lessons.length).toBeLessThanOrEqual(MAX_LESSONS);
+    expect(lessons.map((l) => l.move)).toEqual([...lessons.map((l) => l.move)].sort((a, b) => a - b));
+    for (const l of lessons) {
+      for (const m of [l.did, l.better, l.rent, ...l.why]) if (m) expect(Object.hasOwn(IT, m.k), m.k).toBe(true);
+      if (l.kind === 'choice') expect(l.did?.k).not.toBe(l.better?.k);
+    }
+    // i computer non ricevono lezioni sulle loro scelte
+    expect(matchLessons(states, actions, ctx, 1).every((l) => l.kind === 'rent')).toBe(true);
+  }, 30000);
+});

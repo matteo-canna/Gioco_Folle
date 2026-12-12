@@ -28,6 +28,9 @@ export const KEYS = {
   preset: 'sdrogopoli-tipo-partita',
   daily: 'sdrogopoli-partita-del-giorno',
   board: 'sdrogopoli-tabellone',
+  // profili degli amici che giocano sullo stesso dispositivo, e il nome di chi ne è il padrone
+  friends: 'sdrogopoli-profili-amici',
+  owner: 'sdrogopoli-proprietario',
 } as const;
 
 export function readPref(key: string): string | null {
@@ -176,6 +179,83 @@ export function loadProgress(): Progress {
 
 export function saveProgress(p: Progress): void {
   writePref(KEYS.profile, JSON.stringify(p));
+}
+
+// ---------- profili per ogni amico sullo stesso dispositivo ----------
+// Il profilo di sempre (KEYS.profile) è di chi possiede il dispositivo: il suo nome si ricorda
+// alla prima partita finita (il primo posto giocato da una persona). Gli amici che giocano sullo
+// stesso telefono hanno ognuno il suo profilo, riconosciuto dal nome scritto nella schermata iniziale.
+
+// Quanti amici al massimo (si tengono quelli che hanno giocato più di recente).
+export const MAX_FRIENDS = 12;
+
+export interface FriendProfile {
+  // il nome come l'ha scritto l'ultima volta
+  name: string;
+  // ultima partita (ISO), per tenere i più recenti
+  last: string;
+  progress: Progress;
+}
+
+// Due nomi sono la stessa persona se coincidono senza maiuscole e spazi in più.
+export function nameKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+}
+
+export function ownerName(): string | null {
+  const n = readPref(KEYS.owner);
+  return n && n.trim() ? n.trim() : null;
+}
+
+export function setOwnerName(name: string): void {
+  writePref(KEYS.owner, name.trim());
+}
+
+export function isOwner(name: string): boolean {
+  const owner = ownerName();
+  return owner === null || nameKey(owner) === nameKey(name);
+}
+
+export function parseFriends(raw: string | null): Record<string, FriendProfile> {
+  try {
+    const o = JSON.parse(raw ?? '{}');
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+    const out: Record<string, FriendProfile> = {};
+    for (const v of Object.values(o as Record<string, unknown>)) {
+      if (!v || typeof v !== 'object') continue;
+      const f = v as Record<string, unknown>;
+      if (typeof f.name !== 'string' || !f.name.trim()) continue;
+      const key = nameKey(f.name);
+      out[key] = { name: f.name.trim().slice(0, 40), last: typeof f.last === 'string' ? f.last : '', progress: parseProgress(JSON.stringify(f.progress ?? {})) };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function loadFriends(): Record<string, FriendProfile> {
+  return parseFriends(readPref(KEYS.friends));
+}
+
+function saveFriends(f: Record<string, FriendProfile>): void {
+  const kept = Object.values(f)
+    .sort((a, b) => b.last.localeCompare(a.last))
+    .slice(0, MAX_FRIENDS);
+  writePref(KEYS.friends, JSON.stringify(Object.fromEntries(kept.map((x) => [nameKey(x.name), x]))));
+}
+
+// Il profilo di chi si chiama così: quello di sempre per il padrone, altrimenti quello dell'amico.
+export function loadProgressFor(name: string): Progress {
+  if (isOwner(name)) return loadProgress();
+  return loadFriends()[nameKey(name)]?.progress ?? emptyProgress();
+}
+
+export function saveProgressFor(name: string, p: Progress, now = new Date()): void {
+  if (isOwner(name)) return saveProgress(p);
+  const friends = loadFriends();
+  friends[nameKey(name)] = { name: name.trim(), last: now.toISOString(), progress: p };
+  saveFriends(friends);
 }
 
 // Tipo di partita scelto l'ultima volta (serve ai traguardi).

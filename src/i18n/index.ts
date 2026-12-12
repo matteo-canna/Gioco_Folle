@@ -142,7 +142,17 @@ function value(name: string, v: string | number | undefined, lang: Lang): string
   return s;
 }
 
-export function format(lang: Lang, key: MsgKey, params?: Params): string {
+// Gli eventi di quartiere hanno un nome a tema sulle mappe che ce l'hanno (regata sul Lago, neve
+// sulle Alpi…): stessa regola, frase diversa. "event.festa" diventa "event.lago.festa" se esiste.
+const THEMED_EVENT = /^(log\.)?event\.(festa|lavori|mercatino|manutenzione)$/;
+export function themedKey(key: string, boardId: string = currentChoice().id): string {
+  if (!THEMED_EVENT.test(key)) return key;
+  const themed = key.replace('event.', `event.${boardId}.`);
+  return Object.hasOwn(it, themed) ? themed : key;
+}
+
+export function format(lang: Lang, rawKey: MsgKey, params?: Params): string {
+  const key = themedKey(rawKey) as MsgKey;
   // la chiave può arrivare dalla rete o da un salvataggio: se non è nota si mostra così com'è
   const template = String((Object.hasOwn(it, key) ? CATALOGS[lang][key] ?? it[key] : null) ?? key);
   return template.replace(/\{(\w+)\}/g, (_, name: string) => value(name, params?.[name], lang));

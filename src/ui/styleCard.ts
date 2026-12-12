@@ -1,7 +1,7 @@
 // Scheda "Il tuo stile di gioco" nel profilo: che tipo di giocatore sei, le tue medie per partita
 // e la mappa dove vai meglio. I calcoli stanno in src/progression/playStyle.ts.
 import { BOARDS } from '../data';
-import { boardTitle, t, type MsgKey } from '../i18n';
+import { boardTitle, getLang, t, type MsgKey } from '../i18n';
 import { careerSummary, type Career } from '../progression/career';
 import { playStyle, type StyleTotals } from '../progression/playStyle';
 import { escapeHtml } from './view';
@@ -28,13 +28,15 @@ export function styleCard(totals: StyleTotals | undefined, career: Career | unde
   }
   const m = bestMap(career);
   const g = ps.perGame;
+  // 7,3 in italiano e spagnolo, 7.3 in inglese
+  const num = (n: number) => n.toLocaleString(getLang());
   return `<section class="play-style" data-style="${ps.style}">
     ${head}
     <p class="play-style-name"><strong>${t(`bot.style.${ps.style}` as MsgKey)}</strong> · ${t(`style.desc.${ps.style}` as MsgKey)}</p>
     <ul class="play-style-stats">
-      <li>${t('style.bought', { n: g.bought })}</li>
-      <li>${t('style.built', { n: g.built })}</li>
-      <li>${t('style.trades', { n: g.trades })}</li>
+      <li>${t('style.bought', { n: num(g.bought) })}</li>
+      <li>${t('style.built', { n: num(g.built) })}</li>
+      <li>${t('style.trades', { n: num(g.trades) })}</li>
       <li>${t('style.rent', { in: `${symbol} ${g.rentReceived}`, out: `${symbol} ${g.rentPaid}` })}</li>
     </ul>
     ${m ? `<p>${t('style.bestMap', { board: escapeHtml(boardTitle(m.id)), wins: m.wins, games: m.games })}</p>` : ''}

@@ -45,6 +45,6 @@ describe('stile di gioco', () => {
     expect(styleCard(undefined, undefined, 'Ƒ')).toContain('Finisci 3 partite');
     const html = styleCard(games(3, { bought: 7, built: 25 }), undefined, 'Ƒ');
     expect(html).toContain('Costruttore');
-    expect(html).toContain('25 case costruite a partita');
+    expect(html).toContain('Case costruite a partita: 25');
   });
 });

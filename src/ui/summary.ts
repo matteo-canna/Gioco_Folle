@@ -171,7 +171,7 @@ export function renderChronicle(state: GameState, ctx: GameContext, boardName?: 
 export function renderSummary(
   state: GameState,
   ctx: GameContext,
-  extra?: { titles?: Record<number, string>; unlocked?: { icon: string; title: string; prize: string }[]; canReplay?: boolean; canRematch?: boolean; boardName?: string; canLessons?: boolean },
+  extra?: { titles?: Record<number, string>; unlocked?: { icon: string; title: string; prize: string }[]; canReplay?: boolean; canRematch?: boolean; boardName?: string; canLessons?: boolean; canMoments?: boolean },
 ): string {
   // medaglie per i primi tre, poi la posizione (fino all'8°)
   const medals = ['1°', '2°', '3°'];
@@ -207,6 +207,7 @@ export function renderSummary(
         <button type="button" data-action="share">${t('share.button')}</button>
         <button type="button" data-action="atlas">${t('tools.atlas')}</button>
         ${extra?.canReplay ? `<button type="button" data-action="replay">${t('replay.button')}</button>` : ''}
+        ${extra?.canMoments ? `<button type="button" data-action="keyMoments">${t('keymoments.button')}</button>` : ''}
         ${extra?.canLessons ? `<button type="button" data-action="lessons">${t('lesson.button')}</button>` : ''}
       </div>
     </section>`;

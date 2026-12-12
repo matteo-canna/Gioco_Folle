@@ -1,4 +1,5 @@
 // Stato della partita e creazione di una nuova partita.
+import { dealSecretGoals, type SecretGoal } from './secretGoals';
 import type { BoardData, CardsData, DeckId } from './types';
 import { deckCards, gameCards } from './cards';
 import { rngStep, type Rng } from './dice';
@@ -108,7 +109,15 @@ export interface GameRules {
   // riscatto dell'ipoteca all'acquisto: chi riceve una casella ipotecata (scambio o bancarotta)
   // sceglie se riscattarla subito al solo valore dell'ipoteca o tenerla ipotecata pagando ora il 10%
   mortgageChoice?: boolean;
+  // obiettivi segreti: ognuno ha una carta nascosta che, completata, vale SECRET_GOAL_BONUS (regola facoltativa)
+  secretGoals?: boolean;
+  // banchiere di turno: il primo che fallisce resta in gioco come banchiere e a ogni giro dà
+  // BANKER_TIP a chi è più indietro (regola facoltativa)
+  bankerRole?: boolean;
 }
+
+// Mancia del banchiere di turno, a ogni giro, a chi ha il patrimonio più basso.
+export const BANKER_TIP = 50;
 
 // ---------- prestiti bancari (regola facoltativa) ----------
 export const LOAN_AMOUNTS = [200, 400] as const;
@@ -334,6 +343,10 @@ export interface GameState {
   landmarks?: Record<string, Landmark>;
   // fase di provenienza quando una carta cantiere interrompe una fase diversa da endTurn
   returnPhase?: Phase;
+  // obiettivi segreti, uno per giocatore (regola facoltativa)
+  secretGoals?: SecretGoal[];
+  // banchiere di turno: il primo giocatore fallito (regola facoltativa)
+  banker?: number | null;
 }
 
 // Numeri raccolti durante la partita per il riepilogo finale.
@@ -477,6 +490,8 @@ export function createGame(players: (string | PlayerSetup)[], gameCtx: GameConte
   };
   if (fullRules.quickStart) dealProperties(state, ctx);
   state.rngState = holder.rngState;
+  // le carte obiettivo dipendono solo dal seme: non toccano dadi e mazzi
+  if (fullRules.secretGoals) state.secretGoals = dealSecretGoals(state.players.length, ctx, holder.seed ?? 0);
   state.history.push(state.players.map((p) => p.money + startingAssets(state, ctx, p.id)));
   return state;
 }

@@ -49,8 +49,11 @@ describe('impostazioni', () => {
       musicVolume: 0,
       background: 'tavolo',
       alerts: 'on',
+      symbols: 'off',
+      commentator: 'on',
     });
     expect(parseSettings('{"alerts":"off"}').alerts).toBe('off');
+    expect(parseSettings('{"symbols":"on","commentator":"off"}')).toMatchObject({ symbols: 'on', commentator: 'off' });
   });
   it('lo sfondo della schermata iniziale si sceglie tra quelli che esistono', () => {
     expect(parseSettings('{"background":"tabellone"}').background).toBe('tabellone');

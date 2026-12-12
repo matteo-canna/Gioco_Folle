@@ -4,7 +4,7 @@ import { toolIcon } from './mapTools';
 // Schermata iniziale: chi gioca, personaggi, regole della casa e classifica tra amici.
 import { BOARDS, DEFAULT_BOARD, board, currentBoard, setBoard } from '../data';
 import { savedBoards } from './boardStore';
-import { BOT_LEVELS, BOT_STYLES, PRESETS, SCENARIOS, SHARE_CUT, SHARES_PER_GROUP, WHEEL_EVERY, estimatedMinutes, type BotStyle, DEMO_MAX_PLAYERS, DEMO_ROUNDS, DEMO_SEAT_BONUS, MAX_PLAYERS, MIN_PLAYERS, QUICK_START_PROPERTIES, QUICK_START_TWO_PLAYERS, SEAT_BONUS, demoRules, type GameRules, type PlayerSetup } from '../engine';
+import { BANKER_TIP, EVENING_MINUTES, roundsForMinutes, SECRET_GOAL_BONUS, BOT_LEVELS, BOT_STYLES, PRESETS, SCENARIOS, SHARE_CUT, SHARES_PER_GROUP, WHEEL_EVERY, estimatedMinutes, type BotStyle, DEMO_MAX_PLAYERS, DEMO_ROUNDS, DEMO_SEAT_BONUS, MAX_PLAYERS, MIN_PLAYERS, QUICK_START_PROPERTIES, QUICK_START_TWO_PLAYERS, SEAT_BONUS, demoRules, type GameRules, type PlayerSetup } from '../engine';
 import { reportUrl } from './report';
 import { DESKTOP } from './platform';
 import { FILE_EXT, MAX_SLOTS, OLD_FILE_EXT, type Slot } from './slots';
@@ -12,6 +12,8 @@ import { escapeHtml } from './view';
 import { renderIntro } from './intro';
 import { buildLabel } from './build';
 import { renderLeaderboard } from './summary';
+import { closeSeason, loadLeague, renderLeague, saveLeague } from './league';
+import { addMyRules, loadMyRules, MAX_MY_RULES, MY_RULES_NAME_MAX, removeMyRules, saveMyRules } from './myRules';
 import { colorName, characterDef, characterImg } from './characters';
 import { boardTitle, getLang, t, tn, type MsgKey } from '../i18n';
 import { KEYS, loadFriends, loadLeaderboard, loadProgress, ownerName, parseProgress, readPref, saveLeaderboard, savePreset, saveProgress, saveProgressFor, writePref } from './prefs';
@@ -216,6 +218,16 @@ function onlineHtml(): string {
 }
 
 // Obiettivo scelto nel menu → regole.
+// Le regole salvate da chi gioca, come tipi di partita in più (con il pulsante per eliminarle).
+function myRulesHtml(): string {
+  return loadMyRules()
+    .map(
+      (r, i) => `<label class="preset mine"><input type="radio" name="preset" value="mine:${i}"><span><strong>${escapeHtml(r.name)}</strong></span>
+        <button type="button" class="link mine-delete" data-myrules-delete="${i}" aria-label="${escapeHtml(t('myrules.delete', { name: r.name }))}">✕</button></label>`,
+    )
+    .join('');
+}
+
 function goalRules(goal: string): Partial<GameRules> {
   const worth = /worth(\d+)/.exec(goal)?.[1];
   const groups = /groups(\d)/.exec(goal)?.[1];
@@ -432,8 +444,20 @@ export function renderSetup(
               <div class="preset-list" role="radiogroup">
                 ${PRESETS.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? 'checked' : ''}><span><strong>${t(`preset.${p.id}` as MsgKey)}</strong></span></label>`).join('')}
                 <label class="preset"><input type="radio" name="preset" value="custom"><span><strong>${t('preset.custom')}</strong></span></label>
+                ${myRulesHtml()}
               </div>
               <p class="preset-text" data-preset-text aria-live="polite"></p>
+              <label class="evening" data-evening hidden>${t('setup.evening')}
+                <select name="evening">${EVENING_MINUTES.map((m) => `<option value="${m}" ${m === 60 ? 'selected' : ''}>${t('setup.eveningMinutes', { n: m })}</option>`).join('')}</select>
+              </label>
+              <div class="my-rules-save">
+                <button type="button" class="link" data-myrules-open>${t('myrules.save')}</button>
+                <span class="my-rules-form" data-myrules-form hidden>
+                  <input name="myrulesName" maxlength="${MY_RULES_NAME_MAX}" aria-label="${t('myrules.name')}" placeholder="${t('myrules.placeholder')}">
+                  <button type="button" data-myrules-save>${t('myrules.confirm')}</button>
+                </span>
+                <span class="hint" data-myrules-msg role="status"></span>
+              </div>
             </fieldset>
             <details class="house-rules">
               <summary>${toolIcon('settings')} ${t('rules.title')}</summary>
@@ -486,6 +510,8 @@ export function renderSetup(
               <label class="check"><input type="checkbox" name="mortgageChoice"> ${toolIcon('card')} ${t('rules.mortgageChoice')}</label>
               <label class="check"><input type="checkbox" name="secretAuctions"> ${toolIcon('lock')} ${t('rules.secretAuctions')}</label>
               <label class="check"><input type="checkbox" name="heroes"> ${toolIcon('trophy')} ${t('rules.heroes')}</label>
+              <label class="check"><input type="checkbox" name="secretGoals"> ${t('rules.secretGoals', { amount: `${money} ${SECRET_GOAL_BONUS}` })}</label>
+              <label class="check"><input type="checkbox" name="bankerRole"> ${t('rules.bankerRole', { amount: `${money} ${BANKER_TIP}` })}</label>
               <label class="check"><input type="checkbox" name="teams"> ${t('rules.teams')}</label>
               <p class="hint">${t('rules.teamsHint')}</p>
               </div>
@@ -520,6 +546,7 @@ export function renderSetup(
         <div class="about-grid">
           <div class="setup-info">${renderIntro()}</div>
           <div class="about-side">
+            <div id="league-slot">${renderLeague()}</div>
             <div id="leaderboard-slot">${renderLeaderboard(loadLeaderboard())}</div>
             <div id="goals-slot">${renderGoals()}</div>
           </div>
@@ -543,6 +570,11 @@ export function renderSetup(
       </dialog>
       ${pickerDialogHtml()}
     </main>`;
+  document.querySelector('#league-slot')!.addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement).closest('[data-league-close]')) return;
+    saveLeague(closeSeason(loadLeague()).league);
+    document.querySelector('#league-slot')!.innerHTML = renderLeague();
+  });
   document.querySelector('#leaderboard-slot')!.addEventListener('click', (e) => {
     if (!(e.target as HTMLElement).closest('[data-reset-leaderboard]')) return;
     saveLeaderboard([]);
@@ -743,8 +775,9 @@ export function renderSetup(
     form.querySelector('[data-summary-board]')!.textContent = boardInput?.closest('label')?.querySelector('strong')?.textContent ?? '';
     const preset = form.querySelector<HTMLInputElement>('input[name=preset]:checked');
     form.querySelector('[data-summary-preset]')!.textContent = preset?.closest('label')?.querySelector('strong')?.textContent ?? '';
-    const text = preset ? (preset.value === 'custom' ? t('presetText.custom') : t(`presetText.${preset.value}` as MsgKey)) : '';
+    const text = preset ? (preset.value === 'custom' ? t('presetText.custom') : preset.value.startsWith('mine:') ? t('myrules.text') : t(`presetText.${preset.value}` as MsgKey)) : '';
     form.querySelector('[data-preset-text]')!.textContent = text;
+    form.querySelector<HTMLElement>('[data-evening]')!.hidden = preset?.value !== 'serata';
   };
   initPicker({
     seats: visibleSeats,
@@ -787,6 +820,7 @@ export function renderSetup(
   // Tipo di partita: imposta le regole della casa; cambiandole a mano diventa "Personalizzata"
   const field = <T extends HTMLElement>(name: string) => form.querySelector<T>(`[name=${name}]`)!;
   const applyPreset = (id: string) => {
+    if (id.startsWith('mine:')) return applyMine(Number(id.slice(5)));
     const p = PRESETS.find((x) => x.id === id);
     if (!p) return;
     const r = p.rules;
@@ -809,6 +843,32 @@ export function renderSetup(
     field<HTMLInputElement>('heroes').checked = !!r.heroes;
     showDuration();
   };
+  // Regole salvate con un nome: rimettono i valori del riquadro così come erano.
+  const applyMine = (index: number) => {
+    const mine = loadMyRules()[index];
+    if (!mine) return;
+    for (const [name, v] of Object.entries(mine.fields)) {
+      const el = form.querySelector<HTMLInputElement | HTMLSelectElement>(`.rules-grid [name="${name}"]`);
+      if (!el) continue;
+      if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = v === true;
+      else if (typeof v === 'string' && [...(el as HTMLSelectElement).options].some((o) => o.value === v)) el.value = v;
+    }
+    quickTouched = true;
+    showDuration();
+  };
+  const ruleFields = () =>
+    Object.fromEntries(
+      [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.rules-grid input[type=checkbox][name], .rules-grid select[name]')]
+        .filter((el) => el.name !== 'demo' && el.name !== 'tips')
+        .map((el) => [el.name, el instanceof HTMLInputElement ? el.checked : el.value]),
+    );
+  const refreshMine = (checkIndex?: number) => {
+    const list = form.querySelector<HTMLElement>('.types .preset-list')!;
+    list.querySelectorAll('.preset.mine').forEach((n) => n.remove());
+    list.insertAdjacentHTML('beforeend', myRulesHtml());
+    if (checkIndex !== undefined) list.querySelector<HTMLInputElement>(`input[value="mine:${checkIndex}"]`)!.checked = true;
+    syncSummary();
+  };
   const showDuration = () => {
     syncSummary();
     const id = form.querySelector<HTMLInputElement>('input[name=preset]:checked')?.value;
@@ -823,6 +883,11 @@ export function renderSetup(
     const bots = named.filter((r) => r.querySelector<HTMLSelectElement>('select')!.value !== 'human').length;
     const people = Math.max(1, named.length - bots);
     const who = tn('setup.people', people) + (bots ? ` ${t('setup.and')} ${tn('setup.computers', bots)}` : '');
+    if (p.id === 'serata') {
+      const minutes = Number(form.querySelector<HTMLSelectElement>('select[name=evening]')!.value);
+      out.textContent = t('setup.eveningRounds', { rounds: roundsForMinutes(minutes, people, bots), who });
+      return;
+    }
     out.textContent = `${t('setup.duration', { rounds: p.rounds, who, minutes: estimatedMinutes(p, people, bots) })}`;
   };
   form.addEventListener('input', (e) => {
@@ -839,7 +904,8 @@ export function renderSetup(
       chooseBoard(el.value);
       syncSummary();
     } else if (el.name === 'preset') applyPreset(el.value);
-    else if (['rounds', 'quick', 'sprint', 'goal', 'pot', 'money', 'buildCards', 'fastAuctions', 'loans', 'wealthTax', 'mortgageChoice', 'secretAuctions', 'heroes'].includes(el.name)) {
+    else if (el.name === 'evening') showDuration();
+    else if (['rounds', 'quick', 'sprint', 'goal', 'pot', 'money', 'buildCards', 'fastAuctions', 'loans', 'wealthTax', 'mortgageChoice', 'secretAuctions', 'heroes', 'secretGoals', 'bankerRole'].includes(el.name)) {
       form.querySelector<HTMLInputElement>('input[name=preset][value=custom]')!.checked = true;
       showDuration();
     } else if (el.matches('select[name^=t]')) showDuration();
@@ -867,6 +933,32 @@ export function renderSetup(
         row.querySelector('input')?.focus();
       }
       syncSeats();
+      showDuration();
+    } else if (b.hasAttribute('data-myrules-open')) {
+      const box = form.querySelector<HTMLElement>('[data-myrules-form]')!;
+      box.hidden = !box.hidden;
+      if (!box.hidden) box.querySelector('input')?.focus();
+    } else if (b.hasAttribute('data-myrules-save')) {
+      const input = form.querySelector<HTMLInputElement>('input[name=myrulesName]')!;
+      const msg = form.querySelector<HTMLElement>('[data-myrules-msg]')!;
+      const list = loadMyRules();
+      const next = addMyRules(list, input.value, ruleFields());
+      if (!input.value.trim()) return input.focus();
+      if (!next) {
+        msg.textContent = t('myrules.full', { n: MAX_MY_RULES });
+        return;
+      }
+      saveMyRules(next);
+      refreshMine(next.findIndex((r) => r.name.toLowerCase() === input.value.trim().slice(0, MY_RULES_NAME_MAX).toLowerCase()));
+      input.value = '';
+      form.querySelector<HTMLElement>('[data-myrules-form]')!.hidden = true;
+      msg.textContent = t('myrules.saved');
+    } else if (b.dataset.myrulesDelete !== undefined) {
+      e.preventDefault();
+      const wasChecked = form.querySelector<HTMLInputElement>(`input[value="mine:${b.dataset.myrulesDelete}"]`)?.checked;
+      saveMyRules(removeMyRules(loadMyRules(), Number(b.dataset.myrulesDelete)));
+      refreshMine();
+      if (wasChecked) form.querySelector<HTMLInputElement>('input[name=preset][value=custom]')!.checked = true;
       showDuration();
     } else if (b.dataset.look !== undefined) openPicker(Number(b.dataset.look));
     else if (b.dataset.summaryLook !== undefined) openPicker(Number(b.dataset.summaryLook));
@@ -897,9 +989,12 @@ export function renderSetup(
       showError(t('rules.teamsHint'));
       return;
     }
-    const rounds = Number(data.get('rounds')) || null;
+    // serata: i giri vengono dal tempo che si ha e da quanti giocano
+    const people = players.filter((p) => !p.isBot).length;
+    const rounds = data.get('preset') === 'serata' ? roundsForMinutes(Number(data.get('evening')) || 60, people, players.length - people) : Number(data.get('rounds')) || null;
     // il tipo di partita serve ai traguardi ("vinci con tre tipi diversi")
-    savePreset(String(data.get('preset') ?? 'custom'));
+    const presetId = String(data.get('preset') ?? 'custom');
+    savePreset(presetId.startsWith('mine:') ? 'custom' : presetId);
     closePicker();
     onStart({
       players,
@@ -919,6 +1014,8 @@ export function renderSetup(
         mortgageChoice: data.get('mortgageChoice') === 'on',
         secretAuctions: data.get('secretAuctions') === 'on',
         heroes: data.get('heroes') === 'on',
+        secretGoals: data.get('secretGoals') === 'on',
+        bankerRole: data.get('bankerRole') === 'on',
         // le squadre vogliono un numero pari di giocatori, almeno quattro
         teams: data.get('teams') === 'on' && players.length >= 4 && players.length % 2 === 0,
         quickStart: data.get('quick') === 'on',

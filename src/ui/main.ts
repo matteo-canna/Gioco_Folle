@@ -21,7 +21,7 @@ import { audio } from './audio';
 import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadProgressFor, ownerName, setOwnerName, saveProgressFor, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
-import { explainBotAction,reactionReasons } from '../engine';
+import { explainBotAction,reactionReasons,fairTrade,SECRET_GOAL_BONUS } from '../engine';
 import { careerGameKey } from '../progression/career';
 import { analyzeStates,analyzeMatch } from '../analysis/match';
 import { soundFor,moodForState } from './sounds';
@@ -46,6 +46,9 @@ import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay'
 import { boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
 import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
 import { bankerAdvice, dangerAlerts, matchLessons, type Lesson } from './advice';
+import { commentary } from './commentator';
+import { leagueSummaryHtml, loadLeague, recordLeagueGame, saveLeague, type LeagueResult } from './league';
+import type { KeyMoment } from '../analysis/match';
 import { createTournament, currentTournamentBoard, loadTournament, recordTournamentStage, saveTournament, tournamentStandings, type TournamentState } from './tournament';
 
 // senza "rng": i dadi vengono dal generatore della partita, che parte da un seme casuale.
@@ -668,6 +671,41 @@ function controlsHtml(s: GameState): string {
 
 // "Dove ho perso": a fine partita il banchiere rivede le scelte di chi gioca su questo schermo.
 let lessons: { state: GameState; html: string } | null = null;
+// risultato del campionato tra amici per la partita appena finita
+let leagueResult: { state: GameState; res: LeagueResult } | null = null;
+
+// Momenti decisivi: i tre momenti che hanno deciso la partita, da rivedere e condividere.
+const KEY_MOMENTS = 3;
+let keyMoments: { state: GameState; list: KeyMoment[] } | null = null;
+function momentLine(m: KeyMoment, s: GameState): string {
+  const name = (i: number | undefined) => (i === undefined ? '' : s.players[i]?.name ?? '');
+  return t(`km.${m.type}` as MsgKey, {
+    round: m.round,
+    name: name(m.players[0]),
+    other: name(m.players[1]),
+    amount: m.amount !== undefined ? money(m.amount) : '',
+    ...(m.spaceId ? { space: m.spaceId } : {}),
+    ...(m.group ? { group: m.group } : {}),
+  });
+}
+function keyMomentsHtml(s: GameState): string {
+  if (!keyMoments || keyMoments.state !== s) return '';
+  const list = keyMoments.list;
+  return `<section class="summary key-moments" role="region" aria-label="${t('keymoments.title')}">
+    <h4>${t('keymoments.button')}</h4>
+    ${
+      list.length
+        ? `<ol class="key-moment-list">${list.map((m) => `<li><span>${escapeHtml(momentLine(m, s))}</span> <button type="button" class="link" data-action="watchMoment" data-move="${m.move}">${t('keymoments.watch')}</button></li>`).join('')}</ol>
+           <button type="button" data-action="shareMoments">${t('keymoments.share')}</button> <span class="hint" data-moments-msg role="status"></span>`
+        : `<p>${t('keymoments.none')}</p>`
+    }
+  </section>`;
+}
+function buildKeyMoments(): KeyMoment[] {
+  const file = session.toFile();
+  if (!file) return [];
+  return analyzeStates(replayStates(file, ctx), file.actions, ctx, { maxMoments: KEY_MOMENTS }).moments;
+}
 function lessonHtml(l: Lesson): string {
   const body =
     l.kind === 'rent' && l.rent
@@ -711,7 +749,17 @@ function helpHtml(s: GameState): string {
         <div class="advice-buttons"><button type="button" class="primary" data-action="adviceDo">${t('advice.do')}</button><button type="button" class="link" data-action="adviceHide">${t('advice.hide')}</button></div>
       </div>`
     : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">💡 ${t('advice.button')}</button>`;
-  return `<div class="table-help">${alertsHtml}${adviceHtml}</div>`;
+  return `<div class="table-help">${alertsHtml}${adviceHtml}${secretGoalHtml(s, seat)}</div>`;
+}
+
+// Obiettivo segreto di chi gioca adesso: chiuso finché non lo si apre, così gli altri non lo vedono.
+function secretGoalHtml(s: GameState, seat: number): string {
+  const goal = s.secretGoals?.[seat];
+  if (!goal || goal.doneRound !== undefined) return '';
+  return `<details class="secret-goal"><summary>${t('secret.title')} <small>${t('secret.show')}</small></summary>
+    <p><strong>${escapeHtml(t(`goal.${goal.id}` as MsgKey))}</strong></p>
+    <p class="hint">${t('secret.reward', { amount: money(SECRET_GOAL_BONUS) })}</p>
+  </details>`;
 }
 
 function renderTournamentBanner(): string {
@@ -748,7 +796,7 @@ function infoHtml(s: GameState): string {
     : null;
   const onlineRematch = online && s.phase === 'gameOver' ? renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
   return `
-    ${s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s }) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : viewMode === '3d' ? renderEvents(s) : ''}
+    ${s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s, canMoments: !!session.toFile() && keyMoments?.state !== s }) + (leagueResult?.state === s ? leagueSummaryHtml(leagueResult.res) : '') + keyMomentsHtml(s) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : viewMode === '3d' ? renderEvents(s) : ''}
     ${expedition(s, mySeats(s), viewMode === '3d')}
     ${news.length ? `<div class="news"><h4>${t('news.title')}</h4><ul>${news.map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ul></div>` : ''}
     ${selected ? '' : `<p class="hint">${t('hint.tapSpace')}</p>`}
@@ -1147,7 +1195,7 @@ function myTitles(s: GameState): Record<number, string> {
 let replay: Replay | null = null;
 
 // Finestra con il tabellone 2D che rigioca la partita dal primo lancio.
-function openReplay(): void {
+function openReplay(startAt?: number): void {
   const file = session.toFile();
   if (!file) return;
   document.querySelector('.replay-dialog')?.remove();
@@ -1224,6 +1272,8 @@ function openReplay(): void {
     dialog.remove();
   });
   dialog.showModal();
+  // dai momenti decisivi: si parte poco prima della mossa e si guarda come va
+  if (startAt !== undefined && frames.length > 1) replay.seek(Math.max(0, startAt - 2) / (frames.length - 1));
   replay.play();
   draw(replay.view());
 }
@@ -1239,6 +1289,11 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
     const reason=[...reactionReasons(prev,state,action,ctx),...explainBotAction(prev,action,ctx)]
       .find(r=>lines.includes(r.code) && state.players[r.player]?.isBot);
     if(reason) notices.push({k:('say.'+reason.code) as MsgKey,p:{name:state.players[reason.player].name}});
+  }
+  // il cronista: una frase nei momenti importanti (si spegne dalle impostazioni)
+  if (loadSettings().commentator === 'on' && Number.isFinite(speed.factor)) {
+    const line = commentary(prev, state, ctx);
+    if (line) notices.push(line);
   }
   const moments = bigMoments(prev, state, ctx);
   // la bancarotta è già nel registro; quartieri e palazzi si dicono a parte
@@ -1262,6 +1317,12 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   // partita appena finita: il risultato entra nella classifica tra amici
   if (prev.phase !== 'gameOver' && state.phase === 'gameOver') {
     saveLeaderboard(addResult(loadLeaderboard(), state, ctx));
+    // campionato tra amici: solo le partite sullo stesso dispositivo con almeno due persone
+    if (!online && dailyDay === null) {
+      const res = recordLeagueGame(loadLeague(), state, ctx);
+      if (res) saveLeague(res.league);
+      leagueResult = res ? { state, res } : null;
+    }
     checkGoals(state);
     if (activeTournament && !activeTournament.completed) {
       activeTournament = recordTournamentStage(activeTournament, state, ctx);
@@ -1327,6 +1388,34 @@ app.addEventListener('click', (e) => {
     case 'advice':
       adviceAt = eventNo(state);
       return render();
+    case 'keyMoments':
+      keyMoments = { state, list: buildKeyMoments() };
+      render();
+      app.querySelector('.key-moments')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    case 'watchMoment':
+      openReplay(Number(target.dataset.move));
+      return;
+    case 'shareMoments': {
+      if (!keyMoments) return;
+      const body = `${t('keymoments.shareTitle')}\n${keyMoments.list.map((m) => `• ${momentLine(m, state)}`).join('\n')}`;
+      const note = app.querySelector<HTMLElement>('[data-moments-msg]');
+      if (navigator.share) void navigator.share({ title: t('keymoments.title'), text: body }).catch(() => undefined);
+      else void navigator.clipboard?.writeText(body).then(() => note && (note.textContent = t('keymoments.copied')));
+      return;
+    }
+    case 'fairTrade': {
+      const offer = fairTrade(state, ctx, state.current);
+      if (!offer) {
+        error = t('fair.none');
+        return render();
+      }
+      tradeDraft = { to: offer.to, give: { ...offer.give, spaces: [...offer.give.spaces] }, get: { ...offer.get, spaces: [...offer.get.spaces] } };
+      error = '';
+      render();
+      announce(t('fair.filled', { name: state.players[offer.to].name }));
+      return;
+    }
     case 'lessons':
       lessons = { state, html: buildLessons(state) };
       render();

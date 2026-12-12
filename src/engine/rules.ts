@@ -1,7 +1,8 @@
 // Regole di gioco: ogni azione produce un nuovo stato senza modificare quello precedente.
 import { rollDice } from './dice';
 import { deckCards, findCard, gameCards } from './cards';
-import { defaultRules, emptyStats, shuffle, withRng, EVENT_IDS, FOUNTAIN_FACTOR, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, LOAN_MAX, WEALTH_TAX_EVERY, WEALTH_TAX_RATE, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId, MARKET_IDS, MARKET_PAY, MAX_JAIL_ATTEMPTS, SPRINT_FACES, UPKEEP_PER_HOUSE, WHEEL_EVERY, type EventId, type GameContext, type GroupEvent, type MarketId, type PendingMortgage, type SprintFace, type GameState, type Player, type PlayerStats, type TradeOffer, type TradeSide } from './state';
+import { BANKER_TIP, defaultRules, emptyStats, shuffle, withRng, EVENT_IDS, FOUNTAIN_FACTOR, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, LOAN_MAX, WEALTH_TAX_EVERY, WEALTH_TAX_RATE, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId, MARKET_IDS, MARKET_PAY, MAX_JAIL_ATTEMPTS, SPRINT_FACES, UPKEEP_PER_HOUSE, WHEEL_EVERY, type EventId, type GameContext, type GroupEvent, type MarketId, type PendingMortgage, type SprintFace, type GameState, type Player, type PlayerStats, type TradeOffer, type TradeSide } from './state';
+import { SECRET_GOAL_BONUS, secretGoalMet } from './secretGoals';
 import { heroBuildCost, heroBuyPrice, heroJailFine, heroLoanInterest, heroRentAdjust, heroSalaryBonus, heroTaxAmount } from './heroes';
 import type { BoardData, Card, CardEffect, DeckId, PropertySpace, Space } from './types';
 import { format, type MsgKey, type Params } from '../i18n';
@@ -232,6 +233,7 @@ export function salaryOf(state: GameState, ctx: GameContext): number {
 // Inizio di un giro: si estrae l'evento del quartiere e, ogni WHEEL_EVERY giri, gira la ruota.
 function startRound(state: GameState, ctx: GameContext): void {
   state.roundStarted = state.round;
+  if (state.rules?.bankerRole && state.banker != null) bankerTip(state, ctx);
   if (state.rules?.wealthTax && state.round > 0 && state.round % WEALTH_TAX_EVERY === 0) {
     applyWealthTax(state, ctx);
   }
@@ -246,6 +248,28 @@ function startRound(state: GameState, ctx: GameContext): void {
   const id = EVENT_IDS[Math.floor(ctx.rng!() * EVENT_IDS.length)] as EventId;
   const group = groups[Math.floor(ctx.rng!() * groups.length)].id;
   applyGroupEvent(state, ctx, { id, group, round: state.round });
+}
+
+// Banchiere di turno: chi è fallito per primo dà una mancia dalla banca a chi ha il patrimonio
+// più basso tra quelli ancora in gioco (a pari merito, il primo nell'ordine dei posti).
+function bankerTip(state: GameState, ctx: GameContext): void {
+  const alive = state.players.filter((p) => !p.bankrupt);
+  if (alive.length < 2) return;
+  const poorest = alive.reduce((a, b) => (netWorth(state, ctx, b.id) < netWorth(state, ctx, a.id) ? b : a));
+  poorest.money += BANKER_TIP;
+  log(state, 'log.bankerTip', { banker: state.players[state.banker!].name, name: poorest.name, amount: BANKER_TIP });
+}
+
+// Obiettivi segreti: chi ne completa uno lo scopre e incassa il premio.
+function checkSecretGoals(state: GameState, ctx: GameContext): void {
+  for (const p of state.players) {
+    const goal = state.secretGoals?.[p.id];
+    if (!goal || goal.doneRound !== undefined || p.bankrupt) continue;
+    if (!secretGoalMet(state, ctx, p.id, goal.id)) continue;
+    goal.doneRound = state.round;
+    p.money += SECRET_GOAL_BONUS;
+    log(state, `log.secretGoal.${goal.id}` as MsgKey, { name: p.name, amount: SECRET_GOAL_BONUS });
+  }
 }
 
 // Tassa sul patrimonio: all'inizio dei giri 5, 10, 15... chi è in testa (o la squadra in testa,
@@ -1470,6 +1494,10 @@ function doBankrupt(state: GameState, ctx: GameContext): void {
   p.inJail = false;
   stat(state, p.id).bankruptRound = state.round;
   log(state, 'log.bankrupt', { name: p.name });
+  if (state.rules?.bankerRole && state.banker == null) {
+    state.banker = p.id;
+    log(state, 'log.bankerNew', { name: p.name, amount: BANKER_TIP });
+  }
 
   const alive = state.players.filter((pl) => !pl.bankrupt);
   // con le squadre si va avanti finché resta in piedi più di una squadra
@@ -1545,7 +1573,10 @@ export function applyAction(state: GameState, action: Action, gameCtx: GameConte
     case 'chooseMortgage': doChooseMortgage(next, ctx, action.spaceId, action.redeem); break;
   }
   // obiettivi della partita: si controllano dopo ogni mossa, ma non a metà di un'asta, di uno scambio o di una scelta d'ipoteca
-  if (next.phase !== 'gameOver' && next.phase !== 'auction' && next.phase !== 'mortgageChoice' && !next.trade) checkGoals(next, ctx);
+  if (next.phase !== 'gameOver' && next.phase !== 'auction' && next.phase !== 'mortgageChoice' && !next.trade) {
+    if (next.secretGoals) checkSecretGoals(next, ctx);
+    checkGoals(next, ctx);
+  }
   // si tengono solo gli ultimi eventi: lo stato resta piccolo da copiare e salvare
   if (next.log.length > MAX_LOG) next.log.splice(0, next.log.length - MAX_LOG);
   return next;

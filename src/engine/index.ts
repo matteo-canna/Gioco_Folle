@@ -12,3 +12,4 @@ export * from './heroes';
 export * from './scenarios';
 export * from './botPlan';
 export * from './botReasons';
+export * from './secretGoals';

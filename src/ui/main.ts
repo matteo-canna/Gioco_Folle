@@ -30,7 +30,7 @@ import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoa
 import { setupOffline } from './pwa';
 import { DESKTOP, setupDesktopLinks } from './platform';
 import { reportUrl } from './report';
-import { logToText } from './logText';
+import { compactNews, logToText } from './logText';
 import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, listSlots, parseSaveText, saveSlot } from './slots';
 import { cleanCode, codeFromHash, openTransport, renderLobby, renderOnlineRematch, tableCode, updateLobby, type LobbyView } from './online';
 import { HostRoom, type HostSnapshot } from '../net/host';
@@ -43,7 +43,7 @@ import { shareResult } from './share';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
-import { boardTitle, getLang, t, text, type MsgKey } from '../i18n';
+import { boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
 import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
 import { bankerAdvice, dangerAlerts } from './advice';
 import { createTournament, currentTournamentBoard, loadTournament, recordTournamentStage, saveTournament, tournamentStandings, type TournamentState } from './tournament';
@@ -712,8 +712,9 @@ function renderTournamentBanner(): string {
 // Nel 2D l'evento del quartiere sta al centro del tabellone; nel 3D lì non c'è posto, quindi
 // compare nel pannello di fianco.
 function infoHtml(s: GameState): string {
-  const fresh = Math.min(Math.max((s.eventCount ?? 0) - newsFrom, 0), s.log.length, 8);
-  const news = fresh ? s.log.slice(-fresh) : [];
+  // si leggono fino a 40 righe nuove, poi quelle uguali di seguito diventano una (al massimo 8 righe)
+  const fresh = Math.min(Math.max((s.eventCount ?? 0) - newsFrom, 0), s.log.length, 40);
+  const news = fresh ? compactNews(s.log.slice(-fresh), (id) => spaceName(id)).slice(-8) : [];
   const rematchInfo = online?.room.rematch
     ? online.role === 'host'
       ? {

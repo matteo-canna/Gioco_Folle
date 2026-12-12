@@ -60,3 +60,46 @@ export function logToText(state: GameState, lang: Lang): string {
 
   return out.join('\n');
 }
+
+// Righe di "Cosa è successo" più corte: le azioni uguali di seguito dello stesso giocatore
+// (costruire, vendere case, ipotecare) diventano una riga sola, per esempio
+// "Bruno costruisce 7 case: Malga (3), Fienile (2), Mulino (2)."
+// "spaceName" scrive il nome della casella nella lingua di chi legge.
+const GROUPED: Record<string, MsgKey> = {
+  'log.builds': 'log.buildsMany',
+  'log.sellsHouse': 'log.sellsHouseMany',
+  'log.mortgages': 'log.mortgagesMany',
+};
+
+export function compactNews(lines: readonly GameState['log'][number][], spaceName: (id: string) => string): GameState['log'][number][] {
+  const out: GameState['log'][number][] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const key = line && typeof line === 'object' ? line.k : '';
+    const many = GROUPED[key];
+    if (!many || typeof line !== 'object') {
+      out.push(line);
+      i++;
+      continue;
+    }
+    const name = line.p?.name;
+    let j = i;
+    const counts = new Map<string, number>();
+    while (j < lines.length) {
+      const l = lines[j];
+      if (!l || typeof l !== 'object' || l.k !== key || l.p?.name !== name) break;
+      const sp = String(l.p?.space ?? '');
+      counts.set(sp, (counts.get(sp) ?? 0) + 1);
+      j++;
+    }
+    const n = j - i;
+    if (n === 1) out.push(line);
+    else {
+      const list = [...counts].map(([id, c]) => (c > 1 ? `${spaceName(id)} (${c})` : spaceName(id))).join(', ');
+      out.push({ k: many, p: { name: String(name ?? ''), n, list } });
+    }
+    i = j;
+  }
+  return out;
+}

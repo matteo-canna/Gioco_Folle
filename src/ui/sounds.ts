@@ -2,6 +2,7 @@
 import { actingPlayer, completeGroups, type Action, type BoardData, type GameState } from '../engine';
 import { board, cards } from '../data';
 import type { Sfx } from './audio';
+import { moodFor, sceneFor, type Mood } from './audioScenes';
 
 export function soundFor(prev: GameState, next: GameState, action: Action, boardData: BoardData = board): Sfx | null {
   // le frasi nuove del registro (le partite vecchie hanno righe di testo, le nuove una chiave)
@@ -45,4 +46,15 @@ export function soundFor(prev: GameState, next: GameState, action: Action, board
 // Suono per lo sblocco di uno o più traguardi.
 export function soundForAchievement(unlockedCount: number): Sfx | null {
   return unlockedCount > 0 ? 'goal' : null;
+}
+
+// Atmosfera della musica per questo stato (asta, tensione, vittoria o esplorazione): da passare a
+// audio.setMood dopo ogni azione. Usa solo informazioni visibili a tutti.
+export function moodForState(state: GameState): Mood {
+  return moodFor(state);
+}
+
+// Chiave del paesaggio sonoro per un tabellone (o chiave audio): da passare a audio.setScene.
+export function sceneKeyFor(boardId: string | null | undefined): string {
+  return sceneFor(boardId).key;
 }

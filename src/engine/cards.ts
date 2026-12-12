@@ -1,7 +1,7 @@
 // Valore in soldi di un effetto di carta: serve al computer per scegliere tra due opzioni
 // e ai test per controllare che i mazzi siano equilibrati (valore medio vicino a zero).
 import cantiereJson from '../data/cards.cantiere.json';
-import type { Card, CardEffect, CardsData, DeckId } from './types';
+import type { BoardData, Card, CardEffect, CardsData, DeckId } from './types';
 
 export const cantiereCardsData = cantiereJson as CardsData;
 
@@ -10,6 +10,23 @@ export function deckCards(data: CardsData, deck: DeckId): Card[] {
   const found = data.cards.filter((c) => c.deck === deck);
   if (found.length > 0 || deck !== 'cantiere') return found;
   return cantiereCardsData.cards;
+}
+
+// Le carte della partita: quelle di base più quelle proprie del tabellone (se ne ha).
+// Il risultato si ricorda per ogni coppia mazzi-tabellone, così non si ricrea a ogni mossa.
+const merged = new WeakMap<CardsData, WeakMap<BoardData, CardsData>>();
+export function gameCards(ctx: { cards: CardsData; board: BoardData }): CardsData {
+  const extra = ctx.board.cards;
+  if (!extra?.length) return ctx.cards;
+  let byBoard = merged.get(ctx.cards);
+  if (!byBoard) merged.set(ctx.cards, (byBoard = new WeakMap()));
+  let out = byBoard.get(ctx.board);
+  if (!out) {
+    const known = new Set(ctx.cards.cards.map((c) => c.id));
+    out = { ...ctx.cards, cards: [...ctx.cards.cards, ...extra.filter((c) => !known.has(c.id))] };
+    byBoard.set(ctx.board, out);
+  }
+  return out;
 }
 
 // Trova una carta per id nel contesto della partita o nel mazzo Cantiere.

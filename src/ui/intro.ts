@@ -34,7 +34,7 @@ export function gameFacts(): { value: string; label: string }[] {
     { value: `${MIN_PLAYERS}-${MAX_PLAYERS}`, label: t('facts.players') },
     { value: String(board.spaces.length), label: t('facts.spaces') },
     { value: String(board.groups.length), label: t('facts.groups') },
-    { value: String(cards.cards.length), label: t('facts.cards') },
+    { value: String(cards.cards.length + (board.cards?.length ?? 0)), label: t('facts.cards') },
     { value: `${SYMBOL()} ${board.startingMoney}`, label: t('facts.start') },
     { value: `${SYMBOL()} ${salary}`, label: t('facts.salary') },
   ];

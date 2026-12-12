@@ -1,7 +1,11 @@
 // I tabelloni disponibili. Ognuno ha i suoi dati e i nomi inglesi delle caselle che si traducono
 // (le vie e i quartieri sono nomi propri e restano in italiano, come sul tabellone grande).
-// Le carte sono le stesse per tutti: puntano alle caselle per "ruolo" (vedi "targets" nei JSON).
-import type { BoardData } from '../engine/types';
+// Le carte di base sono le stesse per tutti: puntano alle caselle per "ruolo" (vedi "targets" nei JSON).
+// I tre tabelloni illustrati hanno in più 6 carte loro (cards.<id>.json), mescolate negli stessi mazzi.
+import type { BoardData, Card } from '../engine/types';
+import lagoCards from './cards.lago.json';
+import alpiCards from './cards.alpi.json';
+import ventiCards from './cards.venti.json';
 import cittaJson from './board.json';
 import cittaEn from './board.en.json';
 import cittaEs from './board.es.json';
@@ -21,6 +25,10 @@ import ventiJson from './board.venti.json';
 import ventiEn from './board.venti.en.json';
 import ventiEs from './board.venti.es.json';
 
+function withCards(data: BoardData, cards: Card[]): BoardData {
+  return { ...data, cards };
+}
+
 export interface BoardChoice {
   id: string;
   data: BoardData;
@@ -34,9 +42,9 @@ export interface BoardChoice {
 
 // I tabelloni da scegliere: i tre illustrati (Lago, Passo Alpino, Isola dei Venti, dicembre 2026).
 export const BOARDS: BoardChoice[] = [
-  { id: 'lago', data: lagoJson as BoardData, names: lagoEn as Record<string, string>, namesEs: lagoEs as Record<string, string> },
-  { id: 'alpi', data: alpiJson as BoardData, names: alpiEn as Record<string, string>, namesEs: alpiEs as Record<string, string> },
-  { id: 'venti', data: ventiJson as BoardData, names: ventiEn as Record<string, string>, namesEs: ventiEs as Record<string, string> },
+  { id: 'lago', data: withCards(lagoJson as BoardData, lagoCards.cards as Card[]), names: lagoEn as Record<string, string>, namesEs: lagoEs as Record<string, string> },
+  { id: 'alpi', data: withCards(alpiJson as BoardData, alpiCards.cards as Card[]), names: alpiEn as Record<string, string>, namesEs: alpiEs as Record<string, string> },
+  { id: 'venti', data: withCards(ventiJson as BoardData, ventiCards.cards as Card[]), names: ventiEn as Record<string, string>, namesEs: ventiEs as Record<string, string> },
 ];
 
 // I tabelloni di prima: non si scelgono più, ma restano per riprendere partite salvate, repliche e link vecchi.

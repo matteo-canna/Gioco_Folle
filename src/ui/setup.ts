@@ -1,3 +1,4 @@
+import { styleCard } from './styleCard';
 import { careerPanel } from './careerPanel';
 import { toolIcon } from './mapTools';
 // Schermata iniziale: chi gioca, personaggi, regole della casa e classifica tra amici.
@@ -275,6 +276,7 @@ export function renderGoals(): string {
       <summary>${toolIcon('trophy')} ${t('goals.title2', { done: have.size, all: ACHIEVEMENTS.length })}</summary>
       <h4>${t('profile.title')} · ${have.size}/${ACHIEVEMENTS.length}</h4>
       ${careerPanel(p.profile.career)}
+      ${styleCard(p.profile.style, p.profile.career, board.currency.symbol)}
       <button type="button" data-cup>${toolIcon('trophy')} ${t('tools.preview')}</button>
       <progress class="trophy-progress"  aria-label="${t('profile.title')}" max="${ACHIEVEMENTS.length}" value="${have.size}"></progress>
       <ul class="profile-stats">${stats}</ul>

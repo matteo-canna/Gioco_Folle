@@ -3,7 +3,7 @@ import { toolIcon } from './mapTools';
 // Funzioni di rendering: trasformano lo stato del motore in HTML.
 import { board, cards, currentBoard } from '../data';
 import { boardArt } from './boardArt';
-import { actingPlayer, BOT_LEVELS, MAX_COUNTERS, tradeCompletions, BOT_STYLES, canTakeLoan, completeGroups, computeRent, debtOptions, heroBuildCost, heroBuyPrice, heroForPlayer, heroJailFine, landmarkPrice, liquidationValue, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, loanDebtFor, MIN_BID, minRaise, netWorth, ownsWholeGroup, sharePrice, sharesOf, transferInterest, unmortgageCost, FOUNTAIN_FACTOR, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type BotProfile, type GameState, type LandmarkId, type Space, type TradeSide } from '../engine';
+import { actingPlayer, findCard, gameCards, BOT_LEVELS, MAX_COUNTERS, tradeCompletions, BOT_STYLES, canTakeLoan, completeGroups, computeRent, debtOptions, heroBuildCost, heroBuyPrice, heroForPlayer, heroJailFine, landmarkPrice, liquidationValue, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, loanDebtFor, MIN_BID, minRaise, netWorth, ownsWholeGroup, sharePrice, sharesOf, transferInterest, unmortgageCost, FOUNTAIN_FACTOR, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type BotProfile, type GameState, type LandmarkId, type Space, type TradeSide } from '../engine';
 import { appearanceOf, characterImg, inkOn, playerColor, playerMarks } from './characters';
 import { deckName, cardOption, cardText, spaceName, t, text, tn, type MsgKey } from '../i18n';
 
@@ -427,9 +427,9 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
     }
   }
   if (state.phase === 'cardChoice') {
-    const card = cards.cards.find((c) => c.id === state.pendingCard);
+    const card = findCard(gameCards({ board, cards }), state.pendingCard);
     if (card?.effect.kind === 'choice') {
-      b.push(`<div class="offer card-choice">${postcard(card.deck)}<h4>${escapeHtml(deckName(card.deck))}</h4><p>${escapeHtml(cardText(card.id))}</p><p class="hint">${t('card.choose')}</p></div>`);
+      b.push(`<div class="offer card-choice">${postcard(card.deck)}<h4>${escapeHtml(deckName(card.deck))}</h4>${board.cards?.some((c) => c.id === card.id) ? `<span class="map-card-tag">★ ${t('card.mapTag')}</span>` : ''}<p>${escapeHtml(cardText(card.id))}</p><p class="hint">${t('card.choose')}</p></div>`);
       card.effect.options.forEach((_, i) => b.push(`<button class="${i === 0 ? 'primary' : ''}" data-action="chooseCard" data-option="${i}">${escapeHtml(cardOption(card.id, i))}</button>`));
       return b.join('');
     }
@@ -718,6 +718,7 @@ export function renderShortcutsModal(): string {
     ['E', 'shortcuts.endTurn'],
     ['T', 'shortcuts.trade'],
     ['O', 'shortcuts.overview'],
+    ['C', 'shortcuts.advice'],
     ['?', 'shortcuts.help'],
     ['Esc', 'shortcuts.close'],
   ];

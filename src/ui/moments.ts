@@ -1,4 +1,5 @@
 import { postcard } from './cardArt';
+import { board } from '../data';
 import { toolIcon } from './mapTools';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
@@ -97,6 +98,14 @@ export function showNotices(lines: Message[], durationFactor = 1): void {
     if (m.k === 'log.draws') {
       el.classList.add('drawn-card');
       el.innerHTML = postcard('card');
+      // le carte proprie della mappa hanno un'etichetta, così si riconoscono
+      if (board.cards?.some((c) => c.id === m.p?.card)) {
+        el.classList.add('map-card');
+        const tag = document.createElement('span');
+        tag.className = 'map-card-tag';
+        tag.textContent = `★ ${t('card.mapTag')}`;
+        el.append(tag);
+      }
       el.append(document.createTextNode(text(m)));
     } else el.textContent = text(m);
     box.append(el);

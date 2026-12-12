@@ -366,3 +366,38 @@
   font-family: var(--font-mono); font-size: 0.85em; font-weight: 700;
 }
 
+
+/* Avvisi di pericolo e consiglio del banchiere, sotto i pulsanti del turno (src/ui/advice.ts). */
+.table-help { display: grid; gap: 6px; margin-top: 8px; }
+.danger-alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.danger-alerts li {
+  padding: 6px 10px; border-radius: 8px; line-height: 1.35; font-size: .92em;
+  background: rgba(217, 164, 65, .16); border-left: 4px solid #d9a441;
+}
+.advice-btn { justify-self: start; font-size: .92em; }
+.advice {
+  padding: 10px 12px; border-radius: 10px; border: 2px solid #d9a441;
+  background: rgba(255, 245, 220, .08);
+}
+.advice h4 { margin: 0 0 4px; font-size: .95em; }
+.advice p { margin: 0 0 4px; line-height: 1.4; }
+.advice-what { font-weight: 700; }
+.advice-why { opacity: .9; font-size: .92em; }
+.advice-buttons { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+@media (max-width: 700px) {
+  .action-bar .table-help { margin-top: 4px; }
+  .action-bar .danger-alerts li { font-size: .85em; padding: 4px 8px; }
+}
+
+/* Il tuo stile di gioco (profilo) */
+.play-style { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: var(--panel); border-left: 4px solid #d9a441; }
+.play-style h4 { margin: 0 0 6px; }
+.play-style p { margin: 0 0 6px; line-height: 1.4; }
+.play-style-stats { margin: 0 0 6px; padding-left: 1.2em; display: grid; gap: 2px; }
+/* "Fai questa mossa": stesso tasto d'oro dei pulsanti del turno, più piccolo */
+.game .advice .advice-buttons button.primary {
+  padding: 6px 14px; min-height: 40px; border-radius: 8px; font-weight: 800; color: #081c12;
+  border: 1px solid #f6dc8d; background: linear-gradient(180deg, #f5d882 0%, #dba63d 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .48), inset 0 -3px 0 rgba(112, 74, 10, .45);
+}
+.game .advice .advice-buttons button.primary:hover { background: linear-gradient(180deg, #fae297 0%, #e5b249 100%); }

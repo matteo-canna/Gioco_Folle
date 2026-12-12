@@ -1,0 +1,73 @@
+{
+  "cards": [
+    {
+      "id": "ve-sorte-17",
+      "deck": "sorte",
+      "text": "Il maestrale gonfia le vele: corri al traghetto più vicino.",
+      "effect": {
+        "kind": "moveToNearest",
+        "spaceType": "station"
+      }
+    },
+    {
+      "id": "ve-sorte-18",
+      "deck": "sorte",
+      "text": "La mareggiata porta a riva un'anfora antica. Incassa 80.",
+      "effect": {
+        "kind": "gain",
+        "amount": 80
+      }
+    },
+    {
+      "id": "ve-sorte-19",
+      "deck": "sorte",
+      "text": "Mare grosso: il traghetto non parte.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          {
+            "label": "Aspetti al porto: torna indietro di 2 caselle",
+            "effect": {
+              "kind": "moveBy",
+              "steps": -2
+            }
+          },
+          {
+            "label": "Noleggi un peschereccio: paghi 40",
+            "effect": {
+              "kind": "pay",
+              "amount": 40
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ve-quartiere-17",
+      "deck": "quartiere",
+      "text": "Il vento ha portato via le tegole: ripari i tetti. Paga 25 per casa e 75 per palazzo.",
+      "effect": {
+        "kind": "repairs",
+        "perHouse": 25,
+        "perHotel": 75
+      }
+    },
+    {
+      "id": "ve-quartiere-18",
+      "deck": "quartiere",
+      "text": "Sagra delle ostriche al porticciolo: ogni giocatore ti paga 20.",
+      "effect": {
+        "kind": "collectFromEachPlayer",
+        "amount": 20
+      }
+    },
+    {
+      "id": "ve-quartiere-19",
+      "deck": "quartiere",
+      "text": "Il faro resta acceso grazie a te: il guardiano ti regala un lasciapassare per uscire dal Fortino.",
+      "effect": {
+        "kind": "getOutOfJailFree"
+      }
+    }
+  ]
+}

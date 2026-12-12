@@ -1,6 +1,6 @@
 // Regole di gioco: ogni azione produce un nuovo stato senza modificare quello precedente.
 import { rollDice } from './dice';
-import { deckCards, findCard } from './cards';
+import { deckCards, findCard, gameCards } from './cards';
 import { defaultRules, emptyStats, shuffle, withRng, EVENT_IDS, FOUNTAIN_FACTOR, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, LOAN_MAX, WEALTH_TAX_EVERY, WEALTH_TAX_RATE, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId, MARKET_IDS, MARKET_PAY, MAX_JAIL_ATTEMPTS, SPRINT_FACES, UPKEEP_PER_HOUSE, WHEEL_EVERY, type EventId, type GameContext, type GroupEvent, type MarketId, type PendingMortgage, type SprintFace, type GameState, type Player, type PlayerStats, type TradeOffer, type TradeSide } from './state';
 import { heroBuildCost, heroBuyPrice, heroJailFine, heroLoanInterest, heroRentAdjust, heroSalaryBonus, heroTaxAmount } from './heroes';
 import type { BoardData, Card, CardEffect, DeckId, PropertySpace, Space } from './types';
@@ -493,7 +493,7 @@ function drawCard(state: GameState, ctx: GameContext, deck: DeckId): void {
   const list = state.decks[deck];
   const id = list?.shift();
   if (!id) return; // mazzo vuoto (tutte le carte "esci gratis" sono in mano)
-  const card = findCard(ctx.cards, id) as Card;
+  const card = findCard(gameCards(ctx), id) as Card;
   log(state, 'log.draws', { name: current(state).name, card: card.id });
   if (card.effect.kind === 'getOutOfJailFree') {
     current(state).jailCards.push(card.id);
@@ -510,7 +510,7 @@ function drawCard(state: GameState, ctx: GameContext, deck: DeckId): void {
 
 function doChooseCard(state: GameState, ctx: GameContext, option: number): void {
   requirePhase(state, 'cardChoice');
-  const card = findCard(ctx.cards, state.pendingCard);
+  const card = findCard(gameCards(ctx), state.pendingCard);
   if (!card || card.effect.kind !== 'choice') throw new RuleError('err.noCardChoice');
   const chosen = card.effect.options[option];
   if (!chosen) throw new RuleError('err.badChoice');
@@ -1087,7 +1087,7 @@ function doUseJailCard(state: GameState, ctx: GameContext): void {
   if (!p.inJail) throw new RuleError('err.notInJail');
   const cardId = p.jailCards.pop();
   if (!cardId) throw new RuleError('err.noJailCard');
-  const card = findCard(ctx.cards, cardId) as Card;
+  const card = findCard(gameCards(ctx), cardId) as Card;
   (state.decks[card.deck] ??= []).push(card.id); // la carta torna in fondo al mazzo
   p.inJail = false;
   p.jailAttempts = 0;
@@ -1460,7 +1460,7 @@ function doBankrupt(state: GameState, ctx: GameContext): void {
     state.pot = Math.max(0, (state.pot ?? 0) + p.money);
   }
   for (const cardId of p.jailCards) {
-    const card = findCard(ctx.cards, cardId) as Card;
+    const card = findCard(gameCards(ctx), cardId) as Card;
     (state.decks[card.deck] ??= []).push(card.id);
   }
   p.jailCards = [];

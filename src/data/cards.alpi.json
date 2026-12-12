@@ -1,0 +1,74 @@
+{
+  "cards": [
+    {
+      "id": "al-sorte-17",
+      "deck": "sorte",
+      "text": "Una slavina chiude il sentiero: torna indietro di 3 caselle.",
+      "effect": {
+        "kind": "moveBy",
+        "steps": -3
+      }
+    },
+    {
+      "id": "al-sorte-18",
+      "deck": "sorte",
+      "text": "Trovi un cristallo di quarzo in miniera. Incassa 90.",
+      "effect": {
+        "kind": "gain",
+        "amount": 90
+      }
+    },
+    {
+      "id": "al-sorte-19",
+      "deck": "sorte",
+      "text": "Arriva una bufera mentre sei in quota.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          {
+            "label": "Scendi a valle: torna indietro di 4 caselle",
+            "effect": {
+              "kind": "moveBy",
+              "steps": -4
+            }
+          },
+          {
+            "label": "Chiami la guida alpina: paghi 45",
+            "effect": {
+              "kind": "pay",
+              "amount": 45
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "al-quartiere-17",
+      "deck": "quartiere",
+      "text": "Neve pesante sui tetti: spali e rinforzi. Paga 30 per casa e 90 per palazzo.",
+      "effect": {
+        "kind": "repairs",
+        "perHouse": 30,
+        "perHotel": 90
+      }
+    },
+    {
+      "id": "al-quartiere-18",
+      "deck": "quartiere",
+      "text": "Gara di formaggi in malga: il tuo vince il primo premio. Incassa 70.",
+      "effect": {
+        "kind": "gain",
+        "amount": 70
+      }
+    },
+    {
+      "id": "al-quartiere-19",
+      "deck": "quartiere",
+      "text": "Polenta per tutti al rifugio: offri tu. Paga 15 a ogni giocatore.",
+      "effect": {
+        "kind": "payEachPlayer",
+        "amount": 15
+      }
+    }
+  ]
+}

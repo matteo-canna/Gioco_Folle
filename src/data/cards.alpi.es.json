@@ -1,0 +1,24 @@
+{
+  "al-sorte-17": {
+    "text": "Un alud corta el sendero: retrocede 3 casillas."
+  },
+  "al-sorte-18": {
+    "text": "Encuentras un cristal de cuarzo en la mina. Cobras 90."
+  },
+  "al-sorte-19": {
+    "text": "Te sorprende una ventisca en la montaña.",
+    "options": [
+      "Bajas al valle: retrocede 4 casillas",
+      "Llamas al guía de montaña: pagas 45"
+    ]
+  },
+  "al-quartiere-17": {
+    "text": "Nieve pesada en los tejados: palas y refuerzos. Pagas 30 por casa y 90 por palacio."
+  },
+  "al-quartiere-18": {
+    "text": "Concurso de quesos en la majada: el tuyo gana el primer premio. Cobras 70."
+  },
+  "al-quartiere-19": {
+    "text": "Polenta para todos en el refugio: invitas tú. Pagas 15 a cada jugador."
+  }
+}

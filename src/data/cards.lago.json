@@ -1,0 +1,74 @@
+{
+  "cards": [
+    {
+      "id": "lg-sorte-17",
+      "deck": "sorte",
+      "text": "Regata d'autunno sul lago: la tua barca arriva prima. Incassa 100.",
+      "effect": {
+        "kind": "gain",
+        "amount": 100
+      }
+    },
+    {
+      "id": "lg-sorte-18",
+      "deck": "sorte",
+      "text": "Nebbia fitta sul lago: il battello ti lascia a {space}.",
+      "effect": {
+        "kind": "moveTo",
+        "space": "lg-fermata-ovest"
+      }
+    },
+    {
+      "id": "lg-sorte-19",
+      "deck": "sorte",
+      "text": "Ti offrono un giro in motoscafo.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          {
+            "label": "Accetti: vai fino a {space}",
+            "effect": {
+              "kind": "moveTo",
+              "space": "lg-riviera-3"
+            }
+          },
+          {
+            "label": "Resti a riva e vendi le foto ai turisti: incassi 50",
+            "effect": {
+              "kind": "gain",
+              "amount": 50
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "lg-quartiere-17",
+      "deck": "quartiere",
+      "text": "Il lago si è alzato dopo la pioggia: sistemi i pontili. Paga 25 per casa e 80 per palazzo.",
+      "effect": {
+        "kind": "repairs",
+        "perHouse": 25,
+        "perHotel": 80
+      }
+    },
+    {
+      "id": "lg-quartiere-18",
+      "deck": "quartiere",
+      "text": "Festa del pesce persico sul lungolago: ogni giocatore ti paga 15 per un assaggio.",
+      "effect": {
+        "kind": "collectFromEachPlayer",
+        "amount": 15
+      }
+    },
+    {
+      "id": "lg-quartiere-19",
+      "deck": "quartiere",
+      "text": "Hai ormeggiato la barca nel posto del sindaco. Paga 60.",
+      "effect": {
+        "kind": "pay",
+        "amount": 60
+      }
+    }
+  ]
+}

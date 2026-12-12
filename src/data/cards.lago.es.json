@@ -1,0 +1,24 @@
+{
+  "lg-sorte-17": {
+    "text": "Regata de otoño en el lago: tu barco llega primero. Cobras 100."
+  },
+  "lg-sorte-18": {
+    "text": "Niebla espesa en el lago: el barco te deja en {space}."
+  },
+  "lg-sorte-19": {
+    "text": "Te ofrecen una vuelta en lancha.",
+    "options": [
+      "Aceptas: vas hasta {space}",
+      "Te quedas en la orilla y vendes fotos a los turistas: cobras 50"
+    ]
+  },
+  "lg-quartiere-17": {
+    "text": "El lago ha crecido tras la lluvia: arreglas los embarcaderos. Pagas 25 por casa y 80 por palacio."
+  },
+  "lg-quartiere-18": {
+    "text": "Fiesta de la perca en el paseo del lago: cada jugador te paga 15 por una prueba."
+  },
+  "lg-quartiere-19": {
+    "text": "Has amarrado el barco en el sitio del alcalde. Pagas 60."
+  }
+}

@@ -1,6 +1,6 @@
 // Stato della partita e creazione di una nuova partita.
 import type { BoardData, CardsData, DeckId } from './types';
-import { deckCards } from './cards';
+import { deckCards, gameCards } from './cards';
 import { rngStep, type Rng } from './dice';
 import type { Message } from '../i18n';
 
@@ -430,7 +430,7 @@ export function createGame(players: (string | PlayerSetup)[], gameCtx: GameConte
   const decks = {} as GameState['decks'];
   for (const d of deckIds) {
     decks[d] = shuffle(
-      deckCards(ctx.cards, d).map((c) => c.id),
+      deckCards(gameCards(ctx), d).map((c) => c.id),
       ctx.rng,
     );
   }

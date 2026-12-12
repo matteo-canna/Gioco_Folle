@@ -72,6 +72,7 @@
 .game .space-card .card-close:hover { background: #264259; }
 .game .expedition { width: 100%; }
 .expedition summary span { margin-left: .75rem; }
+.map-card-tag { justify-self: start; display: inline-block; font-size: .75em; font-weight: 700; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; background: #d9a441; color: #1d1a12; }
 .notice.drawn-card { max-width: 315px; overflow: hidden; display: grid; gap: 7px; padding: 8px 10px 12px; }
 .notice .postcard { width: 100%; border-radius: 6px; height: 72px; }
 

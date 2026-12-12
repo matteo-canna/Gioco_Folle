@@ -4,6 +4,7 @@
 import { completeGroups, LANDMARK_IDS, netWorth, sameTeam, SHARES_PER_GROUP, type GameContext, type GameState, type PlayerStats } from '../engine';
 import { t, type MsgKey } from '../i18n';
 import { recordCareerGame, type Career } from '../progression/career';
+import { recordStyle, type StyleTotals } from '../progression/playStyle';
 
 export const MAX_HISTORY = 30;
 
@@ -37,6 +38,8 @@ export interface Profile {
   // carriera: XP, livelli, statistiche per mappa, missioni settimanali e premi estetici
   // (src/progression/career.ts; assente nei profili di prima)
   career?: Career;
+  // totali per "Il tuo stile di gioco" (src/progression/playStyle.ts; assente nei profili di prima)
+  style?: StyleTotals;
 }
 
 // Opzioni facoltative di updateProfile per la carriera.
@@ -167,6 +170,10 @@ export function updateProfile(profile: Profile, a: Omit<AchievementCtx, 'profile
   });
   if (recorded.gain.counted) next.career = recorded.career;
   const myWorth = netWorth(a.state, a.ctx, a.seat);
+  if (!opts.spectator && !opts.replay) {
+    const me = a.state.players[a.seat];
+    next.style = recordStyle(profile.style, a.stats, me.bankrupt ? 0 : me.money, me.bankrupt ? 0 : myWorth);
+  }
   next.games++;
   next.bestWorth = Math.max(next.bestWorth, myWorth);
   next.rentReceived += a.stats.rentReceived;

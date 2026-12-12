@@ -1,0 +1,24 @@
+{
+  "ve-sorte-17": {
+    "text": "El mistral hincha las velas: corre hasta el transbordador más cercano."
+  },
+  "ve-sorte-18": {
+    "text": "El temporal trae a la orilla un ánfora antigua. Cobras 80."
+  },
+  "ve-sorte-19": {
+    "text": "Mar gruesa: el transbordador no sale.",
+    "options": [
+      "Esperas en el puerto: retrocede 2 casillas",
+      "Alquilas un pesquero: pagas 40"
+    ]
+  },
+  "ve-quartiere-17": {
+    "text": "El viento se ha llevado las tejas: arreglas los tejados. Pagas 25 por casa y 75 por palacio."
+  },
+  "ve-quartiere-18": {
+    "text": "Fiesta de las ostras en el puertito: cada jugador te paga 20."
+  },
+  "ve-quartiere-19": {
+    "text": "Mantienes encendido el faro: el guardián te regala un pase para salir del Fortín."
+  }
+}

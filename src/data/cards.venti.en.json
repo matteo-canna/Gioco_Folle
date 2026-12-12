@@ -1,0 +1,24 @@
+{
+  "ve-sorte-17": {
+    "text": "The mistral fills your sails: rush to the nearest ferry."
+  },
+  "ve-sorte-18": {
+    "text": "The storm surge washes an ancient amphora ashore. Collect 80."
+  },
+  "ve-sorte-19": {
+    "text": "Rough sea: the ferry is not sailing.",
+    "options": [
+      "Wait at the harbour: go back 2 spaces",
+      "Hire a fishing boat: pay 40"
+    ]
+  },
+  "ve-quartiere-17": {
+    "text": "The wind blew the tiles away: you fix the roofs. Pay 25 per house and 75 per hotel."
+  },
+  "ve-quartiere-18": {
+    "text": "Oyster festival at the little harbour: every player pays you 20."
+  },
+  "ve-quartiere-19": {
+    "text": "You kept the lighthouse lit: the keeper gives you a pass to get out of the Fort."
+  }
+}

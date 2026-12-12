@@ -22,6 +22,7 @@ import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, lo
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
 import { explainBotAction,reactionReasons } from '../engine';
+import { careerGameKey } from '../progression/career';
 import { analyzeStates,analyzeMatch } from '../analysis/match';
 import { soundFor,moodForState } from './sounds';
 import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
@@ -1058,6 +1059,10 @@ function checkGoals(state: GameState): void {
     const progress = loadProgress();
     const base = { state, ctx, seat, stats: state.stats?.[seat] ?? emptyStats(), online: !!online };
     const profile = updateProfile(progress.profile, base, presetId, currentBoard());
+    const last=profile.career?.last;
+    if(last && last.key===careerGameKey(state,seat) && !progress.profile.career?.recorded.includes(last.key)){
+      newGoals.push({icon:'★',title:state.players[seat].name,prize:`+${last.gain.xp} XP · ${t('career.level')} ${last.gain.levelAfter}`});
+    }
     const fresh = newlyUnlocked({ ...base, profile }, progress.unlocked);
     saveProgress({ ...progress, profile, unlocked: [...progress.unlocked, ...fresh.map((a) => a.id)] });
     for (const a of fresh) {

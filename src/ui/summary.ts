@@ -205,6 +205,7 @@ export function renderSummary(
       <div class="summary-actions">
         ${showRematch ? `<button type="button" class="primary" data-action="rematch">${t('summary.rematch')}</button>` : ''}
         <button type="button" data-action="share">${t('share.button')}</button>
+        <button type="button" data-action="atlas">${t('tools.atlas')}</button>
         ${extra?.canReplay ? `<button type="button" data-action="replay">${t('replay.button')}</button>` : ''}
       </div>
     </section>`;

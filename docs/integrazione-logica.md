@@ -1,8 +1,6 @@
 # Integrazione della logica (ramo `ia/strategia-carriera-audio`)
 
-Guida per chi collega alla grafica le quattro parti di logica di questo ramo: computer e
-trattative, carriera, dati per grafici e replay, audio. Tutto è già testato (`tests/bot-strategia`,
-`carriera`, `analisi`, `audio`); manca solo il collegamento visivo, segnato con **⏳ Da collegare**.
+Il gioco integra strategia dei computer, carriera, dati per grafici e replay e audio.
 
 Regole comuni:
 - Nessuna firma esistente è cambiata: ci sono solo funzioni nuove e parametri facoltativi.
@@ -59,10 +57,7 @@ explainBotAction(s, { type: 'buy' }, ctx)
 reactionReasons(s, after, { type: 'rejectTrade' }, ctx)
 // [{ code: 'tradeRejected', player: 0, other: 1 }]
 ```
-**⏳ Da collegare**: in `src/ui/main.ts`, dentro `act()` dopo `applyAction` (dove oggi c'è
-`soundFor(prev, state, action)`), chiamare `reactionReasons(prev, state, action, ctx)` e scegliere
-battuta e animazione del personaggio; in `src/ui/bots.ts`, prima di applicare la mossa del computer,
-`explainBotAction(state, action, ctx)` per il fumetto. Nessuno salva questi dati.
+In main.ts, afterMove usa reactionReasons ed explainBotAction per le battute dei computer fuori dalle aste.
 
 ### Strumenti di valutazione (pubblici)
 `import { reachOdds, groupProspect, rivalThreats, teammateNeeding, rentExposure, developmentBudget } from '../engine'`
@@ -131,10 +126,7 @@ weeklyView(p.career?.weekly, weekId(new Date(), -new Date().getTimezoneOffset())
 // [{ id: 'case-10', target: 10, xp: 120, value: 4, done: false }, …] (sempre 3)
 p.career?.last // { key, gain: { counted, xp, levelBefore, levelAfter, missions, rewards } }
 ```
-**⏳ Da collegare**: schermata carriera (livello, barra `into/span`, missioni, statistiche per mappa,
-premi); nel riepilogo di fine partita, dopo `checkGoals`, mostrare `loadProgress().profile.career?.last.gain`
-(XP guadagnati, livello nuovo, missioni e premi). Chi salva: `checkGoals` → `saveProgress` (come oggi).
-Per un replay o uno spettatore passare `{ replay: true }` / `{ spectator: true }` a `updateProfile`.
+La carriera è nel pannello dei traguardi. Il riepilogo indica XP e livello.
 
 ### Catalogo dei premi estetici (id stabili, solo aspetto)
 | id | tipo | come si ottiene |
@@ -155,8 +147,7 @@ Per un replay o uno spettatore passare `{ replay: true }` / `{ spectator: true }
 | `distintivo-missioni-3` / `-10` / `-30` | distintivo | missioni settimanali completate |
 | `distintivo-mappa-<boardId>` | distintivo | 10 partite concluse su quella mappa (qualunque id) |
 
-**⏳ Da collegare**: modelli 3D/2D degli abiti e accessori, icone di distintivi e trofei, scelta
-dell'abito nel profilo (si può salvare l'id scelto in `Appearance` o nelle preferenze: decide Codex).
+Gli abiti e gli accessori si scelgono nel guardaroba 3D e si salvano in Appearance.
 
 ---
 
@@ -183,9 +174,7 @@ import { analyzeMatch, analyzeStates, pickMoments, MAX_MOMENTS } from '../analys
 - `complete: false` se il registro si interrompe (salvataggi vecchi o rovinati): si usa quello che c'è.
 - Nessuna modifica agli stati, nessun dado nuovo, nessun premio.
 
-**⏳ Da collegare**: grafico di contanti/patrimonio nel riepilogo (`series`), pulsante "Momenti
-decisivi" nel replay che salta a `states[m.move + 1]` per ogni `moments[i]`, camera e montaggio.
-Nessuno salva questi dati (si calcolano dal salvataggio quando servono).
+La mappa patrimoniale offre entrambe le serie. Il replay usa gli indici dei momenti decisivi.
 
 ---
 
@@ -211,24 +200,13 @@ import { moodForState, sceneKeyFor } from './sounds';
   secondo piano e ripresa sono gestiti in `audio.ts`. Senza Web Audio tutto resta silenzioso.
 - Nessun import di Three.js nell'audio: la posizione arriva come numeri.
 
-**⏳ Da collegare** (in `main.ts`, area di Codex): `audio.setScene(currentBoard())` all'avvio della
-partita; `audio.setMood(moodForState(state))` in `act()` vicino a `soundFor`; `audio.stopScene()` quando
-si torna al menu; in `src/ui/three/` passare `{ x, z }` della pedina/casella rispetto alla camera a
-`audio.play`. Per le cinque mappe nuove aggiungere la riga in `BOARD_SCENES` o chiamare
-`setScene('venezia')` ecc.
+La musica e i suoni seguono la mappa, la fase e la posizione rispetto alla camera. Le mappe giocabili restano lago, alpi e venti.
 
 ---
 
-## Chiavi di traduzione da aggiungere (IT, EN, ES)
+## Traduzioni IT, EN, ES
 
-Nessuna è usata dal codice di questo ramo: servono alle schermate di Codex.
-- `reason.<code>` per i 16 codici di `REASON_CODES` (parametri: `name`, `other`, `group`, `space`, `amount`).
-- `career.level` (`{ level }`), `career.xp` (`{ xp }`), `career.next` (`{ into, span }`), `career.maps`,
-  `career.rewards`, `career.weekly`, `career.gain` (`{ xp }`), `career.levelUp` (`{ level }`).
-- `mission.<id>` per i 9 id delle missioni (parametri `{ value, target }`).
-- `cosmetic.<id>` per gli id del catalogo e `cosmetic.mapBadge` (`{ board }`) per i distintivi di mappa.
-- `moment.<type>` per i 6 tipi di momento (parametri `name`, `other`, `space`, `group`, `amount`).
-- `scene.<key>` se si vuole mostrare il nome del paesaggio sonoro nelle impostazioni.
+Le chiavi career e cosmetic sono usate dal pannello dei traguardi e dal guardaroba. Le battute usano say e quip. I nuovi comandi sono nel gruppo tools.
 
 ## Bilanciamento (simulazioni a semi fissi, prima → dopo)
 Vedi `STATO.md` (12 dic 2026) e `docs/livelli-computer.md`.

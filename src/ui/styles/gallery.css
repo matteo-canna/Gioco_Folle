@@ -48,3 +48,4 @@ dialog.atlas, dialog.gallery {
 .career progress {accent-color:#38ae95;width:100%;display:block}
 .career h4 {margin:12px 0 4px}
 .career div {font-size:.92em;font-variant-numeric:tabular-nums}
+.prizes {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px}

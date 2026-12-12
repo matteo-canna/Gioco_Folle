@@ -21,7 +21,7 @@ export function careerPanel(career?:Career){
       const s=c.maps[b.id];
       return `<div>${c.rewards.includes('distintivo-mappa-'+b.id)?'★ ':''}${escapeHtml(boardTitle(b.id,b.data))} · ${s?.wins??0}/${s?.games??0} · Ƒ ${s?.bestWorth??0}</div>`;
     }).join('')}
-    <details><summary>${t('career.rewards')} · ${c.rewards.length}</summary>
-    ${COSMETICS.map(x=>`<div>${c.rewards.includes(x.id)?'✓':'○'} ${cosmeticName(x.id)} ${x.rule.by==='level'? ' · '+t('career.level')+' '+x.rule.level:''}</div>`).join('')}</details>
+    <h4>${t('career.rewards')} · ${c.rewards.length}</h4><div class="prizes">
+    ${COSMETICS.map(x=>`<div>${c.rewards.includes(x.id)?'✓':'○'} ${cosmeticName(x.id)} ${x.rule.by==='level'? ' · '+t('career.level')+' '+x.rule.level:''}</div>`).join('')}</div>
   </section>`;
 }

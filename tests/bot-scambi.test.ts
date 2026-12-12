@@ -81,20 +81,22 @@ describe('computer: valutazione e proposta degli scambi', () => {
 
   it('propone uno scambio reciproco 1 per 1 quando due giocatori si completano un quartiere a vicenda (al massimo una volta per turno)', () => {
     let s = endTurnWithBots();
-    // Anna (0) ha periferia-1 e borgo-3; Bruno (1) ha periferia-2, borgo-1 e borgo-2
+    // Anna (0) ha periferia-1, borgo-1 e borgo-2; Bruno (1) ha periferia-2 e borgo-3.
+    // (Dal 12 dic 2026 il computer propone lo scambio reciproco solo se il quartiere che ottiene
+    // rende almeno quanto quello che regala: qui Anna ottiene il Borgo, più ricco della Periferia.)
     own(s, 'periferia-1', 0);
-    own(s, 'borgo-3', 0);
+    own(s, 'borgo-1', 0);
+    own(s, 'borgo-2', 0);
     own(s, 'periferia-2', 1);
-    own(s, 'borgo-1', 1);
-    own(s, 'borgo-2', 1);
+    own(s, 'borgo-3', 1);
 
     const action = chooseBotAction(s, ctxWith());
     expect(action).toEqual({
       type: 'proposeTrade',
       offer: {
         to: 1,
-        give: { money: 0, spaces: ['borgo-3'] },
-        get: { money: 0, spaces: ['periferia-2'] },
+        give: { money: 0, spaces: ['periferia-1'] },
+        get: { money: 0, spaces: ['borgo-3'] },
       },
     });
 
@@ -117,13 +119,15 @@ describe('computer: valutazione e proposta degli scambi', () => {
     own(s, 'borgo-3', 1);
     own(s, 'mercato-1', 1);
 
+    // Anna non regala il Mercato (più ricco) per il Borgo: propone il contrario, cioè le sue due
+    // vie del Borgo per l'ultima via del Mercato
     const proposal = chooseBotAction(s, ctxWith());
     expect(proposal).toEqual({
       type: 'proposeTrade',
       offer: {
         to: 1,
-        give: { money: 0, spaces: ['mercato-2', 'mercato-3'] },
-        get: { money: 0, spaces: ['borgo-3'] },
+        give: { money: 0, spaces: ['borgo-1', 'borgo-2'] },
+        get: { money: 0, spaces: ['mercato-1'] },
       },
     });
 

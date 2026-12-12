@@ -1,0 +1,24 @@
+{
+  "al-sorte-17": {
+    "text": "A snow slide blocks the trail: go back 3 spaces."
+  },
+  "al-sorte-18": {
+    "text": "You find a quartz crystal in the mine. Collect 90."
+  },
+  "al-sorte-19": {
+    "text": "A blizzard hits while you are up high.",
+    "options": [
+      "Head back down: go back 4 spaces",
+      "Call the mountain guide: pay 45"
+    ]
+  },
+  "al-quartiere-17": {
+    "text": "Heavy snow on the roofs: shovel and reinforce. Pay 30 per house and 90 per hotel."
+  },
+  "al-quartiere-18": {
+    "text": "Cheese contest at the dairy farm: yours takes first prize. Collect 70."
+  },
+  "al-quartiere-19": {
+    "text": "Polenta for everyone at the mountain hut: your treat. Pay 15 to every player."
+  }
+}

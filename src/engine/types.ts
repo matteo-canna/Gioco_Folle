@@ -59,6 +59,9 @@ export interface BoardData {
   targets?: Record<string, string>;
   groups: Group[];
   spaces: Space[];
+  // Carte proprie del tabellone (facoltative): si aggiungono ai mazzi Sorte e Quartiere di base.
+  // I tabelloni fatti con l'editor non le hanno (validateBoard le toglie).
+  cards?: Card[];
 }
 
 export type DeckId = 'sorte' | 'quartiere' | 'cantiere';

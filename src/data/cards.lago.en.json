@@ -1,0 +1,24 @@
+{
+  "lg-sorte-17": {
+    "text": "Autumn regatta on the lake: your boat wins. Collect 100."
+  },
+  "lg-sorte-18": {
+    "text": "Thick fog on the lake: the steamer drops you at {space}."
+  },
+  "lg-sorte-19": {
+    "text": "Someone offers you a speedboat ride.",
+    "options": [
+      "Accept: ride to {space}",
+      "Stay ashore and sell photos to tourists: collect 50"
+    ]
+  },
+  "lg-quartiere-17": {
+    "text": "The lake rose after the rain: you fix the jetties. Pay 25 per house and 80 per hotel."
+  },
+  "lg-quartiere-18": {
+    "text": "Perch festival on the promenade: every player pays you 15 for a taste."
+  },
+  "lg-quartiere-19": {
+    "text": "You moored your boat in the mayor's spot. Pay 60."
+  }
+}

@@ -7,7 +7,7 @@ import { heroBuildCost, heroBuyPrice, heroJailFine } from './heroes';
 import type { BotLevel, BotProfile, BotStyle, GameContext, GameState, Player, TradeOffer } from './state';
 import { SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId } from './state';
 import type { PropertySpace, Space } from './types';
-import { cardValue, findCard } from './cards';
+import { cardValue, findCard, gameCards } from './cards';
 
 // Soldi che il computer normale cerca di tenere da parte per pagare affitti e tasse.
 const RESERVE = 150;
@@ -748,7 +748,7 @@ export function chooseBotAction(state: GameState, ctx: GameContext): Action {
       if (k.payJail && me.inJail && me.money >= heroJailFine(state, actor) + k.reserve * 2 && Object.keys(state.ownership).length < 20) return { type: 'payJailFine' };
       return { type: 'roll' };
     case 'cardChoice': {
-      const card = findCard(ctx.cards, state.pendingCard);
+      const card = findCard(gameCards(ctx), state.pendingCard);
       if (!card || card.effect.kind !== 'choice') return { type: 'chooseCard', option: 0 };
       // il facile prende la prima; gli altri quella che conviene di più
       if (k.mistakes) return { type: 'chooseCard', option: 0 };

@@ -30,9 +30,11 @@ export interface Settings {
   musicVolume: number;
   // sfondo animato della schermata iniziale
   background: BackgroundId;
+  // avvisi di pericolo durante la partita (un avversario sta per chiudere un quartiere, affitti alti)
+  alerts: 'on' | 'off';
 }
 
-export const DEFAULT_SETTINGS: Settings = { lang: 'auto', quality: 'auto', text: 'normale', motion: 'sistema', sfxVolume: 100, musicVolume: 100, background: DEFAULT_BACKGROUND };
+export const DEFAULT_SETTINGS: Settings = { lang: 'auto', quality: 'auto', text: 'normale', motion: 'sistema', sfxVolume: 100, musicVolume: 100, background: DEFAULT_BACKGROUND, alerts: 'on' };
 
 function volume(v: unknown, fallback: number): number {
   const n = Math.round(Number(v));
@@ -51,6 +53,7 @@ export function parseSettings(raw: string | null): Settings {
       sfxVolume: volume(o.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
       musicVolume: volume(o.musicVolume, DEFAULT_SETTINGS.musicVolume),
       background: BACKGROUNDS.find((b) => b === o.background) ?? DEFAULT_BACKGROUND,
+      alerts: o.alerts === 'off' ? 'off' : 'on',
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -92,6 +95,8 @@ function dialogHtml(s: Settings): string {
       <fieldset><legend>${t('settings.text')}</legend>${radios('text', TEXT_SIZES.map((x) => ({ id: x.id, label: t(`settings.text.${x.id}` as MsgKey) })), s.text)}</fieldset>
       <fieldset><legend>${t('settings.motion')}</legend>${radios('motion', MOTIONS.map((x) => ({ id: x.id, label: t(`settings.motion.${x.id}` as MsgKey) })), s.motion)}
         <p class="hint">${t('settings.motionHint')}</p></fieldset>
+      <fieldset><legend>${t('settings.alerts')}</legend>${radios('alerts', [{ id: 'on', label: t('settings.alerts.on') }, { id: 'off', label: t('settings.alerts.off') }], s.alerts)}
+        <p class="hint">${t('settings.alertsHint')}</p></fieldset>
       <fieldset><legend>${t('settings.background')}</legend>${radios('background', BACKGROUNDS.map((b) => ({ id: b, label: t(`settings.background.${b}` as MsgKey) })), s.background)}</fieldset>
       <fieldset><legend>${t('settings.quality')}</legend>${radios(
         'quality',

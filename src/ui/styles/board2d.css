@@ -62,7 +62,9 @@
 
 /* I nomi lunghi non possono aumentare la misura delle righe della griglia. */
 .board > button.space { min-height: 0; min-width: 0; }
-.board .name { max-width: 100%; overflow-wrap: anywhere; }
+/* Sul telefono le caselle sono strette: le parole lunghe vanno a capo col trattino
+   ("Giar-dino"), non spezzate a caso ("Giardin o"). */
+.board .name { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
 .game2d .board .space { font-size: clamp(6px, calc(var(--tile) * 0.214), 11px); }
 .game2d .board .space:is(.left,.right) .icon { font-size: 1.15em; line-height: 1; }
 .game2d .board .space:is(.left,.right) .name { -webkit-line-clamp: 2; }

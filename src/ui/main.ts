@@ -45,6 +45,7 @@ import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
 import { boardTitle, getLang, t, text, type MsgKey } from '../i18n';
 import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
+import { bankerAdvice, dangerAlerts } from './advice';
 import { createTournament, currentTournamentBoard, loadTournament, recordTournamentStage, saveTournament, tournamentStandings, type TournamentState } from './tournament';
 
 // senza "rng": i dadi vengono dal generatore della partita, che parte da un seme casuale.
@@ -659,9 +660,36 @@ function controlsHtml(s: GameState): string {
     : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
+    ${waiting ? '' : helpHtml(s)}
     ${saysHtml()}
     ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
     ${tipHtml(s)}`;
+}
+
+// Avvisi di pericolo e consiglio del banchiere per chi gioca su questo schermo (mai per i computer).
+// Il consiglio si chiede con un tocco (o col tasto C) e vale solo per la mossa di adesso.
+let adviceAt: number | null = null;
+function eventNo(s: GameState): number {
+  return s.eventCount ?? s.log.length;
+}
+function helpHtml(s: GameState): string {
+  if (s.phase === 'gameOver' || tradeDraft || !myTurn(s) || botToPlay()) return '';
+  const seat = actingPlayer(s);
+  if (!s.players[seat] || s.players[seat].isBot) return '';
+  const alerts = loadSettings().alerts === 'on' ? dangerAlerts(s, ctx, seat) : [];
+  const advice = adviceAt === eventNo(s) ? bankerAdvice(s, ctx, t('advice.nothing')) : null;
+  const alertsHtml = alerts.length
+    ? `<ul class="danger-alerts" aria-label="${t('alert.title')}">${alerts.map((a) => `<li>${escapeHtml(text(a))}</li>`).join('')}</ul>`
+    : '';
+  const adviceHtml = advice
+    ? `<div class="advice" role="status">
+        <h4>💡 ${t('advice.title')}</h4>
+        <p class="advice-what">${escapeHtml(text(advice.what))}</p>
+        ${advice.why.map((w) => `<p class="advice-why">${escapeHtml(text(w))}</p>`).join('')}
+        <div class="advice-buttons"><button type="button" class="primary" data-action="adviceDo">${t('advice.do')}</button><button type="button" class="link" data-action="adviceHide">${t('advice.hide')}</button></div>
+      </div>`
+    : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">💡 ${t('advice.button')}</button>`;
+  return `<div class="table-help">${alertsHtml}${adviceHtml}</div>`;
 }
 
 function renderTournamentBanner(): string {
@@ -1263,6 +1291,20 @@ app.addEventListener('click', (e) => {
     case 'openShortcuts':
       activeModal = activeModal === 'shortcuts' ? null : 'shortcuts';
       return render();
+    case 'advice':
+      adviceAt = eventNo(state);
+      return render();
+    case 'adviceHide':
+      adviceAt = null;
+      return render();
+    case 'adviceDo': {
+      if (animating || botToPlay() || !myTurn(state)) return;
+      const tip = bankerAdvice(state, ctx);
+      adviceAt = null;
+      if (tip) act(tip.action);
+      else render();
+      return;
+    }
     case 'closeModal':
       activeModal = null;
       return render();
@@ -1627,6 +1669,12 @@ document.addEventListener('keydown', (e) => {
   }
   if (activeModal || tradeDraft || animating || botToPlay() || !myTurn(s) || s.phase === 'gameOver') return;
   const k = e.key.toLowerCase();
+  if (k === 'c' && !s.players[actingPlayer(s)].isBot) {
+    e.preventDefault();
+    adviceAt = adviceAt === eventNo(s) ? null : eventNo(s);
+    render();
+    return;
+  }
   if ((k === 'r' || (e.key === ' ' && tag !== 'BUTTON')) && s.phase === 'roll') {
     e.preventDefault();
     act({ type: 'roll' });

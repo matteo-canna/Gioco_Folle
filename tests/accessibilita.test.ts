@@ -48,7 +48,9 @@ describe('impostazioni', () => {
       sfxVolume: 100,
       musicVolume: 0,
       background: 'tavolo',
+      alerts: 'on',
     });
+    expect(parseSettings('{"alerts":"off"}').alerts).toBe('off');
   });
   it('lo sfondo della schermata iniziale si sceglie tra quelli che esistono', () => {
     expect(parseSettings('{"background":"tabellone"}').background).toBe('tabellone');

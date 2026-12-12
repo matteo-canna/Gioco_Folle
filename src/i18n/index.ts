@@ -5,6 +5,12 @@
 import { ALL_BUILTIN_BOARDS, board, cantiereCards, cantiereCardsEn, cantiereCardsEs, cards, currentChoice } from '../data';
 import cardsEn from '../data/cards.en.json';
 import cardsEs from '../data/cards.es.json';
+import cardsLagoEn from '../data/cards.lago.en.json';
+import cardsLagoEs from '../data/cards.lago.es.json';
+import cardsAlpiEn from '../data/cards.alpi.en.json';
+import cardsAlpiEs from '../data/cards.alpi.es.json';
+import cardsVentiEn from '../data/cards.venti.en.json';
+import cardsVentiEs from '../data/cards.venti.es.json';
 import { it, type MsgKey } from './it';
 import { en } from './en';
 import { es } from './es';
@@ -24,12 +30,15 @@ export interface Message {
   p?: Params;
 }
 
-const ALL_CARDS = [...cards.cards, ...cantiereCards.cards];
+// Le carte di base, quelle del Cantiere e quelle proprie dei tabelloni illustrati.
+const ALL_CARDS = [...cards.cards, ...cantiereCards.cards, ...ALL_BUILTIN_BOARDS.flatMap((b) => b.data.cards ?? [])];
+const MAP_CARDS_EN = Object.assign({}, cardsLagoEn, cardsAlpiEn, cardsVentiEn) as Record<string, { text: string; options?: string[] }>;
+const MAP_CARDS_ES = Object.assign({}, cardsLagoEs, cardsAlpiEs, cardsVentiEs) as Record<string, { text: string; options?: string[] }>;
 const CATALOGS: Record<Lang, Record<MsgKey, string>> = { it, en, es };
 const CARD_TEXT: Record<Lang, Record<string, { text: string; options?: string[] }>> = {
   it: Object.fromEntries(ALL_CARDS.map((c) => [c.id, { text: c.text, options: c.effect.kind === 'choice' ? c.effect.options.map((o) => o.label) : undefined }])),
-  en: { ...(cardsEn as Record<string, { text: string; options?: string[] }>), ...cantiereCardsEn },
-  es: { ...(cardsEs as Record<string, { text: string; options?: string[] }>), ...cantiereCardsEs },
+  en: { ...(cardsEn as Record<string, { text: string; options?: string[] }>), ...cantiereCardsEn, ...MAP_CARDS_EN },
+  es: { ...(cardsEs as Record<string, { text: string; options?: string[] }>), ...cantiereCardsEs, ...MAP_CARDS_ES },
 };
 
 let current: Lang = 'it';

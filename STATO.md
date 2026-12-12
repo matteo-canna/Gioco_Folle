@@ -95,6 +95,8 @@ Prototipo giocabile nel browser, completamente gratuito (niente server, pubblici
 
 - 2026-12-12 — Integrazione dei moduli di strategia, carriera, audio e analisi. Il profilo mostra XP, missioni e premi indossabili. Il grafico alterna liquidità e patrimonio, il replay usa gli eventi decisivi e gli effetti seguono la camera.
 
+- 2026-12-12 — Miglioramenti scelti da Matteo. **Carte delle mappe**: Lago, Passo Alpino e Isola dei Venti hanno 6 carte loro ciascuna (3 Colpo di Sorte e 3 Voci di Quartiere, in IT/EN/ES: regata, nebbia, slavina, bufera, mareggiata, sagra delle ostriche…) in `src/data/cards.<mappa>.json`, mescolate nei mazzi solo su quella mappa (`BoardData.cards`, `gameCards(ctx)` nel motore) e segnate con l'etichetta "★ Carta di questa mappa"; i tabelloni dell'editor non le copiano. **Avvisi di pericolo** sotto i pulsanti del turno (un avversario sta per chiudere un quartiere, la via che gli manca è tua, affitti in arrivo più alti dei contanti), spegnibili nelle impostazioni. **Consiglio del banchiere** (pulsante 💡 o tasto C): la mossa che farebbe un computer difficile, con il perché e "Fai questa mossa" (`src/ui/advice.ts`). **Il tuo stile di gioco** nel profilo: dopo 3 partite dice se sei costruttore, collezionista, prudente, mercante o equilibrato, con le medie e la mappa migliore (`src/progression/playStyle.ts`, `src/ui/styleCard.ts`; campo facoltativo `profile.style`). Sul telefono i nomi delle caselle vanno a capo col trattino invece di spezzarsi a metà. Le scorciatoie da tastiera c'erano già: il vecchio ramo `ia/scorciatoie-tastiera` non serve più.
+
 ## Prossimi passi possibili
 - Multiplayer online (rimandato da Matteo).
 

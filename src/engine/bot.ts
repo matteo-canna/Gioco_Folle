@@ -12,6 +12,8 @@ import { cardValue, findCard, gameCards } from './cards';
 // Soldi che il computer normale cerca di tenere da parte per pagare affitti e tasse.
 const RESERVE = 150;
 const BUILD_RESERVE = 150;
+// quota dell'affitto più caro da tenere da parte quando si costruisce (normale)
+export const BUILD_SAFETY = 0.5;
 
 export const BOT_LEVELS: { id: BotLevel; label: string }[] = [
   { id: 'facile', label: 'Facile' },
@@ -66,6 +68,9 @@ interface Knobs {
   planBuild: boolean;
   // mercante: propone anche scambi via + soldi e controproposte su offerte miste
   tradeVariety: boolean;
+  // quando costruisce tiene da parte questa quota dell'affitto più caro in cui può finire nei
+  // prossimi turni: così una casa in più non lo lascia senza soldi per il primo affitto alto
+  buildSafety: number;
 }
 
 export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
@@ -90,6 +95,7 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
     collector: false,
     planBuild: false,
     tradeVariety: false,
+    buildSafety: BUILD_SAFETY,
   };
   if (profile.level === 'facile') {
     Object.assign(k, {
@@ -103,6 +109,7 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       counters: false,
       blockWeight: 0.5,
       lookahead: false,
+      buildSafety: 0,
     });
   } else if (profile.level === 'difficile') {
     Object.assign(k, {
@@ -112,6 +119,7 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       dangerAware: true,
       dangerFactor: 0.6,
       mortgageToBuild: true,
+      buildSafety: 0.7,
     });
   }
   switch (profile.style) {
@@ -121,6 +129,8 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       k.buyOnlyUseful = true;
       k.mortgageToBuild = true;
       k.planBuild = true;
+      // costruisce lo stesso più degli altri, ma non fino all'ultimo soldo
+      k.buildSafety *= 0.6;
       k.blockWeight *= 0.8;
       break;
     case 'collezionista':
@@ -292,7 +302,8 @@ function buildable(state: GameState, ctx: GameContext) {
 // Costruisce in modo uniforme sul quartiere più redditizio che può permettersi.
 function tryBuild(state: GameState, ctx: GameContext, k: Knobs): Action | null {
   const money = state.players[state.current].money;
-  const reserve = Math.max(k.buildReserve, k.dangerFactor ? reserveFor(state, ctx, k) / 2 : 0);
+  const safety = k.buildSafety ? Math.round(rentExposure(state, ctx, state.current).max * k.buildSafety) : 0;
+  const reserve = Math.max(k.buildReserve, k.dangerFactor ? reserveFor(state, ctx, k) / 2 : 0, safety);
   const candidates = buildable(state, ctx)
     .filter((h) => money - heroBuildCost(state, state.current, h.space.housePrice) >= reserve)
     .sort(

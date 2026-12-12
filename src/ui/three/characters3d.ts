@@ -1,31 +1,10 @@
-// Pedine 3D: le figurine illustrate (public/pedine) come sagome in piedi sul tabellone,
-// sempre rivolte verso la telecamera, con un anello del colore del giocatore e piccole animazioni.
 import * as THREE from 'three';
 import type { Appearance } from '../../engine';
-import { characterArt } from '../characters';
+import { puppet } from './puppet';
 import { motionReduced } from '../motion';
 
-export type Pose = 'idle' | 'walk' | 'jump' | 'cheer' | 'defeat' | 'sit' | 'hit' | 'collect' | 'build';
-export type Reaction = 'cheer' | 'hit' | 'collect' | 'build';
-
-const textureLoader = new THREE.TextureLoader();
-const textures = new Map<string, Promise<THREE.Texture>>();
-
-// Carica l'immagine di una pedina una sola volta (le pedine uguali la condividono).
-export function loadPieceTexture(characterId: string): Promise<THREE.Texture> {
-  const url = characterArt(characterId);
-  let p = textures.get(url);
-  if (!p) {
-    p = textureLoader.loadAsync(url).then((tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return tex;
-    });
-    p.catch(() => textures.delete(url));
-    textures.set(url, p);
-  }
-  return p;
-}
+export type Pose = 'idle' | 'run' | 'walk' | 'jump' | 'cheer' | 'defeat' | 'sit' | 'hit' | 'collect' | 'build' | 'surprise';
+export type Reaction = 'cheer' | 'hit' | 'collect' | 'build' | 'surprise';
 
 let sharedContactShadow: THREE.CanvasTexture | null = null;
 function contactShadowTex(): THREE.CanvasTexture | null {
@@ -57,64 +36,42 @@ export interface Piece {
 }
 
 // durata delle reazioni (secondi)
-const REACTION_TIME: Record<Reaction, number> = { cheer: 1.8, hit: 0.6, collect: 0.8, build: 0.8 };
+const REACTION_TIME: Record<Reaction, number> = { cheer: 1.8, hit: 0.6, surprise: 0.83, collect: 0.8, build: 0.8 };
 
-export class IllustratedPiece implements Piece {
+class Figure implements Piece {
   readonly root = new THREE.Group();
-  private sprite: THREE.Sprite;
-  private material: THREE.SpriteMaterial;
-  private ownedMeshes: THREE.Mesh[] = [];
+  private model: ReturnType<typeof puppet>;
   private basePose: Pose = 'idle';
   private pose: Pose = 'idle';
   private poseTime = 0;
   private reactionUntil = 0;
   private time = 0;
-  private tilt = 0;
-  private lift = 0;
   private landing = 1;
   private shadow?: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
-  private readonly spriteHeight: number;
 
-  constructor(texture: THREE.Texture, look: Appearance, height: number) {
-    const img = texture.image as { width: number; height: number } | undefined;
-    const aspect = img && img.height ? img.width / img.height : 0.68;
-    this.spriteHeight = height * 1.3;
-    this.material = new THREE.SpriteMaterial({ map: texture, transparent: true, alphaTest: 0.08, depthWrite: true, toneMapped: false });
-    this.sprite = new THREE.Sprite(this.material);
-    this.sprite.center.set(0.5, 0.02);
-    this.sprite.scale.set(this.spriteHeight * aspect, this.spriteHeight, 1);
-    this.sprite.position.y = height * 0.03;
-    this.root.add(this.sprite);
-
-    // anello smaltato del colore del giocatore attorno ai piedi
-    const tint = new THREE.Color(look.color);
-    const r = this.spriteHeight * aspect * 0.36;
-    const ring = new THREE.Mesh(
-      new THREE.CylinderGeometry(r, r * 1.04, height * 0.095, 32, 1, true),
-      new THREE.MeshStandardMaterial({ color: tint.clone().multiplyScalar(0.52), roughness: 0.35, metalness: 0.1, side: THREE.DoubleSide }),
-    );
-    ring.position.y = height * 0.0475;
-    this.root.add(ring);
-    this.ownedMeshes.push(ring);
-    const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(r, 32),
-      new THREE.MeshStandardMaterial({ color: tint, roughness: 0.4, metalness: 0.05 }),
-    );
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.y = height * 0.095;
-    disc.receiveShadow = true;
-    this.root.add(disc);
-    this.ownedMeshes.push(disc);
-
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(r * 0.95, height * 0.018, 6, 32),
-      new THREE.MeshStandardMaterial({ color: 0xffdf83, metalness: 0.48, roughness: 0.27, emissive: 0x603205 }),
-    );
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = disc.position.y;
-    this.root.add(rim);
-    this.ownedMeshes.push(rim);
-
+  constructor(look: Appearance, height: number) {
+    this.model = puppet(look);
+    const body = new THREE.Group();
+    body.scale.setScalar(height * 0.53);
+    body.add(this.model.mesh);
+    this.root.add(body);
+    const r = height * 0.31;
+    if (look.baseStyle !== 'none') {
+      const finish = { minimal: 0xffdf83, marble: 0xe7fff9, walnut: 0x844022, coin: 0xffac20, carbon: 0x262b43 };
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(r, r * 1.075, height * 0.1, 32),
+        new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.33 }),
+      );
+      disc.position.y = height * 0.05;
+      disc.receiveShadow = true;
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(r * 0.99, height * (look.baseStyle === 'coin' ? 0.033 : 0.021), 8, 32),
+        new THREE.MeshStandardMaterial({ color: finish[look.baseStyle ?? 'minimal'], metalness: 0.36, roughness: 0.27 }),
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = body.position.y = height * 0.1;
+      this.root.add(disc, rim);
+    }
     const shadowTex = contactShadowTex();
     if (shadowTex) {
       const shadow = new THREE.Mesh(
@@ -125,7 +82,7 @@ export class IllustratedPiece implements Piece {
       shadow.position.y = 0.004;
       this.shadow = shadow;
       this.root.add(shadow);
-      this.ownedMeshes.push(shadow);
+
     }
   }
 
@@ -163,49 +120,52 @@ export class IllustratedPiece implements Piece {
       this.reactionUntil = 0;
       this.play(this.basePose);
     }
-    const t = this.poseTime;
+    const {root, chest, head, eyes, smile, limbs, tempo, prop} = this.model;
+    const t = still ? 0 : this.poseTime;
+    const pose = this.pose;
+    const speed = pose === 'run' ? 18 : pose === 'walk' ? 12 : 0;
+    const stride = Math.sin(t * speed * tempo);
+    const bob = Math.sin(t * 3 * tempo);
+    const wave = Math.sin(t * 9 * tempo);
+    const surprised = pose === 'surprise';
+    const hurt = pose === 'hit' || pose === 'defeat';
+    const happy = pose === 'cheer' || pose === 'collect';
+    const seated = pose === 'sit' || pose === 'defeat';
+    const k = still ? 1 : 1 - Math.exp(-dt * (pose === 'defeat' ? 5 : speed ? 36 : 20));
+    const mix = (a: number, b: number) => a + (b - a) * k;
     this.landing = Math.min(1, this.landing + dt / 0.32);
-    let lift = 0;
-    let tilt = 0;
-    if (!still) {
-      switch (this.pose) {
-        case 'idle':
-          tilt = Math.sin(this.time * 2.2) * 0.013;
-          break;
-        case 'walk':
-          tilt = Math.sin(t * 14) * 0.1;
-          break;
-        case 'jump':
-          tilt = Math.sin(Math.min(t / 0.66, 1) * Math.PI * 2) * 0.26;
-          break;
-        case 'cheer': {
-          const u = (t / 0.6) % 1;
-          lift = 0.24 * 4 * u * (1 - u);
-          tilt = Math.sin(t * 10.47) * 0.19;
-          break;
-        }
-        case 'collect':
-          lift = Math.sin(Math.min(t / 0.5, 1) * Math.PI) * 0.16;
-          tilt = Math.sin(t * 13) * 0.18 * Math.max(0, 1 - t / 0.8);
-          break;
-        case 'build':
-          tilt = Math.sin(t * 18) * 0.16 * Math.max(0, 1 - t / 0.8);
-          break;
-        case 'hit':
-          tilt = Math.sin(t * 33) * 0.26 * Math.max(0, 1 - t / 0.6);
-          break;
-        case 'defeat':
-          tilt = 1.35;
-          break;
-      }
-      tilt += Math.sin(this.landing * 9) * (1 - this.landing) ** 2 * 0.18;
+    const weight = still ? 0 : Math.sin(this.landing * Math.PI * 2) * (1 - this.landing);
+    const lift = happy ? Math.abs(Math.sin(t * tempo * 5)) * (pose === 'cheer' ? 0.37 : 0.15) : 0;
+    root.position.y = mix(root.position.y, 0.68 + lift - weight * 0.17 - (seated ? 0.26 : 0));
+    root.rotation.z = mix(root.rotation.z, pose === 'hit' ? Math.sin(t * 36) * 0.31 : happy ? wave * 0.13 : stride * 0.06);
+    chest.rotation.x = mix(chest.rotation.x, hurt ? 0.36 : pose === 'build' ? 0.25 + 0.18 * wave : speed * 0.009 + weight * 0.28);
+    chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07);
+    chest.position.y = 0.23 + bob * 0.017;
+    head.rotation.x = mix(head.rotation.x, hurt ? 0.3 : happy || surprised ? -0.46 : -0.31 + 0.04 * bob);
+    head.rotation.y = mix(head.rotation.y, speed ? 0 : bob * 0.2);
+    head.rotation.z = mix(head.rotation.z, happy ? wave * 0.13 : pose === 'idle' ? 0.07 * bob : 0);
+    eyes.scale.y = !still && (this.time * tempo + 1) % 3.7 < 0.12 ? 0.09 : hurt ? 0.55 : surprised ? 1.31 : 1;
+    smile.scale.y = mix(smile.scale.y, surprised ? 1.8 : happy ? 1.48 : hurt ? 0.46 : 1);
+    smile.rotation.z = hurt ? Math.PI : 0;
+    for (const {thigh, calf, arm, elbow, hand, s} of limbs) {
+      const swing = stride * s * (pose === 'run' ? 0.93 : 0.61);
+      const raised = surprised || happy || pose === 'jump';
+      const holding = s === 1;
+      // Le professioni reagiscono con il loro oggetto: lo mostrano, lo fanno
+      // oscillare o portano la mano alla visiera durante il saluto.
+      const salute = (prop === 'badge' || prop === 'wheel' || prop === 'hose') && happy;
+      const present = ['cake','camera','lens','brick','pan','letter','scroll'].includes(prop);
+      const show = holding && (pose === 'build' || pose === 'collect' || (present && happy));
+      const gesture = prop === 'wand' || prop === 'flag' || prop === 'cup' ? 0.36 : 0.12;
+      thigh.rotation.x = mix(thigh.rotation.x, seated ? -1.42 : raised ? -0.49 + s * 0.28 : swing - weight * 0.24);
+      calf.rotation.x = mix(calf.rotation.x, seated ? 1.24 : raised ? 0.72 : Math.max(0, swing) * 0.88 + weight * 0.53);
+      arm.rotation.x = mix(arm.rotation.x, show ? -1.32 + wave * (present ? 0.22 : 0.59) : hurt ? -0.83 : -swing * 0.87);
+      arm.rotation.z = mix(arm.rotation.z, s * (salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
+      elbow.rotation.x = mix(elbow.rotation.x, salute && !holding ? -1.82 : holding ? -0.72 + bob * gesture : pose === 'run' ? -1.05 : -0.27);
+      hand.rotation.z = holding ? wave * (raised ? gesture : 0.05) : 0;
+      hand.rotation.y = holding && prop === 'parasol' ? t * 1.6 : 0;
+      hand.rotation.x = holding && (prop === 'pan' || prop === 'wand') && happy ? wave * 0.89 : 0;
     }
-    const k = still ? 1 : 1 - Math.exp(-dt * (this.pose === 'defeat' ? 4 : 22));
-    this.tilt += (tilt - this.tilt) * k;
-    this.lift += (lift - this.lift) * k;
-    this.material.rotation = this.tilt;
-    this.material.color.setScalar(this.pose === 'defeat' ? 0.6 : this.pose === 'sit' ? 0.75 : 1);
-    this.sprite.position.y = this.spriteHeight * (0.067 + this.lift);
     if (this.shadow) {
       const y = this.root.parent?.position.y ?? 0;
       this.shadow.position.y = 0.006 - y;
@@ -215,15 +175,16 @@ export class IllustratedPiece implements Piece {
   }
 
   dispose(): void {
-    this.material.dispose();
-    for (const m of this.ownedMeshes) {
-      m.geometry.dispose();
-      (m.material as THREE.Material).dispose();
-    }
+    this.model.mesh.skeleton.dispose();
+    this.root.traverse((m) => {
+      if (m instanceof THREE.Mesh) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
+    });
   }
 }
 
-export async function createCharacter(look: Appearance, height: number): Promise<Piece> {
-  const texture = await loadPieceTexture(look.character);
-  return new IllustratedPiece(texture, look, height);
+export function createCharacter(look: Appearance, height: number): Piece {
+  return new Figure(look, height);
 }

@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Informazioni della schermata iniziale: come si gioca, i quartieri della città e le regole in breve.
 // Le funzioni che calcolano non usano il DOM, così si possono provare con i test.
 import { board, cards } from '../data';
@@ -40,10 +41,10 @@ export function gameFacts(): { value: string; label: string }[] {
 }
 
 const STEPS: [string, number][] = [
-  ['🎲', 1],
-  ['🏠', 2],
-  ['🏗️', 3],
-  ['💸', 4],
+  [toolIcon('dice'), 1],
+  [toolIcon('cube'), 2],
+  [toolIcon('cube'), 3],
+  [toolIcon('tax'), 4],
 ];
 
 function deckNames(): string {
@@ -62,13 +63,13 @@ export function renderIntro(): string {
       <details class="rules-more">
         <summary>${t('intro.rules')}</summary>
         <ul>
-          <li>🏁 ${t('intro.rule1', { amount: `${SYMBOL()} ${salary}` })}</li>
-          <li>❓ ${t('intro.rule2', { decks: deckNames() })}</li>
-          <li>🚋 ${t('intro.rule3')}</li>
-          <li>👮 ${t('intro.rule4', { amount: `${SYMBOL()} ${JAIL_FINE}` })}</li>
-          <li>🤝 ${t('intro.rule5')}</li>
-          <li>🏦 ${t('intro.rule6')}</li>
-          <li>⏱️ ${t('intro.rule7')}</li>
+          <li>${toolIcon('flag')} ${t('intro.rule1', { amount: `${SYMBOL()} ${salary}` })}</li>
+          <li>${toolIcon('card')} ${t('intro.rule2', { decks: deckNames() })}</li>
+          <li>${toolIcon('rail')} ${t('intro.rule3')}</li>
+          <li>${toolIcon('lock')} ${t('intro.rule4', { amount: `${SYMBOL()} ${JAIL_FINE}` })}</li>
+          <li>${toolIcon('trade')} ${t('intro.rule5')}</li>
+          <li>${toolIcon('vault')} ${t('intro.rule6')}</li>
+          <li>${t('intro.rule7')}</li>
         </ul>
       </details>
     </section>

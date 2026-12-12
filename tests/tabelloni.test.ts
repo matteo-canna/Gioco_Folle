@@ -73,10 +73,14 @@ describe('geometria del tabellone', () => {
   });
 
   it('la griglia del CSS e il centro si adattano alla lunghezza', () => {
-    expect(boardStyle(40)).toContain('--cells:11');
-    expect(boardStyle(40)).toContain('repeat(9, 1fr)');
-    expect(boardStyle(28)).toContain('--cells:8');
-    expect(boardStyle(28)).toContain('repeat(6, 1fr)');
+    for (const [spaces, side] of [[40, 11], [28, 8]]) {
+      const css = boardStyle(spaces);
+      expect(css).toContain(`--cells:${side}`);
+      // Entrambi gli assi devono poter restringersi anche in presenza di nomi lunghi.
+      const track = `minmax(0, 1.6fr) repeat(${side - 2}, minmax(0, 1fr)) minmax(0, 1.6fr)`;
+      expect(css).toContain(`grid-template-rows:${track}`);
+      expect(css).toContain(`grid-template-columns:${track}`);
+    }
     expect(centerStyle(40)).toBe('grid-row:2 / 11;grid-column:2 / 11');
     expect(centerStyle(28)).toBe('grid-row:2 / 8;grid-column:2 / 8');
   });

@@ -39,7 +39,7 @@ test('quote ed edifici speciali dalla carta della casella', async ({ page }, inf
   await page.locator('.space-card [data-landmark=teatro]').click();
   await expect(page.locator('.space-card .extras.landmarks')).toContainText('Teatro');
   // il teatro si vede sulle vie del quartiere
-  await expect(page.locator('.board [data-space="lg-pescatori-2"] .lm')).toHaveText('🎭');
+  await expect(page.locator('.board [data-space="lg-pescatori-2"] .lm[title="Teatro"] svg')).toBeVisible();
   // e si annulla come le case
   await page.locator('[data-action=undo]').click();
   await expect(page.locator('.board [data-space="lg-pescatori-2"] .lm')).toHaveCount(0);

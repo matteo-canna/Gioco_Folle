@@ -1,3 +1,5 @@
+import { Weather } from './weather';
+import type { Climate, Finish } from '../expedition';
 // Tabellone 3D: caselle, pedine animate, case e camera che segue la pedina in movimento.
 import * as THREE from 'three';
 import { board, currentBoard } from '../../data';
@@ -7,16 +9,16 @@ import { appearanceOf, playerColor, playerMarks } from '../characters';
 import { createCharacter } from './characters3d';
 import { CHARACTER_HEIGHT, HOP_SECONDS, boardSide, boardSize, restYaw, spaceCenter, textRotation, turnTowards } from './layout';
 import { DICE_SECONDS, Dice3D } from './dice3d';
-import { CameraRig, type CameraMode } from './camera';
+import { CameraRig, type Shot, type CameraMode } from './camera';
 export type { CameraMode } from './camera';
 import type { Coast } from './coast';
 import { buildBoard, tileEdges } from './tiles';
-import { makeLandmark, makeMarker, makeOwnerFlag, makeShareBadges, makeToken, reactionFor, type TokenView } from './pieces';
+import { makeLandmark, makeMarker, makeOwnerFlag, makeShareBadges, reactionFor, type TokenView } from './pieces';
 import { City, makeHotel, makeHouse, skyAt, SKY_STEPS, type SkyMode } from './city';
 import { BurstFX } from './effects';
 import { getStudioEnvMap } from './materials';
 import { motionReduced } from '../motion';
-import { spaceName, t } from '../../i18n';
+import { spaceName, t, tn } from '../../i18n';
 import { deviceInfo, FrameWatch, QUALITY_SETTINGS, resolveQuality, type Quality, type QualityLevel } from '../quality';
 
 export class Board3D {
@@ -35,7 +37,44 @@ export class Board3D {
   private raycaster = new THREE.Raycaster();
   private clock = new THREE.Clock();
   private rig = new CameraRig(this.camera, boardSide() / 11);
+  private weather = new Weather(this.scene, currentBoard());
+  private finish!: (style: Finish) => void;
+  private shot: (Shot & { duration: number; subject: THREE.Object3D | null }) | null = null;
   private focusPlayer = 0;
+  private eventFlag = document.createElement('span');
+  private eventAnchor = new THREE.Vector3();
+
+  private updateEvent(state: GameState) {
+    const event = state.event;
+    this.eventFlag.hidden = true;
+    if (!event) return;
+    const affected = board.spaces.flatMap((s, i) => s.type === 'property' && s.group === event.group ? [i] : []);
+    if (!affected.length) return;
+    this.eventAnchor.copy(this.tiles[affected[Math.floor(affected.length/2)]].position).setY(0.61);
+    this.eventFlag.textContent = t(`event.${event.id}`, { group: event.group });
+    this.eventFlag.className = 'district-flag ev-' + event.id;
+    this.eventFlag.hidden = false;
+  }
+
+  private projectEvent() {
+    if (this.eventFlag.hidden) return;
+    const p = this.tagPoint.copy(this.eventAnchor).project(this.camera);
+    const visible = !this.busy && p.z <= 1 && p.z >= -1 && Math.abs(p.x)<0.88 && Math.abs(p.y)<0.86;
+    this.eventFlag.style.visibility = visible ? 'visible' : 'hidden';
+    if (!visible) return;
+    const {clientWidth:w,clientHeight:h} = this.renderer.domElement;
+    this.eventFlag.style.transform = `translate(${(1+p.x)*w/2}px,${(1-p.y)*h/2}px) translate(-50%, -100%)`;
+  }
+
+  setStyle({climate,finish}: {climate: Climate; finish: Finish}): void {
+    this.weather.mode = climate;
+    this.finish(finish);
+    this.wake();
+  }
+  private frameShot(kind: Shot['kind'], subject: THREE.Object3D | null, duration: number) {
+    if (this.cameraMode !== 'follow' || this.reduceMotion || this.rig.moved || !Number.isFinite(this.speed)) return;
+    this.shot = { kind, subject, duration, progress: 0 };
+  }
   private selected: string | null = null;
   private resizeObserver: ResizeObserver;
   private frame = 0;
@@ -104,6 +143,7 @@ export class Board3D {
     return this.camMode;
   }
   set cameraMode(mode: CameraMode) {
+    if (mode !== 'follow') this.shot = null;
     this.camMode = mode;
     this.syncReset();
     this.wake();
@@ -153,7 +193,9 @@ export class Board3D {
     this.resetBtn.className = 'view3d-reset';
     this.resetBtn.hidden = true;
     this.resetBtn.addEventListener('click', () => this.resetView());
-    container.append(this.tag, this.resetBtn);
+    this.eventFlag.hidden = true;
+    this.eventFlag.setAttribute('aria-hidden','true');
+    container.append(this.tag, this.resetBtn, this.eventFlag);
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
     this.loop();
   }
@@ -188,8 +230,9 @@ export class Board3D {
     this.scene.add(this.city.group);
     this.scene.add(this.fx.group);
 
-    const { tiles, buildings, coast } = buildBoard(this.scene, this.renderer);
+    const { tiles, buildings, coast, finish } = buildBoard(this.scene, this.renderer);
     this.coast = coast;
+    this.finish = finish;
     this.edges = tileEdges(tiles);
     this.tiles = tiles;
     this.buildings = buildings;
@@ -204,12 +247,16 @@ export class Board3D {
     const token = this.tokens[playerId]?.mesh;
     const at = token ? token.position.clone().setY(0) : new THREE.Vector3();
     const fast = this.reduceMotion || !Number.isFinite(this.speed);
+    this.shot = null;
     this.dice.roll(values, at, this.clock.elapsedTime + (fast ? 2 : DICE_SECONDS / this.speed + 2.2));
     if (fast) this.dice.finish();
   }
 
   // Salta le animazioni in corso: dadi fermi sul risultato e pedine già arrivate.
   skip(): void {
+    this.shot = null;
+    this.popAnims.forEach(a => a.obj.scale.setScalar(1));
+    this.popAnims.length = 0;
     this.wake();
     this.dice.finish();
     this.pendingDraw = null;
@@ -224,7 +271,7 @@ export class Board3D {
   }
 
   get isBusy(): boolean {
-    return this.busy;
+    return this.busy || this.dice.rolling || this.tokens.some(t => t.queue.length > 0);
   }
 
   private tokenRest(playerId: number, index: number): THREE.Vector3 {
@@ -242,7 +289,7 @@ export class Board3D {
       this.tokensKey = key;
       for (const t of this.tokens) {
         this.scene.remove(t.mesh);
-        t.character?.dispose();
+        t.character.dispose();
       }
       this.playerCount = state.players.length;
       this.tokens = state.players.map((p) => this.createTokenView(state, p.id));
@@ -254,7 +301,9 @@ export class Board3D {
         if (prev.decks[deck][0] !== state.decks[deck][0]) this.pendingDraw = deck;
       }
     }
+    if (!prev && state.round === 1 && state.phase !== 'gameOver') this.frameShot('intro',null,1.35);
     this.lastState = state;
+    this.updateEvent(state);
     this.fillTag();
 
     state.players.forEach((p, i) => {
@@ -262,7 +311,7 @@ export class Board3D {
       if (p.bankrupt && !view.wasBankrupt) {
         // il personaggio cade a terra e poi sparisce
         view.wasBankrupt = true;
-        if (view.character && !this.reduceMotion) {
+        if (!this.reduceMotion) {
           view.character.play('defeat');
           view.hideAt = this.clock.elapsedTime + 2;
         } else view.mesh.visible = false;
@@ -278,6 +327,7 @@ export class Board3D {
     });
     if (!this.tokens.some((t) => t.queue.length)) this.focusPlayer = state.current;
     this.currentPlayer = state.phase === 'gameOver' && state.winner !== null ? state.winner : state.current;
+    if (state.phase === 'gameOver') this.focusPlayer = this.currentPlayer;
     this.winner = state.phase === 'gameOver' ? state.winner : null;
     const instant = !Number.isFinite(this.speed);
     if (this.winner !== null && this.winner !== this.celebratedWinner && !this.reduceMotion && !instant) {
@@ -285,6 +335,7 @@ export class Board3D {
       const winPos = this.tokens[this.winner]?.mesh.position.clone() ?? new THREE.Vector3(0, 0.5, 0);
       winPos.y += 0.65;
       this.fx.burstVictory(winPos);
+      this.frameShot('victory',this.tokens[this.winner]?.mesh ?? null,4.2);
     } else if (this.winner === null) {
       this.celebratedWinner = null;
     }
@@ -296,43 +347,17 @@ export class Board3D {
     this.setSelected(selected);
   }
 
-  // Crea la pedina: subito quella semplice, poi il personaggio 3D appena il modello è caricato.
   private createTokenView(state: GameState, playerId: number): TokenView {
     const p = state.players[playerId];
     const mesh = new THREE.Group();
     const size = tokenScale(state.players.length);
-    const fallback = makeToken(playerColor(p), p.id);
-    fallback.scale.setScalar(size);
-    mesh.add(fallback);
     mesh.position.copy(this.tokenRest(p.id, p.position));
     mesh.rotation.y = restYaw(mesh.position);
     mesh.visible = !p.bankrupt;
     this.scene.add(mesh);
-    const view: TokenView = { mesh, shownPosition: p.position, queue: [], hopTime: 0, character: null, hideAt: 0, wasBankrupt: p.bankrupt, inJail: p.inJail, pendingReaction: null };
-    const key = this.tokensKey;
-    createCharacter(appearanceOf(p), CHARACTER_HEIGHT * size)
-      .then((character) => {
-        // la partita (o l'aspetto) potrebbe essere cambiata nel frattempo
-        if (key !== this.tokensKey || this.disposed) {
-          character.dispose();
-          return;
-        }
-        mesh.remove(fallback);
-        // riflessi da studio sulle pedine (oro, cromo…) in qualità media/alta; su bassa si evita PMREM
-        if (this.level !== 'bassa') {
-          const env = getStudioEnvMap(this.renderer);
-          character.root.traverse((o) => {
-            const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[] | undefined;
-            for (const mt of m ? (Array.isArray(m) ? m : [m]) : []) if (mt.isMeshStandardMaterial && !mt.envMap) mt.envMap = env;
-          });
-        }
-        mesh.add(character.root);
-        view.character = character;
-        this.wake();
-      })
-      .catch(() => {
-        /* modello non disponibile: resta la pedina semplice */
-      });
+    const character = createCharacter(appearanceOf(p), CHARACTER_HEIGHT * size);
+    mesh.add(character.root);
+    const view: TokenView = { mesh, shownPosition: p.position, queue: [], hopTime: 0, character, hideAt: 0, wasBankrupt: p.bankrupt, inJail: p.inJail, pendingReaction: null };
     return view;
   }
 
@@ -351,7 +376,7 @@ export class Board3D {
     let origin = from;
     for (const idx of path) {
       const next = this.tokenRest(playerId, idx);
-      view.queue.push({ origin, index: idx, from: prev, to: next, height: path.length === 1 && jailed ? 2 : view.character ? 0.24 : 0.4 });
+      view.queue.push({ origin, index: idx, from: prev, to: next, height: path.length === 1 && jailed ? 2 : 0.155 });
       origin = idx;
       prev = next;
     }
@@ -394,7 +419,10 @@ export class Board3D {
         flag.position.set(0.384, 0, 0.53);
         this.placeOnBand(flag, i);
         group.add(flag);
-        if (animateNew && !this.reduceMotion && Number.isFinite(this.speed) && group.userData.owner !== own.owner) this.startPop(flag);
+        if (animateNew && !this.reduceMotion && Number.isFinite(this.speed) && group.userData.owner !== own.owner) {
+          this.startPop(flag);
+          if (this.winner === null) this.frameShot('purchase',group,1.18);
+        }
         if (own.houses === 5) {
           const hotel = makeHotel(ownerColor);
           this.placeOnBand(hotel, i);
@@ -412,7 +440,7 @@ export class Board3D {
             this.placeOnBand(house, i);
             group.add(house);
             if (builtStructure && h >= prevHouses) {
-              this.startPop(house);
+              this.startPop(house, (h - prevHouses) * 0.14);
               burstAnchor = group.position.clone().add(house.position);
               burstColor = ownerColor;
             }
@@ -443,15 +471,16 @@ export class Board3D {
         group.add(badges);
       }
       if (burstAnchor) {
+        if (this.winner === null) this.frameShot('build',group,1.52);
         burstAnchor.y += 0.28;
         this.fx.burstBuild(burstAnchor, burstColor);
       }
     });
   }
 
-  private startPop(obj: THREE.Object3D): void {
+  private startPop(obj: THREE.Object3D, delay = 0): void {
     obj.scale.setScalar(0.01);
-    this.popAnims.push({ obj, t: 0 });
+    this.popAnims.push({ obj, t: -delay });
   }
 
   // Sposta un edificio sulla fascia colorata (il lato della casella verso il centro del tabellone).
@@ -470,7 +499,9 @@ export class Board3D {
   }
 
   private updateEdges(dt: number, still: boolean): void {
-    const token = this.tokens[this.currentPlayer];
+    const token = this.tokens[this.focusPlayer];
+    const event = this.lastState?.event;
+    const eventColor = event && ({ festa: 0xff66ea, lavori: 0xff6721, mercatino: 0x47fb81, manutenzione: 0xf04b55 })[event.id];
     const next = this.dice.rolling ? undefined : token?.queue[0];
     const active = this.dice.rolling && token?.queue.length
       ? token.queue[0].origin
@@ -481,9 +512,14 @@ export class Board3D {
       const focus = !this.busy && (tile.userData.spaceId === this.hovered || tile.userData.spaceId === this.selected);
       const edge = this.edges[i];
       const mat = edge.material;
-      const opacity = focus ? 1 : i === active ? (still ? 1 : 0.87 + 0.13 * Math.sin(this.clock.elapsedTime * 4)) : 0;
+      const ahead = this.dice.rolling ? -1 : token?.queue.findIndex(hop => hop.index === i) ?? -1;
+      const sp = board.spaces[i];
+      const district = event && sp.type === 'property' && sp.group === event.group;
+      const auction = this.lastState?.auction?.spaceId === sp.id;
+      const pulse = still ? 1 : 0.8 + 0.2 * Math.sin(this.clock.elapsedTime*5 - ahead*0.68);
+      const opacity = focus || auction ? 1 : ahead > 0 ? 0.87*pulse : district ? pulse : i === active ? (still ? 1 : 0.87 + 0.13 * Math.sin(this.clock.elapsedTime * 4)) : 0;
       mat.opacity += (opacity - mat.opacity) * k;
-      mat.color.setHex(focus ? 0x42f7ef : 0xffc421);
+      mat.color.setHex(focus ? 0x42f7ef : auction ? 0xb389ff : ahead >= 0 ? 0xffc421 : district && eventColor ? eventColor : 0xffc421);
       edge.visible = mat.opacity > 0.01;
       const face = (tile.material as THREE.MeshStandardMaterial[])[1];
       face.emissiveIntensity = 0.045 + 0.38 * this.night + 0.2 * mat.opacity;
@@ -512,7 +548,7 @@ export class Board3D {
 
   // Ogni giro la giornata avanza di una tappa (giorno, tramonto, notte, alba); oppure resta fissa.
   private updateSky(dt: number): void {
-    this.skyTarget = this.skyMode === 'day' ? 0 : this.skyMode === 'night' ? 2 : (this.round - 1) % SKY_STEPS;
+    this.skyTarget = this.weather.mode === 'sunset' ? 1 : this.skyMode === 'day' ? 0 : this.skyMode === 'night' ? 2 : (this.round - 1) % SKY_STEPS;
     // prima di conoscere la partita si aspetta (update() fissa l'ora giusta)
     if (this.skyPhase < 0) return;
     this.skyMoving = false;
@@ -537,6 +573,7 @@ export class Board3D {
     this.night = k.night;
     this.scene.environmentIntensity = 0.36 - 0.27 * k.night;
     this.city.setNight(k.night, k.sunAngle);
+    this.weather.update(dt, this.round, this.reduceMotion, this.level === 'bassa', this.skyColor, this.fog, this.sun, k.night);
   }
 
   // ---------- ciclo di animazione ----------
@@ -563,7 +600,7 @@ export class Board3D {
       if (!hop || diceRolling) {
         if (hop) moving = true;
         // fermo: guarda verso l'esterno; il vincitore esulta, in Caserma si siede
-        if (!t.wasBankrupt && t.character) {
+        if (!t.wasBankrupt) {
           const winner = this.winner === this.tokens.indexOf(t);
           t.character.setBase(winner ? 'cheer' : t.inJail ? 'sit' : 'idle');
           if (allStill && t.pendingReaction) {
@@ -577,9 +614,9 @@ export class Board3D {
             }
             t.pendingReaction = null;
           }
-          t.mesh.rotation.y = turnTowards(t.mesh.rotation.y, restYaw(t.mesh.position), turnK);
+          t.mesh.rotation.y = turnTowards(t.mesh.rotation.y, Math.atan2(t.mesh.position.x,t.mesh.position.z), turnK);
         }
-        t.character?.update(playDt);
+        t.character.update(playDt);
         continue;
       }
       moving = true;
@@ -592,8 +629,8 @@ export class Board3D {
       t.mesh.position.lerpVectors(hop.from, hop.to, big ? progress : u * 0.62 + progress * 0.38);
       t.mesh.position.y = 4 * u * (1 - u) * hop.height;
       // cammina guardando dove va (il salto verso la Caserma è un salto vero)
-      t.character?.setBase(big ? 'jump' : 'walk', 0.12, true);
-      t.character?.update(playDt);
+      t.character.setBase(big ? 'jump' : t.queue.length > 3 ? 'run' : 'walk', 0.12, true);
+      t.character.update(playDt);
       const dx = hop.to.x - hop.from.x;
       const dz = hop.to.z - hop.from.z;
       if (dx * dx + dz * dz > 1e-4) t.mesh.rotation.y = turnTowards(t.mesh.rotation.y, Math.atan2(dx, dz), turnK);
@@ -602,7 +639,7 @@ export class Board3D {
         t.hopTime = t.queue.length ? t.hopTime - dur : 0;
         if (!t.queue.length) {
           this.fx.land(hop.to);
-          t.character?.land();
+          t.character.land();
         }
         this.onHop?.();
       }
@@ -611,7 +648,7 @@ export class Board3D {
     const active = this.tokens[this.currentPlayer]?.mesh;
     this.marker.visible = !!active && active.visible;
     if (active) {
-      const top = (this.tokens[this.currentPlayer]?.character ? CHARACTER_HEIGHT * 1.7 + 0.15 : 0.75) * tokenScale(this.playerCount);
+      const top = (CHARACTER_HEIGHT * 1.7 + 0.15) * tokenScale(this.playerCount);
       const hover = still ? 0 : Math.sin(this.clock.elapsedTime * 3) * 0.045;
       this.marker.position.set(active.position.x, active.position.y + top + hover, active.position.z);
       if (!still) this.marker.rotation.y += dt * 1.5;
@@ -644,9 +681,10 @@ export class Board3D {
     // Animazione elastica di apparizione per le nuove costruzioni
     for (let i = this.popAnims.length - 1; i >= 0; i--) {
       const a = this.popAnims[i];
-      a.t = still ? 1 : Math.min(1, a.t + playDt * 2.45);
+      a.t = still ? 1 : Math.min(1, a.t + playDt * 1.48);
+      if (a.t < 0) continue;
       const u = 1 - a.t;
-      const rise = 1 - u ** 3 * Math.cos(a.t * 8);
+      const rise = THREE.MathUtils.smoothstep(a.t, 0.09, 0.83) + 0.065 * Math.sin(Math.max(0, a.t-0.64)*Math.PI/0.36);
       const width = 1 - u ** 5;
       a.obj.scale.set(width, Math.max(0.01, rise), width);
       if (a.t >= 1) {
@@ -655,20 +693,26 @@ export class Board3D {
       }
     }
     const follow = this.cameraMode === 'follow' ? this.tokens[this.focusPlayer]?.mesh ?? null : null;
-    this.rig.update(moving ? Math.max(playDt, dt) : dt, follow, this.reduceMotion, diceRolling);
+    if (still || this.rig.moved || !follow) this.shot = null;
+    if (this.shot && (this.shot.progress += playDt / this.shot.duration) >= 1) this.shot = null;
+    const closeDice = diceRolling && !!follow && !this.rig.moved;
+    const target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
+    this.rig.update(moving ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined);
     this.renderer.render(this.scene, this.camera);
     this.placeTag();
+    this.projectEvent();
     // tutto fermo da qualche secondo (pedine, dadi, camera, cielo, reazioni, particelle): ci si ferma
     const calm =
       !moving &&
+      !this.shot &&
       !this.skyMoving &&
       !drawing &&
       !this.fx.active &&
       this.popAnims.length === 0 &&
       this.rig.settled &&
-      (this.winner === null || still) &&
+
       this.dice.visibleUntil === 0 &&
-      !this.tokens.some((t) => t.pendingReaction || t.character?.reacting);
+      !this.tokens.some((t) => t.pendingReaction || t.character.reacting);
     this.stillFor = calm ? this.stillFor + dt : 0;
     if (this.stillFor > (this.reduceMotion ? 0.5 : 4)) {
       this.sleeping = true;
@@ -811,7 +855,7 @@ export class Board3D {
 
   private syncReset(): void {
     this.resetBtn.hidden = !this.rig.moved;
-    this.resetBtn.textContent = this.camMode === 'follow' ? `🎯 ${t('board3d.resetFollow')}` : `🎯 ${t('board3d.resetOverview')}`;
+    this.resetBtn.textContent = this.camMode === 'follow' ? `${t('board3d.resetFollow')}` : `${t('board3d.resetOverview')}`;
   }
 
   // ---------- cartellino della casella ----------
@@ -834,7 +878,7 @@ export class Board3D {
     const own = this.lastState?.ownership[space.id];
     const owner = own ? this.lastState!.players[own.owner] : null;
     let sub = '';
-    if (owner) sub = t('board3d.ownedBy', { name: owner.name }) + (own!.houses === 5 ? ' · 🏢' : own!.houses ? ` · 🏠${own!.houses}` : '') + (own!.mortgaged ? ` · ${t('space.mortgaged')}` : '');
+    if (owner) sub = t('board3d.ownedBy', { name: owner.name }) + (own!.houses ? ` · ${own!.houses === 5 ? t('space.hotel') : tn('space.houses',own!.houses)}` : '') + (own!.mortgaged ? ` · ${t('space.mortgaged')}` : '');
     else if ('price' in space) sub = t('board3d.forSale', { price: `${board.currency.symbol} ${space.price}` });
     this.tag.replaceChildren();
     const name = document.createElement('strong');
@@ -879,10 +923,12 @@ export class Board3D {
     this.disposed = true;
     this.fx.clear();
     this.popAnims.length = 0;
-    for (const t of this.tokens) t.character?.dispose();
+    for (const t of this.tokens) t.character.dispose();
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
+    this.eventFlag.remove();
+    this.weather.dispose();
     this.renderer.dispose();
     // restituisce subito il contesto WebGL al browser (altrimenti resta occupato fino alla pulizia della memoria)
     this.renderer.forceContextLoss();

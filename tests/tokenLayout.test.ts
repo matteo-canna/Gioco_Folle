@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { tokenScale, tokenSlot } from '../src/ui/tokenLayout';
 import { DEMO_MAX_PLAYERS } from '../src/engine';
 
-// raggio della base della pedina semplice nel 3D (vedi makeToken in board3d.ts)
+// raggio massimo della base rifinita delle pedine 3D (vedi characters3d.ts)
 const TOKEN_RADIUS = 0.17;
 
 describe('pedine nella stessa casella', () => {

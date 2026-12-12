@@ -34,6 +34,7 @@ interface DiceAnim {
 }
 
 export class Dice3D {
+  readonly focus = new THREE.Object3D();
   private meshes: THREE.Group[];
   private anim: (DiceAnim | null)[] = [null, null];
   private hideAt = 0;
@@ -62,6 +63,7 @@ export class Dice3D {
     const offset = THREE.MathUtils.clamp(along, 1.14 - edge, edge - 1.14);
     const side = eastWest ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
     const center = eastWest ? new THREE.Vector3(rail, 0, offset) : new THREE.Vector3(offset, 0, rail);
+    this.focus.position.copy(center);
     values.forEach((v, i) => {
       const die = this.meshes[i];
       const final = FACE_UP[v].clone();

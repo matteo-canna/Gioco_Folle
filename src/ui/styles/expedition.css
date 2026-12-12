@@ -1,0 +1,94 @@
+.look-preview canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  background: radial-gradient(ellipse at 50% 84%, #101a2c75 0, transparent 34%),
+    radial-gradient(ellipse at 50% 35%, color-mix(in srgb,var(--c) 32%,#405361), #132332);
+}
+.model-ready .look-figure { visibility: hidden; }
+.model-options { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 16px; }
+.model-options button, .model-options select, .map-style select { font: inherit; padding: 6px 9px; min-height: 44px; }
+.model-options button[aria-pressed=true] { background: #f7d58d; color: #142635; border-color: #efc678; }
+.game svg[width="21"]:not(.view-buttons svg) { width: 1.13em; height: 1.13em; vertical-align: -.2em; }
+.game .token.portrait {
+  position: relative; overflow: visible; width: 35px; height: 35px; flex: none; isolation: isolate;
+  border: 1px solid #fff9; box-shadow: inset 0 -7px 8px #0003, 0 2px 6px #0005;
+}
+.game .portrait-img { position: absolute; width: 94%; height: 116%; bottom: 1px; left: 3%; object-fit: contain; object-position: center bottom; }
+.game .portrait small {
+  position: absolute; bottom: -3px; right: -5px; background: inherit; font: bold 10px/14px var(--font-mono);
+  padding: 0 3px; border: 1px solid #fff9; border-radius: 6px; text-shadow: none;
+}
+.game .player-head .money { font-variant-numeric: tabular-nums; margin-left: auto; }
+.game .players-list .fold-players {
+  justify-self: end; padding: 5px 12px; min-height: 34px; font-size: .79rem; letter-spacing: .01em;
+  color: #ffebbf; background: #102938f5; border: 1px solid #fbd48d55; border-radius: 24px;
+}
+.game.compact-players .player > :not(.player-head), .compact-players .player-head .badge { display: none; }
+.game.compact-players .player { padding: 10px 12px 8px; }
+.game.compact-players .player .portrait { width: 27px; height: 27px; }
+.game .expedition { margin: 10px 0; text-align: left; font-size: .875rem; border-block: 1px solid #e6ca8544; }
+.game .expedition summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 700; color: #ffe2a1; }
+.expedition summary span { float: right; font-family: var(--font-mono); }
+.game .map-style { display: grid; grid-template-columns: repeat(auto-fit,minmax(104px,1fr)); gap: 8px; }
+.game .map-style select { width: 100%; display: block; margin-top: 5px; border: 1px solid #79969f; border-radius: 9px; background: #122638; color: #fff8e9; }
+.game .expedition p { font-size: .84rem; color: #cfdee3; margin: 14px 0; }
+.mission { margin: 14px 0; display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; }
+.mission b { font-family: var(--font-mono); }
+.mission progress, .mission small { grid-column: 1/-1; }
+.mission small { color: #c1d9e8; }
+.mission.complete small { color: #89edc4; }
+.game :is(.mission,.auction) progress { width: 100%; height: 8px; accent-color: #edbc62; }
+.game .mission.complete progress { accent-color: #67dcb2; }
+.game .postcard { width: 100%; display: block; height: clamp(52px,10vh,90px); border-radius: 10px; }
+.game .space-card, .game .card-choice, .drawn-card { animation: unfold .32s cubic-bezier(.16,.76,.32,1) both; transform-origin: 50% 60%; }
+@keyframes unfold {
+  from { opacity: 0; rotate: y -68deg; scale: .86; }
+  to { opacity: 1; rotate: y 0deg; scale: 1; }
+}
+.game .offer.auction { border-color: #f0c77b; }
+.game .auction .gavel { float: right; width: 44px; color: #ffd07d; }
+.auction .gavel g { transform-box: view-box; transform-origin: 39px 20px; rotate: -26deg; animation: strike .4s ease-out; }
+@keyframes strike { 0% { rotate: 28deg; } 56% { rotate: -32deg; } 78% { rotate: -19deg; } }
+.bid-price strong { display: inline-block; animation: bid .32s ease-out; color: #ffdc8d; }
+@keyframes bid { from { opacity: .35; transform: translateY(7px); } }
+.bid-seats { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+.game .bid-seats .portrait { width: 27px; height: 27px; }
+.game .bid-seats .leading .portrait { outline: 2px solid #fcd774; outline-offset: 3px; }
+.game .space.district-event { outline: 3px solid #c2309b; outline-offset: -3px; }
+.game .space.under-auction { outline: 4px double #7041d6; outline-offset: -4px; }
+@media (pointer:coarse) {
+  .game .players-list .fold-players { min-height: 44px; }
+}
+@media (max-width: 700px) {
+  .game .turn .portrait { width: 27px; height: 27px; }
+  .game .auction .gavel { width: 32px; }
+  .game .bid-seats { display: none; }
+  .game .card-choice .postcard { float: right; width: 66px; height: 44px; }
+}
+
+.game .space-card .card-close {
+  z-index: 3; background: #0c212deb; color: #fff; border: 1px solid #fff9;
+  box-shadow: 0 2px 6px #0004; display: grid; place-items: center; padding: 0;
+}
+.game .space-card .card-close:hover { background: #264259; }
+.game .expedition { width: 100%; }
+.expedition summary span { margin-left: .75rem; }
+.notice.drawn-card { max-width: 315px; overflow: hidden; display: grid; gap: 7px; padding: 8px 10px 12px; }
+.notice .postcard { width: 100%; border-radius: 6px; height: 72px; }
+
+.district-flag {
+  position: absolute; top: 0; left: 0; padding: 6px 10px; max-width: min(185px,42vw);
+  background: #102837f5; color: #fff3da; text-align: center; border-radius: 9px;
+  pointer-events: none; font-size: 12px; line-height: 1.25; box-shadow: 0 3px 12px #0005;
+  border-bottom: 3px solid var(--district-light); animation: flag-in .28s ease-out;
+}
+.district-flag::after {
+  content: ''; position: absolute; bottom: -8px; left: calc(50% - 6px);
+  border: 6px solid transparent; border-top-color: var(--district-light); border-bottom: 0;
+}
+.ev-festa { --district-light: #ff66ea; }
+.ev-lavori { --district-light: #ff6721; }
+.ev-mercatino { --district-light: #47fb81; }
+.ev-manutenzione { --district-light: #f04b55; }
+.setup svg[width="21"], .settings svg[width="21"] { vertical-align: -.2em; width: 1.1em; height: 1.1em; }
+.game .moment-icon svg, .moment-icon svg { width: 1em; height: 1em; }
+@keyframes flag-in { from { opacity: 0; scale: .94; } }

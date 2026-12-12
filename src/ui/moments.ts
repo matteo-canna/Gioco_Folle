@@ -1,3 +1,5 @@
+import { postcard } from './cardArt';
+import { toolIcon } from './mapTools';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
 // quelle in fondo mettono gli avvisi nella pagina.
@@ -92,7 +94,11 @@ export function showNotices(lines: Message[], durationFactor = 1): void {
   for (const m of lines.slice(-MAX_NOTICES)) {
     const el = document.createElement('div');
     el.className = 'notice';
-    el.textContent = text(m);
+    if (m.k === 'log.draws') {
+      el.classList.add('drawn-card');
+      el.innerHTML = postcard('card');
+      el.append(document.createTextNode(text(m)));
+    } else el.textContent = text(m);
     box.append(el);
     setTimeout(() => el.remove(), NOTICE_MS / Math.max(durationFactor, 0.5));
   }
@@ -108,7 +114,7 @@ export function showMoment(m: Moment, color: string): void {
   el.style.setProperty('--c', color);
   const icon = document.createElement('span');
   icon.className = 'moment-icon';
-  icon.textContent = m.icon;
+  icon.innerHTML = toolIcon(m.msg.k === 'moment.bankrupt' ? 'istantanea' : m.msg.k === 'moment.hotel' ? 'cube' : 'overview');
   const p = document.createElement('p');
   p.textContent = text(m.msg);
   el.append(icon, p);
@@ -155,5 +161,5 @@ export function animateMoney(root: ParentNode, changes: MoneyChange[], format: (
 }
 
 export function momentText(m: Moment): string {
-  return `${m.icon} ${t(m.msg.k, m.msg.p)}`;
+  return t(m.msg.k, m.msg.p);
 }

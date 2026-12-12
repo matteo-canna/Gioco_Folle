@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Schermata iniziale: chi gioca, personaggi, regole della casa e classifica tra amici.
 import { BOARDS, DEFAULT_BOARD, board, currentBoard, setBoard } from '../data';
 import { savedBoards } from './boardStore';
@@ -64,7 +65,7 @@ function boardListHtml(checked = currentBoard()): string {
           <span class="board-art ${b.art ? '' : 'board-art-custom'}" aria-hidden="true">${
             b.art
               ? `<img src="${b.art}" alt="" loading="lazy" decoding="async">`
-              : '<span class="board-art-glyph">🗺️</span>'
+              : `<span class="board-art-glyph">${toolIcon('overview')}</span>`
           }<span class="board-art-check">✓</span></span>
           <span class="board-copy"><strong>${b.title}</strong><small>${b.text}</small></span>
         </span>
@@ -115,7 +116,7 @@ function lookButton(i: number, name: string): string {
   const look = setupLooks[i];
   const def = characterDef(look.character);
   return `<button type="button" class="look-btn" data-look="${i}" style="--c:${look.color}" aria-haspopup="dialog"
-    title="${t('look.choose')}" aria-label="${escapeHtml(t('look.seatLabel', { player: name, name: def.label, color: colorName(look.color) }))}"><span class="look-btn-emoji" aria-hidden="true" data-piece="${def.id}">${characterImg(def.id)}</span><span class="look-btn-edit" aria-hidden="true">✏️</span></button>`;
+    title="${t('look.choose')}" aria-label="${escapeHtml(t('look.seatLabel', { player: name, name: def.label, color: colorName(look.color) }))}"><span class="look-btn-emoji" aria-hidden="true" data-piece="${def.id}">${characterImg(def.id)}</span><span class="look-btn-edit" aria-hidden="true">${toolIcon('pencil')}</span></button>`;
 }
 
 // Nome mostrato del posto i: quello scritto o quello proposto.
@@ -162,16 +163,16 @@ function slotsHtml(list: Slot[]): string {
         <div class="slot-info"><strong>${escapeHtml(sl.name)}</strong>
           <small>${escapeHtml(sl.summary)} · ${new Date(sl.date).toLocaleString(getLang() === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>
         <div class="slot-buttons">
-          <button type="button" data-slot-load="${sl.id}">▶ ${t('slots.play')}</button>
+          <button type="button" data-slot-load="${sl.id}">${toolIcon('normale')} ${t('slots.play')}</button>
           <button type="button" data-slot-export="${sl.id}" aria-label="${t('slots.export', { name: escapeHtml(sl.name) })}">⬇️</button>
-          <button type="button" data-slot-delete="${sl.id}" aria-label="${t('slots.delete', { name: escapeHtml(sl.name) })}">🗑️</button>
+          <button type="button" data-slot-delete="${sl.id}" aria-label="${t('slots.delete', { name: escapeHtml(sl.name) })}">${toolIcon('bin')}</button>
         </div>
       </li>`,
     )
     .join('');
-  return `<h2 id="slots-title">💾 ${t('slots.title')}${list.length ? ` <small>(${t('slots.count', { n: list.length, max: MAX_SLOTS })})</small>` : ''}</h2>
+  return `<h2 id="slots-title">${toolIcon('save')} ${t('slots.title')}${list.length ? ` <small>(${t('slots.count', { n: list.length, max: MAX_SLOTS })})</small>` : ''}</h2>
     ${list.length ? `<ul class="slot-list">${items}</ul>` : `<p class="hint">${t('slots.empty')}</p>`}
-    <label class="import-file">📂 ${t('slots.import', { ext: FILE_EXT })}<input type="file" accept="${FILE_EXT},${OLD_FILE_EXT},.json,application/json" data-import></label>
+    <label class="import-file">${toolIcon('save')} ${t('slots.import', { ext: FILE_EXT })}<input type="file" accept="${FILE_EXT},${OLD_FILE_EXT},.json,application/json" data-import></label>
     <p class="slot-msg" role="status" aria-live="polite"></p>`;
 }
 
@@ -196,7 +197,7 @@ export interface ExtraModesOffer {
 
 function onlineHtml(): string {
   return `<section class="card online-card" aria-labelledby="online-title">
-        <h2 id="online-title">🌐 ${t('setup.onlineTitle')}</h2>
+        <h2 id="online-title">${toolIcon('overview')} ${t('setup.onlineTitle')}</h2>
         <p>${t('setup.onlineText')}</p>
         <div class="online-buttons">
           <button type="button" class="primary" data-online-create>${t('setup.createTable')}</button>
@@ -230,7 +231,7 @@ export function renderDaily(): string {
   const done = parseDaily(readPref(KEYS.daily));
   const mine = done && done.day === day ? done : null;
   return `<section class="daily-card">
-      <h2>📅 ${t('daily.title')} · ${day}</h2>
+      <h2>${toolIcon('calendar')} ${t('daily.title')} · ${day}</h2>
       <p>${t('daily.text')}</p>
       ${mine ? `<p class="daily-result">${t('daily.yours', { place: mine.place, players: mine.players, amount: `${board.currency.symbol} ${mine.worth}` })}</p>` : ''}
       <div class="daily-buttons">
@@ -248,7 +249,7 @@ export function renderGoals(): string {
   const rows = ACHIEVEMENTS.map((a) => {
     const done = have.has(a.id);
     const prize = a.unlock.kind === 'color' ? t('goals.prizeColor', { name: colorName(EXTRA_COLORS[a.unlock.id]) }) : t('goals.prizeTitle', { name: titleLabel(a.unlock.id) });
-    return `<li class="goal ${done ? 'done' : ''}"><span class="goal-icon">${done ? a.icon : '🔒'}</span>
+    return `<li class="goal ${done ? 'done' : ''}"><span class="goal-icon">${toolIcon(done ? 'trophy' : 'lock')}</span>
       <div><strong>${escapeHtml(achievementTitle(a.id))}</strong><br><small>${escapeHtml(achievementText(a.id))} · ${escapeHtml(prize)}</small></div></li>`;
   }).join('');
   const titles = unlockedTitles(p.unlocked);
@@ -265,12 +266,12 @@ export function renderGoals(): string {
     .join('');
   const historyRows = (p.profile.history ?? [])
     .map((h) => {
-      const res = h.won ? `🏆 ${t('profile.won')}` : t('profile.lost', { place: h.place });
+      const res = h.won ? `${toolIcon('trophy')} ${t('profile.won')}` : t('profile.lost', { place: h.place });
       return `<li>${escapeHtml(t('profile.historyRow', { date: h.date, board: boardTitle(h.board), result: res, rounds: h.rounds, worth: `${board.currency.symbol} ${h.worth}` }))}</li>`;
     })
     .join('');
   return `<details class="goals">
-      <summary>🎖️ ${t('goals.title2', { done: have.size, all: ACHIEVEMENTS.length })}</summary>
+      <summary>${toolIcon('trophy')} ${t('goals.title2', { done: have.size, all: ACHIEVEMENTS.length })}</summary>
       <h4>${t('profile.title')}</h4>
       <ul class="profile-stats">${stats}</ul>
       <div class="profile-buttons">
@@ -279,7 +280,7 @@ export function renderGoals(): string {
       </div>
       <p class="hint">${t('profile.hint')}</p>
       <p class="profile-msg" data-profile-msg hidden></p>
-      <h4>📜 ${t('profile.history')}</h4>
+      <h4>${toolIcon('card')} ${t('profile.history')}</h4>
       ${historyRows ? `<ul class="profile-history">${historyRows}</ul>` : `<p class="hint">${t('profile.historyEmpty')}</p>`}
       ${chooser}
       <ul class="goal-list">${rows}</ul>
@@ -294,7 +295,7 @@ function renderScenariosCard(): string {
     </li>`,
   ).join('');
   return `<section class="card scenarios-card" aria-labelledby="scenarios-title">
-    <h2 id="scenarios-title">🎬 ${t('scenarios.title')}</h2>
+    <h2 id="scenarios-title">${toolIcon('normale')} ${t('scenarios.title')}</h2>
     <p>${t('scenarios.intro')}</p>
     <ul class="scenario-list">${items}</ul>
   </section>`;
@@ -305,11 +306,11 @@ function renderTournamentCard(): string {
   const active = tour && !tour.completed;
   const rows = tour
     ? `<ol class="tournament-mini">${tournamentStandings(tour)
-        .map((r) => `<li><span>${r.isBot ? '🤖 ' : ''}${escapeHtml(r.name)}</span><strong>${t('tournament.points', { n: r.points })}</strong></li>`)
+        .map((r) => `<li><span>${r.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(r.name)}</span><strong>${t('tournament.points', { n: r.points })}</strong></li>`)
         .join('')}</ol>`
     : '';
   return `<section class="card tournament-card" aria-labelledby="tournament-title">
-    <h2 id="tournament-title">🏆 ${t('tournament.title')}</h2>
+    <h2 id="tournament-title">${toolIcon('trophy')} ${t('tournament.title')}</h2>
     <p>${t('tournament.intro')}</p>
     ${rows}
     <div class="daily-buttons">
@@ -367,7 +368,7 @@ export function renderSetup(
         <h2 id="resume-title">${t('setup.resumeTitle')}</h2>
         ${resume.summary}
         <div class="resume-buttons">
-          <button type="button" class="primary" data-resume>▶ ${t('setup.continue')}</button>
+          <button type="button" class="primary" data-resume>${toolIcon('normale')} ${t('setup.continue')}</button>
           <button type="button" data-new-game>${t('btn.newGame')}</button>
         </div>
       </section>` : ''}
@@ -386,15 +387,15 @@ export function renderSetup(
                   <input name="p${i}" maxlength="16" aria-label="${t('setup.nameLabel', { n: i + 1 })}" placeholder="${t('setup.playerN', { n: i + 1 })}${i >= 2 ? ` ${t('setup.optional')}` : ''}" ${i < 2 ? `value="${name}"` : ''}>
                   <div class="seat-meta">
                     <select name="t${i}" aria-label="${t('setup.controlLabel', { n: i + 1 })}">
-                      <option value="human" ${i === 0 ? 'selected' : ''}>👤 ${t('setup.person')}</option>
-                      ${BOT_LEVELS.map((l) => `<option value="${l.id}" ${i > 0 && l.id === 'normale' ? 'selected' : ''}>🤖 ${t(`setup.computer.${l.id}` as MsgKey)}</option>`).join('')}
+                      <option value="human" ${i === 0 ? 'selected' : ''}>${t('setup.person')}</option>
+                      ${BOT_LEVELS.map((l) => `<option value="${l.id}" ${i > 0 && l.id === 'normale' ? 'selected' : ''}>${t(`setup.computer.${l.id}` as MsgKey)}</option>`).join('')}
                     </select>
                   </div>
                 </div></div>`;
             }).join('')}
             </div>
-            <button type="button" class="add-seat" data-add-seat>➕ ${t('setup.addSeat')} <small>(${t('setup.upTo', { n: `<span data-seat-max>${MAX_PLAYERS}</span>` })})</small></button>
-            <p class="hint" data-demo-hint hidden>🧪 ${t('setup.demoMax', { n: MAX_PLAYERS })}</p>
+            <button type="button" class="add-seat" data-add-seat>${toolIcon('plus')} ${t('setup.addSeat')} <small>(${t('setup.upTo', { n: `<span data-seat-max>${MAX_PLAYERS}</span>` })})</small></button>
+            <p class="hint" data-demo-hint hidden>${t('setup.demoMax', { n: MAX_PLAYERS })}</p>
           </section>
           <section class="card step" aria-labelledby="board-title">
             <h2 id="board-title"><span class="step-n" aria-hidden="true">2</span>${t('setup.board')}</h2>
@@ -402,7 +403,7 @@ export function renderSetup(
               <legend class="visually-hidden">${t('setup.board')}</legend>
               <div class="preset-list" role="radiogroup">${boardListHtml()}</div>
             </fieldset>
-            <button type="button" class="link" data-board-editor>✏️ ${t('editor.open')}</button>
+            <button type="button" class="link" data-board-editor>${toolIcon('pencil')} ${t('editor.open')}</button>
           </section>
           <section class="card step" aria-labelledby="type-title">
             <h2 id="type-title"><span class="step-n" aria-hidden="true">3</span>${t('setup.gameType')}</h2>
@@ -415,10 +416,10 @@ export function renderSetup(
               <p class="preset-text" data-preset-text aria-live="polite"></p>
             </fieldset>
             <details class="house-rules">
-              <summary>⚙️ ${t('rules.title')}</summary>
+              <summary>${toolIcon('settings')} ${t('rules.title')}</summary>
               <div class="rules-grid">
               <label class="check demo-toggle"><input type="checkbox" name="demo">
-                <span><strong>🧪 ${t('setup.demo')}</strong> <span class="badge-demo">${t('setup.experimental')}</span><br>
+                <span><strong>${t('setup.demo')}</strong> <span class="badge-demo">${t('setup.experimental')}</span><br>
                 <small>${t('setup.demoText', { n: DEMO_MAX_PLAYERS, rounds: DEMO_ROUNDS, bonus: `${money} ${DEMO_SEAT_BONUS}` })}</small></span></label>
               <label>${t('rules.money')}
                 <select name="money">${[1000, 1500, 2000, 2500].map((m) => `<option value="${m}" ${m === board.startingMoney ? 'selected' : ''}>${money} ${m}</option>`).join('')}</select>
@@ -452,19 +453,19 @@ export function renderSetup(
               <label class="check"><input type="checkbox" name="tips" ${tipsOn ? 'checked' : ''}> ${t('rules.tips')}</label>
               <label class="check"><input type="checkbox" name="quick"> ${t('rules.quick', { n: QUICK_START_PROPERTIES, two: QUICK_START_TWO_PLAYERS, total: `<span data-board-props>${propertyCount()}</span>` })}</label>
               <label class="check"><input type="checkbox" name="bonus" checked> ${t('rules.bonus', { amount: `${money} <span data-bonus-amount>${SEAT_BONUS}</span>` })}</label>
-              <label class="check"><input type="checkbox" name="sprint"> 🎲 ${t('rules.sprint')}</label>
+              <label class="check"><input type="checkbox" name="sprint"> ${toolIcon('dice')} ${t('rules.sprint')}</label>
               <label class="check"><input type="checkbox" name="pot"> ${t('rules.pot')}</label>
-              <label class="check"><input type="checkbox" name="events"> 🎪 ${t('rules.events')}</label>
-              <label class="check"><input type="checkbox" name="wheel"> 🎡 ${t('rules.wheel', { n: WHEEL_EVERY })}</label>
-              <label class="check"><input type="checkbox" name="shares"> 📈 ${t('rules.shares', { n: SHARES_PER_GROUP, pct: Math.round(SHARE_CUT * 100) })}</label>
-              <label class="check"><input type="checkbox" name="landmarks"> 🏛️ ${t('rules.landmarks')}</label>
-              <label class="check"><input type="checkbox" name="buildCards"> 🚧 ${t('rules.buildCards')}</label>
-              <label class="check"><input type="checkbox" name="fastAuctions"> ⚡ ${t('rules.fastAuctions')}</label>
-              <label class="check"><input type="checkbox" name="loans"> 🏦 ${t('rules.loans')}</label>
-              <label class="check"><input type="checkbox" name="wealthTax"> 💸 ${t('rules.wealthTax')}</label>
-              <label class="check"><input type="checkbox" name="mortgageChoice"> 📜 ${t('rules.mortgageChoice')}</label>
-              <label class="check"><input type="checkbox" name="secretAuctions"> 🔒 ${t('rules.secretAuctions')}</label>
-              <label class="check"><input type="checkbox" name="heroes"> 🦸 ${t('rules.heroes')}</label>
+              <label class="check"><input type="checkbox" name="events"> ${t('rules.events')}</label>
+              <label class="check"><input type="checkbox" name="wheel"> ${t('rules.wheel', { n: WHEEL_EVERY })}</label>
+              <label class="check"><input type="checkbox" name="shares"> ${toolIcon('chart')} ${t('rules.shares', { n: SHARES_PER_GROUP, pct: Math.round(SHARE_CUT * 100) })}</label>
+              <label class="check"><input type="checkbox" name="landmarks"> ${toolIcon('vault')} ${t('rules.landmarks')}</label>
+              <label class="check"><input type="checkbox" name="buildCards"> ${t('rules.buildCards')}</label>
+              <label class="check"><input type="checkbox" name="fastAuctions"> ${toolIcon('istantanea')} ${t('rules.fastAuctions')}</label>
+              <label class="check"><input type="checkbox" name="loans"> ${toolIcon('vault')} ${t('rules.loans')}</label>
+              <label class="check"><input type="checkbox" name="wealthTax"> ${toolIcon('tax')} ${t('rules.wealthTax')}</label>
+              <label class="check"><input type="checkbox" name="mortgageChoice"> ${toolIcon('card')} ${t('rules.mortgageChoice')}</label>
+              <label class="check"><input type="checkbox" name="secretAuctions"> ${toolIcon('lock')} ${t('rules.secretAuctions')}</label>
+              <label class="check"><input type="checkbox" name="heroes"> ${toolIcon('trophy')} ${t('rules.heroes')}</label>
               <label class="check"><input type="checkbox" name="teams"> ${t('rules.teams')}</label>
               <p class="hint">${t('rules.teamsHint')}</p>
               </div>
@@ -479,7 +480,7 @@ export function renderSetup(
             <div><dt>${t('setup.gameType')}</dt><dd data-summary-preset></dd></div>
           </dl>
           <p class="summary-duration" data-duration aria-live="polite"></p>
-          <p class="hint" data-quick-note hidden>⚡ ${t('setup.quickNote', { n: QUICK_START_TWO_PLAYERS })}</p>
+          <p class="hint" data-quick-note hidden>${toolIcon('istantanea')} ${t('setup.quickNote', { n: QUICK_START_TWO_PLAYERS })}</p>
           <div data-setup-error role="alert"></div>
           <button class="primary" type="submit">${t('setup.start')}</button>
         </aside>
@@ -506,7 +507,7 @@ export function renderSetup(
       </section>
       <footer class="credits">
         <p>🆓 ${t('footer.free')}</p>
-        <p>${t('footer.version', { v: buildLabel() })} · <button type="button" class="link" data-credits>${t('footer.credits')}</button> · <button type="button" class="link" data-settings>⚙️ ${t('settings.title')}</button> · <a href="${reportUrl(null, 'iniziale')}" target="_blank" rel="noopener">${t('report.link')}</a></p>
+        <p>${t('footer.version', { v: buildLabel() })} · <button type="button" class="link" data-credits>${t('footer.credits')}</button> · <button type="button" class="link" data-settings>${toolIcon('settings')} ${t('settings.title')}</button> · <a href="${reportUrl(null, 'iniziale')}" target="_blank" rel="noopener">${t('report.link')}</a></p>
       </footer>
       <dialog class="credits-dialog" aria-labelledby="credits-title">
         <h2 id="credits-title">${t('footer.credits')}</h2>
@@ -704,7 +705,7 @@ export function renderSetup(
       .map((i) => {
         const bot = form.querySelector<HTMLSelectElement>(`select[name=t${i}]`)!.value !== 'human';
         // toccando un giocatore del riepilogo si sceglie la sua pedina
-        return `<li><button type="button" class="summary-seat" data-summary-look="${i}" aria-haspopup="dialog" aria-label="${escapeHtml(t('look.seatLabel', { player: seatName(i), name: characterDef(setupLooks[i].character).label, color: colorName(setupLooks[i].color) }))}">${avatarHtml(setupLooks[i])}<span>${bot ? '🤖 ' : ''}${escapeHtml(seatName(i))}</span></button></li>`;
+        return `<li><button type="button" class="summary-seat" data-summary-look="${i}" aria-haspopup="dialog" aria-label="${escapeHtml(t('look.seatLabel', { player: seatName(i), name: characterDef(setupLooks[i].character).label, color: colorName(setupLooks[i].color) }))}">${avatarHtml(setupLooks[i])}<span>${bot ? toolIcon('bot') + ' ' : ''}${escapeHtml(seatName(i))}</span></button></li>`;
       })
       .join('');
     box.setAttribute('aria-label', tn('setup.seats', seats.length));
@@ -792,7 +793,7 @@ export function renderSetup(
     const bots = named.filter((r) => r.querySelector<HTMLSelectElement>('select')!.value !== 'human').length;
     const people = Math.max(1, named.length - bots);
     const who = tn('setup.people', people) + (bots ? ` ${t('setup.and')} ${tn('setup.computers', bots)}` : '');
-    out.textContent = `⏱ ${t('setup.duration', { rounds: p.rounds, who, minutes: estimatedMinutes(p, people, bots) })}`;
+    out.textContent = `${t('setup.duration', { rounds: p.rounds, who, minutes: estimatedMinutes(p, people, bots) })}`;
   };
   form.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;

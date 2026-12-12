@@ -5,6 +5,8 @@ export type CameraMode = 'follow' | 'overview';
 export const MIN_ZOOM = 0.45;
 export const MAX_ZOOM = 1.8;
 
+export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory'; progress: number };
+
 export class CameraRig {
   yaw = 0;
   zoom = 1;
@@ -20,19 +22,24 @@ export class CameraRig {
 
   constructor(private camera: THREE.PerspectiveCamera, private spread = 1) {}
 
-  update(dt: number, token: THREE.Object3D | null, reduceMotion: boolean, dice = false): void {
+  update(dt: number, token: THREE.Object3D | null, reduceMotion: boolean, dice = false, shot?: Shot): void {
     const p = token?.position;
-    const bearing = p ? Math.atan2(p.x, p.z) : 0;
-    const elevation = p ? 0.69 : 1.06;
+    const kind = shot?.kind;
+    const phase = shot?.progress ?? 0;
+    const sweep = kind === 'intro' ? -0.36 * (1 - phase) : kind === 'victory' ? 0.44 * Math.sin(phase*Math.PI*2) : 0;
+    const bearing = (p ? Math.atan2(p.x, p.z) : 0) + sweep;
+    const elevation = !p ? 1.06 : dice ? 0.98 : kind === 'victory' ? 0.36 : kind === 'build' ? 0.53 : 0.69;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * 5.8);
+    const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * (dice ? 8.5 : kind ? 4.7 : 5.8));
     this.orbit = turnTowards(this.orbit, bearing + this.yaw, k);
     const sin = Math.sin(this.orbit), cos = Math.cos(this.orbit);
-    let distance = 6.85;
+    let distance: number;
     if (p) {
-      const focus = dice ? 0.93 : 0.8;
-      this.target.set(p.x * focus, dice ? 0.34 : 0.22, p.z * focus);
-      if (dice) distance += 0.5;
+      const focus = dice || kind ? 1 : 0.86;
+      this.target.set(p.x * focus, dice ? 0.42 : kind === 'victory' ? 0.45 : 0.22, p.z * focus);
+      if (dice) distance = 3.42;
+      else if (kind) distance = kind === 'victory' ? 2.85 : kind === 'purchase' ? 4.4 : 3.6;
+      else distance = 5.7;
       if (this.camera.aspect * this.freeWidth < 0.65) distance += 0.42;
     } else {
       const half = 5.5 * this.spread + 1.09;

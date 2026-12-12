@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Impostazioni di comodità: lingua, dimensione del testo, movimento e volumi. Si salvano nel browser
 // e si applicano subito, sia nella schermata iniziale sia in partita.
 import { KEYS, readPref, writePref } from './prefs';
@@ -85,7 +86,7 @@ function radios(name: string, items: readonly { id: string; label: string }[], v
 function dialogHtml(s: Settings): string {
   const langs = [{ id: 'auto', label: t('settings.langAuto') }, ...LANGS];
   return `
-    <h2 id="settings-title">⚙️ ${t('settings.title')}</h2>
+    <h2 id="settings-title">${toolIcon('settings')} ${t('settings.title')}</h2>
     <form data-settings>
       <fieldset><legend>${t('settings.lang')}</legend>${radios('lang', langs, s.lang)}</fieldset>
       <fieldset><legend>${t('settings.text')}</legend>${radios('text', TEXT_SIZES.map((x) => ({ id: x.id, label: t(`settings.text.${x.id}` as MsgKey) })), s.text)}</fieldset>
@@ -99,8 +100,8 @@ function dialogHtml(s: Settings): string {
       )}
         <p class="hint" data-quality-hint>${t('settings.qualityHint')}</p></fieldset>
       <fieldset><legend>${t('settings.volumes')}</legend>
-        <label class="range">🔊 ${t('tools.sfxShort')} <input type="range" name="sfxVolume" min="0" max="100" step="5" value="${s.sfxVolume}"><output>${s.sfxVolume}%</output></label>
-        <label class="range">🎵 ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
+        <label class="range">${toolIcon('sound')} ${t('tools.sfxShort')} <input type="range" name="sfxVolume" min="0" max="100" step="5" value="${s.sfxVolume}"><output>${s.sfxVolume}%</output></label>
+        <label class="range">${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
       </fieldset>
     </form>
     <form method="dialog"><button class="primary">${t('btn.done')}</button></form>`;

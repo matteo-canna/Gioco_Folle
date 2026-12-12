@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Editor di tabelloni: si parte da un tabellone (del gioco o fatto prima) e se ne cambiano nome,
 // soldi iniziali, nomi e colori dei quartieri, nomi delle caselle, prezzi e tasse. La forma (quante
 // caselle e di che tipo) resta quella del tabellone di partenza; chi vuole cambiarla scrive il
@@ -11,15 +12,15 @@ import { BOARD_FILE_EXT, OLD_BOARD_FILE_EXT, boardFileText, deleteCustomBoard, r
 import { MAX_NAME, MAX_TITLE } from '../engine';
 
 const ICON: Record<Space['type'], string> = {
-  start: '🏁',
-  property: '🏠',
-  station: '🚏',
-  utility: '💡',
-  card: '🃏',
-  tax: '💸',
-  jail: '🚓',
-  free: '🪑',
-  goToJail: '👮',
+  start: toolIcon('flag'),
+  property: toolIcon('cube'),
+  station: toolIcon('rail'),
+  utility: toolIcon('day'),
+  card: toolIcon('card'),
+  tax: toolIcon('tax'),
+  jail: toolIcon('lock'),
+  free: toolIcon('seat'),
+  goToJail: toolIcon('lock'),
 };
 
 export function issueText(e: BoardIssue): string {
@@ -85,7 +86,7 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
 
   const render = () => {
     dialog.innerHTML = `
-      <h2 id="be-title">✏️ ${t('editor.title')}</h2>
+      <h2 id="be-title">${toolIcon('pencil')} ${t('editor.title')}</h2>
       <p class="hint">${t('editor.intro')}</p>
       <label class="be-field"><span>${t('editor.base')}</span><select data-be-base>${baseOptions(base)}</select></label>
       <form data-be-form>${formHtml(data)}</form>
@@ -93,11 +94,11 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
       <p class="be-status" role="status"></p>
       <div class="be-link" hidden><label>${t('editor.linkLabel')} <input readonly data-be-link></label></div>
       <div class="be-actions">
-        <button type="button" class="primary" data-be-save>💾 ${t('editor.save')}</button>
+        <button type="button" class="primary" data-be-save>${toolIcon('save')} ${t('editor.save')}</button>
         <button type="button" data-be-export>⬇️ ${t('editor.export')}</button>
-        <button type="button" data-be-share>🔗 ${t('editor.link')}</button>
-        <label class="import-file">📂 ${t('editor.import')}<input type="file" accept="${BOARD_FILE_EXT},${OLD_BOARD_FILE_EXT},.json,application/json" data-be-import></label>
-        ${editing ? `<button type="button" class="danger" data-be-delete>🗑️ ${t('editor.delete')}</button>` : ''}
+        <button type="button" data-be-share>${toolIcon('trade')} ${t('editor.link')}</button>
+        <label class="import-file">${toolIcon('save')} ${t('editor.import')}<input type="file" accept="${BOARD_FILE_EXT},${OLD_BOARD_FILE_EXT},.json,application/json" data-be-import></label>
+        ${editing ? `<button type="button" class="danger" data-be-delete>${toolIcon('bin')} ${t('editor.delete')}</button>` : ''}
       </div>
       <form method="dialog" class="be-close"><button>${t('btn.close')}</button></form>`;
     check();

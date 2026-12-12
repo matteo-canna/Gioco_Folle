@@ -1,3 +1,4 @@
+import { expedition, readStyle } from './expedition';
 import { toolIcon } from './mapTools';
 // Controller dell'interfaccia: collega i clic alle azioni del motore e ridisegna la pagina.
 // Le parti più grandi stanno in moduli separati: schermata iniziale (setup.ts), partita salvata
@@ -15,13 +16,13 @@ import { runLoading, translateSplash } from './loading';
 import { tutorialTip } from './tutorial';
 import { addResult, extractHighlights, renderSummary } from './summary';
 import { achievementTitle, EXTRA_COLORS, newlyUnlocked, titleLabel, updateProfile } from './achievements';
-import { appearanceOf, characterDef, colorName, playerColor } from './characters';
+import { colorName, playerColor } from './characters';
 import { audio } from './audio';
 import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
 import { soundFor } from './sounds';
-import { refreshBoards, renderSetup, setupLooks, SEATS_SHOWN, type SetupChoice } from './setup';
+import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
 import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoard } from './boardStore';
 import { setupOffline } from './pwa';
 import { DESKTOP, setupDesktopLinks } from './platform';
@@ -241,8 +242,8 @@ function seatNote(seat: number): string {
   if (!online) return '';
   const offline = online.role === 'host' ? online.room.offlineSeats() : online.room.offline;
   const away = online.role === 'host' ? [...online.room.away] : online.room.away;
-  if (offline.includes(seat)) return ` · 📴 ${t('online.seatOffline')}`;
-  if (away.includes(seat)) return ` · 🤖 ${t('online.seatAway')}`;
+  if (offline.includes(seat)) return ` · ${toolIcon('muted')} ${t('online.seatOffline')}`;
+  if (away.includes(seat)) return ` · ${toolIcon('bot')} ${t('online.seatAway')}`;
   return '';
 }
 
@@ -251,7 +252,7 @@ let saysOpen = false;
 function saysHtml(): string {
   if (!online || mySeat() === null) return '';
   return `<div class="quick-says">
-    <button class="says-toggle" data-action="toggleSays" aria-expanded="${saysOpen}">💬 ${t('says.toggle')}</button>
+    <button class="says-toggle" data-action="toggleSays" aria-expanded="${saysOpen}">${t('says.toggle')}</button>
     ${saysOpen ? `<div class="says-list">${QUICK_SAYS.map((q) => `<button data-action="say" data-say="${q.id}">${escapeHtml(sayText(q.id) ?? '')}</button>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -302,7 +303,7 @@ setInterval(() => {
   clock.forEach((el) => {
     el.hidden = left === null;
     if (left === null) return;
-    el.textContent = `⏱ ${clockText(left)}`;
+    el.textContent = `${clockText(left)}`;
     el.classList.toggle('late', left <= 10_000);
   });
 }, 1000);
@@ -589,7 +590,7 @@ function tipHtml(s: GameState): string {
   const tip = tutorialTip(s, ctx, tutorial.seen);
   if (!tip) return '';
   return `<div class="tip" role="note">
-      <h4>💡 ${escapeHtml(tip.title)}</h4>
+      <h4>${toolIcon('day')} ${escapeHtml(tip.title)}</h4>
       <p>${escapeHtml(tip.text)}</p>
       <div class="tip-buttons">
         <button data-action="tipOk" data-tip="${tip.id}">${t('tip.ok')}</button>
@@ -603,11 +604,11 @@ function goalPill(s: GameState): string {
   const r = s.rules;
   if (!r || (!r.goalWorth && !r.goalGroups && !r.goalSide)) return '';
   const parts = [r.goalGroups ? t('goal.groups', { n: r.goalGroups }) : '', r.goalWorth ? `${board.currency.symbol} ${r.goalWorth}` : '', r.goalSide ? t('goal.side') : ''].filter(Boolean);
-  return `<span class="pill" title="${t('goal.title')}">🎯 ${parts.join(` ${t('goal.or')} `)}</span>`;
+  return `<span class="pill" title="${t('goal.title')}">${toolIcon('follow')} ${parts.join(` ${t('goal.or')} `)}</span>`;
 }
 
 function sprintLabel(face: SprintFace): string {
-  return typeof face === 'number' ? `+${face}` : face === 'occasione' ? '🛒' : '💥';
+  return typeof face === 'number' ? `+${face}` : face === 'occasione' ? toolIcon('vault') : toolIcon('istantanea');
 }
 
 // Riga del turno: chi gioca, giro, montepremi e ultimo lancio.
@@ -618,12 +619,12 @@ function turnHtml(s: GameState): string {
   return `
     <div class="turn" style="--c:${playerColor(p)}">
       ${playerBadge(s, id)}
-      <span>${s.phase === 'gameOver' ? `<strong>${t('game.over')}</strong>` : t('turn.of', { name: `<strong>${p.isBot ? '🤖 ' : ''}${escapeHtml(p.name)}</strong>` })}</span>
-      ${activeTournament ? `<span class="pill">🏆 ${t('tournament.stage', { stage: Math.min(activeTournament.stage + 1, activeTournament.boards.length), total: activeTournament.boards.length, board: boardTitle(currentBoard()) })}</span>` : ''}
-      ${s.rules?.demo ? `<span class="pill demo" title="${t('game.demoTitle')}">🧪 Demo</span>` : ''}
+      <span>${s.phase === 'gameOver' ? `<strong>${t('game.over')}</strong>` : t('turn.of', { name: `<strong>${p.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(p.name)}</strong>` })}</span>
+      ${activeTournament ? `<span class="pill">${toolIcon('trophy')} ${t('tournament.stage', { stage: Math.min(activeTournament.stage + 1, activeTournament.boards.length), total: activeTournament.boards.length, board: boardTitle(currentBoard()) })}</span>` : ''}
+      ${s.rules?.demo ? `<span class="pill demo" title="${t('game.demoTitle')}">Demo</span>` : ''}
       ${s.rules?.maxRounds ? `<span class="pill">${t('round.ofMax', { n: s.round, max: s.rules.maxRounds })}</span>` : ''}
-      ${online ? `<span class="pill clock" data-clock aria-label="${t('online.clock')}" ${timeLeft() === null ? 'hidden' : ''}>⏱ ${clockText(timeLeft() ?? 0)}</span>` : ''}
-      ${s.rules?.parkPot ? `<span class="pill" title="${t('game.potTitle')}">🪑 ${board.currency.symbol} ${s.pot}</span>` : ''}
+      ${online ? `<span class="pill clock" data-clock aria-label="${t('online.clock')}" ${timeLeft() === null ? 'hidden' : ''}>${clockText(timeLeft() ?? 0)}</span>` : ''}
+      ${s.rules?.parkPot ? `<span class="pill" title="${t('game.potTitle')}">${toolIcon('seat')} ${board.currency.symbol} ${s.pot}</span>` : ''}
       ${goalPill(s)}
       ${s.lastRoll ? `<span class="roll">${renderDice(s)}${s.lastSprint ? `<span class="sprint-die" title="${t('game.sprintDie')}">${sprintLabel(s.lastSprint)}</span>` : ''}<span class="roll-total">${total + (typeof s.lastSprint === 'number' ? s.lastSprint : 0)}</span></span>` : ''}
     </div>`;
@@ -635,8 +636,8 @@ function controlsHtml(s: GameState): string {
   const waiting = s.phase !== 'gameOver' && !myTurn(s);
   const actor = actingPlayer(s);
   const actions = waiting
-    ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `👀 ${t('online.watching')}` : `⏳ ${t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}`}${seatNote(actor)}</p></div>`
-    : `${iAmAway() ? `<p class="away-note" role="status">🤖 ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
+    ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `${t('online.watching')}` : `${t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}`}${seatNote(actor)}</p></div>`
+    : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
     ${saysHtml()}
@@ -650,12 +651,12 @@ function renderTournamentBanner(): string {
   const nextBoard = !activeTournament.completed ? boardTitle(currentTournamentBoard(activeTournament)) : '';
   const winner = rows[0];
   return `<section class="tournament-banner">
-    <h4>🏆 ${t('tournament.standings')}</h4>
-    <ol class="tournament-mini">${rows.map((r) => `<li><span>${r.isBot ? '🤖 ' : ''}${escapeHtml(r.name)}</span><strong>${t('tournament.points', { n: r.points })}</strong></li>`).join('')}</ol>
+    <h4>${toolIcon('trophy')} ${t('tournament.standings')}</h4>
+    <ol class="tournament-mini">${rows.map((r) => `<li><span>${r.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(r.name)}</span><strong>${t('tournament.points', { n: r.points })}</strong></li>`).join('')}</ol>
     ${
       activeTournament.completed
-        ? `<p class="winner">🎉 ${t('tournament.finished', { name: escapeHtml(winner.name), points: winner.points })}</p>`
-        : `<button type="button" class="primary" data-action="nextTournamentStage">▶ ${t('tournament.nextStage', { board: escapeHtml(nextBoard) })}</button>`
+        ? `<p class="winner">${t('tournament.finished', { name: escapeHtml(winner.name), points: winner.points })}</p>`
+        : `<button type="button" class="primary" data-action="nextTournamentStage">${toolIcon('normale')} ${t('tournament.nextStage', { board: escapeHtml(nextBoard) })}</button>`
     }
   </section>`;
 }
@@ -678,10 +679,11 @@ function infoHtml(s: GameState): string {
   const onlineRematch = online && s.phase === 'gameOver' ? renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
   return `
     ${s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()) }) + onlineRematch + renderTournamentBanner() : viewMode === '3d' ? renderEvents(s) : ''}
+    ${expedition(s, mySeats(s), viewMode === '3d')}
     ${news.length ? `<div class="news"><h4>${t('news.title')}</h4><ul>${news.map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ul></div>` : ''}
     ${selected ? '' : `<p class="hint">${t('hint.tapSpace')}</p>`}
     <details class="log-box"><summary>${t('log.title')}</summary>
-      <div class="log-tools"><button type="button" data-action="copyLog">📋 ${t('log.copy')}</button></div>
+      <div class="log-tools"><button type="button" data-action="copyLog">${t('log.copy')}</button></div>
       <ol class="log">${s.log.slice().reverse().map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ol>
     </details>`;
 }
@@ -831,7 +833,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         <div class="view-buttons in-drawer"></div>
         <div class="hud"></div>
         <div class="players-list"></div>
-        ${online ? `<p class="saved">🌐 ${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">💾 ${t('save.auto')}</p>
+        ${online ? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>
         <details class="slots-box">
           <summary>${t('save.copyOrExport')}</summary>
           <form class="slot-form" data-slot-form>
@@ -841,11 +843,11 @@ function gameShell(stage: string, mode: ViewMode): string {
               <button type="submit">${t('save.copy')}</button>
             </div>
           </form>
-          <button data-action="exportGame">⬇️ ${t('save.export', { ext: FILE_EXT })}</button>
+          <button data-action="exportGame">${t('save.export', { ext: FILE_EXT })}</button>
           <p class="slot-msg" role="status" aria-live="polite"></p>
         </details>`}
         <button class="link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
-        <a class="report-link" data-report href="#" target="_blank" rel="noopener">🐞 ${t('report.link')}</a>
+        <a class="report-link" data-report href="#" target="_blank" rel="noopener">${t('report.link')}</a>
       </aside>
       <div class="action-bar"></div>
       <div class="modal-slot"></div>
@@ -853,6 +855,16 @@ function gameShell(stage: string, mode: ViewMode): string {
 }
 
 // Riempie i pannelli: sul telefono i comandi vanno nella barra in basso, altrove in cima al pannello laterale.
+const openPanels = new Set<string>();
+app.addEventListener('toggle', e => {
+  const panel = e.target as HTMLDetailsElement;
+  const key = panel.dataset.panel;
+  if (!key || !panel.isConnected) return;
+  if (panel.open) openPanels.add(key);
+  else openPanels.delete(key);
+}, true);
+let compact = readPref(KEYS.compact) === '1';
+
 function fillPanels(s: GameState): void {
   const phone = phoneQuery.matches;
   const game = app.querySelector<HTMLElement>('.game')!;
@@ -860,9 +872,12 @@ function fillPanels(s: GameState): void {
   game.classList.toggle('busy', animating);
   app.querySelector('.hud')!.innerHTML = phone ? infoHtml(s) : turnHtml(s) + controlsHtml(s) + infoHtml(s);
   app.querySelector('.action-bar')!.innerHTML = phone
-    ? `<div class="bar-head">${turnHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">👥 ${t('side.players')}</button></div>${controlsHtml(s)}`
+    ? `<div class="bar-head">${turnHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}`
     : '';
-  app.querySelector('.players-list')!.innerHTML = renderPlayers(s);
+  game.classList.toggle('compact-players',compact);
+  app.querySelector('.players-list')!.innerHTML = `<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s);
+  for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = openPanels.has(panel.dataset.panel!);
+  board3d?.setStyle(readStyle());
   // sul telefono, nel 2D, i comandi della vista stanno nel cassetto
   const toolsInDrawer = phone && viewMode === '2d';
   app.querySelector('.view-buttons.overlay')!.innerHTML = toolsInDrawer ? '' : viewButtons(phone ? 'map' : 'all');
@@ -920,7 +935,11 @@ function create3d(Board3DClass: typeof Board3D): void {
     (busy) => {
       animating = busy;
       app.querySelector('.game')?.classList.toggle('busy', busy);
-      if (!busy) bots.schedule();
+      if (!busy) {
+        finishMove?.();
+        finishMove = null;
+        bots.schedule();
+      }
     },
     () => {
       // grafica 3D persa: si ricrea la scena con lo stato attuale (la partita non si ferma)
@@ -941,7 +960,9 @@ function create3d(Board3DClass: typeof Board3D): void {
   board3d.onHop = () => audio.play('hop');
 }
 
+let finishMove: (() => void) | null = null;
 function destroy3d(): void {
+  finishMove = null;
   animating = false;
   board3d?.dispose();
   board3d = null;
@@ -1043,9 +1064,9 @@ function openReplay(): void {
   dialog.innerHTML = `
     <div class="replay-board"></div>
     <div class="replay-bar">
-      <button type="button" data-replay="back" aria-label="${t('replay.back')}">⏪</button>
-      <button type="button" class="primary" data-replay="toggle">⏸ ${t('replay.pause')}</button>
-      <button type="button" data-replay="forward" aria-label="${t('replay.forward')}">⏩</button>
+      <button type="button" data-replay="back" aria-label="${t('replay.back')}">${toolIcon('backward')}</button>
+      <button type="button" class="primary" data-replay="toggle">${toolIcon('pause')} ${t('replay.pause')}</button>
+      <button type="button" data-replay="forward" aria-label="${t('replay.forward')}">${toolIcon('veloce')}</button>
       <input type="range" min="0" max="1000" value="0" data-replay="seek" aria-label="${t('replay.title')}">
       <span class="replay-step" data-replay="step"></span>
       <label class="replay-speed">${t('replay.speed')}
@@ -1062,7 +1083,7 @@ function openReplay(): void {
     boardBox.innerHTML = renderBoardBox(v.state, null);
     seek.value = String(Math.round(v.progress * 1000));
     stepLabel.textContent = t('replay.step', { n: Math.round(v.progress * (replay!.length - 1)) + 1, all: replay!.length });
-    toggle.textContent = replay!.playing ? `⏸ ${t('replay.pause')}` : `▶ ${t('replay.play')}`;
+    toggle.innerHTML = replay!.playing ? `${toolIcon('pause')} ${t('replay.pause')}` : `${toolIcon('normale')} ${t('replay.play')}`;
   };
   replay = Replay.from(file, ctx, (v) => draw(v));
   draw(replay.view());
@@ -1095,17 +1116,22 @@ function openReplay(): void {
 // Suoni, dadi, classifica e carta della casella dopo una mossa (fatta qui o arrivata dal tavolo).
 function afterMove(prev: GameState, state: GameState, action: Action, mine: boolean): void {
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
-  // soldi, avvisi e momenti forti si mostrano subito dopo il disegno della pagina
+  // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
   const changes = moneyChanges(prev, state);
   const notices = moneyNotices(prev, state);
   const moments = bigMoments(prev, state, ctx);
   // la bancarotta è già nel registro; quartieri e palazzi si dicono a parte
   announce(...moments.filter((m) => m.msg.k !== 'moment.bankrupt').map(momentText));
-  setTimeout(() => {
+  const showResults = () => {
+    if (session.state !== state) return;
     animateMoney(app, changes, money, (seat) => session.state?.players[seat]?.money ?? 0);
     showNotices(notices, speed.factor);
     const m = moments.at(-1);
     if (m && state.phase !== 'gameOver') showMoment(m, playerColor(state.players[m.seat]));
+  };
+  setTimeout(() => {
+    if (board3d?.isBusy) finishMove = showResults;
+    else showResults();
   }, 0);
   if (action.type === 'roll') {
     audio.play('dice');
@@ -1138,6 +1164,15 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
 
 // Un solo gestore di clic per tutta la pagina.
 app.addEventListener('click', (e) => {
+  const fold = (e.target as Element).closest<HTMLElement>('[data-fold]');
+  if (fold) {
+    compact = !compact;
+    writePref(KEYS.compact, compact ? '1' : '0');
+    fold.closest('.game')?.classList.toggle('compact-players',compact);
+    fold.setAttribute('aria-expanded',String(!compact));
+    fold.textContent = t(compact ? 'journey.expanded' : 'journey.compact');
+    return;
+  }
   // l'audio si può attivare solo dopo un gesto dell'utente
   audio.unlock();
   // la segnalazione si compila al momento del clic, con le ultime mosse
@@ -1307,6 +1342,7 @@ app.addEventListener('click', (e) => {
       writePref(KEYS.view, viewMode);
       return render();
     case 'sky':
+      if (readStyle().climate === 'sunset') writePref(KEYS.climate, 'auto');
       skyMode = skyMode === 'cycle' ? 'day' : skyMode === 'day' ? 'night' : 'cycle';
       writePref(KEYS.sky, skyMode);
       if (board3d) board3d.skyMode = skyMode;
@@ -1391,6 +1427,11 @@ app.addEventListener('click', (e) => {
 // Modifiche al modulo dello scambio.
 app.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement | HTMLSelectElement;
+  if (el.dataset.style === 'finish' || el.dataset.style === 'climate') {
+    writePref(KEYS[el.dataset.style], el.value);
+    board3d?.setStyle(readStyle());
+    return;
+  }
   const field = el.dataset.trade;
   if (!field || !tradeDraft || !session.state) return;
   if (field === 'to') {
@@ -1432,7 +1473,7 @@ app.addEventListener('submit', (e) => {
     const input = slotForm.querySelector<HTMLInputElement>('input')!;
     const result = saveSlot(input.value, file);
     const msg = app.querySelector('.slot-msg')!;
-    msg.textContent = result.ok ? `✅ ${t('save.done', { name: input.value.trim() || input.placeholder })}` : result.reason;
+    msg.textContent = result.ok ? `${t('save.done', { name: input.value.trim() || input.placeholder })}` : result.reason;
     if (result.ok) {
       input.value = '';
       input.placeholder = defaultSlotName();
@@ -1574,15 +1615,5 @@ window.addEventListener('hashchange', () => {
   }
 });
 
-// Prima partenza: si disegna la pagina sotto la schermata di caricamento, poi si caricano
-// in anticipo le figurine 3D che serviranno (quelle della partita salvata o della schermata iniziale).
 render();
-const neededCharacters = webglAvailable() && viewMode === '3d'
-  ? [...new Set((session.state ? session.state.players.map((p) => appearanceOf(p).character) : setupLooks.slice(0, SEATS_SHOWN).map((l) => l.character)).filter((c): c is string => !!c))]
-  : [];
-void runLoading(
-  neededCharacters.map((id) => ({
-    label: `${characterDef(id).emoji} ${t('loading.characterReady', { name: characterDef(id).label })}`,
-    run: () => load3d().then((m) => m.loadPieceTexture(id)),
-  })),
-);
+void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : []);

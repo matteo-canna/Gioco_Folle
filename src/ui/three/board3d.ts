@@ -1,3 +1,4 @@
+import { Kiosks } from './kiosks';
 import { DistrictScene } from './fair';
 import { Weather } from './weather';
 import type { Climate, Finish } from '../expedition';
@@ -42,6 +43,7 @@ export class Board3D {
   private finish!: (style: Finish) => void;
   private shot: (Shot & { duration: number; subject: THREE.Object3D | null }) | null = null;
   private focusPlayer = 0;
+  private shops = new Kiosks();
   private fair = new DistrictScene();
   private eventFlag = document.createElement('span');
   private eventAnchor = new THREE.Vector3();
@@ -235,7 +237,7 @@ export class Board3D {
 
     // le decorazioni sono disegnate per il centro del tabellone grande: si riducono con lui
     this.city.group.scale.setScalar((boardSide() - 2) / 9);
-    this.scene.add(this.city.group,this.fair.root);
+    this.scene.add(this.city.group,this.fair.root,this.shops.mesh);
     this.scene.add(this.fx.group);
 
     const { tiles, buildings, coast, finish } = buildBoard(this.scene, this.renderer);
@@ -351,6 +353,7 @@ export class Board3D {
     // alla prima partita mostrata il cielo parte già dall'ora giusta
     if (this.skyPhase < 0) this.skyPhase = this.skyMode === 'cycle' ? (this.round - 1) % SKY_STEPS : this.skyMode === 'day' ? 0 : 2;
 
+    this.shops.update(state);
     this.updateBuildings(state, prev !== null);
     this.setSelected(selected);
   }
@@ -958,6 +961,7 @@ export class Board3D {
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.eventFlag.remove();
+    this.shops.dispose();
     this.fair.dispose();
     this.weather.dispose();
     this.renderer.dispose();

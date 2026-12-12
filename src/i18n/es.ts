@@ -4,6 +4,16 @@ import type { MsgKey } from './it';
 
 export const es: Record<MsgKey, string> = {
   // ---------- registro de la partida ----------
+  'tools.atlas': 'Mapa y patrimonio',
+  'tools.clips': 'Momentos clave',
+  'tools.coat': 'Traje',
+  'tools.original': 'Original',
+  'tools.preview': 'Vista 3D',
+  'quip.equilibrato': 'Todo en equilibrio.',
+  'quip.costruttore': '¡Ya veo el tejado!',
+  'quip.collezionista': 'Otra pieza para mi colección.',
+  'quip.prudente': 'Mejor guardar algo.',
+  'quip.mercante': '¿A qué precio?',
   'tools.cinema': 'Vista de cine',
   'tools.return': 'Volver a la partida',
   'model.hat': 'Sombrero',

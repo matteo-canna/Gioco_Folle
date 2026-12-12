@@ -35,7 +35,8 @@ const hoop = new T.TorusGeometry(1, 0.11, 6, 24);
 
 export function puppet(look: Appearance) {
   const id = characterDef(look.character).id;
-  const [coat, pants, hair, hat, prop, tempo] = styles[id];
+  const [original, pants, hair, hat, prop, tempo] = styles[id];
+  const coat = look.accentColor && /^#[0-9a-f]{6}$/i.test(look.accentColor) ? parseInt(look.accentColor.slice(1),16) : original;
   const skin = ['atleta', 'postino', 'giornalista'].includes(id) ? 0xb86946 : 0xf6b080;
   const bones: T.Bone[] = [];
   const joint = (name: string, parent: T.Bone | null, x: number, y: number, z = 0) => {

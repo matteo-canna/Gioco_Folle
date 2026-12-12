@@ -2,6 +2,16 @@
 // {nome} è un valore che si inserisce al momento; .one e .other sono singolare e plurale.
 export const it = {
   // ---------- registro della partita ----------
+  'tools.atlas': 'Mappa e patrimonio',
+  'tools.clips': 'Momenti salienti',
+  'tools.coat': 'Abito',
+  'tools.original': 'Originale',
+  'tools.preview': 'Anteprima 3D',
+  'quip.equilibrato': 'Ci vuole equilibrio.',
+  'quip.costruttore': 'Vedo già il tetto!',
+  'quip.collezionista': 'Un altro pezzo per la collezione.',
+  'quip.prudente': 'Meglio tenere una riserva.',
+  'quip.mercante': 'A che prezzo?',
   'tools.cinema': 'Modalità cinema',
   'tools.return': 'Torna alla partita',
   'model.hat': 'Copricapo',

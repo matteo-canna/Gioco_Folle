@@ -107,6 +107,8 @@ function controlsHtml(look: Appearance): string {
         <button type="button" data-option="hat" aria-pressed="${look.hat}">${t('model.hat')}</button>
         <button type="button" data-option="item" aria-pressed="${look.item !== 'empty' && look.item !== 'capeOnly'}">${t('model.item')}</button>
         <button type="button" data-option="cape" aria-pressed="${look.cape && (look.character === 'mago' || look.item === 'cape' || look.item === 'capeOnly')}">${t('model.cape')}</button>
+        <label>${t('tools.coat')} <select data-coat><option value="">${t('tools.original')}</option>
+          ${COLOR_CHOICES.map(c=>`<option value="${c}" ${look.accentColor===c ? 'selected':''}>${colorName(c)}</option>`).join('')}</select></label>
         <label>${t('model.base')} <select data-base>${(['minimal','marble','walnut','coin','carbon','none'] as const).map(key =>
           `<option value="${key}" ${key === look.baseStyle ? 'selected' : ''}>${t(`model.${key}`)}</option>`).join('')}</select></label>
       </div>` : ''}
@@ -123,7 +125,7 @@ function controlsHtml(look: Appearance): string {
 }
 
 // Chiave per ritrovare, dopo aver ridisegnato, il controllo che aveva il focus.
-const KEY_ATTRS = ['data-option', 'data-base', 'data-character', 'data-color', 'data-look-seat'];
+const KEY_ATTRS = ['data-coat', 'data-option', 'data-base', 'data-character', 'data-color', 'data-look-seat'];
 function focusKey(el: Element | null): string | null {
   if (!el) return null;
   const attr = KEY_ATTRS.find((a) => el.hasAttribute(a));
@@ -215,6 +217,7 @@ export function initPicker(h: PickerHost): void {
   if (!dlg) return;
   dlg.addEventListener('change', (e) => {
     const select = e.target as HTMLSelectElement;
+    if (select.matches('[data-coat]')) setLook({accentColor:select.value || undefined});
     if (select.matches('[data-base]')) setLook({ baseStyle: select.value as Appearance['baseStyle'] });
   });
   dlg.addEventListener('click', (e) => {

@@ -38,6 +38,7 @@ export class Dice3D {
   private meshes: THREE.Group[];
   private anim: (DiceAnim | null)[] = [null, null];
   private hideAt = 0;
+  private rail = new THREE.Vector3();
   private rotation = new THREE.Matrix4();
 
   get rolling(): boolean {
@@ -63,6 +64,7 @@ export class Dice3D {
     const offset = THREE.MathUtils.clamp(along, 1.14 - edge, edge - 1.14);
     const side = eastWest ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
     const center = eastWest ? new THREE.Vector3(rail, 0, offset) : new THREE.Vector3(offset, 0, rail);
+    this.rail.copy(side);
     this.focus.position.copy(center);
     values.forEach((v, i) => {
       const die = this.meshes[i];
@@ -104,6 +106,11 @@ export class Dice3D {
       const m = this.rotation.makeRotationFromQuaternion(die.quaternion).elements;
       const support = 0.061 + 0.119 * (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9]));
       die.position.lerpVectors(a.start, a.end, 1 - (1 - u) ** 1.55);
+      // Chiusura e rimbalzo sul binario, con ingombro proiettato dei cubi smussati.
+      const axis = this.rail.x ? 0 : 2;
+      const radius = .061 + .119*(Math.abs(m[axis])+Math.abs(m[axis+4])+Math.abs(m[axis+8]));
+      const gap = u < .56 ? .43-.45*u : .178+.132*(1-((1-u)/.44)**3);
+      die.position.addScaledVector(this.rail,(i ? 1 : -1)*(Math.max(radius,gap)-.31));
       die.position.y = a.end.y + support + height;
       if (u >= 1) this.anim[i] = null;
     });

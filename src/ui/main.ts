@@ -38,7 +38,8 @@ import { announce, moveAnnouncement } from './announce';
 import { animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
 import { shareResult } from './share';
 import { dailyResult } from './daily';
-import { Replay, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
+import { openAtlas, transfer, highlights } from './atlas';
+import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
 import { boardTitle, getLang, t, text, type MsgKey } from '../i18n';
 import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
 import { createTournament, currentTournamentBoard, loadTournament, recordTournamentStage, saveTournament, tournamentStandings, type TournamentState } from './tournament';
@@ -485,6 +486,21 @@ function showSetup(): void {
     onStartTournament: (players, rules) => startTournament(players, rules),
     onResumeTournament: () => resumeTournament(),
   });
+  const preview=app.querySelector<HTMLButtonElement>('[data-gallery]')!;
+  preview.hidden=!webglAvailable();
+  app.classList.toggle('has-gallery',!preview.hidden);
+  async function showGallery(cup:boolean){
+    const id=app.querySelector<HTMLInputElement>('[name=board]:checked')?.value;
+    if(!cup && (!id || !['lago','alpi','venti'].includes(id))) return;
+    try {
+      const module=await load3d();
+      if(preview.isConnected) module.gallery(id ?? '',cup ? app.querySelector<HTMLProgressElement>('.trophy-progress')! : undefined);
+    } catch { audio.play('error'); }
+  }
+  preview.onclick=()=>void showGallery(false);
+  app.querySelector('#goals-slot')!.addEventListener('click',e=>{
+    if((e.target as Element).closest('[data-cup]')) void showGallery(true);
+  });
 }
 
 // Apre una partita salvata con un nome o importata: prende il posto di quella in corso.
@@ -704,6 +720,7 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
     button('settings', 'settings', t('settings.title')),
   ].join('');
   const extra = [
+    button('atlas','overview',t('tools.atlas')),
     three ? button('cinema', 'cinema', t('tools.cinema')) : '',
     button('openShortcuts', 'keyboard', t('shortcuts.title'), t('shortcuts.button').replace(/^\S+ /, '')),
     button('toggleSfx', audio.sfxOn ? 'sound' : 'muted', t('tools.sfx'), t('tools.sfxShort'), audio.sfxOn),
@@ -1088,11 +1105,30 @@ function openReplay(): void {
     stepLabel.textContent = t('replay.step', { n: Math.round(v.progress * (replay!.length - 1)) + 1, all: replay!.length });
     toggle.innerHTML = replay!.playing ? `${toolIcon('pause')} ${t('replay.pause')}` : `${toolIcon('normale')} ${t('replay.play')}`;
   };
-  replay = Replay.from(file, ctx, (v) => draw(v));
+  const frames = replayStates(file,ctx);
+  replay = new Replay(frames,file.actions,draw);
+  const cuts = highlights(frames);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (cuts.length) {
+    const clips = document.createElement('button');
+    clips.dataset.replay='clips';
+    clips.textContent=t('tools.clips');
+    toggle.after(clips);
+  }
+  function montage(index=0) {
+    if (!replay || index>=cuts.length) return;
+    replay.seek((cuts[index]-1)/(frames.length-1));
+    timer=setTimeout(()=>{
+      replay?.seek(cuts[index]/(frames.length-1));
+      timer=setTimeout(()=>montage(index+1),1500);
+    },650);
+  }
   draw(replay.view());
   dialog.addEventListener('click', (e) => {
     const what = (e.target as HTMLElement).closest<HTMLElement>('[data-replay]')?.dataset.replay;
     if (!replay) return;
+    if (what) clearTimeout(timer);
+    if (what === 'clips') return montage();
     if (what === 'toggle') replay.playing ? replay.pause() : replay.play();
     else if (what === 'back') replay.step(-1);
     else if (what === 'forward') replay.step(1);
@@ -1103,10 +1139,12 @@ function openReplay(): void {
   dialog.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
     if (!replay) return;
+    clearTimeout(timer);
     if (el.dataset.replay === 'seek') replay.seek(Number(el.value) / 1000);
     if (el.dataset.replay === 'speed') replay.speed = Number(el.value) as ReplaySpeed;
   });
   dialog.addEventListener('close', () => {
+    clearTimeout(timer);
     replay?.stop();
     replay = null;
     dialog.remove();
@@ -1127,6 +1165,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   announce(...moments.filter((m) => m.msg.k !== 'moment.bankrupt').map(momentText));
   const showResults = () => {
     if (session.state !== state) return;
+    if (Number.isFinite(speed.factor)) transfer(app,changes);
     animateMoney(app, changes, money, (seat) => session.state?.players[seat]?.money ?? 0);
     showNotices(notices, speed.factor);
     const m = moments.at(-1);
@@ -1345,6 +1384,7 @@ app.addEventListener('click', (e) => {
       writePref(KEYS.view, viewMode);
       return render();
     case 'sky':
+      audio.play('click');
       if (readStyle().climate === 'sunset') writePref(KEYS.climate, 'auto');
       skyMode = skyMode === 'cycle' ? 'day' : skyMode === 'day' ? 'night' : 'cycle';
       writePref(KEYS.sky, skyMode);
@@ -1355,7 +1395,9 @@ app.addEventListener('click', (e) => {
       writePref(KEYS.speed, speed.id);
       if (board3d) board3d.speed = speed.factor;
       return render();
+    case 'atlas': openAtlas(state,selectSpace); return;
     case 'cinema': {
+      audio.play('click');
       if (!board3d) return;
       const active = !board3d.cinema;
       board3d.setCinema(active);
@@ -1363,6 +1405,7 @@ app.addEventListener('click', (e) => {
       return;
     }
     case 'camera':
+      audio.play('click');
       cameraMode = cameraMode === 'follow' ? 'overview' : 'follow';
       if (board3d) board3d.cameraMode = cameraMode;
       return render();
@@ -1439,6 +1482,7 @@ app.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement | HTMLSelectElement;
   if (el.dataset.style === 'finish' || el.dataset.style === 'climate') {
     writePref(KEYS[el.dataset.style], el.value);
+    if (el.dataset.style === 'climate') audio.play('event');
     board3d?.setStyle(readStyle());
     return;
   }

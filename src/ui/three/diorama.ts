@@ -263,7 +263,18 @@ export function waterMesh(t: Terrain, mat: THREE.Material): THREE.Mesh {
     const k = i * n + j;
     if (map[k] < 0) {
       map[k] = pos.length / 3;
-      pos.push(-HALF + (j / (n - 1)) * 2 * HALF, t.h[k] + 0.028, -HALF + (i / (n - 1)) * 2 * HALF);
+      // Sfumiamo il margine del torrente sotto il prato. La sponda segue
+      // l'intersezione dei triangoli col terreno anziché i gradini della griglia.
+      let coverage = 0, weight = 0;
+      for (let z = Math.max(0,i-1); z <= Math.min(n-1,i+1); z++) {
+        for (let x = Math.max(0,j-1); x <= Math.min(n-1,j+1); x++) {
+          const w = (x === j ? 2 : 1) * (z === i ? 2 : 1);
+          coverage += w*t.w[z*n+x];
+          weight += w;
+        }
+      }
+      const lift = THREE.MathUtils.lerp(-0.027,0.028,coverage/weight);
+      pos.push(-HALF + (j / (n - 1)) * 2 * HALF, t.h[k] + lift, -HALF + (i / (n - 1)) * 2 * HALF);
       uv.push(j / (n - 1), 1 - i / (n - 1));
     }
     return map[k];
@@ -271,7 +282,7 @@ export function waterMesh(t: Terrain, mat: THREE.Material): THREE.Mesh {
   for (let i = 0; i < n - 1; i++) {
     for (let j = 0; j < n - 1; j++) {
       const wet = t.w[i * n + j] + t.w[i * n + j + 1] + t.w[(i + 1) * n + j] + t.w[(i + 1) * n + j + 1];
-      if (wet < 2) continue;
+      if (!wet) continue;
       const a = vid(i, j), b = vid(i, j + 1), c = vid(i + 1, j), d = vid(i + 1, j + 1);
       idx.push(a, c, b, b, c, d);
     }
@@ -424,10 +435,13 @@ export function makeTree(kind: TreeKind, s: number, hex: string, seed: number): 
     add(TRUNK, BARK, 0, 0.035, 0, 0.012, 0.07, 0.012);
     const m = leafMat('#8a9a6a', 1);
     add(CROWN, m, 0, 0.1, 0, 0.065, 0.04, 0.06);
+    add(CROWN, m, -0.042, 0.118, -0.012, 0.041, 0.033, 0.04);
     add(CROWN, m, 0.03, 0.12, 0.015, 0.04, 0.03, 0.04);
   } else {
     add(TRUNK, BARK, 0, 0.035, 0, 0.012, 0.07, 0.012);
     const a = leafMat(hex, 1.1), b = leafMat(hex, 0.92);
+    add(CROWN, b, -0.043, 0.104, -0.018, 0.045, 0.041, 0.04);
+    add(CROWN, a, 0.043, 0.12, 0.018, 0.047, 0.044, 0.042);
     add(CROWN, a, 0, 0.11, 0, 0.06, 0.055, 0.06);
     add(CROWN, b, (r(1) - 0.5) * 0.05, 0.13 + r(2) * 0.02, (r(3) - 0.5) * 0.05, 0.042, 0.04, 0.042);
     add(CROWN, a, (r(4) - 0.5) * 0.06, 0.09, (r(5) - 0.5) * 0.06, 0.04, 0.035, 0.04);

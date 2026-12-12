@@ -1,3 +1,4 @@
+import { DistrictScene } from './fair';
 import { Weather } from './weather';
 import type { Climate, Finish } from '../expedition';
 // Tabellone 3D: caselle, pedine animate, case e camera che segue la pedina in movimento.
@@ -41,16 +42,23 @@ export class Board3D {
   private finish!: (style: Finish) => void;
   private shot: (Shot & { duration: number; subject: THREE.Object3D | null }) | null = null;
   private focusPlayer = 0;
+  private fair = new DistrictScene();
   private eventFlag = document.createElement('span');
   private eventAnchor = new THREE.Vector3();
 
   private updateEvent(state: GameState) {
     const event = state.event;
     this.eventFlag.hidden = true;
-    if (!event) return;
+    if (!event) return this.fair.show();
     const affected = board.spaces.flatMap((s, i) => s.type === 'property' && s.group === event.group ? [i] : []);
-    if (!affected.length) return;
-    this.eventAnchor.copy(this.tiles[affected[Math.floor(affected.length/2)]].position).setY(0.61);
+    if (!affected.length) return this.fair.show();
+    const index = affected[Math.floor(affected.length/2)];
+    const stage = this.fair.root;
+    stage.rotation.y = textRotation(index);
+    stage.position.copy(this.tiles[index].position).setY(-0.04);
+    stage.translateZ(0.86);
+    this.fair.show(event.id);
+    this.eventAnchor.copy(stage.position).setY(0.79);
     this.eventFlag.textContent = t(`event.${event.id}`, { group: event.group });
     this.eventFlag.className = 'district-flag ev-' + event.id;
     this.eventFlag.hidden = false;
@@ -227,7 +235,7 @@ export class Board3D {
 
     // le decorazioni sono disegnate per il centro del tabellone grande: si riducono con lui
     this.city.group.scale.setScalar((boardSide() - 2) / 9);
-    this.scene.add(this.city.group);
+    this.scene.add(this.city.group,this.fair.root);
     this.scene.add(this.fx.group);
 
     const { tiles, buildings, coast, finish } = buildBoard(this.scene, this.renderer);
@@ -646,7 +654,7 @@ export class Board3D {
     }
     // freccia sopra la pedina di turno, che sale e scende piano
     const active = this.tokens[this.currentPlayer]?.mesh;
-    this.marker.visible = !!active && active.visible;
+    this.marker.visible = !this.cinema && !!active && active.visible;
     if (active) {
       const top = (CHARACTER_HEIGHT * 1.7 + 0.15) * tokenScale(this.playerCount);
       const hover = still ? 0 : Math.sin(this.clock.elapsedTime * 3) * 0.045;
@@ -676,6 +684,7 @@ export class Board3D {
     }
     const drawing = this.city.updateDraws(playDt, still);
     this.city.update(dt, this.reduceMotion);
+    this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();
     else this.fx.update(playDt);
     // Animazione elastica di apparizione per le nuove costruzioni
@@ -697,12 +706,13 @@ export class Board3D {
     if (this.shot && (this.shot.progress += playDt / this.shot.duration) >= 1) this.shot = null;
     const closeDice = diceRolling && !!follow && !this.rig.moved;
     const target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
-    this.rig.update(moving ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined);
+    this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined);
     this.renderer.render(this.scene, this.camera);
     this.placeTag();
     this.projectEvent();
     // tutto fermo da qualche secondo (pedine, dadi, camera, cielo, reazioni, particelle): ci si ferma
     const calm =
+      (!this.cinema || still || this.rig.moved) &&
       !moving &&
       !this.shot &&
       !this.skyMoving &&
@@ -734,10 +744,29 @@ export class Board3D {
     return this.sleeping;
   }
 
+  get cinema(): boolean { return this.rig.cinema; }
+
+  private priorCamera = { yaw: 0, zoom: 1 };
+
+  setCinema(active: boolean): void {
+    if (active === this.cinema) return;
+    if (active) this.priorCamera = { yaw: this.rig.yaw, zoom: this.rig.zoom };
+    this.rig.cinema = active;
+    this.container.closest('.game')?.classList.toggle('cinema',active);
+    this.shot = null;
+    this.setHovered(null);
+    this.resize();
+    if (active) this.rig.reset();
+    else Object.assign(this.rig, this.priorCamera);
+    this.syncReset();
+    this.wake();
+  }
+
   private resize(): void {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
     this.renderer.setSize(w, h, false);
+    if (this.cinema) return this.rig.resize(w,h);
     const styles = getComputedStyle(this.container);
     const gap = parseFloat(styles.getPropertyValue('--gap')) || 0;
     const width = (name: string) => {
@@ -778,7 +807,7 @@ export class Board3D {
     const before = this.pointers.get(e.pointerId);
     if (!before) {
       // il mouse che passa sopra una casella mostra il suo cartellino
-      if (e.pointerType === 'mouse') this.setHovered(this.tileAt(e.clientX, e.clientY));
+      if (!this.cinema && e.pointerType === 'mouse') this.setHovered(this.tileAt(e.clientX, e.clientY));
       return;
     }
     const others = [...this.pointers.entries()].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
@@ -806,7 +835,7 @@ export class Board3D {
 
   private onPointerUp = (e: PointerEvent): void => {
     const was = this.pointers.delete(e.pointerId);
-    if (!was || this.dragged || this.pointers.size) return;
+    if (this.cinema || !was || this.dragged || this.pointers.size) return;
     // un tocco durante un'animazione la salta, invece di selezionare una casella
     if (this.busy) {
       this.skip();
@@ -920,6 +949,7 @@ export class Board3D {
   };
 
   dispose(): void {
+    this.container.closest('.game')?.classList.remove('cinema');
     this.disposed = true;
     this.fx.clear();
     this.popAnims.length = 0;
@@ -928,6 +958,7 @@ export class Board3D {
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.eventFlag.remove();
+    this.fair.dispose();
     this.weather.dispose();
     this.renderer.dispose();
     // restituisce subito il contesto WebGL al browser (altrimenti resta occupato fino alla pulizia della memoria)

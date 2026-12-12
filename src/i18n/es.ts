@@ -4,6 +4,8 @@ import type { MsgKey } from './it';
 
 export const es: Record<MsgKey, string> = {
   // ---------- registro de la partida ----------
+  'tools.cinema': 'Vista de cine',
+  'tools.return': 'Volver a la partida',
   'model.hat': 'Sombrero',
   'model.item': 'Accesorio',
   'model.cape': 'Capa',

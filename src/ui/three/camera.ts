@@ -8,6 +8,8 @@ export const MAX_ZOOM = 1.8;
 export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory'; progress: number };
 
 export class CameraRig {
+  cinema = false;
+  private pan = 0;
   yaw = 0;
   zoom = 1;
   private target = new THREE.Vector3();
@@ -27,14 +29,18 @@ export class CameraRig {
     const kind = shot?.kind;
     const phase = shot?.progress ?? 0;
     const sweep = kind === 'intro' ? -0.36 * (1 - phase) : kind === 'victory' ? 0.44 * Math.sin(phase*Math.PI*2) : 0;
-    const bearing = (p ? Math.atan2(p.x, p.z) : 0) + sweep;
-    const elevation = !p ? 1.06 : dice ? 0.98 : kind === 'victory' ? 0.36 : kind === 'build' ? 0.53 : 0.69;
+    if (this.cinema && !reduceMotion && !this.moved) this.pan = (this.pan + dt * 0.075) % (2*Math.PI);
+    const bearing = this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
+    const elevation = this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06 : dice ? 0.98 : kind === 'victory' ? 0.36 : kind === 'build' ? 0.53 : 0.69;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * (dice ? 8.5 : kind ? 4.7 : 5.8));
     this.orbit = turnTowards(this.orbit, bearing + this.yaw, k);
     const sin = Math.sin(this.orbit), cos = Math.cos(this.orbit);
     let distance: number;
-    if (p) {
+    if (this.cinema) {
+      this.target.set(0,0.27,0);
+      distance = this.spread * (9.1 + 1.15*Math.sin(this.pan*2) + Math.max(0,1-this.camera.aspect)*4);
+    } else if (p) {
       const focus = dice || kind ? 1 : 0.86;
       this.target.set(p.x * focus, dice ? 0.42 : kind === 'victory' ? 0.45 : 0.22, p.z * focus);
       if (dice) distance = 3.42;

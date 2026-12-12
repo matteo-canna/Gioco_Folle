@@ -2,6 +2,8 @@
 // {nome} è un valore che si inserisce al momento; .one e .other sono singolare e plurale.
 export const it = {
   // ---------- registro della partita ----------
+  'tools.cinema': 'Modalità cinema',
+  'tools.return': 'Torna alla partita',
   'model.hat': 'Copricapo',
   'model.item': 'Accessorio',
   'model.cape': 'Mantello',

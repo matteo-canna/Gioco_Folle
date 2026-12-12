@@ -88,6 +88,8 @@ Prototipo giocabile nel browser, completamente gratuito (niente server, pubblici
 
 - 2026-12-12: su Lago, Passo Alpino e Isola dei Venti il terreno 3D ha strade, edifici, pedoni, veicoli, alberi al vento, luci e acqua animata. Le 20 pedine articolate hanno accessori e anteprima 3D. La camera segue dadi, arrivi, acquisti, cantieri e vittoria. Aggiunti avatar, schede compatte, carte illustrate, aste animate e segnalazioni degli eventi sulla mappa. In «Missioni e stile» si scelgono meteo e cornice e si sbloccano tre finiture sul dispositivo. I premi non cambiano l’economia della partita e i salvataggi precedenti restano leggibili.
 
+- 2026-12-12: migliorati i tre paesaggi con giardini, balconi, vegetazione e bassifondi. Il pulsante Cinema mostra la scena in movimento e i quattro eventi hanno miniature sulla cornice.
+
 ## Prossimi passi possibili
 - Multiplayer online (rimandato da Matteo).
 

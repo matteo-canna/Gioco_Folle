@@ -704,6 +704,7 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
     button('settings', 'settings', t('settings.title')),
   ].join('');
   const extra = [
+    three ? button('cinema', 'cinema', t('tools.cinema')) : '',
     button('openShortcuts', 'keyboard', t('shortcuts.title'), t('shortcuts.button').replace(/^\S+ /, '')),
     button('toggleSfx', audio.sfxOn ? 'sound' : 'muted', t('tools.sfx'), t('tools.sfxShort'), audio.sfxOn),
     button('toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
@@ -787,6 +788,7 @@ app.addEventListener('keydown', (e) => {
     nextBtn.focus();
     return;
   }
+  if (board3d?.cinema) return;
   if (el.matches('.board3d')) {
     // + e − per avvicinarsi, Maiusc con le frecce per girare, 0 per tornare alla vista proposta
     const view = { '+': () => board3d?.zoomBy(0.85), '=': () => board3d?.zoomBy(0.85), '-': () => board3d?.zoomBy(1 / 0.85), '0': () => board3d?.resetView() }[e.key];
@@ -827,6 +829,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         ${stage}
         <div class="view-buttons overlay"></div>
         <div class="card-slot"></div>
+        ${mode === '3d' ? `<button class="leave-film" data-action="cinema">${toolIcon('backward')} ${t('tools.return')}</button>` : ''}
       </div>
       <aside class="side" aria-label="${t('side.label')}">
         <button class="drawer-close" data-action="drawer">✕ ${t('btn.close')}</button>
@@ -1352,6 +1355,13 @@ app.addEventListener('click', (e) => {
       writePref(KEYS.speed, speed.id);
       if (board3d) board3d.speed = speed.factor;
       return render();
+    case 'cinema': {
+      if (!board3d) return;
+      const active = !board3d.cinema;
+      board3d.setCinema(active);
+      app.querySelector<HTMLElement>(active ? '.leave-film' : '[data-action="cinema"]:not(.leave-film)')?.focus();
+      return;
+    }
     case 'camera':
       cameraMode = cameraMode === 'follow' ? 'overview' : 'follow';
       if (board3d) board3d.cameraMode = cameraMode;
@@ -1520,6 +1530,10 @@ function confirmTwice(button: HTMLElement): boolean {
 document.addEventListener('keydown', (e) => {
   const s = session.state;
   if (!s || resumeOffered || (online && lobbyShown)) return;
+  if (board3d?.cinema) {
+    if (e.key === 'Escape') app.querySelector<HTMLButtonElement>('.leave-film')?.click();
+    return;
+  }
   const tag = (e.target as HTMLElement | null)?.tagName;
   const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   if (e.key === 'Escape') {

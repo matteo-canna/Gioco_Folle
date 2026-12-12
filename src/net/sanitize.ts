@@ -19,10 +19,10 @@ export function cleanLook(raw: unknown, seat: number): Appearance {
   return {
     character: def.id,
     color: typeof r.color === 'string' && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : base.color,
-    // campi delle vecchie pedine: restano per compatibilità con le versioni precedenti
-    hat: true,
-    cape: true,
-    item: '',
+    hat: typeof r.hat === 'boolean' ? r.hat : base.hat,
+    cape: typeof r.cape === 'boolean' ? r.cape : base.cape,
+    item: r.item && ['empty', 'cape', 'capeOnly'].includes(r.item) ? r.item : '',
+    ...(r.baseStyle && ['minimal', 'none', 'marble', 'walnut', 'coin', 'carbon'].includes(r.baseStyle) ? {baseStyle:r.baseStyle} : {}),
   };
 }
 

@@ -8,6 +8,10 @@ import { ACHIEVEMENTS, emptyProfile, MAX_HISTORY, unlockedTitles, type MatchHist
 // Le chiavi tengono il prefisso del vecchio nome ("sdrogopoli-"): cambiarle farebbe perdere
 // partite e preferenze già salvate.
 export const KEYS = {
+  finish: 'sdrogopoli-cornice',
+  rewards: 'sdrogopoli-ricompense',
+  climate: 'sdrogopoli-meteo',
+  compact: 'sdrogopoli-compatto',
   save: 'sdrogopoli-partita',
   view: 'sdrogopoli-vista',
   looks: 'sdrogopoli-aspetto',

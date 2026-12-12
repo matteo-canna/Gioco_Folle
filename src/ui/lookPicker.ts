@@ -7,6 +7,9 @@ import { t } from '../i18n';
 import { loadProgress, KEYS, readPref, writePref } from './prefs';
 import { unlockedColors } from './achievements';
 import { CHARACTERS, COLOR_CHOICES, characterDef, characterImg, colorName, defaultAppearance, inkOn, knownCharacter } from './characters';
+import { webglAvailable } from './webgl';
+import { load3d } from './lazy3d';
+import type { createPreview } from './three/preview';
 import { escapeHtml } from './view';
 
 // aspetto scelto per ciascuno dei posti (ricordato per la prossima partita)
@@ -37,6 +40,8 @@ export interface PickerHost {
   onChange: (i: number) => void;
 }
 
+let preview: ReturnType<typeof createPreview> | undefined;
+const showModels = () => readPref(KEYS.view) !== '2d' && webglAvailable();
 let host: PickerHost | null = null;
 let editingSeat: number | null = null;
 
@@ -66,7 +71,7 @@ export function pickerDialogHtml(): string {
           <div class="look-controls"></div>
         </div>
         <footer class="look-foot">
-          <button type="button" data-look-random aria-label="${t('look.randomLabel')}">🎲 ${t('look.random')}</button>
+          <button type="button" data-look-random aria-label="${t('look.randomLabel')}">${t('look.random')}</button>
           <button type="button" class="primary" data-look-done>${t('btn.done')}</button>
         </footer>
       </div>
@@ -98,6 +103,13 @@ function colorsHtml(look: Appearance): string {
 function controlsHtml(look: Appearance): string {
   return `
     <section class="look-section">
+      ${showModels() ? `<div class="model-options">
+        <button type="button" data-option="hat" aria-pressed="${look.hat}">${t('model.hat')}</button>
+        <button type="button" data-option="item" aria-pressed="${look.item !== 'empty' && look.item !== 'capeOnly'}">${t('model.item')}</button>
+        <button type="button" data-option="cape" aria-pressed="${look.cape && (look.character === 'mago' || look.item === 'cape' || look.item === 'capeOnly')}">${t('model.cape')}</button>
+        <label>${t('model.base')} <select data-base>${(['minimal','marble','walnut','coin','carbon','none'] as const).map(key =>
+          `<option value="${key}" ${key === look.baseStyle ? 'selected' : ''}>${t(`model.${key}`)}</option>`).join('')}</select></label>
+      </div>` : ''}
       <h3 id="lbl-piece">${t('look.piece')}</h3>
       <div class="look-grid" role="radiogroup" aria-labelledby="lbl-piece">
         ${CHARACTERS.map((c) => `<button type="button" class="look-tile" role="radio" aria-checked="${c.id === look.character}" data-character="${c.id}">${characterImg(c.id, 'tile-img')}<span class="tile-name">${c.label}</span></button>`).join('')}
@@ -111,7 +123,7 @@ function controlsHtml(look: Appearance): string {
 }
 
 // Chiave per ritrovare, dopo aver ridisegnato, il controllo che aveva il focus.
-const KEY_ATTRS = ['data-character', 'data-color', 'data-look-seat'];
+const KEY_ATTRS = ['data-option', 'data-base', 'data-character', 'data-color', 'data-look-seat'];
 function focusKey(el: Element | null): string | null {
   if (!el) return null;
   const attr = KEY_ATTRS.find((a) => el.hasAttribute(a));
@@ -145,7 +157,20 @@ function showPreview(): void {
   const dlg = dialogEl();
   if (!dlg || editingSeat === null) return;
   const box = dlg.querySelector<HTMLElement>('#look-preview')!;
-  box.innerHTML = `<span class="look-figure"><span class="look-plinth"></span>${characterImg(setupLooks[editingSeat].character, 'look-figure-img')}</span>`;
+  const figure = box.querySelector('.look-figure');
+  const html = `<span class="look-figure"><span class="look-plinth"></span>${characterImg(setupLooks[editingSeat].character, 'look-figure-img')}</span>`;
+  if (figure) figure.outerHTML = html;
+  else box.insertAdjacentHTML('afterbegin', html);
+  if (!showModels()) return;
+  const look = setupLooks[editingSeat];
+  void load3d().then(({ createPreview }) => {
+    if (!dlg.open || editingSeat === null || setupLooks[editingSeat] !== look) return;
+    preview ??= createPreview(box);
+    preview.show(look);
+  }).catch(() => {
+    preview?.dispose();
+    preview = undefined;
+  });
 }
 
 function save(): void {
@@ -188,6 +213,10 @@ export function initPicker(h: PickerHost): void {
   editingSeat = null;
   const dlg = dialogEl();
   if (!dlg) return;
+  dlg.addEventListener('change', (e) => {
+    const select = e.target as HTMLSelectElement;
+    if (select.matches('[data-base]')) setLook({ baseStyle: select.value as Appearance['baseStyle'] });
+  });
   dlg.addEventListener('click', (e) => {
     // tocco sullo sfondo scuro fuori dalla finestra: si chiude
     if (e.target === dlg) {
@@ -199,6 +228,14 @@ export function initPicker(h: PickerHost): void {
     if (b.hasAttribute('data-look-done') || b.hasAttribute('data-look-close')) dlg.close();
     else if (b.hasAttribute('data-look-random')) randomLook();
     else if (b.dataset.lookSeat) switchSeat(Number(b.dataset.lookSeat));
+    else if (b.dataset.option && editingSeat !== null) {
+      const look = setupLooks[editingSeat];
+      const cape = look.cape && (look.character === 'mago' || look.item === 'cape' || look.item === 'capeOnly');
+      const prop = look.item !== 'empty' && look.item !== 'capeOnly';
+      if (b.dataset.option === 'hat') setLook({ hat: !look.hat });
+      if (b.dataset.option === 'item') setLook({ item: prop ? (cape ? 'capeOnly' : 'empty') : (cape ? 'cape' : '') });
+      if (b.dataset.option === 'cape') setLook({ cape: !cape, item: cape ? (prop ? '' : 'empty') : (prop ? 'cape' : 'capeOnly') });
+    }
     else if (b.dataset.character) setLook({ character: b.dataset.character });
     else if (b.dataset.color) setLook({ color: b.dataset.color });
   });
@@ -217,6 +254,8 @@ export function initPicker(h: PickerHost): void {
   dlg.addEventListener('close', () => {
     const seat = editingSeat;
     editingSeat = null;
+    preview?.dispose();
+    preview = undefined;
     dlg.querySelector('#look-preview')!.innerHTML = '';
     // il focus torna sulla pedina del posto che si stava modificando
     if (seat !== null) document.querySelector<HTMLElement>(`[data-look="${seat}"]`)?.focus();

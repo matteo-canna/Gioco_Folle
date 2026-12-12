@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Tavolo online: codice e link da condividere, sala d'attesa con chi è collegato, nota sulla privacy.
 // La partita vera la tiene chi crea il tavolo (src/net/host.ts); qui c'è solo la pagina.
 import type { Appearance, GameState } from '../engine';
@@ -91,7 +92,7 @@ export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers)
   app.innerHTML = `
     <main class="setup lobby">
       <header class="brand">
-        <h1>🌐 ${t('lobby.title')}</h1>
+        <h1>${toolIcon('overview')} ${t('lobby.title')}</h1>
         <p>${view.role === 'host' ? t('lobby.hostIntro') : t('lobby.guestIntro')}</p>
       </header>
       <section class="card lobby-code" aria-labelledby="code-title">
@@ -102,8 +103,8 @@ export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers)
           <input readonly value="${escapeHtml(link)}" data-table-link>
         </label>
         <div class="lobby-buttons">
-          <button type="button" class="primary" data-copy>📋 ${t('lobby.copy')}</button>
-          ${'share' in navigator ? `<button type="button" data-share>📤 ${t('lobby.share')}</button>` : ''}
+          <button type="button" class="primary" data-copy>${toolIcon('card')} ${t('lobby.copy')}</button>
+          ${'share' in navigator ? `<button type="button" data-share>${toolIcon('trade')} ${t('lobby.share')}</button>` : ''}
         </div>
         <p class="lobby-msg" role="status" aria-live="polite" data-copy-msg></p>` : ''}
       </section>
@@ -123,7 +124,7 @@ export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers)
         <p class="lobby-status" role="status" aria-live="polite" data-lobby-status></p>
       </section>
       <section class="card privacy-note" aria-labelledby="privacy-title">
-        <h2 id="privacy-title">🔒 Privacy</h2>
+        <h2 id="privacy-title">${toolIcon('lock')} Privacy</h2>
         <p>${t('lobby.privacy1')} <strong>${t('lobby.privacyIp')}</strong>. ${t('lobby.privacy2')}</p>
         <p>${t('lobby.privacy3')}</p>
       </section>
@@ -153,7 +154,7 @@ export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers)
       const msg = main.querySelector('[data-copy-msg]')!;
       try {
         await navigator.clipboard.writeText(link);
-        msg.textContent = `✅ ${t('lobby.copied')}`;
+        msg.textContent = `${t('lobby.copied')}`;
       } catch {
         main.querySelector<HTMLInputElement>('[data-table-link]')!.select();
         msg.textContent = t('lobby.copyByHand');
@@ -183,10 +184,10 @@ export function updateLobby(app: HTMLElement, view: LobbyView): void {
           const you = m.id === view.meId;
           return `<li style="--c:${escapeHtml(m.look?.color ?? 'var(--line)')}"><span class="member-emoji" aria-hidden="true">${characterImg(def.id)}</span>
             <span class="member-name">${escapeHtml(m.name)}${you ? ` <small>(${t('lobby.youShort')})</small>` : ''}</span>
-            <span class="member-state">${m.host ? `🏠 ${t('lobby.isHost')}` : m.ready ? `✅ ${t('lobby.ready')}` : `⏳ ${t('lobby.notReady')}`}</span></li>`;
+            <span class="member-state">${m.host ? `${toolIcon('cube')} ${t('lobby.isHost')}` : m.ready ? `${t('lobby.ready')}` : `${t('lobby.notReady')}`}</span></li>`;
         })
         .join('')}
-      ${Array.from({ length: view.computers }, (_, c) => `<li class="member-bot"><span class="member-emoji" aria-hidden="true">🤖</span><span class="member-name">Computer ${c + 1}</span><span class="member-state">${t('lobby.botPlays')}</span></li>`).join('')}
+      ${Array.from({ length: view.computers }, (_, c) => `<li class="member-bot"><span class="member-emoji" aria-hidden="true">${toolIcon('bot')}</span><span class="member-name">Computer ${c + 1}</span><span class="member-state">${t('lobby.botPlays')}</span></li>`).join('')}
     </ul>`
     : `<p class="lobby-wait">${t('lobby.connecting')}</p>`;
   const controls = app.querySelector('[data-lobby-controls]')!;
@@ -220,7 +221,7 @@ export function updateLobby(app: HTMLElement, view: LobbyView): void {
   } else {
     controls.innerHTML = view.connected
       ? `<p class="hint">${t('online.board')}: <strong>${escapeHtml(boardTitle(selectedBoard))}</strong></p>
-         <button type="button" class="${view.ready ? '' : 'primary'}" data-ready aria-pressed="${view.ready}">${view.ready ? `✅ ${t('lobby.readyUndo')}` : t('lobby.imReady')}</button>
+         <button type="button" class="${view.ready ? '' : 'primary'}" data-ready aria-pressed="${view.ready}">${view.ready ? `${t('lobby.readyUndo')}` : t('lobby.imReady')}</button>
          <p class="hint">${view.ready ? t('lobby.waitHost') : t('lobby.readyHint')}</p>`
       : '';
   }
@@ -237,7 +238,7 @@ export function renderOnlineRematch(
   if (state.phase !== 'gameOver') return '';
   if (!rematch) {
     return role === 'host'
-      ? `<div class="online-rematch"><button type="button" class="primary" data-action="proposeRematch">🔁 ${t('online.rematchPropose')}</button></div>`
+      ? `<div class="online-rematch"><button type="button" class="primary" data-action="proposeRematch">${toolIcon('trade')} ${t('online.rematchPropose')}</button></div>`
       : '';
   }
   const waiting = tn('online.rematchWaiting', rematch.pending.length);
@@ -251,5 +252,5 @@ export function renderOnlineRematch(
       <p class="hint">${escapeHtml(waiting)}</p>
     </div>`;
   }
-  return `<div class="online-rematch"><p class="hint">⏳ ${escapeHtml(waiting)}</p></div>`;
+  return `<div class="online-rematch"><p class="hint">${escapeHtml(waiting)}</p></div>`;
 }

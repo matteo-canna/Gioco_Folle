@@ -59,3 +59,21 @@
   .table-log li:nth-child(n + 2) { display: none; }
   .table-turn { font-size: 1em; }
 }
+
+/* I nomi lunghi non possono aumentare la misura delle righe della griglia. */
+.board > button.space { min-height: 0; min-width: 0; }
+.board .name { max-width: 100%; overflow-wrap: anywhere; }
+.game2d .board .space { font-size: clamp(6px, calc(var(--tile) * 0.214), 11px); }
+.game2d .board .space:is(.left,.right) .icon { font-size: 1.15em; line-height: 1; }
+.game2d .board .space:is(.left,.right) .name { -webkit-line-clamp: 2; }
+@container (height < 740px) or (width < 740px) {
+  /* L'importo rimane nella scheda della via. Qui il nome ha spazio per tre righe. */
+  .game2d .board .space:is(.left,.right) {
+    font-size: clamp(6px, calc(var(--tile) * 0.198), 11px);
+    padding-block: 1px;
+  }
+  .game2d .board .space:is(.left,.right) .name { -webkit-line-clamp: 3; line-height: 1.04; }
+  .game2d .board .space:is(.left,.right) .band { margin-bottom: 1px; }
+  .game2d .board .space:is(.left,.right) .icon { font-size: 1em; }
+  .game2d .board .space:is(.left,.right) .price { display: none; }
+}

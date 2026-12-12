@@ -1,3 +1,5 @@
+import { alpineRiver, paintLand, scenery, streets, streetLife, woodland } from './landscape';
+import { foliage, waves } from './nature';
 // Diorama urbano realistico HD+ (v2) per Gioco Folle!:
 // edifici monumentali molto più grandi e dettagliati (case con abbaini/balconi/portici/tegole 3D,
 // Grand Hotel a 3 livelli con colonnato e insegna luminosa, Campanile 2.55u con orologio HD,
@@ -12,7 +14,6 @@ import {
   realisticFacadeTextures,
   roofTileTextures,
 } from './boardTextures';
-import { boardArt } from '../boardArt';
 import bannerVenti from '../../assets/images/striscione_venti.webp';
 import {
   artX,
@@ -627,7 +628,6 @@ export class City {
   private boatPaths: THREE.CatmullRomCurve3[] = [];
   private terrain: Terrain | null = null;
   private draws: { mesh: THREE.Mesh; start: THREE.Vector3; progress: number }[] = [];
-  private artMat: THREE.MeshStandardMaterial | null = null;
   private dayWater: number;
   private rotors: THREE.Group[] = [];
   private movers: Mover[] = [];
@@ -643,6 +643,9 @@ export class City {
   private moonMesh: THREE.Mesh;
   private starsMat: THREE.PointsMaterial;
   private time = 0;
+  private breeze = {value: 0};
+  private foliage = new Map<THREE.Material, THREE.Material>();
+  private streetLights: THREE.PointLight[] = [];
   private nightWater = new THREE.Color(0x19587c);
   private boatPoint = new THREE.Vector3();
   private boatDirection = new THREE.Vector3();
@@ -668,7 +671,7 @@ export class City {
     });
 
     if ((ILLUSTRATED_BOARDS as readonly string[]).includes(boardId)) {
-      // il disegno fa già da città: niente quartieri costruiti, solo i pezzi 3D del tema
+      // Il disegno originale resta sulle carte. Il terreno è indipendente dai modelli.
       this.buildIllustrated(boardId);
     } else {
       this.buildPark(rnd);
@@ -739,6 +742,7 @@ export class City {
     ]);
     // materiali che cambiano da soli (lampeggianti, semafori, nuvole…): non si scambiano con altri uguali
     const keep = new Set<THREE.Material>([
+      ...this.foliage.values(),
       this.lampMat,
       this.haloMat,
       this.waterMat,
@@ -756,24 +760,33 @@ export class City {
 
 
   // ---------- 0. TABELLONI ILLUSTRATI: il disegno diventa un plastico in rilievo ----------
-  // Suolo in rilievo, acqua vera, case e alberi 3D sopra quelli dipinti, monumenti e mazzi di carte veri.
+  // Rilievo, acqua e quartieri costruiti sulla stessa griglia di quote.
   private buildIllustrated(boardId: string): void {
     const data = dioramaData(boardId);
-    const url = boardArt(boardId);
-    if (data && url) {
+    if (data) {
       const t = (this.terrain = new Terrain(data));
-      const art = new THREE.TextureLoader().load(url);
-      art.colorSpace = THREE.SRGBColorSpace;
-      art.anisotropy = 8;
-      this.artMat = new THREE.MeshStandardMaterial({ map: art, roughness: 0.55 });
-      const land = terrainMesh(t, art);
+      if (boardId === 'alpi') alpineRiver(t);
+      const roads = streets(boardId);
+      const village = woodland(t,boardId,roads,data);
+      this.group.add(scenery(t,boardId,roads));
+      const local = streetLife(t, roads, this.lampMat);
+      this.group.add(local.posts, ...local.actors.map(m => m.obj));
+      this.movers.push(...local.actors);
+      for (const [x,z] of local.positions.slice(0,2)) {
+        const light = new THREE.PointLight(0xffb54a, 0, 0.95);
+        light.position.set(x,t.heightAt(x,z)+0.26,z);
+        this.streetLights.push(light);
+        this.group.add(light);
+      }
+      const land = terrainMesh(t, paintLand(t, boardId, roads));
       this.groundMat = land.material as THREE.MeshStandardMaterial;
-      villageLighting(data, this.groundMat);
+      villageLighting(village, this.groundMat, local.positions);
       this.group.add(land, skirtMesh(t));
       const wm = this.waterMat;
       wm.normalMap = waterNormals();
       wm.normalScale.set(0.29, 0.29);
-      if (t.level !== null) wm.map = shoals(t);
+      wm.map = shoals(t);
+      waves(wm, this.breeze);
       wm.roughness = 0.305;
       wm.metalness = 0.05;
       wm.opacity = boardId === 'alpi' ? 0.72 : 0.71;
@@ -793,7 +806,7 @@ export class City {
       const water = waterMesh(t, wm);
       this.group.add(water);
       this.buildDioramaHouses(data, boardId);
-      this.buildDioramaTrees(data, boardId);
+      this.buildDioramaTrees(village, boardId);
     }
     if (boardId === 'venti') this.buildVenti();
     else if (boardId === 'alpi') this.buildAlpi();
@@ -819,7 +832,7 @@ export class City {
   private static readonly SKIP: Record<string, [number, number, number, number][]> = {
     lago: [[95, 320, 310, 530], [400, 0, 500, 210], [820, 0, 1024, 150], [895, 300, 960, 440]],
     venti: [[640, 200, 800, 340]],
-    alpi: [],
+    alpi: [[800, 740, 975, 889]],
   };
 
   private dioramaFacade(hex: string, k: number): THREE.MeshStandardMaterial {
@@ -891,21 +904,30 @@ export class City {
       if (t.isWater(x, z)) return;
       const kind: TreeKind = boardId === 'alpi' ? 'pine' : boardId === 'venti' ? (k % 3 === 0 ? 'cypress' : 'olive') : k % 4 === 0 ? 'cypress' : 'oak';
       const tree = makeTree(kind, s * (kind === 'pine' ? 1.16 : 1.36), hex, k + 1);
+      for (const branch of tree.children.slice(1)) {
+        const mesh = branch as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+        const mat = mesh.material;
+        if (!this.foliage.has(mat)) this.foliage.set(mat, foliage(mat, this.breeze));
+        mesh.material = this.foliage.get(mat)!;
+      }
       tree.position.set(x, t.groundUnder(x, z, 0.03) - 0.01, z);
       this.group.add(tree);
     });
   }
 
-  // Mazzi di carte veri sopra quelli dipinti
+  // Mazzi con il dorso nella lingua della partita
   private addDecks(corners: [number, number][][]): void {
-    if (!this.terrain || !this.artMat) return;
-    for (const c of corners) {
-      const stack = deckMesh(this.terrain, this.artMat, c, 0.17);
+    if (!this.terrain) return;
+    for (const [index,c] of corners.entries()) {
+      const map = cardDeckTexture(index ? 'sorte' : 'quartiere');
+      map.anisotropy = 8;
+      const back = new THREE.MeshStandardMaterial({ map, roughness: 0.55 });
+      const stack = deckMesh(this.terrain, back, c, 0.17);
       const face = stack.children[0] as THREE.Mesh;
       const geometry = face.geometry.clone();
       geometry.computeBoundingBox();
       const start = geometry.boundingBox!.getCenter(new THREE.Vector3());
-      const card = new THREE.Mesh(geometry.center(), this.artMat);
+      const card = new THREE.Mesh(geometry.center(), back);
       card.castShadow = true;
       card.visible = false;
       this.draws.push({ mesh: card, start, progress: 1 });
@@ -1235,8 +1257,8 @@ export class City {
     });
     // ponti sul torrente
     this.makeBridge(555, 75, 610, 50, 0.1, 0.06, true);
-    this.makeBridge(75, 420, 120, 420, 0.1, 0.05);
-    this.makeBridge(490, 435, 535, 405, 0.1, 0.05);
+    this.makeBridge(263, 189, 323, 164, 0.11, 0.055);
+    this.makeBridge(379, 414, 427, 418, 0.1, 0.07);
     this.makeBridge(640, 650, 675, 612, 0.08, 0.04, true);
     this.makeBridge(515, 885, 570, 875, 0.12, 0.06);
     // mucche al pascolo
@@ -1313,6 +1335,7 @@ export class City {
     const from = new THREE.Vector3(artX(592), 0, artX(330));
     const to = new THREE.Vector3(artX(792), 0, artX(78));
     const train = new THREE.Group();
+    const nextTrain = new THREE.Vector3();
     const yaw = Math.atan2(to.x - from.x, to.z - from.z);
     const carMat = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.4 });
     const roofMat = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.5 });
@@ -1337,7 +1360,7 @@ export class City {
         const u = 0.5 + 0.38 * Math.sin(time * 0.18);
         train.position.copy(from).lerp(to, u);
         const ya = t ? t.heightAt(train.position.x, train.position.z) : 0.06;
-        const ahead = new THREE.Vector3().copy(from).lerp(to, Math.min(1, u + 0.04));
+        const ahead = nextTrain.copy(from).lerp(to, Math.min(1, u + 0.04));
         const yb = t ? t.heightAt(ahead.x, ahead.z) : 0.06;
         train.position.y = ya + 0.005;
         train.rotation.x = -Math.atan2(yb - ya, from.distanceTo(to) * 0.04);
@@ -2659,6 +2682,7 @@ export class City {
 
   // Quanta città si vede: con la qualità bassa niente lampioni, barche né animazioni secondarie
   setDetail(d: { trees: number; lamps: boolean; boats: boolean }): void {
+    for (const light of this.streetLights) light.visible = d.lamps;
     for (const l of this.lamps) l.visible = d.lamps;
     for (const b of this.boats) b.visible = d.boats;
     for (const c of this.cars) c.mesh.visible = d.boats;
@@ -2675,6 +2699,7 @@ export class City {
   setNight(n: number, sunAngle = 0): void {
     const glow = THREE.MathUtils.smoothstep(n, 0.28, 0.88);
     for (const m of nightMaterials) m.emissiveIntensity = glow * 1.4;
+    for (const light of this.streetLights) light.intensity = glow * 0.29;
     this.lampMat.emissiveIntensity = 0.15 + glow * 2.6;
     this.haloMat.opacity = glow * 0.28;
     // di giorno aloni e stelle sono invisibili: non si disegnano proprio
@@ -2702,6 +2727,7 @@ export class City {
   update(dt: number, still: boolean): void {
     if (still) return;
     this.time += dt;
+    this.breeze.value = this.time;
 
     // 1. Scritta fluttuante "Gioco Folle!" ben sopra lo skyline
     this.signGroup.position.y = 3.48 + Math.sin(this.time * 1.7) * 0.16;

@@ -21,17 +21,21 @@ cilindro dorato, fascia blu con bordi d'oro, occhiali tondi al posto del monocol
   piedistallo del colore del giocatore.
 - Tabellone 2D (`renderBoard` in `src/ui/view.ts`): la figurina sopra un dischetto del colore del
   giocatore, con la sigla in un angolo per chi non distingue i colori.
-- Vista 3D (`src/ui/three/characters3d.ts`, `IllustratedPiece`): la figurina è uno sprite sempre
-  rivolto verso la telecamera, appoggiato su un anello del colore del giocatore. Le pose (`idle`,
-  `walk`, `jump`, `cheer`, `hit`, `collect`, `build`, `sit`, `defeat`) sono piccoli movimenti
-  dello sprite: saltelli, oscillazioni, schiacciamento, inclinazione.
+- Vista 3D e anteprima nel selettore. `src/ui/three/puppet.ts` costruisce un modello per
+  personaggio con un unico `SkinnedMesh` e 15 ossa. Il busto, gli arti, la testa, gli occhi e la
+  bocca si muovono in `characters3d.ts`. Ciascuna professione ha un ritmo e un accessorio.
+  La pedina corre sui tratti lunghi, rallenta prima di arrivare e reagisce a incassi, pagamenti,
+  costruzioni e carte. Con il movimento ridotto le pose cambiano senza transizioni.
+- Nel selettore 3D puoi attivare copricapo, mantello e accessorio e scegliere la basetta. Le
+  illustrazioni 2D restano invariate. Se WebGL non è disponibile il selettore mostra la figurina.
 
 ## Partite e profili vecchi
 
 Un aspetto con una pedina che non esiste più (per esempio `knight` o `char_samurai`) riceve la pedina
 illustrata del suo posto e tiene il colore (`appearanceOf` in `src/ui/characters.ts`, `loadLooks` in
-`lookPicker.ts`, `cleanLook` per il gioco online). I campi `hat`, `cape`, `item`, `finish`,
-`accentColor` e `baseStyle` di `Appearance` restano nel tipo solo per leggere i salvataggi vecchi.
+`lookPicker.ts`, `cleanLook` per il gioco online). I campi `hat`, `cape`, `item` e `baseStyle` di `Appearance` descrivono gli
+accessori 3D. La rete accetta solo le opzioni previste. I vecchi campi `finish` e `accentColor`
+rimangono leggibili.
 
 ## Modalità Eroi
 
@@ -43,6 +47,7 @@ per esempio il banchiere ha "Contabile", il muratore "Mastro muratore", il ladro
 1. Mettere l'immagine trasparente in `public/pedine/<id>.webp`.
 2. Aggiungere `[id, emoji]` a `PIECES` in `src/ui/characters.ts`.
 3. Aggiungere il nome `char.<id>` in `src/i18n/it.ts`, `en.ts` ed `es.ts`.
-4. Scegliere l'abilità in `CHARACTER_TO_HERO`.
+4. Aggiungere colori, copricapo, oggetto e ritmo in `src/ui/three/puppet.ts`.
+5. Scegliere l'abilità in `CHARACTER_TO_HERO`.
 
 `tests/pedine.test.ts` controlla che ogni pedina abbia immagine, nome e abilità.

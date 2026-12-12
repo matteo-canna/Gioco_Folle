@@ -122,7 +122,15 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     scene.add(group);
     buildings.push(group);
   });
-  return { tiles, buildings, coast };
+  const base = enamel.color.clone();
+  const trim = gold.color.clone();
+  function finish(style: 'classic' | 'ivory' | 'jade' | 'ruby' | 'sapphire') {
+    const colors = { classic: [base,trim], ivory: [0xd9c899,0xd18c52], jade: [0x07614d,0x68e4b7], ruby: [0x751938,0xf39786], sapphire: [0x13346d,0x90dafa] };
+    enamel.color.set(colors[style][0]);
+    gold.color.set(colors[style][1]);
+    gold.emissive.copy(gold.color).multiplyScalar(0.09);
+  }
+  return { tiles, buildings, coast, finish };
 }
 
 export function tileEdges(tiles: THREE.Mesh[]) {

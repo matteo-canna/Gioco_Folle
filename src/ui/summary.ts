@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Riepilogo di fine partita (classifica, premi, grafico) e classifica tra amici salvata nel browser.
 // Le funzioni che calcolano non usano il DOM, così si possono provare con i test.
 import { emptyStats, netWorth, type GameContext, type GameState, type PlayerStats } from '../engine';
@@ -75,18 +76,18 @@ function rollercoasterValue(state: GameState, id: number): number {
 // Premi simpatici: a chi ha fatto di più in ogni categoria (solo con un vincitore chiaro; al massimo 6).
 export function awards(state: GameState): Award[] {
   const defs: { emoji: string; title: string; value: (id: number, s: PlayerStats) => number; detail: (n: number) => string }[] = [
-    { emoji: '💰', title: t('award.rent'), value: (_id, s) => s.rentReceived, detail: (n) => t('award.rentText', { amount: `${SYMBOL()} ${n}` }) },
-    { emoji: '🏗️', title: t('award.builder'), value: (_id, s) => s.built, detail: (n) => tn('award.builderText', n) },
-    { emoji: '🛒', title: t('award.collector'), value: (_id, s) => s.bought, detail: (n) => tn('award.collectorText', n) },
-    { emoji: '🤝', title: t('award.trader'), value: (_id, s) => s.trades, detail: (n) => tn('award.traderText', n) },
-    { emoji: '🎲', title: t('award.lucky'), value: (_id, s) => s.doubles, detail: (n) => tn('award.luckyText', n) },
-    { emoji: '💸', title: t('award.giver'), value: (_id, s) => s.rentPaid + s.taxesPaid, detail: (n) => t('award.giverText', { amount: `${SYMBOL()} ${n}` }) },
-    { emoji: '🚓', title: t('award.jail'), value: (_id, s) => s.jailVisits, detail: (n) => tn('award.jailText', n) },
-    { emoji: '🚀', title: t('award.comeback'), value: (id) => comebackValue(state, id), detail: (n) => t('award.comebackText', { amount: `${SYMBOL()} ${n}` }) },
-    { emoji: '🧱', title: t('award.goldenBrick'), value: (id) => housesOwned(state, id), detail: (n) => tn('award.goldenBrickText', n) },
-    { emoji: '🧳', title: t('award.tourist'), value: (id) => touristRounds(state, id), detail: (n) => tn('award.touristText', n) },
-    { emoji: '🧾', title: t('award.taxes'), value: (_id, s) => s.taxesPaid, detail: (n) => t('award.taxesText', { amount: `${SYMBOL()} ${n}` }) },
-    { emoji: '🎢', title: t('award.rollercoaster'), value: (id) => rollercoasterValue(state, id), detail: (n) => t('award.rollercoasterText', { amount: `${SYMBOL()} ${n}` }) },
+    { emoji: toolIcon('tax'), title: t('award.rent'), value: (_id, s) => s.rentReceived, detail: (n) => t('award.rentText', { amount: `${SYMBOL()} ${n}` }) },
+    { emoji: toolIcon('cube'), title: t('award.builder'), value: (_id, s) => s.built, detail: (n) => tn('award.builderText', n) },
+    { emoji: toolIcon('vault'), title: t('award.collector'), value: (_id, s) => s.bought, detail: (n) => tn('award.collectorText', n) },
+    { emoji: toolIcon('trade'), title: t('award.trader'), value: (_id, s) => s.trades, detail: (n) => tn('award.traderText', n) },
+    { emoji: toolIcon('dice'), title: t('award.lucky'), value: (_id, s) => s.doubles, detail: (n) => tn('award.luckyText', n) },
+    { emoji: toolIcon('tax'), title: t('award.giver'), value: (_id, s) => s.rentPaid + s.taxesPaid, detail: (n) => t('award.giverText', { amount: `${SYMBOL()} ${n}` }) },
+    { emoji: toolIcon('lock'), title: t('award.jail'), value: (_id, s) => s.jailVisits, detail: (n) => tn('award.jailText', n) },
+    { emoji: toolIcon('istantanea'), title: t('award.comeback'), value: (id) => comebackValue(state, id), detail: (n) => t('award.comebackText', { amount: `${SYMBOL()} ${n}` }) },
+    { emoji: toolIcon('cube'), title: t('award.goldenBrick'), value: (id) => housesOwned(state, id), detail: (n) => tn('award.goldenBrickText', n) },
+    { emoji: toolIcon('overview'), title: t('award.tourist'), value: (id) => touristRounds(state, id), detail: (n) => tn('award.touristText', n) },
+    { emoji: toolIcon('card'), title: t('award.taxes'), value: (_id, s) => s.taxesPaid, detail: (n) => t('award.taxesText', { amount: `${SYMBOL()} ${n}` }) },
+    { emoji: toolIcon('chart'), title: t('award.rollercoaster'), value: (id) => rollercoasterValue(state, id), detail: (n) => t('award.rollercoasterText', { amount: `${SYMBOL()} ${n}` }) },
   ];
   const valid: { award: Award; gap: number }[] = [];
   for (const d of defs) {
@@ -160,7 +161,7 @@ export function extractHighlights(state: GameState, ctx: GameContext, boardName?
 export function renderChronicle(state: GameState, ctx: GameContext, boardName?: string): string {
   const items = extractHighlights(state, ctx, boardName);
   return `<div class="chronicle">
-      <h4>📰 ${t('chronicle.title')}</h4>
+      <h4>${toolIcon('card')} ${t('chronicle.title')}</h4>
       <ul class="chronicle-list">${items.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>
       <button type="button" data-action="copyChronicle">${t('chronicle.copy')}</button>
     </div>`;
@@ -173,7 +174,7 @@ export function renderSummary(
   extra?: { titles?: Record<number, string>; unlocked?: { icon: string; title: string; prize: string }[]; canReplay?: boolean; canRematch?: boolean; boardName?: string },
 ): string {
   // medaglie per i primi tre, poi la posizione (fino all'8°)
-  const medals = ['🥇', '🥈', '🥉'];
+  const medals = ['1°', '2°', '3°'];
   const order = standings(state, ctx);
   const rows = order
     .map((id, rank) => {
@@ -181,7 +182,7 @@ export function renderSummary(
       const st = statsOf(state, id);
       const what = p.bankrupt ? t('summary.bankruptAt', { n: st.bankruptRound ?? '?' }) : t('summary.worth', { amount: `${SYMBOL()} ${netWorth(state, ctx, id)}` });
       return `<li><span class="medal">${medals[rank] ?? `${rank + 1}°`}</span><span class="token" style="background:${playerColor(p)}"></span>
-        <strong>${p.isBot ? '🤖 ' : ''}${esc(p.name)}</strong>${extra?.titles?.[id] ? `<span class="player-title">${esc(extra.titles[id])}</span>` : ''}<span class="what">${what}</span></li>`;
+        <strong>${p.isBot ? toolIcon('bot') + ' ' : ''}${esc(p.name)}</strong>${extra?.titles?.[id] ? `<span class="player-title">${esc(extra.titles[id])}</span>` : ''}<span class="what">${what}</span></li>`;
     })
     .join('');
   const prizes = awards(state)
@@ -196,8 +197,8 @@ export function renderSummary(
       ${renderChronicle(state, ctx, extra?.boardName)}
       ${
         extra?.unlocked?.length
-          ? `<h4>🎖️ ${t(extra.unlocked.length === 1 ? 'goals.new' : 'goals.newMany')}</h4><ul class="awards new-goals">${extra.unlocked
-              .map((u) => `<li><span class="award-emoji">${u.icon}</span><div><strong>${esc(u.title)}</strong><br><small>${esc(u.prize)}</small></div></li>`)
+          ? `<h4>${toolIcon('trophy')} ${t(extra.unlocked.length === 1 ? 'goals.new' : 'goals.newMany')}</h4><ul class="awards new-goals">${extra.unlocked
+              .map((u) => `<li><span class="award-emoji">${toolIcon('trophy')}</span><div><strong>${esc(u.title)}</strong><br><small>${esc(u.prize)}</small></div></li>`)
               .join('')}</ul>`
           : ''
       }
@@ -246,11 +247,11 @@ export function renderLeaderboard(entries: LeaderEntry[]): string {
   const rows = entries
     .slice(0, 10)
     .map(
-      (e, i) => `<tr><td>${i + 1}</td><td>${e.isBot ? '🤖 ' : ''}${esc(e.name)}</td><td>${e.wins}</td><td>${e.played}</td><td>${SYMBOL()} ${e.best}</td></tr>`,
+      (e, i) => `<tr><td>${i + 1}</td><td>${e.isBot ? toolIcon('bot') + ' ' : ''}${esc(e.name)}</td><td>${e.wins}</td><td>${e.played}</td><td>${SYMBOL()} ${e.best}</td></tr>`,
     )
     .join('');
   return `<details class="leaderboard">
-      <summary>🏆 ${t('leader.title')}</summary>
+      <summary>${toolIcon('trophy')} ${t('leader.title')}</summary>
       <table>
         <thead><tr><th>#</th><th>${t('leader.name')}</th><th>${t('leader.wins')}</th><th>${t('leader.games')}</th><th>${t('leader.best')}</th></tr></thead>
         <tbody>${rows}</tbody>

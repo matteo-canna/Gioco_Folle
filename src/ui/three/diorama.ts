@@ -246,7 +246,7 @@ export function waterMaterial(hex: number, opacity: number): THREE.MeshStandardM
 // L'acqua: un pelo piatto per lago e mare, una lama che segue il suolo per torrenti e cascate
 export function waterMesh(t: Terrain, mat: THREE.Material): THREE.Mesh {
   if (t.level !== null) {
-    const geo = new THREE.PlaneGeometry(2 * HALF - 0.01, 2 * HALF - 0.01);
+    const geo = new THREE.PlaneGeometry(2 * HALF - 0.01, 2 * HALF - 0.01, 96, 96);
     geo.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(geo, mat);
     m.position.y = t.level;
@@ -313,7 +313,7 @@ function cardEdges(): THREE.MeshStandardMaterial {
   return cardEdgeMat;
 }
 
-// Mazzo di carte vero al posto di quello dipinto: la faccia sopra è il disegno stesso.
+// Mazzo di carte con il dorso orientato lungo il lato più lungo.
 // corners: i quattro angoli del mazzo nel disegno (pixel), in giro.
 export function deckMesh(t: Terrain, artMat: THREE.Material, corners: [number, number][], height: number): THREE.Group {
   const g = new THREE.Group();
@@ -330,10 +330,9 @@ export function deckMesh(t: Terrain, artMat: THREE.Material, corners: [number, n
   // faccia sopra
   const tg = new THREE.BufferGeometry();
   const pos: number[] = [], uv: number[] = [];
-  corners.forEach(([px, py], k) => {
-    pos.push(pts[k].x, top, pts[k].y);
-    uv.push(px / 1024, 1 - py / 1024);
-  });
+  for (const pt of pts) pos.push(pt.x, top, pt.y);
+  if (cx > 0) uv.push(0,0, 0,1, 1,1, 1,0);
+  else uv.push(1,1, 1,0, 0,0, 0,1);
   tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   // il verso dei triangoli dipende dal giro degli angoli: la faccia deve guardare in su
@@ -526,7 +525,7 @@ export function tintedRoof(hex: string): THREE.MeshStandardMaterial {
   return mat;
 }
 
-export function villageLighting(data: DioramaData, ground: THREE.MeshStandardMaterial): void {
+export function villageLighting(data: DioramaData, ground: THREE.MeshStandardMaterial, lamps: [number,number][] = []): void {
   const size = 512;
   const canvas = () => {
     const c = document.createElement('canvas');
@@ -548,6 +547,7 @@ export function villageLighting(data: DioramaData, ground: THREE.MeshStandardMat
     ctx.fillStyle = g;
     ctx.fillRect(cx - radius, cy - radius, 2 * radius, 2 * radius);
   }
+  for (const [x,z] of lamps) spot(glow, x,z, 0.47, '#ffb341');
   for (const [x, z, s] of data.trees) spot(shade, x, z, s * 0.18, '#0000009e');
   for (const [x, z, w, d] of data.houses) {
     const r = Math.max(0.25, w, d);

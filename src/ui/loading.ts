@@ -43,7 +43,7 @@ export async function runLoading(tasks: LoadingTask[]): Promise<void> {
   let tipIndex = Math.floor(Math.random() * LOADING_TIPS.length);
   const showTip = (animate = false) => {
     if (!tip) return;
-    const next = `💡 ${LOADING_TIPS[tipIndex++ % LOADING_TIPS.length]}`;
+    const next = `${LOADING_TIPS[tipIndex++ % LOADING_TIPS.length]}`;
     if (!animate) {
       tip.textContent = next;
       return;

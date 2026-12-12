@@ -33,7 +33,7 @@ function offerUpdate(worker: ServiceWorker): void {
   const box = document.createElement('div');
   box.className = 'update-toast';
   box.setAttribute('role', 'status');
-  box.innerHTML = `<span>✨ ${t('pwa.newVersion')}</span>
+  box.innerHTML = `<span>${t('pwa.newVersion')}</span>
     <button class="primary" data-update>${t('pwa.update')}</button>
     <button class="link" data-later>${t('pwa.later')}</button>`;
   box.querySelector('[data-update]')!.addEventListener('click', () => worker.postMessage('aggiorna'));

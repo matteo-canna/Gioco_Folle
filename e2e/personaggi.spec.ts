@@ -49,3 +49,20 @@ test('una pedina vecchia salvata diventa quella illustrata del posto e la vista 
   await expect(page.locator('.board3d canvas')).toBeVisible({ timeout: 30_000 });
   expect(errori).toEqual([]);
 });
+
+test('il selettore 3D conserva basetta e accessori', async ({page},info) => {
+  test.skip(info.project.name === 'telefono', 'test WebGL su computer');
+  await apri(page, { 'sdrogopoli-vista': '3d' });
+  await page.locator('[data-look="0"]').click();
+  const picker = page.locator('.look-editor');
+  await expect(picker.locator('#look-preview canvas')).toBeVisible({timeout:30000});
+  await picker.locator('[data-character=chef]').click();
+  await picker.locator('[data-option=hat]').click();
+  await picker.locator('[data-base]').selectOption('coin');
+  await picker.locator('[data-look-done]').click();
+  await page.reload();
+  await page.locator('[data-look="0"]').click();
+  await expect(picker.locator('[data-character=chef]')).toHaveAttribute('aria-checked','true');
+  await expect(picker.locator('[data-option=hat]')).toHaveAttribute('aria-pressed','false');
+  await expect(picker.locator('[data-base]')).toHaveValue('coin');
+});

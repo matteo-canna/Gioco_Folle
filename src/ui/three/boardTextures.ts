@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { board } from '../../data';
 import type { Space } from '../../engine';
-import { spaceName } from '../../i18n';
+import { deckName, spaceName } from '../../i18n';
 import { boardArt } from '../boardArt';
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -486,7 +486,8 @@ export function floatingSignTextures(): { map: THREE.CanvasTexture; emissive: TH
 }
 
 export function cardDeckTexture(kind: 'sorte' | 'quartiere'): THREE.CanvasTexture {
-  const key = `deck:${kind}`;
+  const label = deckName(kind).toUpperCase();
+  const key = `deck:${kind}:${label}`;
   let c = boardCanvasCache.get(key);
   if (!c) {
     c = document.createElement('canvas');
@@ -494,23 +495,41 @@ export function cardDeckTexture(kind: 'sorte' | 'quartiere'): THREE.CanvasTextur
     c.height = 384;
     const ctx = c.getContext('2d');
   if (ctx) {
-    const isSorte = kind === 'sorte';
-    ctx.fillStyle = isSorte ? '#c2410c' : '#0369a1';
-    ctx.fillRect(0, 0, 256, 384);
-    ctx.strokeStyle = isSorte ? '#fde047' : '#bae6fd';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(14, 14, 228, 356);
-    ctx.lineWidth = 3;
-    ctx.strokeRect(26, 26, 204, 332);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 118px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(isSorte ? '?' : '!', 128, 165);
-    ctx.font = '800 24px system-ui, sans-serif';
-    ctx.fillText(isSorte ? 'COLPO DI' : 'VOCI DI', 128, 272);
-    ctx.fillText(isSorte ? 'SORTE' : 'QUARTIERE', 128, 304);
-  }
+      const sorte = kind === 'sorte';
+      const gradient = ctx.createLinearGradient(10,0,150,380);
+      gradient.addColorStop(0, sorte ? '#a4473d' : '#237d86');
+      gradient.addColorStop(1, sorte ? '#631f39' : '#132f51');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0,0,256,384);
+      ctx.strokeStyle = '#ffdb91';
+      for (const offset of [10,17,28]) {
+        ctx.lineWidth = offset === 17 ? 4 : 1.5;
+        ctx.beginPath();
+        ctx.roundRect(offset,offset,256-2*offset,384-2*offset,9);
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.translate(128,148);
+      for (let k=0;k<32;k++) {
+        ctx.rotate(Math.PI/16);
+        ctx.beginPath();
+        ctx.moveTo(0,57);
+        ctx.lineTo(0,k%2 ? 68 : 79);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0,0,50,0,Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#fff2ca';
+      ctx.font = 'bold 82px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sorte ? '?' : '!',128,153);
+      ctx.font = 'bold 24px Georgia, serif';
+      const lines = wrapText(ctx,label,190);
+      lines.forEach((line,i) => ctx.fillText(line,128,280+29*(i-(lines.length-1)/2),188));
+    }
     boardCanvasCache.set(key, c);
   }
   const tex = new THREE.CanvasTexture(c);

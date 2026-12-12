@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Sfondo della schermata iniziale, in stile gioco da tavolo classico. Due temi, scelti nelle impostazioni:
 // - "tavolo": il tabellone vero del gioco appoggiato in prospettiva su un tavolo di panno verde,
 //   con dadi, banconote, un atto di proprietà, casette e pedine sparsi intorno;
@@ -174,7 +175,7 @@ function tableHtml(): string {
 function cell(s: Space): string {
   const c = groupColor(s);
   if (c) return `<i style="--g:${c}"></i>`;
-  const mark = s.type === 'card' ? '?' : s.type === 'tax' ? 'Ƒ' : s.type === 'station' ? '🚉' : s.type === 'utility' ? '⚡' : '';
+  const mark = s.type === 'card' ? '?' : s.type === 'tax' ? 'Ƒ' : s.type === 'station' ? toolIcon('rail') : s.type === 'utility' ? toolIcon('istantanea') : '';
   return `<i class="plain"><b>${mark}</b></i>`;
 }
 

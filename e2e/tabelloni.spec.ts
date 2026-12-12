@@ -55,3 +55,24 @@ test('chi aveva scelto un tabellone di prima riparte da quello predefinito', asy
   await expect(page.locator('.space')).toHaveCount(40);
   await expect(page.locator('.board [data-space="ve-partenza"]')).toHaveCount(1);
 });
+
+test('le caselle 2D con nomi lunghi restano dentro la cornice', async ({page},info) => {
+  test.skip(info.project.name === 'telefono', 'controllo per il desktop 1280 × 720');
+  await page.setViewportSize({width:1280,height:720});
+  await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-velocita': 'istantanea' });
+  await page.locator('input[name=board][value=alpi]').check();
+  await page.locator('#setup-form button[type=submit]').click();
+  const cells = page.locator('.board .space');
+  await expect(cells).toHaveCount(40);
+  const clipped = await cells.evaluateAll(items => {
+    const bounds = items[0].parentElement!.getBoundingClientRect();
+    return items.filter(cell => {
+      const r = cell.getBoundingClientRect();
+      return r.top < bounds.top || r.bottom > bounds.bottom || r.left < bounds.left || r.right > bounds.right;
+    }).map(cell => cell.getAttribute('data-space'));
+  });
+  expect(clipped).toEqual([]);
+  const truncated = await page.locator('.board .space:is(.left,.right) .name').evaluateAll(names =>
+    names.filter(name => name.scrollHeight > name.clientHeight + 1).map(name => name.textContent));
+  expect(truncated).toEqual([]);
+});

@@ -267,7 +267,9 @@ body:has(.game) { background: #0c2619; background-image: var(--tbl-felt); backgr
   }
   .game .side { background: var(--tbl-felt); background-color: #0d261a; }
   .game .side .view-buttons.in-drawer { background: #12231a; border: 1.5px solid var(--tbl-brass-soft); border-radius: 14px; padding: 6px; box-shadow: var(--tbl-key); }
-  .game2d .board { width: calc(min(100cqw, 100cqh) - 12px); height: calc(min(100cqw, 100cqh) - 12px); }
+  /* in verticale il tabellone si allunga nello spazio libero (fino a 1,45 volte la larghezza):
+     le caselle ai lati hanno più posto per i nomi */
+  .game2d .board { width: calc(min(100cqw, 100cqh) - 12px); height: calc(min(100cqh, 145cqw) - 12px); }
   .game .board { border-width: 3px; box-shadow: 0 0 0 2px var(--tbl-brass), 0 14px 30px rgba(0, 0, 0, 0.52); }
   .game .space.corner { font-size: clamp(5px, 1.45vw, 8.5px); letter-spacing: 0; }
   .game .center .title { display: none; }

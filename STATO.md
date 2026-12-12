@@ -92,6 +92,8 @@ Prototipo giocabile nel browser, completamente gratuito (niente server, pubblici
 
 - 2026-12-12 — Tre anteprime 3D ruotabili e coppa dei traguardi, abiti, botteghe legate alle proprietà, urti fra dadi, animazione dei pagamenti, mappa interattiva con storico e montaggio del replay dai movimenti di cassa e fallimenti. Nessuna modifica alle regole.
 
+- 2026-12-12 — Integrazione dei moduli di strategia, carriera, audio e analisi. Il profilo mostra XP, missioni e premi indossabili. Il grafico alterna liquidità e patrimonio, il replay usa gli eventi decisivi e gli effetti seguono la camera.
+
 ## Prossimi passi possibili
 - Multiplayer online (rimandato da Matteo).
 

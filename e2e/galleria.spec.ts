@@ -8,7 +8,7 @@ test('anteprime delle tre città, bacheca e mappa interattiva',async({page},info
   page.on('pageerror',e=>errors.push(e.message));
   await apri(page,{'sdrogopoli-vista':'3d'});
   for(const id of ['lago','alpi','venti']){
-    await page.locator(`label:has(input[name=board][value="${id}"]) .board-card-inner`).click();
+    await page.locator(`input[name=board][value="${id}"]`).check();
     await page.locator('[data-gallery]').click();
     await expect(page.locator('.gallery canvas')).toBeVisible({timeout:30000});
     await page.locator('.gallery input').fill('90');

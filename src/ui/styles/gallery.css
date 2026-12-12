@@ -44,3 +44,7 @@ dialog.atlas, dialog.gallery {
 .trade-cols fieldset:last-child {border-inline-start:4px solid #41aa99}
 .trade-cols legend {font-weight:750}
 .trade-cols input[type=number] {font-variant-numeric:tabular-nums}
+.career {padding:12px;border:1px solid #d5aa5e88;border-radius:14px;line-height:1.55;background:linear-gradient(135deg,#c59d4f16,transparent)}
+.career progress {accent-color:#38ae95;width:100%;display:block}
+.career h4 {margin:12px 0 4px}
+.career div {font-size:.92em;font-variant-numeric:tabular-nums}

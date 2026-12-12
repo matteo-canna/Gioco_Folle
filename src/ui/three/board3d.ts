@@ -26,6 +26,10 @@ import { deviceInfo, FrameWatch, QUALITY_SETTINGS, resolveQuality, type Quality,
 export class Board3D {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
+  sourceAt(index:number) {
+    const p=this.camera.worldToLocal(spaceCenter(index));
+    return {x:p.x,z:-p.z};
+  }
   private camera = new THREE.PerspectiveCamera(45, 1, 0.1, 140);
   private tiles: THREE.Mesh[] = [];
   private coast!: Coast;

@@ -21,7 +21,9 @@ import { audio } from './audio';
 import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
-import { soundFor } from './sounds';
+import { explainBotAction,reactionReasons } from '../engine';
+import { analyzeStates,analyzeMatch } from '../analysis/match';
+import { soundFor,moodForState } from './sounds';
 import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
 import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoard } from './boardStore';
 import { setupOffline } from './pwa';
@@ -731,6 +733,11 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
 
 function render(): void {
   const s = session.state;
+  if (!s || resumeOffered) audio.stopScene();
+  else {
+    audio.setScene(currentBoard());
+    audio.setMood(moodForState(s));
+  }
   if (online && !s) return showLobby();
   if (!s || resumeOffered) return showSetup();
   const focus = focusKey();
@@ -1107,7 +1114,8 @@ function openReplay(): void {
   };
   const frames = replayStates(file,ctx);
   replay = new Replay(frames,file.actions,draw);
-  const cuts = highlights(frames);
+  const moments=analyzeStates(frames,file.actions,ctx).moments;
+  const cuts = moments.length ? moments.map(m=>m.move+1) : highlights(frames);
   let timer: ReturnType<typeof setTimeout> | undefined;
   if (cuts.length) {
     const clips = document.createElement('button');
@@ -1160,6 +1168,12 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
   const changes = moneyChanges(prev, state);
   const notices = moneyNotices(prev, state);
+  if(prev.phase!=='auction' && state.phase!=='auction' && Number.isFinite(speed.factor)){
+    const lines=['groupCompleted','rivalry','protectsCash','buildPlan','tradeProposed','counterOffer'];
+    const reason=[...reactionReasons(prev,state,action,ctx),...explainBotAction(prev,action,ctx)]
+      .find(r=>lines.includes(r.code) && state.players[r.player]?.isBot);
+    if(reason) notices.push({k:('say.'+reason.code) as MsgKey,p:{name:state.players[reason.player].name}});
+  }
   const moments = bigMoments(prev, state, ctx);
   // la bancarotta è già nel registro; quartieri e palazzi si dicono a parte
   announce(...moments.filter((m) => m.msg.k !== 'moment.bankrupt').map(momentText));
@@ -1194,7 +1208,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   if (action.type === 'secretBid' || prev.phase !== state.phase) secretRevealedFor = null;
   const sfx = soundFor(prev, state, action);
   // il suono del lancio c'è già: dopo un attimo quello del risultato
-  if (sfx && sfx !== 'dice') setTimeout(() => audio.play(sfx), action.type === 'roll' ? 450 / speed.factor : 0);
+  if (sfx && sfx !== 'dice') setTimeout(() => audio.play(sfx,board3d?.sourceAt(state.players[prev.current].position)), action.type === 'roll' ? 450 / speed.factor : 0);
   // dopo il lancio, se la casella di arrivo si può comprare, compare la sua carta
   if (action.type === 'roll' && (mine || !online)) selected = state.phase === 'buy' ? board.spaces[state.players[state.current].position]?.id ?? null : null;
   if (action.type === 'buy' || action.type === 'decline') selected = null;
@@ -1395,7 +1409,11 @@ app.addEventListener('click', (e) => {
       writePref(KEYS.speed, speed.id);
       if (board3d) board3d.speed = speed.factor;
       return render();
-    case 'atlas': openAtlas(state,selectSpace); return;
+    case 'atlas': {
+      const file=session.toFile();
+      openAtlas(state,selectSpace,file ? analyzeMatch(file,ctx).series : []);
+      return;
+    }
     case 'cinema': {
       audio.play('click');
       if (!board3d) return;

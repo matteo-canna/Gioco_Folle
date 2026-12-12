@@ -7,7 +7,7 @@ import { chartSvg } from './summary';
 import { motionReduced } from './motion';
 import type { MoneyChange } from './moments';
 
-export function openAtlas(state: GameState, select: (id:string)=>void) {
+export function openAtlas(state: GameState, select: (id:string)=>void, series:import('../analysis/match').SeriesPoint[]) {
   const box = document.createElement('dialog');
   box.className = 'atlas';
   box.setAttribute('aria-label', t('tools.atlas'));
@@ -23,10 +23,11 @@ export function openAtlas(state: GameState, select: (id:string)=>void) {
       ${escapeHtml(owner == null ? String(i+1) : marks[owner])}
       ${here.map(p=>`<i style="background:${playerColor(p)}"></i>`).join('')}</button>`;
   }).join('');
-  const history = state.history ?? [];
+  let history = series.length>1 ? series.map(p=>p.worth) : state.history ?? [];
   box.innerHTML = `<form method="dialog"><strong>${t('tools.atlas')}</strong><button>${t('replay.close')}</button></form>
     <div class="atlas-grid" style="--side:${gridSide()}">${cells}
-      <section>${chartSvg(state)}
+      <section>${series.length>1 ? `<select aria-label="${t('tools.atlas')}"><option value="worth">${t('career.worth')}</option><option value="cash">${t('career.cash')}</option></select>` : ''}
+      <div class="plot">${chartSvg({...state,history})}</div>
       ${history.length>1 ? `<input type="range" min="0" max="${history.length-1}" value="${history.length-1}" aria-label="${t('chart.caption')}">` : ''}
       <div class="atlas-key">${state.players.map(p=>`<span><b style="background:${playerColor(p)};color:${inkOn(playerColor(p))}">${escapeHtml(marks[p.id])}</b> ${escapeHtml(p.name)} <output></output></span>`).join('')}</div>
       </section></div>`;
@@ -36,6 +37,13 @@ export function openAtlas(state: GameState, select: (id:string)=>void) {
     box.querySelectorAll('output').forEach((el,j)=>el.textContent = history[i] ? money(history[i][j]) : '');
     box.querySelector('svg')?.style.setProperty('--pos', (2 + 96*i/Math.max(1,history.length-1))+'%');
   }
+  box.querySelector('select')?.addEventListener('change',e=>{
+    const cash=(e.target as HTMLSelectElement).value==='cash';
+    history=series.map(p=>cash?p.cash:p.worth);
+    box.querySelector('.plot')!.innerHTML=chartSvg({...state,history});
+    if(cash) box.querySelector('figcaption')!.textContent=t('career.cash');
+    update();
+  });
   scrub?.addEventListener('input',update);
   update();
   box.onclick = e=>{

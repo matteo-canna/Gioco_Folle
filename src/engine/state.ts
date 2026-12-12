@@ -51,6 +51,8 @@ export interface Appearance {
   // solo per le pedine da collezione: finitura del materiale, colore dei dettagli e basetta
   finish?: FinishId;
   accentColor?: string;
+  outfit?: string;
+  accessory?: string;
   baseStyle?: BaseStyleId;
 }
 

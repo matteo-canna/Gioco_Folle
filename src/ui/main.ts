@@ -18,7 +18,7 @@ import { addResult, extractHighlights, renderSummary } from './summary';
 import { achievementTitle, EXTRA_COLORS, newlyUnlocked, titleLabel, updateProfile } from './achievements';
 import { colorName, playerColor } from './characters';
 import { audio } from './audio';
-import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
+import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadProgressFor, ownerName, setOwnerName, saveProgressFor, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
 import { explainBotAction,reactionReasons } from '../engine';
@@ -1106,8 +1106,13 @@ let newGoals: { icon: string; title: string; prize: string }[] = [];
 function checkGoals(state: GameState): void {
   newGoals = [];
   const presetId = loadPreset();
-  for (const seat of mySeats(state)) {
-    const progress = loadProgress();
+  const seats = mySeats(state);
+  // alla prima partita finita il padrone del dispositivo è chi gioca al primo posto da persona
+  if (!online && seats.length && ownerName() === null) setOwnerName(state.players[seats[0]].name);
+  for (const seat of seats) {
+    // online il posto è sempre di chi ha il dispositivo; in casa ogni amico ha il suo profilo
+    const who = state.players[seat].name;
+    const progress = online ? loadProgress() : loadProgressFor(who);
     const base = { state, ctx, seat, stats: state.stats?.[seat] ?? emptyStats(), online: !!online };
     const profile = updateProfile(progress.profile, base, presetId, currentBoard());
     const last=profile.career?.last;
@@ -1115,7 +1120,9 @@ function checkGoals(state: GameState): void {
       newGoals.push({icon:'★',title:state.players[seat].name,prize:`+${last.gain.xp} XP · ${t('career.level')} ${last.gain.levelAfter}`});
     }
     const fresh = newlyUnlocked({ ...base, profile }, progress.unlocked);
-    saveProgress({ ...progress, profile, unlocked: [...progress.unlocked, ...fresh.map((a) => a.id)] });
+    const next = { ...progress, profile, unlocked: [...progress.unlocked, ...fresh.map((a) => a.id)] };
+    if (online) saveProgress(next);
+    else saveProgressFor(who, next);
     for (const a of fresh) {
       const prize = a.unlock.kind === 'color' ? t('goals.prizeColor', { name: colorName(EXTRA_COLORS[a.unlock.id]) }) : t('goals.prizeTitle', { name: titleLabel(a.unlock.id) });
       newGoals.push({ icon: a.icon, title: achievementTitle(a.id), prize });
@@ -1126,9 +1133,12 @@ function checkGoals(state: GameState): void {
 
 // Il titolo scelto, accanto al proprio nome nel riepilogo.
 function myTitles(s: GameState): Record<number, string> {
-  const title = loadProgress().title;
-  if (!title) return {};
-  return Object.fromEntries(mySeats(s).map((seat) => [seat, titleLabel(title)]));
+  const out: Record<number, string> = {};
+  for (const seat of mySeats(s)) {
+    const title = (online ? loadProgress() : loadProgressFor(s.players[seat].name)).title;
+    if (title) out[seat] = titleLabel(title);
+  }
+  return out;
 }
 
 

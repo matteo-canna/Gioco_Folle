@@ -1,5 +1,10 @@
 // Suoni e musica generati al momento con la Web Audio API: nessun file audio,
 // tutto originale e gratuito. Il browser permette l'audio solo dopo un tocco dell'utente.
+// In più: paesaggio sonoro per mappa (setScene), musica che cambia con la partita (setMood) e
+// posizione stereo e distanza facoltative degli effetti (play con il secondo argomento).
+// Senza Web Audio (o in un test) tutto diventa silenzioso e il gioco funziona lo stesso.
+import { AmbientPlayer } from './ambient';
+import { MOOD_FADE, MOOD_STYLES, sceneFor, spatialParams, type Mood, type SceneConfig, type SpatialInput } from './audioScenes';
 
 type Sfx =
   | 'dice'
@@ -27,6 +32,15 @@ type Sfx =
 const PREF_SFX = 'sdrogopoli-effetti';
 const PREF_MUSIC = 'sdrogopoli-musica';
 
+// Volume del paesaggio sonoro rispetto alla musica (segue l'interruttore e il volume della musica).
+export const AMBIENT_LEVEL = 0.9;
+
+// Dipendenze sostituibili nei test: come creare il contesto audio e i numeri casuali dei suoni.
+export interface AudioDeps {
+  createContext?: () => AudioContext | null;
+  random?: () => number;
+}
+
 function readPref(key: string, fallback: boolean): boolean {
   try {
     const v = localStorage.getItem(key);
@@ -44,10 +58,22 @@ function writePref(key: string, on: boolean): void {
   }
 }
 
-class AudioEngine {
+export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private musicGain: GainNode | null = null;
+  // bus dell'atmosfera musicale attuale (uno nuovo a ogni cambio, il vecchio sfuma e si stacca)
+  private moodBus: GainNode | null = null;
+  private fadingBuses = new Set<GainNode>();
+  private ambientGain: GainNode | null = null;
+  private ambient: AmbientPlayer | null = null;
+  private scene: SceneConfig = sceneFor(null);
+  private mood: Mood = 'explore';
+  // effetti con posizione: nodi da staccare a fine suono
+  private spatialNodes = new Set<AudioNode>();
+  private pausedByPage = false;
+  private readonly random: () => number;
+  private readonly createContext: () => AudioContext | null;
   private noise: AudioBuffer | null = null;
   private musicTimer: ReturnType<typeof setInterval> | null = null;
   private nextBeat = 0;
@@ -58,7 +84,15 @@ class AudioEngine {
   private sfxLevel = 1;
   private musicLevel = 1;
 
-  constructor() {
+  constructor(deps: AudioDeps = {}) {
+    this.random = deps.random ?? Math.random;
+    this.createContext =
+      deps.createContext ??
+      (() => {
+        if (typeof window === 'undefined') return null;
+        const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        return Ctor ? new Ctor() : null;
+      });
     // iPhone: con "playback" i suoni del gioco si sentono anche con l'interruttore silenzioso
     // (Safari 17 e successivi; altrove la proprietà non esiste e non succede nulla)
     try {
@@ -67,21 +101,50 @@ class AudioEngine {
     } catch {
       /* non supportato */
     }
-    // tornando al gioco da un'altra app il contesto audio può essere sospeso: si riattiva
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    // gioco in secondo piano: si sospende tutto (niente suoni a vuoto né note accumulate);
+    // tornando al gioco da un'altra app si riattiva
     const wake = () => {
-      if (document.visibilityState === 'visible' && this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
+      if (document.visibilityState === 'hidden') {
+        this.pageHidden();
+        return;
+      }
+      this.pageVisible();
     };
     document.addEventListener('visibilitychange', wake);
-    window.addEventListener('pageshow', wake);
-    window.addEventListener('focus', wake);
+    window.addEventListener('pageshow', () => this.pageVisible());
+    window.addEventListener('focus', () => this.pageVisible());
+  }
+
+  // Pagina nascosta (altra scheda o app): sospende il contesto audio.
+  pageHidden(): void {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this.pausedByPage = true;
+    void this.ctx.suspend().catch(() => {});
+  }
+
+  // Pagina di nuovo visibile: riprende da dove era.
+  pageVisible(): void {
+    if (!this.ctx || this.ctx.state === 'running') return;
+    this.pausedByPage = false;
+    void this.ctx.resume().catch(() => {});
+  }
+
+  get suspendedInBackground(): boolean {
+    return this.pausedByPage;
   }
 
   // Da chiamare dentro un gestore di clic: crea o riattiva il contesto audio.
   unlock(): void {
     if (!this.ctx) {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return;
-      this.ctx = new Ctor();
+      let created: AudioContext | null = null;
+      try {
+        created = this.createContext();
+      } catch {
+        created = null;
+      }
+      if (!created) return;
+      this.ctx = created;
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.6 * this.sfxLevel;
       this.master.connect(this.ctx.destination);
@@ -89,14 +152,21 @@ class AudioEngine {
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = this.musicVolume();
       this.musicGain.connect(this.ctx.destination);
-      // mezzo secondo di rumore bianco per dadi e martelletto
-      this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate / 2, this.ctx.sampleRate);
+      // il paesaggio sonoro segue la musica ma ha un suo nodo
+      this.ambientGain = this.ctx.createGain();
+      this.ambientGain.gain.value = this.ambientVolume();
+      this.ambientGain.connect(this.ctx.destination);
+      // mezzo secondo di rumore bianco per dadi e martelletto (due secondi: serve anche alle onde)
+      this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
       const data = this.noise.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < data.length; i++) data[i] = this.random() * 2 - 1;
     }
     // su iPhone il contesto può restare 'interrupted' dopo una chiamata o un'altra app
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
-    if (this.musicOn) this.startMusic();
+    if (this.musicOn) {
+      this.startMusic();
+      this.startAmbient();
+    }
   }
 
   setSfx(on: boolean): void {
@@ -111,17 +181,98 @@ class AudioEngine {
     if (!this.ctx || !this.master || !this.musicGain) return;
     this.master.gain.setTargetAtTime(Math.max(0.6 * this.sfxLevel, 0.0001), this.ctx.currentTime, 0.05);
     if (this.musicTimer) this.musicGain.gain.setTargetAtTime(this.musicVolume(), this.ctx.currentTime, 0.05);
+    if (this.ambientGain) this.ambientGain.gain.setTargetAtTime(this.ambientVolume(), this.ctx.currentTime, 0.05);
   }
 
   private musicVolume(): number {
     return Math.max(0.6 * 0.18 * this.musicLevel, 0.0001);
   }
 
+  private ambientVolume(): number {
+    return Math.max(AMBIENT_LEVEL * this.musicLevel, 0.0001);
+  }
+
   setMusic(on: boolean): void {
     this.musicOn = on;
     writePref(PREF_MUSIC, on);
-    if (on) this.startMusic();
-    else this.stopMusic();
+    if (on) {
+      this.startMusic();
+      this.startAmbient();
+    } else {
+      this.stopMusic();
+      this.stopAmbient();
+    }
+  }
+
+  // ---------- paesaggio sonoro e atmosfera ----------
+
+  // Paesaggio sonoro della mappa: id del tabellone o chiave audio (venezia, metropoli, riviera,
+  // borgo, natale…). Un id sconosciuto usa il suono di base. Si può chiamare prima del primo tocco:
+  // parte appena l'audio è sbloccato. Richiamarla con la stessa mappa non riavvia nulla.
+  setScene(id: string | null | undefined): void {
+    const next = sceneFor(id);
+    if (next.key === this.scene.key && (this.ambient?.running || !this.ctx)) return;
+    this.scene = next;
+    this.stopAmbient();
+    if (this.musicOn) this.startAmbient();
+  }
+
+  // Fine partita o ritorno al menu: spegne il paesaggio sonoro e torna all'esplorazione.
+  // Gli effetti e la musica restano disponibili; nessun nodo resta attaccato.
+  stopScene(): void {
+    this.stopAmbient();
+    this.scene = sceneFor(null);
+    this.setMood('explore');
+  }
+
+  // Atmosfera della musica (vedi moodFor in audioScenes.ts): passa all'altra con una dissolvenza.
+  setMood(mood: Mood): void {
+    if (mood === this.mood) return;
+    this.mood = mood;
+    if (!this.ctx || !this.musicGain || !this.musicTimer) return;
+    const now = this.ctx.currentTime;
+    const old = this.moodBus;
+    if (old) {
+      old.gain.cancelScheduledValues(now);
+      old.gain.setTargetAtTime(0.0001, now, MOOD_FADE / 3);
+      this.fadingBuses.add(old);
+      setTimeout(() => {
+        try {
+          old.disconnect();
+        } catch {
+          /* già staccato */
+        }
+        this.fadingBuses.delete(old);
+      }, (MOOD_FADE + 2) * 1000);
+    }
+    this.moodBus = this.ctx.createGain();
+    this.moodBus.gain.setValueAtTime(0.0001, now);
+    this.moodBus.gain.setTargetAtTime(MOOD_STYLES[mood].vol, now, MOOD_FADE / 3);
+    this.moodBus.connect(this.musicGain);
+  }
+
+  get currentScene(): string {
+    return this.scene.key;
+  }
+
+  get currentMood(): Mood {
+    return this.mood;
+  }
+
+  // Nodi audio ancora attaccati per paesaggio, atmosfere che sfumano ed effetti con posizione.
+  get liveNodes(): number {
+    return (this.ambient?.liveNodes ?? 0) + this.fadingBuses.size + this.spatialNodes.size;
+  }
+
+  private startAmbient(): void {
+    if (!this.ctx || !this.ambientGain || !this.noise || this.ambient?.running) return;
+    this.ambient = new AmbientPlayer(this.ctx, this.ambientGain, this.noise, this.scene, this.random);
+    this.ambient.start();
+  }
+
+  private stopAmbient(): void {
+    this.ambient?.stop();
+    this.ambient = null;
   }
 
   // ---------- effetti ----------
@@ -141,7 +292,7 @@ class AudioEngine {
     osc.stop(start + dur + 0.02);
   }
 
-  private burst(start: number, dur: number, freq: number, vol = 0.25): void {
+  private burst(start: number, dur: number, freq: number, vol = 0.25, out?: AudioNode): void {
     const ctx = this.ctx!;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
@@ -152,105 +303,138 @@ class AudioEngine {
     const g = ctx.createGain();
     g.gain.setValueAtTime(vol, start);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    src.connect(filter).connect(g).connect(this.master!);
+    src.connect(filter).connect(g).connect(out ?? this.master!);
     src.start(start);
     src.stop(start + dur);
   }
 
-  play(sfx: Sfx): void {
+  // Uscita per un effetto con posizione: panoramica stereo e volume secondo la distanza.
+  private spatialOut(where: SpatialInput | undefined): AudioNode | undefined {
+    if (!where || !this.ctx) return undefined;
+    const { pan, gain } = spatialParams(where);
+    if (pan === 0 && gain === 1) return undefined;
+    const g = this.ctx.createGain();
+    g.gain.value = gain;
+    const nodes: AudioNode[] = [g];
+    if (typeof this.ctx.createStereoPanner === 'function') {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p).connect(this.master!);
+      nodes.push(p);
+    } else g.connect(this.master!);
+    for (const n of nodes) this.spatialNodes.add(n);
+    // gli effetti durano meno di 2 secondi: poi si staccano
+    setTimeout(() => {
+      for (const n of nodes) {
+        try {
+          n.disconnect();
+        } catch {
+          /* già staccato */
+        }
+        this.spatialNodes.delete(n);
+      }
+    }, 2500);
+    return g;
+  }
+
+  // "where" (facoltativo): posizione della sorgente rispetto alla telecamera, dalla vista 3D.
+  play(sfx: Sfx, where?: SpatialInput): void {
     if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime + 0.01;
+    const out = this.spatialOut(where);
+    const tone = (freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.3, slideTo?: number) => this.tone(freq, start, dur, type, vol, slideTo, out);
+    const burst = (start: number, dur: number, freq: number, vol = 0.25) => this.burst(start, dur, freq, vol, out);
     switch (sfx) {
       case 'dice':
         // dadi che rotolano: una serie di colpetti sempre più radi
-        for (let i = 0, at = 0; i < 7; i++, at += 0.04 + i * 0.012) this.burst(t + at, 0.04, 2500 + Math.random() * 1500, 0.35);
+        for (let i = 0, at = 0; i < 7; i++, at += 0.04 + i * 0.012) burst(t + at, 0.04, 2500 + this.random() * 1500, 0.35);
         break;
       case 'hop':
-        this.tone(520, t, 0.08, 'triangle', 0.15, 700);
+        tone(520, t, 0.08, 'triangle', 0.15, 700);
         break;
       case 'coin':
-        this.tone(988, t, 0.08, 'square', 0.12);
-        this.tone(1319, t + 0.07, 0.25, 'square', 0.12);
+        tone(988, t, 0.08, 'square', 0.12);
+        tone(1319, t + 0.07, 0.25, 'square', 0.12);
         break;
       case 'pay':
-        this.tone(440, t, 0.12, 'triangle', 0.2);
-        this.tone(330, t + 0.1, 0.22, 'triangle', 0.2);
+        tone(440, t, 0.12, 'triangle', 0.2);
+        tone(330, t + 0.1, 0.22, 'triangle', 0.2);
         break;
       case 'buy':
-        [523, 659, 784, 1047].forEach((f, i) => this.tone(f, t + i * 0.07, 0.25, 'triangle', 0.18));
+        [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.07, 0.25, 'triangle', 0.18));
         break;
       case 'card':
-        this.tone(1568, t, 0.5, 'sine', 0.15);
-        this.tone(2093, t + 0.06, 0.6, 'sine', 0.1);
+        tone(1568, t, 0.5, 'sine', 0.15);
+        tone(2093, t + 0.06, 0.6, 'sine', 0.1);
         break;
       case 'jail':
-        this.tone(196, t, 0.35, 'sawtooth', 0.12, 150);
-        this.tone(185, t + 0.3, 0.45, 'sawtooth', 0.12, 120);
+        tone(196, t, 0.35, 'sawtooth', 0.12, 150);
+        tone(185, t + 0.3, 0.45, 'sawtooth', 0.12, 120);
         break;
       case 'gavel':
-        this.burst(t, 0.08, 900, 0.5);
-        this.tone(180, t, 0.12, 'sine', 0.3, 90);
+        burst(t, 0.08, 900, 0.5);
+        tone(180, t, 0.12, 'sine', 0.3, 90);
         break;
       case 'win':
-        [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, t + i * 0.13, i === 5 ? 0.8 : 0.18, 'triangle', 0.22));
+        [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * 0.13, i === 5 ? 0.8 : 0.18, 'triangle', 0.22));
         break;
       case 'error':
-        this.tone(160, t, 0.18, 'square', 0.1);
+        tone(160, t, 0.18, 'square', 0.1);
         break;
       case 'click':
-        this.tone(880, t, 0.04, 'sine', 0.08);
+        tone(880, t, 0.04, 'sine', 0.08);
         break;
       case 'event':
         // evento di quartiere: campanella squillante (< 1 s)
-        this.tone(1319, t, 0.45, 'sine', 0.2);
-        this.tone(2637, t, 0.3, 'sine', 0.08);
-        this.tone(1568, t + 0.14, 0.5, 'sine', 0.18);
+        tone(1319, t, 0.45, 'sine', 0.2);
+        tone(2637, t, 0.3, 'sine', 0.08);
+        tone(1568, t + 0.14, 0.5, 'sine', 0.18);
         break;
       case 'wheel':
         // Ruota del Mercato: giro con "tic" che rallentano (< 1 s)
         for (let i = 0, at = 0; i < 8; i++, at += 0.035 + i * 0.018) {
-          this.tone(900 + (i % 2) * 180, t + at, 0.03, 'triangle', 0.16, 520);
+          tone(900 + (i % 2) * 180, t + at, 0.03, 'triangle', 0.16, 520);
         }
         break;
       case 'share':
         // quota comprata: moneta piccola e leggera (< 1 s)
-        this.tone(1397, t, 0.07, 'sine', 0.14);
-        this.tone(1760, t + 0.06, 0.18, 'triangle', 0.13);
+        tone(1397, t, 0.07, 'sine', 0.14);
+        tone(1760, t + 0.06, 0.18, 'triangle', 0.13);
         break;
       case 'landmark':
         // edificio speciale: accordo ascendente (< 1 s)
-        [440, 554, 659, 880, 1109].forEach((f, i) => this.tone(f, t + i * 0.075, 0.34, 'triangle', 0.16));
+        [440, 554, 659, 880, 1109].forEach((f, i) => tone(f, t + i * 0.075, 0.34, 'triangle', 0.16));
         break;
       case 'goal':
         // traguardo sbloccato: fanfara corta (< 1 s)
-        [587, 740, 880, 1175].forEach((f, i) => this.tone(f, t + i * 0.09, i === 3 ? 0.45 : 0.12, 'triangle', 0.2));
+        [587, 740, 880, 1175].forEach((f, i) => tone(f, t + i * 0.09, i === 3 ? 0.45 : 0.12, 'triangle', 0.2));
         break;
       case 'bigRent':
         // affitto elevato: colpo grave + discesa drammatica
-        this.burst(t, 0.06, 700, 0.3);
-        [392, 330, 262, 196].forEach((f, i) => this.tone(f, t + i * 0.07, 0.22, 'sawtooth', 0.13));
+        burst(t, 0.06, 700, 0.3);
+        [392, 330, 262, 196].forEach((f, i) => tone(f, t + i * 0.07, 0.22, 'sawtooth', 0.13));
         break;
       case 'groupComplete':
         // quartiere completato: arpeggio brillante in maggiore
-        [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, t + i * 0.065, i === 4 ? 0.45 : 0.14, 'triangle', 0.18));
+        [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.065, i === 4 ? 0.45 : 0.14, 'triangle', 0.18));
         break;
       case 'loan':
         // prestito bancario: doppio rintocco metallico da cassaforte
-        this.tone(740, t, 0.12, 'triangle', 0.16);
-        this.tone(1109, t + 0.08, 0.22, 'sine', 0.16);
-        this.tone(1480, t + 0.15, 0.28, 'sine', 0.12);
+        tone(740, t, 0.12, 'triangle', 0.16);
+        tone(1109, t + 0.08, 0.22, 'sine', 0.16);
+        tone(1480, t + 0.15, 0.28, 'sine', 0.12);
         break;
       case 'secretBid':
         // offerta in asta segreta: sigillo ovattato e discreto
-        this.tone(330, t, 0.11, 'sine', 0.16, 440);
-        this.tone(494, t + 0.09, 0.18, 'triangle', 0.12);
+        tone(330, t, 0.11, 'sine', 0.16, 440);
+        tone(494, t + 0.09, 0.18, 'triangle', 0.12);
         break;
       case 'lastRound':
         // ultimo giro: doppio rintocco di campana solenne
-        this.tone(880, t, 0.35, 'sine', 0.2);
-        this.tone(1320, t, 0.25, 'sine', 0.08);
-        this.tone(880, t + 0.26, 0.45, 'sine', 0.22);
-        this.tone(1320, t + 0.26, 0.3, 'sine', 0.1);
+        tone(880, t, 0.35, 'sine', 0.2);
+        tone(1320, t, 0.25, 'sine', 0.08);
+        tone(880, t + 0.26, 0.45, 'sine', 0.22);
+        tone(1320, t + 0.26, 0.3, 'sine', 0.1);
         break;
     }
   }
@@ -258,7 +442,6 @@ class AudioEngine {
   // ---------- musica ----------
   // Un piccolo brano originale: accordi morbidi e un arpeggio leggero, in loop.
 
-  private static readonly BPM = 92;
   // giro di accordi (note MIDI): Do, La minore, Fa, Sol, Mi minore, Fa, Re minore, Sol
   private static readonly CHORDS = [
     [60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62],
@@ -273,10 +456,20 @@ class AudioEngine {
     return 440 * Math.pow(2, (n - 69) / 12);
   }
 
+  // accordi per la tensione (La minore, Fa, Re minore, Mi) e per la vittoria (Do, Fa, Sol, Do)
+  private static readonly TENSION = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
+  private static readonly VICTORY = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]];
+
   private startMusic(): void {
     if (!this.ctx || this.musicTimer) return;
     this.musicGain!.gain.cancelScheduledValues(this.ctx.currentTime);
     this.musicGain!.gain.setValueAtTime(this.musicVolume(), this.ctx.currentTime);
+    // un solo bus attivo: niente tracce sovrapposte
+    if (!this.moodBus) {
+      this.moodBus = this.ctx.createGain();
+      this.moodBus.gain.value = MOOD_STYLES[this.mood].vol;
+      this.moodBus.connect(this.musicGain!);
+    }
     this.nextBeat = this.ctx.currentTime + 0.1;
     // pianifica le note con un piccolo anticipo, come un sequencer
     this.musicTimer = setInterval(() => this.schedule(), 100);
@@ -290,31 +483,57 @@ class AudioEngine {
     }
   }
 
+  get musicPlaying(): boolean {
+    return this.musicTimer !== null;
+  }
+
   private schedule(): void {
     const ctx = this.ctx!;
-    const eighth = 60 / AudioEngine.BPM / 2;
+    const bus = this.moodBus ?? this.musicGain!;
+    const style = MOOD_STYLES[this.mood];
+    const { transpose, bpm, wave } = this.scene.music;
+    const eighth = 60 / (bpm * style.tempo) / 2;
+    const chords = style.minor ? AudioEngine.TENSION : this.mood === 'victory' ? AudioEngine.VICTORY : AudioEngine.CHORDS;
     while (this.nextBeat < ctx.currentTime + 0.3) {
-      const bar = Math.floor(this.beat / 8) % AudioEngine.CHORDS.length;
+      const bar = Math.floor(this.beat / 8) % chords.length;
       const step = this.beat % 8;
-      const chord = AudioEngine.CHORDS[bar];
+      const chord = chords[bar].map((n) => n + transpose);
       const t = this.nextBeat;
       if (step === 0) {
         // accordo tenuto per tutta la battuta
-        for (const n of chord) this.tone(this.midi(n - 12), t, eighth * 8, 'sine', 0.12, undefined, this.musicGain!);
-        this.tone(this.midi(chord[0] - 24), t, eighth * 4, 'triangle', 0.18, undefined, this.musicGain!);
+        for (const n of chord) this.tone(this.midi(n - 12), t, eighth * 8, 'sine', 0.12, undefined, bus);
+        this.tone(this.midi(chord[0] - 24), t, eighth * 4, 'triangle', 0.18, undefined, bus);
       }
-      const a = AudioEngine.ARP[step];
-      if (a >= 0) this.tone(this.midi(chord[a] + 12), t, eighth * 0.9, 'triangle', 0.07, undefined, this.musicGain!);
+      const a = style.busy ? step % 3 : AudioEngine.ARP[step];
+      if (a >= 0) this.tone(this.midi(chord[a] + 12), t, eighth * 0.9, wave, 0.07, undefined, bus);
+      // asta: ticchettio leggero a ogni ottavo, più forte sul battere
+      if (style.tick && this.noise) this.tickAt(t, step % 2 === 0 ? 0.05 : 0.025, bus);
       const mel = AudioEngine.MELODY[(this.beat / 2 + (bar % 2) * 8) % 16];
-      if (step % 2 === 0 && mel > 0 && Math.floor(this.beat / 64) % 2 === 1) {
-        // la melodia entra un giro sì e uno no, per non stancare
-        this.tone(this.midi(mel), t, eighth * 1.8, 'sine', 0.1, undefined, this.musicGain!);
+      if (step % 2 === 0 && mel > 0 && (style.melody || Math.floor(this.beat / 64) % 2 === 1)) {
+        // la melodia entra un giro sì e uno no, per non stancare (sempre nella vittoria)
+        this.tone(this.midi(mel + transpose), t, eighth * 1.8, 'sine', 0.1, undefined, bus);
       }
       this.nextBeat += eighth;
       this.beat++;
     }
   }
+
+  private tickAt(t: number, vol: number, out: AudioNode): void {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = 6000;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    src.connect(f).connect(g).connect(out);
+    src.start(t);
+    src.stop(t + 0.04);
+  }
 }
 
 export const audio = new AudioEngine();
 export type { Sfx };
+export type { Mood, SpatialInput } from './audioScenes';

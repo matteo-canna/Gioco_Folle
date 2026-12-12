@@ -3,6 +3,7 @@
 // Tutto puro: il salvataggio lo fa prefs.ts, le prove stanno in tests/traguardi.test.ts.
 import { completeGroups, LANDMARK_IDS, netWorth, sameTeam, SHARES_PER_GROUP, type GameContext, type GameState, type PlayerStats } from '../engine';
 import { t, type MsgKey } from '../i18n';
+import { recordCareerGame, type Career } from '../progression/career';
 
 export const MAX_HISTORY = 30;
 
@@ -33,6 +34,18 @@ export interface Profile {
   onlineWins: number;
   // cronologia delle ultime 30 partite (opzionale per retrocompatibilità)
   history?: MatchHistoryEntry[];
+  // carriera: XP, livelli, statistiche per mappa, missioni settimanali e premi estetici
+  // (src/progression/career.ts; assente nei profili di prima)
+  career?: Career;
+}
+
+// Opzioni facoltative di updateProfile per la carriera.
+export interface CareerOptions {
+  // chi guarda soltanto o una partita rivista non prende XP
+  spectator?: boolean;
+  replay?: boolean;
+  // scarto dell'ora locale in minuti per calcolare la settimana (predefinito: quello di "now")
+  offsetMinutes?: number;
 }
 
 export function emptyProfile(): Profile {
@@ -141,8 +154,18 @@ export function newlyUnlocked(a: AchievementCtx, already: readonly string[]): Ac
 }
 
 // Il profilo dopo una partita finita.
-export function updateProfile(profile: Profile, a: Omit<AchievementCtx, 'profile'>, presetId: string, boardId?: string, now = new Date()): Profile {
+// Aggiorna anche la carriera (XP, missioni, premi): una partita già registrata non conta due volte.
+export function updateProfile(profile: Profile, a: Omit<AchievementCtx, 'profile'>, presetId: string, boardId?: string, now = new Date(), opts: CareerOptions = {}): Profile {
   const next: Profile = { ...profile, winsByPreset: { ...profile.winsByPreset } };
+  const recorded = recordCareerGame(profile.career, {
+    ...a,
+    boardId: boardId ?? 'citta',
+    now,
+    offsetMinutes: opts.offsetMinutes ?? -now.getTimezoneOffset(),
+    spectator: opts.spectator,
+    replay: opts.replay,
+  });
+  if (recorded.gain.counted) next.career = recorded.career;
   const myWorth = netWorth(a.state, a.ctx, a.seat);
   next.games++;
   next.bestWorth = Math.max(next.bestWorth, myWorth);

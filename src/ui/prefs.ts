@@ -4,6 +4,7 @@ import type { SkyMode } from './three/city';
 import type { MsgKey } from '../i18n';
 import { sortLeaderboard, type LeaderEntry } from './summary';
 import { ACHIEVEMENTS, emptyProfile, MAX_HISTORY, unlockedTitles, type MatchHistoryEntry, type Profile } from './achievements';
+import { parseCareer } from '../progression/career';
 
 // Le chiavi tengono il prefisso del vecchio nome ("sdrogopoli-"): cambiarle farebbe perdere
 // partite e preferenze già salvate.
@@ -156,6 +157,9 @@ export function parseProgress(raw: string | null): Progress {
           .slice(0, MAX_HISTORY)
       : [];
     if (history.length) profile.history = history;
+    // carriera (assente nei profili salvati prima del 12 dic 2026)
+    const career = parseCareer(p.career);
+    if (career) profile.career = career;
     const titles = unlockedTitles(unlocked as string[]);
     return { profile, unlocked: unlocked as string[], title: titles.includes(o.title) ? o.title : base.title };
   } catch {

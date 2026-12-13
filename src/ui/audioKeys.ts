@@ -47,4 +47,3 @@ export function moodFor(state: MoodInput): Mood {
   if (state.players.some((p) => !p.bankrupt && p.money < 0)) return 'tension';
   return 'explore';
 }
-

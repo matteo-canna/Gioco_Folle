@@ -71,4 +71,3 @@ export function calibrate(games: number, firstSeed: number, boardId = 'lago', sa
   }
   return out;
 }
-

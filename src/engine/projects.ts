@@ -7,7 +7,7 @@
 // ricaricare la partita ricalcola contributi, fasi e dividendi rigiocando il registro, quindi non
 // ci sono addebiti o premi doppi. Nessun numero casuale.
 import type { ProjectDef, ProjectState } from '../contracts/cycle2';
-import type { GameContext, GameState } from './state';
+import type { GameContext, GameRules, GameState } from './state';
 
 export type { ProjectDef, ProjectState };
 
@@ -79,7 +79,8 @@ export function fairShareLeft(state: GameState, ctx: GameContext, projectId: str
   const p = state.projects?.[projectId];
   if (!def || !p || p.completed) return Infinity;
   const [round, seat] = p.opened ?? [1, 0];
-  const fresh = state.round === round || (state.round === round + 1 && state.current < seat);
+  const span = Math.max(1, Math.floor(state.rules?.projectFairRounds ?? 1));
+  const fresh = (state.round >= round && state.round < round + span) || (state.round === round + span && state.current < seat);
   if (!fresh) return Infinity;
   const share = Math.ceil(p.target / Math.max(1, eligiblePlayers(state, ctx, def)));
   return Math.max(0, share - (p.stageSpent?.[player] ?? 0));
@@ -177,11 +178,17 @@ export function splitDividend(state: GameState, p: ProjectState, amount: number)
   return out;
 }
 
+// La banca paga i dividendi in questo giro? (regola projectDividendFrom, assente = sempre)
+export function dividendsOpen(state: Pick<GameState, 'round' | 'rules'>): boolean {
+  const from = state.rules?.projectDividendFrom;
+  return !from || state.round >= from;
+}
+
 // Inizio di un nuovo giro: la banca paga i dividendi dei progetti. Ordine fisso: progetti nell'ordine
 // di PROJECTS. Restituisce il totale pagato per giocatore (per le prove).
 export function payProjectDividends(state: GameState): Record<number, number> {
   const paid: Record<number, number> = {};
-  if (!state.projects || !state.rules?.projects) return paid;
+  if (!state.projects || !state.rules?.projects || !dividendsOpen(state)) return paid;
   for (const def of PROJECTS) {
     const p = state.projects[def.id];
     if (!p) continue;
@@ -203,4 +210,15 @@ export function resetProjectTurn(state: GameState): void {
 // Vista per l'interfaccia (stessi campi richiesti dal contratto).
 export function projectView(state: GameState): ProjectState[] {
   return PROJECTS.filter((d) => state.projects?.[d.id]).map((d) => structuredClone(state.projects![d.id]));
+}
+
+// Ciclo 3 (L11): con i progetti il vantaggio di chi gioca per primo è più grande (a 4 giocatori il posto 0
+// vince il 28% delle partite invece del 25%). Raddoppiare il bonus di posto (Ƒ30 → Ƒ60 in più per ogni
+// posto dopo il primo) lo riporta come nella classica senza cambiare durata, fallimenti e versamenti
+// (misure in docs/bilanciamento-ciclo-3.md). Da usare nella preparazione al posto del bonus di sempre:
+//   seatBonus: bonusOn ? seatBonusFor(rules, SEAT_BONUS) : 0
+// Senza progetti restituisce `base` com'è: la partita classica non cambia.
+export const CITY_SEAT_BONUS_FACTOR = 2;
+export function seatBonusFor(rules: Partial<Pick<GameRules, 'projects'>>, base: number): number {
+  return rules.projects ? base * CITY_SEAT_BONUS_FACTOR : base;
 }

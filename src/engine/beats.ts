@@ -17,7 +17,7 @@ import { findCard, gameCards } from './cards';
 import { findChain } from './chains';
 import { heroBuildCost } from './heroes';
 import { bigMoments, type MoneyChange, type Moment } from './moments';
-import { projectDividend, splitDividend } from './projects';
+import { dividendsOpen, projectDividend, splitDividend } from './projects';
 import { landmarkPrice, unmortgageCost, type Action } from './rules';
 import type { GameContext, GameState } from './state';
 import type { CardEffect, DeckId, Space } from './types';
@@ -496,7 +496,7 @@ function projectBeats(w: StepWriter): void {
 
 function dividendBeats(w: StepWriter): void {
   const { prev, next } = w;
-  if (!next.projects || !next.rules?.projects || next.round <= prev.round) return;
+  if (!next.projects || !next.rules?.projects || next.round <= prev.round || !dividendsOpen(next)) return;
   for (const p of Object.values(next.projects)) {
     const split = splitDividend(next, p, projectDividend(p));
     const paid = Object.entries(split).filter(([, v]) => v > 0);

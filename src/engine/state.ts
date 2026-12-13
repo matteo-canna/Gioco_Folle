@@ -123,6 +123,12 @@ export interface GameRules {
   projects?: boolean;
   // catene di conseguenze (campagna, C4): scelte con effetti ritardati da carte ed eventi
   chains?: boolean;
+  // Ciclo 3 (L11), facoltative e solo con i progetti, contro il vantaggio del primo posto
+  // (vedi docs/bilanciamento-ciclo-3.md). Assenti = come prima.
+  // giro da cui la banca paga i dividendi dei progetti (es. 3: niente dividendi nei giri 1-2)
+  projectDividendFrom?: number;
+  // giri in cui vale la parte equa di una fase appena aperta (1 = come prima)
+  projectFairRounds?: number;
 }
 
 // Mancia del banchiere di turno, a ogni giro, a chi ha il patrimonio più basso.

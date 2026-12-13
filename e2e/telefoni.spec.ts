@@ -66,6 +66,8 @@ test('un telefono si siede col QR e gioca il suo turno, lo schermo gioca gli alt
     .toBe(true);
   // il QR si può riaprire durante la partita
   await schermo.click('[data-action=phonesQr]');
-  await expect(schermo.locator('.phone-qr.in-game svg')).toBeVisible();
+  const qr = schermo.locator('.phone-qr.in-game .phone-qr-code');
+  await expect(qr.locator('svg')).toBeVisible();
+  await expect(qr).toHaveAttribute('href', new RegExp(`#tavolo=${code}$`));
   expect(errori).toEqual([]);
 });

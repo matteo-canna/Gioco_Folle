@@ -318,7 +318,7 @@ export function renderSpaceDetails(state: GameState, spaceId: string): string {
     </div>`;
 }
 
-export function renderPlayers(state: GameState): string {
+export function renderPlayers(state: GameState, privateSeat: number | null = null): string {
   const ctx = { board, cards, rng: Math.random };
   return state.players
     .map((p) => {
@@ -358,7 +358,7 @@ export function renderPlayers(state: GameState): string {
             ${(p.loan ?? 0) > 0 ? `<span class="badge loan">${t('loan.badge', { amount: money(p.loan!) })}</span>` : ''}
             <span class="money ${p.money < 0 ? 'negative' : ''}" title="${t('player.cash')}">${money(p.money)}</span>
           </div>
-          ${p.bankrupt ? '' : financePanel(state,p.id)}
+          ${p.bankrupt || p.id !== privateSeat ? '' : financePanel(state,p.id)}
           <div class="player-meta">
             <span>${where}</span>
             ${p.bot ? `<span class="bot-kind" title="${escapeHtml(botStyleText(p.bot.style))}">${toolIcon('bot')} ${escapeHtml(botLabel(p.bot))}</span>` : ''}

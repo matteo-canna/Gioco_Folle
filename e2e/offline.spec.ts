@@ -24,6 +24,8 @@ test('installabile e giocabile senza rete', async ({ page, context }) => {
   expect(fonts).toEqual([true, true, true]);
   await page.click('#setup-form button[type=submit]');
   await expect(page.locator('.board')).toBeVisible();
+  await page.locator('.finance summary').click();
+  await expect(page.locator('.outlook svg')).toHaveCount(2);
 });
 
 test('la copertina porta alla campagna, alla carriera e ai posti senza perdere le scelte', async ({ page }) => {

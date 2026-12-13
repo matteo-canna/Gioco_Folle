@@ -38,6 +38,9 @@ test('un telefono si siede col QR e gioca il suo turno, lo schermo gioca gli alt
   await expect(schermo.locator('.game')).toBeVisible();
   await expect(telefono.locator('.game')).toBeVisible();
   await expect(schermo.locator('.saved')).toContainText(code);
+  await expect(schermo.locator('[data-outlook]')).toHaveCount(0);
+  await expect(telefono.locator('[data-outlook]')).toHaveCount(1);
+  await expect(telefono.locator('[data-outlook]')).toHaveAttribute('data-outlook', '2');
   await expect(schermo.locator('.phone-qr')).toHaveCount(0);
 
   // si gioca finché non tocca a Bea: lo schermo la aspetta, il telefono ha i pulsanti

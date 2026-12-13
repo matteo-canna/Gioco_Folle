@@ -227,3 +227,34 @@ dialog.atlas, dialog.gallery {
 }
 .game2d .board .space.landing { z-index: 6; overflow: visible; }
 .game2d .board .space.landing .pawn { animation: none; }
+
+.game .finance .outlook, .game .finance .outlook > div {
+  padding: var(--gap-xs) 0;
+  gap: var(--gap-xs);
+  min-width: 0;
+}
+.game .finance .outlook svg { width: 100%; display: block; }
+.game .finance .outlook > div { border-block: 1px solid var(--line); }
+.city-work .project-steps {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--gap-xs);
+  padding: 0;
+  margin: var(--gap-xs) 0;
+  list-style: none;
+}
+.project-steps li {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  column-gap: var(--gap-s);
+  padding: var(--gap-xs);
+  border-inline-start: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.project-steps svg { grid-row: span 2; width: 100%; }
+.project-steps .active { border-color: var(--gold); background: var(--accent-soft); }
+.project-steps .active svg { color: var(--gold-bright); }
+.project-steps .done svg { color: var(--accent); }
+.city-work label { min-width: 0; }
+.city-work input[data-funding] { display: block; width: 100%; max-width: none; margin: 0; accent-color: var(--gold); }

@@ -35,12 +35,27 @@ export function journal(defs:readonly StageDef[],views:StageView[],progress:Camp
   }).join('')}</div></section>`;
 }
 
-export function outlook(f:Forecast){
-  return `<div class="outlook">${f.bands.map(b=>`<div><strong>${t('round.n',{n:b.rounds})} · ≈ ${money(b.p50)}</strong>
-    <span>P10–P90 · ${money(b.p10)} – ${money(b.p90)}</span>
-    <span>${t('book.risk')} · ${Math.round(100*b.deficit)}%</span></div>`).join('')}
-    ${f.certain.length?`<b>${t('book.due')}</b>`:''}
-    ${f.certain.map(x=>`<span>${t('round.n',{n:x.round})} · ${t(`book.${x.kind}`)} · ${money(x.amount)}</span>`).join('')}</div>`;
+export function outlook(f: Forecast) {
+  // La stessa scala per entrambi gli orizzonti, inclusi lo zero e il saldo attuale.
+  const lo = Math.min(0, f.cash, ...f.bands.map(b => b.p10));
+  const hi = Math.max(0, f.cash, ...f.bands.map(b => b.p90));
+  const x = (n: number) => 4 + 192 * (n - lo) / Math.max(1, hi - lo);
+  return `<div class="outlook">
+    <strong>${t('ledger.estimate')}</strong>
+    ${f.bands.map(b => `<div><strong>${t('round.n',{n:b.rounds})} · ≈ ${money(b.p50)}</strong>
+      <svg viewBox="0 0 200 24" aria-hidden="true">
+        <path d="M4 12H196" stroke="var(--line-strong)" stroke-width="2"/>
+        <path d="M${x(b.p10)} 12H${x(b.p90)}" stroke="var(--accent)" stroke-width="9" stroke-linecap="round"/>
+        <path d="M${x(0)} 2V22" stroke="var(--danger)" stroke-width="2"/>
+        <circle cx="${x(b.p50)}" cy="12" r="4" fill="var(--gold-bright)" stroke="var(--bg)"/>
+      </svg>
+      <span>P10–P90 · ${money(b.p10)} – ${money(b.p90)}</span>
+      <span>${t('book.risk')} · ${Math.round(100*b.deficit)}%</span></div>`).join('')}
+    ${f.certain.length ? `<b>${t('book.due')}</b>` : ''}
+    ${f.certain.map(x => `<span>${t('round.n',{n:x.round})} · ${t(`book.${x.kind}`)} · ${money(x.amount)}</span>`).join('')}
+    ${f.factors.length ? `<b>${t('ledger.factors')}</b>` : ''}
+    ${f.factors.slice(0,4).map(x => `<span>${t(`ledger.${x.code}`)} · ${money(x.amount)}</span>`).join('')}
+  </div>`;
 }
 
 export function alternatives(options:TradeAlternative[],names:string[],from:number){

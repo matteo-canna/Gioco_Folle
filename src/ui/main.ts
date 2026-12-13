@@ -3,7 +3,7 @@ import { PaperView } from './paperView';
 import { ReplayIndex } from '../analysis/replayIndex';
 import { specGameFrom,recordSpecGame } from '../progression/specializations';
 import { tradeVerdict } from '../engine';
-import { forecast } from '../analysis/forecast';
+import type { Forecast } from '../contracts/cycle2';
 import { tradeAlternatives, isAlternativeStale } from '../analysis/tradeOptions';
 import { outlook, alternatives } from './journal';
 import { ensureCityRules,usesCityRules } from '../engine';
@@ -70,6 +70,7 @@ const ctx: GameContext = { board, cards };
 function useBoard(id: string | undefined | null): void {
   ctx.board = setBoard(id);
 }
+const forecasts = new Map<number, Forecast>();
 const paperView = new PaperView();
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -479,6 +480,7 @@ function myTurn(s: GameState): boolean {
 // ---------- schermata iniziale ----------
 
 function showSetup(): void {
+  forecasts.clear();
   paperView.reset();
   clearMoveEffects();
   destroy3d();
@@ -1121,6 +1123,14 @@ app.addEventListener('toggle', e => {
 }, true);
 let compact = readPref(KEYS.compact) === '1';
 
+// Sullo schermo del tavolo con telecomandi nessuna previsione privata.
+function forecastSeat(s: GameState): number | null {
+  if (s.phase === 'gameOver' || phoneTable() || needsHandoff(s) !== null) return null;
+  if (online) return mySeat();
+  const seat = actingPlayer(s);
+  return s.players[seat]?.isBot ? null : seat;
+}
+
 function fillPanels(s: GameState): void {
   const phone = phoneQuery.matches;
   const game = app.querySelector<HTMLElement>('.game')!;
@@ -1131,7 +1141,7 @@ function fillPanels(s: GameState): void {
     ? `<div class="bar-head">${turnHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}`
     : '';
   game.classList.toggle('compact-players',compact);
-  app.querySelector('.players-list')!.innerHTML = `<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s);
+  app.querySelector('.players-list')!.innerHTML = `<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s, forecastSeat(s));
   for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = panel.open || openPanels.has(panel.dataset.panel!);
   board3d?.setStyle(readStyle());
   // sul telefono, nel 2D, i comandi della vista stanno nel cassetto
@@ -2143,23 +2153,37 @@ void boot();
 
 app.addEventListener('input',e=>{
   const slider=e.target as HTMLInputElement;
+  if (slider.matches('[data-funding]')) {
+    const value = money(slider.valueAsNumber);
+    slider.closest('label')!.querySelector('output')!.value = value;
+    slider.setAttribute('aria-valuetext', value);
+  }
   if(slider.matches('[data-resize-finance]')) app.style.setProperty('--finance-height',slider.value+'px');
 });
 
-const forecastLanguages=new WeakMap<GameState,Map<string,string>>();
-// Calcolo su richiesta, solo per il pannello effettivamente aperto.
-app.addEventListener('toggle',event=>{
-  const panel=event.target;
-  const state=session.state;
-  if(!state || !(panel instanceof HTMLDetailsElement) || !panel.open || !panel.isConnected)return;
-  const slot=panel.querySelector<HTMLElement>('[data-outlook]');
-  if(!slot || slot.hasChildNodes())return;
-  const id=Number(slot.dataset.outlook);
-  if(state.players[id]){
-    const key=getLang()+'-'+id;
-    const values=forecastLanguages.get(state)??new Map<string,string>();
-    if(!values.has(key))values.set(key,outlook(forecast(state,ctx,id)));
-    forecastLanguages.set(state,values);
-    slot.innerHTML=values.get(key)!;
+// Una sola simulazione per posto e firma. Cambiare lingua riformatta gli stessi dati.
+
+app.addEventListener('toggle', async event => {
+  const panel = event.target;
+  const state = session.state;
+  if (!state || !(panel instanceof HTMLDetailsElement) || !panel.open || !panel.isConnected) return;
+  const slot = panel.querySelector<HTMLElement>('[data-outlook]');
+  if (!slot || slot.hasChildNodes()) return;
+  const id = Number(slot.dataset.outlook);
+  if (id !== forecastSeat(state)) return;
+  slot.setAttribute('aria-busy', 'true');
+  try {
+    const { forecast, isForecastStale } = await import('../analysis/forecast');
+    if (!slot.isConnected || !panel.open || session.state !== state || id !== forecastSeat(state)) return;
+    let value = forecasts.get(id);
+    if (!value || isForecastStale(value, state)) {
+      value = forecast(state, ctx, id);
+      forecasts.set(id, value);
+    }
+    slot.innerHTML = outlook(value);
+  } catch {
+    slot.textContent = t('ledger.unavailable');
+  } finally {
+    slot.removeAttribute('aria-busy');
   }
-},true);
+}, true);

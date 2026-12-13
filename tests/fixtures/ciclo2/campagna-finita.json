@@ -21,6 +21,6 @@
       "venti-5": { "best": "argento", "optional": [true, false], "attempts": 4, "games": ["c5", "c6", "c7", "c8"] }
     }
   },
-  "specs": { "version": 1, "games": {}, "archived": { "d1": { "built": 120, "groups": 14, "trades": 9, "games": 40, "wins": 13 } }, "source": "d1", "rewards": ["spec-costruttore-1"] },
+  "specs": { "version": 1, "games": {}, "archived": { "d1": { "built": 120, "groups": 14, "trades": 9, "games": 40, "wins": 13 } }, "source": "d1", "rewards": ["premio-costruttore-1"] },
   "challenges": { "version": 1, "attempts": [], "best": {} }
 }

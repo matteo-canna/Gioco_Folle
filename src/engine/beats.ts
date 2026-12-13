@@ -26,20 +26,20 @@ export type { Beat };
 
 // Durate di base per tipo, in ms (velocità normale, veloce, istantanea). "move" è per passo.
 export const BEAT_MS: Record<BeatType, BeatTiming> = {
-  dice: { normal: 700, fast: 350, instant: 0 },
-  move: { normal: 170, fast: 85, instant: 0 },
-  payment: { normal: 550, fast: 250, instant: 0 },
-  buy: { normal: 650, fast: 300, instant: 0 },
+  dice: { normal: 400, fast: 200, instant: 0 },
+  move: { normal: 100, fast: 50, instant: 0 },
+  payment: { normal: 360, fast: 180, instant: 0 },
+  buy: { normal: 550, fast: 260, instant: 0 },
   decline: { normal: 350, fast: 150, instant: 0 },
   auctionStart: { normal: 600, fast: 250, instant: 0 },
-  bid: { normal: 350, fast: 150, instant: 0 },
+  bid: { normal: 260, fast: 120, instant: 0 },
   auctionPass: { normal: 250, fast: 100, instant: 0 },
-  auctionEnd: { normal: 800, fast: 350, instant: 0 },
+  auctionEnd: { normal: 650, fast: 300, instant: 0 },
   build: { normal: 600, fast: 250, instant: 0 },
   sell: { normal: 450, fast: 200, instant: 0 },
   mortgage: { normal: 450, fast: 200, instant: 0 },
   unmortgage: { normal: 450, fast: 200, instant: 0 },
-  card: { normal: 1200, fast: 500, instant: 0 },
+  card: { normal: 950, fast: 420, instant: 0 },
   jail: { normal: 800, fast: 350, instant: 0 },
   trade: { normal: 700, fast: 300, instant: 0 },
   transfer: { normal: 450, fast: 200, instant: 0 },
@@ -50,10 +50,10 @@ export const BEAT_MS: Record<BeatType, BeatTiming> = {
   share: { normal: 450, fast: 200, instant: 0 },
   landmark: { normal: 800, fast: 350, instant: 0 },
   goal: { normal: 1200, fast: 500, instant: 0 },
-  groupComplete: { normal: 1600, fast: 700, instant: 0 },
-  hotel: { normal: 1400, fast: 600, instant: 0 },
+  groupComplete: { normal: 1400, fast: 600, instant: 0 },
+  hotel: { normal: 1200, fast: 520, instant: 0 },
   bankrupt: { normal: 1800, fast: 800, instant: 0 },
-  turn: { normal: 300, fast: 120, instant: 0 },
+  turn: { normal: 160, fast: 80, instant: 0 },
   gameOver: { normal: 2400, fast: 1200, instant: 0 },
 };
 
@@ -569,11 +569,11 @@ function timing(d: Draft): BeatTiming {
   if (d.type === 'move') {
     if (d.jump) return { normal: 600, fast: 300, instant: 0 };
     const n = d.path?.length ?? 1;
-    // i passi accelerano sui percorsi lunghi: al massimo ~2 s a velocità normale
-    const per = n > 8 ? Math.max(90, Math.round(base.normal * (8 / n))) : base.normal;
-    return { normal: Math.min(per * n, 2000), fast: Math.min(Math.round((per * n) / 2), 1000), instant: 0 };
+    // i passi accelerano sui percorsi lunghi: al massimo 1 s a velocità normale
+    const per = n > 7 ? Math.max(55, Math.round(base.normal * (7 / n))) : base.normal;
+    return { normal: Math.min(per * n, 1000), fast: Math.min(Math.round((per * n) / 2), 500), instant: 0 };
   }
-  const k = d.weight === 'big' ? 1.25 : d.weight === 'small' ? 0.75 : 1;
+  const k = d.weight === 'big' ? 1.1 : d.weight === 'small' ? 0.75 : 1;
   return { normal: Math.round(base.normal * k), fast: Math.round(base.fast * k), instant: base.instant };
 }
 

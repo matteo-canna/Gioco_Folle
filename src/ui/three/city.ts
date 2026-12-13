@@ -1,4 +1,5 @@
 import { gardens, balconies } from './gardens';
+import { crossing, lakeRoutes, pier, railway, windPhase } from './transit';
 import { alpineRiver, paintLand, scenery, streets, streetLife, woodland } from './landscape';
 import { foliage, waves } from './nature';
 // Diorama urbano realistico HD+ (v2) per Gioco Folle!:
@@ -1172,9 +1173,9 @@ export class City {
       beam.position.y = H + 0.12;
       const bMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
       for (const s of [1, -1]) {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.3, 16, 1, true), bMat);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.02, 16, 1, true), bMat);
         cone.rotation.x = (s * -Math.PI) / 2;
-        cone.position.z = s * 0.7;
+        cone.position.z = s * 0.54;
         beam.add(cone);
       }
       g.add(beam);
@@ -1236,6 +1237,7 @@ export class City {
     this.movers.push({
       obj: g,
       step: (time) => {
+        time=windPhase(time);
         const p = geo.attributes.position as THREE.BufferAttribute;
         for (let k = 0; k < p.count; k++) {
           const bx = base[k * 3];
@@ -1342,41 +1344,11 @@ export class City {
       });
     });
 
-    // trenino a cremagliera sul binario dipinto (va e viene, segue il pendio)
-    const from = new THREE.Vector3(artX(592), 0, artX(330));
-    const to = new THREE.Vector3(artX(792), 0, artX(78));
-    const train = new THREE.Group();
-    const nextTrain = new THREE.Vector3();
-    const yaw = Math.atan2(to.x - from.x, to.z - from.z);
-    const carMat = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.4 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.5 });
-    for (let i = 0; i < 2; i++) {
-      const car = new THREE.Group();
-      car.position.z = i * 0.34;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.3), carMat);
-      body.position.y = 0.08;
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.03, 0.31), roofMat);
-      roof.position.y = 0.16;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.045, 0.24), getPorchLanternMat());
-      win.position.y = 0.1;
-      body.castShadow = roof.castShadow = true;
-      car.add(body, roof, win);
-      train.add(car);
+    if(t){
+      const express=railway(t,getPorchLanternMat());
+      this.group.add(express.station,express.obj);
+      this.movers.push(express);
     }
-    train.rotation.y = yaw;
-    this.group.add(train);
-    this.movers.push({
-      obj: train,
-      step: (time) => {
-        const u = 0.5 + 0.38 * Math.sin(time * 0.18);
-        train.position.copy(from).lerp(to, u);
-        const ya = t ? t.heightAt(train.position.x, train.position.z) : 0.06;
-        const ahead = nextTrain.copy(from).lerp(to, Math.min(1, u + 0.04));
-        const yb = t ? t.heightAt(ahead.x, ahead.z) : 0.06;
-        train.position.y = ya + 0.005;
-        train.rotation.x = -Math.atan2(yb - ya, from.distanceTo(to) * 0.04);
-      },
-    });
 
     // fumo dai comignoli degli chalet
     this.chimneys = chalets.slice(0, 5).map(([px, py]) => new THREE.Vector3(artX(px), this.gy(px, py) + 0.34, artX(py)));
@@ -1518,11 +1490,12 @@ export class City {
       [[25, 145], [192, 5], [285, 150], [120, 278]],
       [[747, 892], [897, 727], [1004, 834], [857, 990]],
     ]);
-    this.setBoatPaths([
-      [[230, 640], [380, 600], [520, 520], [600, 560], [560, 690], [430, 760], [280, 740]],
-      [[330, 470], [440, 430], [520, 470], [450, 540], [340, 540]],
-      [[200, 700], [320, 680], [400, 800], [300, 830], [200, 790]],
-    ]);
+    this.setBoatPaths(lakeRoutes);
+    if(this.terrain){
+      const port=pier(this.terrain);
+      this.group.add(port.dock,port.obj);
+      this.movers.push(port);
+    }
     this.boats.push(this.makeSteamer());
     for (const c of [0xd93829, 0x2563eb]) this.boats.push(this.makeSailboat(c));
     this.chimneys = [];
@@ -2693,6 +2666,8 @@ export class City {
 
   // Quanta città si vede: con la qualità bassa niente lampioni, barche né animazioni secondarie
   setDetail(d: { trees: number; lamps: boolean; boats: boolean }): void {
+    this.waterMat.roughness=d.boats ? .305 : .68;
+    this.waterMat.normalScale.setScalar(d.boats ? .29 : .08);
     for (const light of this.streetLights) light.visible = d.lamps;
     for (const l of this.lamps) l.visible = d.lamps;
     for (const b of this.boats) b.visible = d.boats;
@@ -2709,7 +2684,9 @@ export class City {
   // ---------- Ciclo Giorno/Notte ----------
   setNight(n: number, sunAngle = 0): void {
     const glow = THREE.MathUtils.smoothstep(n, 0.28, 0.88);
-    for (const m of nightMaterials) m.emissiveIntensity = glow * 1.4;
+    nightMaterials.forEach((m,i)=>{
+      m.emissiveIntensity=THREE.MathUtils.smoothstep(n,.19+(i%5)*.084,.88)*1.4;
+    });
     for (const light of this.streetLights) light.intensity = glow * 0.29;
     this.lampMat.emissiveIntensity = 0.15 + glow * 2.6;
     this.haloMat.opacity = glow * 0.28;
@@ -2738,7 +2715,7 @@ export class City {
   update(dt: number, still: boolean): void {
     if (still) return;
     this.time += dt;
-    this.breeze.value = this.time;
+    this.breeze.value = this.boardId==='venti' ? windPhase(this.time) : this.time;
 
     // 1. Scritta fluttuante "Gioco Folle!" ben sopra lo skyline
     this.signGroup.position.y = 3.48 + Math.sin(this.time * 1.7) * 0.16;
@@ -2756,16 +2733,19 @@ export class City {
         const path = this.boatPaths[i % Math.max(1, this.boatPaths.length)];
         if (path) {
           // tabelloni illustrati: la barca segue il suo giro nell'acqua
-          const u = (this.time * (0.018 + i * 0.004) + i * 0.37) % 1;
+          const service=this.boardId==='lago' && i===0 ? crossing(this.time,48,8) : null;
+          const u = service ? service.distance : (this.time * (0.018 + i * 0.004) + i * 0.37) % 1;
           const p = path.getPointAt(u, this.boatPoint);
           const tg = path.getTangentAt(u, this.boatDirection);
           const wake = this.wakes[i];
-          wake.scale.z = 1 + 0.09 * Math.sin(this.time * 4.3 + i);
+          wake.visible=!service || service.speed>.025;
+          wake.scale.z = service ? service.speed : 1 + 0.09 * Math.sin(this.time * 4.3 + i);
           wake.scale.x = 1 + 0.05 * Math.sin(this.time * 3.8 + i);
           const wy = this.terrain ? this.terrain.waterY(p.x, p.z) : 0;
           b.position.set(p.x, wy - 0.012 + Math.sin(this.time * 2.4 + i) * 0.006, p.z);
           b.rotation.y = -Math.atan2(tg.z, tg.x);
-          b.rotation.z = Math.sin(this.time * 2.1 + i) * 0.05;
+          b.rotation.z = Math.sin(this.time * 2.1 + i) * 0.05 * (service?.speed ?? 1);
+          if(this.boardId==='venti') b.children[2].rotation.y=.24*Math.sin(this.breeze.value+i);
           return;
         }
         const a = this.time * (0.14 + i * 0.045) + i * ((Math.PI * 2) / 3);
@@ -2805,7 +2785,7 @@ export class City {
       if (this.boardId === 'valle') this.windmillBlades.rotation.x = this.time * 0.85;
       else this.windmillBlades.rotation.z = -this.time * 0.72;
     }
-    this.rotors.forEach((r, i) => (r.rotation.z = -this.time * (0.62 + i * 0.09)));
+    this.rotors.forEach((r, i) => (r.rotation.z = -this.breeze.value * (0.62 + i * 0.09)));
     if (this.movers[0]?.obj.visible) for (const m of this.movers) m.step(this.time);
 
     // 5. Mongolfiera in volo lento e fiamma calda

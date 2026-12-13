@@ -143,6 +143,16 @@ function pump(): void {
   if (queue.length) pumping = setTimeout(pump, STAGGER_MS);
 }
 
+export function clearMoveEffects(){
+  queue.length=0;
+  if(pumping!==null)clearTimeout(pumping);
+  pumping=null;
+  document.querySelectorAll('.air-coin,#avvisi > *,#momento > *').forEach(el=>{
+    el.getAnimations().forEach(a=>a.cancel());
+    el.remove();
+  });
+}
+
 // Avvisi brevi in alto, in fila: al massimo due insieme, gli altri arrivano uno dopo l'altro.
 export function showNotices(lines: Message[], durationFactor = 1): void {
   if (!lines.length) return;

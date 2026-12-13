@@ -2,6 +2,7 @@
 // Include tessere architettoniche 512px, mappa suolo 2048px, facciate realistiche 512px con bugnato/vetrine/persiane,
 // texture + bump tegole (cotto/ardesia), orologio campanile, insegna Grand Hotel e scritta aerea "Gioco FOLLE!".
 import * as THREE from 'three';
+import { groupSymbol } from '../view';
 import { board } from '../../data';
 import type { Space } from '../../engine';
 import { deckName, spaceName } from '../../i18n';
@@ -194,6 +195,19 @@ export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE
       ctx.fillStyle = '#d4a044';
       ctx.fillRect(0, 132, size, 8);
       ctx.fillStyle = '#fff2bf';
+      if(document.documentElement.dataset.symbols==='on'){
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(64,66,46,0,2*Math.PI);
+        ctx.fillStyle='#fffbdf';
+        ctx.fill();
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        ctx.fillStyle='#142c38';
+        ctx.font='bold 62px sans-serif';
+        ctx.fillText(groupSymbol(space.group),64,68);
+        ctx.restore();
+      }
       const count = board.spaces.filter(s => s.type === 'property' && s.group === space.group).length;
       for (let i = 0; i < count; i++) {
         ctx.save();

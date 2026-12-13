@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { City } from './city';
+import { City, skyAt } from './city';
 import { motionReduced } from '../motion';
 import { t } from '../../i18n';
 
@@ -37,7 +37,8 @@ export function gallery(id:string, progress?:HTMLProgressElement) {
   light.position.set(-5,8,4);
   const rim=new T.DirectionalLight(0xffeecc,3);
   rim.position.set(4,3,-4);
-  scene.add(model,light,rim,new T.HemisphereLight(0xf7fbff,0xd3aaa1,1.6));
+  const hemisphere=new T.HemisphereLight(0xf7fbff,0xd3aaa1,1.6);
+  scene.add(model,light,rim,hemisphere);
   const camera=new T.PerspectiveCamera(36,1,.1,80);
   const dialog=document.createElement('dialog');
   dialog.className='gallery';
@@ -47,13 +48,84 @@ export function gallery(id:string, progress?:HTMLProgressElement) {
     <input type="range" min="-180" max="180" value="0" aria-label="${t('tools.preview')}">`;
   const slider=dialog.querySelector('input')!;
   slider.before(renderer.domElement);
+  const target=new T.Vector3();
+  let shot=0, locked=false, focus=false;
+  const studio=document.createElement('div');
+  studio.className='photo-tools';
+  if(city){
+    dialog.append(studio);
+    studio.innerHTML=`<label>${t('studio.frame')} <select data-shot>${(['panorama','village','close'] as const).map((v,i)=>`<option value="${i}">${t(`studio.${v}`)}</option>`).join('')}</select></label>
+      <label>${t('studio.light')} <select data-light>${(['noon','sunset','night','dawn'] as const).map((v,i)=>`<option value="${i}">${t(`studio.${v}`)}</option>`).join('')}</select></label>
+      <button data-lock aria-pressed="false">${t('studio.lock')}</button>
+      <button data-focus aria-pressed="false">${t('studio.focus')}</button>
+      <button data-png class="primary">${t('studio.png')}</button>`;
+    const lightSelect=studio.querySelector<HTMLSelectElement>('[data-light]')!;
+    const setLight=()=>{
+      const k=skyAt(+lightSelect.value);
+      scene.background=new T.Color(k.bg);
+      light.color.set(k.sunColor);
+      light.intensity=k.sun;
+      light.position.set(-6*Math.cos(k.sunAngle),3+k.sun*2,5*Math.sin(k.sunAngle));
+      rim.intensity=.7*(1-k.night);
+      hemisphere.intensity=k.hemi;
+      hemisphere.color.set(k.hemiSky);
+      hemisphere.groundColor.set(k.hemiGround);
+      city.setNight(k.night,k.sunAngle);
+    };
+    setLight();
+    lightSelect.onchange=()=>{setLight(); redraw();};
+    studio.querySelector<HTMLSelectElement>('[data-shot]')!.onchange=e=>{
+      shot=Number((e.target as HTMLSelectElement).value);
+      const points=id==='lago' ? [[-.6,-2],[-1.6,2.4]] : id==='alpi' ? [[0,0],[1.35,-2.16]] : [[-.9,-.6],[1.94,-1.7]];
+      const [x,z]=points[shot-1]??[0,0];
+      target.set(x,shot===0?0:.32,z);
+      redraw();
+    };
+    studio.querySelector<HTMLButtonElement>('[data-lock]')!.onclick=function(){
+      locked=!locked;
+      (this as HTMLButtonElement).ariaPressed=String(locked);
+      redraw();
+    };
+    studio.querySelector<HTMLButtonElement>('[data-focus]')!.onclick=function(){
+      focus=!focus;
+      (this as HTMLButtonElement).ariaPressed=String(focus);
+      redraw();
+    };
+    studio.querySelector<HTMLButtonElement>('[data-png]')!.onclick=()=>{
+      paintSnapshot();
+      const a=document.createElement('a');
+      a.href=preview.toDataURL('image/png');
+      a.download=`Gioco-Folle-${id}-${shot}.png`;
+      a.click();
+    };
+  }
+  const preview=document.createElement('canvas');
+  preview.hidden=true;
+
+  function paintSnapshot(){
+    renderer.render(scene,camera);
+    const src=renderer.domElement;
+    const w=preview.width=src.width,h=preview.height=src.height;
+    const ctx=preview.getContext('2d')!;
+    ctx.drawImage(src,0,0);
+    if(!focus) return;
+    const mask=ctx.createLinearGradient(0,0,0,h);
+    for(const [u,a] of [[0,0],[.35,1],[.7,1],[1,0]]) mask.addColorStop(u,'rgba(0,0,0,'+a+')');
+    ctx.globalCompositeOperation='destination-in';
+    ctx.fillStyle=mask;
+    ctx.fillRect(0,0,w,h);
+    ctx.globalCompositeOperation='destination-over';
+    ctx.filter='blur(4px)';
+    ctx.drawImage(src,0,0);
+  }
+  function redraw(){cancelAnimationFrame(frame); paint(0);}
   document.body.append(dialog);
   dialog.showModal();
   renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));
   let frame=0,last=0,elapsed=0;
   function paint(now:number) {
     if(!dialog.open || document.hidden) return;
-    const still=motionReduced();
+    const still=motionReduced() || locked;
     if(!still) frame=requestAnimationFrame(paint);
     if(now && now-last<40 && !still) return;
     // I ridisegni manuali (slider e resize) non muovono il tempo della simulazione.
@@ -61,12 +133,17 @@ export function gallery(id:string, progress?:HTMLProgressElement) {
     if(now) last=now;
     elapsed+=dt;
     const angle=Number(slider.value)*Math.PI/180 + (still ? 0 : Math.sin(elapsed*.35)*.38);
-    const distance=(city ? 22 : 5.9)/Math.min(1,camera.aspect);
-    const tilt=city ? .86 : .21;
+    const distance=(city ? [21,12,6][shot] : 5.9)/Math.min(1,camera.aspect);
+    const tilt=city ? [.86,.64,.45][shot] : .21;
     camera.position.set(Math.sin(angle)*Math.cos(tilt),Math.sin(tilt),Math.cos(angle)*Math.cos(tilt)).multiplyScalar(distance);
-    camera.lookAt(0,0,0);
+    camera.position.add(target);
+    camera.lookAt(target);
     city?.update(dt,still);
-    renderer.render(scene,camera);
+    if(focus && renderer.domElement.isConnected)renderer.domElement.replaceWith(preview);
+    if(!focus && preview.isConnected)preview.replaceWith(renderer.domElement);
+    preview.hidden=!focus;
+    if(focus)paintSnapshot();
+    else renderer.render(scene,camera);
   }
   function resize(){
     cancelAnimationFrame(frame);
@@ -74,11 +151,12 @@ export function gallery(id:string, progress?:HTMLProgressElement) {
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
     renderer.setSize(w,h);
+    preview.style.width=w+"px";
     paint(0);
   }
   window.addEventListener('resize',resize);
   document.addEventListener('visibilitychange',resize);
-  slider.oninput=()=>{ cancelAnimationFrame(frame); paint(0); };
+  slider.oninput=redraw;
   dialog.onclose=()=>{
     window.removeEventListener('resize',resize);
     document.removeEventListener('visibilitychange',resize);

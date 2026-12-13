@@ -38,7 +38,8 @@ import { QUICK_SAYS, sayText } from '../net/chat';
 import { turnServers } from '../net/turn';
 import { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
-import { animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
+import { changesBetween, studio } from './studio';
+import { clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
 import { shareResult } from './share';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
@@ -90,6 +91,8 @@ let newsFrom = session.state?.eventCount ?? 0;
 let lastActorBot = false;
 // scambio che la persona di turno sta preparando
 let tradeDraft: TradeDraft | null = null;
+let savedDraft:{state:GameState;draft:TradeDraft}|null=null;
+let latest:{state:GameState;lines:string[]}|null=null;
 // finestra informativa aperta (panoramica live o scorciatoie tastiera)
 let activeModal: 'overview' | 'shortcuts' | null = null;
 // asta segreta pass-and-play: id del giocatore che ha appena tolto la schermata di privacy
@@ -985,6 +988,10 @@ app.addEventListener('keydown', (e) => {
 
 // Seleziona una casella (o la deseleziona) e la descrive a voce.
 function selectSpace(spaceId: string | null): void {
+  if(tradeDraft && spaceId){
+    const box=[...app.querySelectorAll<HTMLInputElement>('#trade-form input[data-trade$="-space"]')].find(x=>x.value===spaceId);
+    if(box){box.click();return;}
+  }
   selected = selected === spaceId ? null : spaceId;
   error = '';
   if (selected && session.state) announce(`${spaceLabel(session.state, board.spaces.findIndex((sp) => sp.id === selected))}. ${t('announce.cardOpen')}`);
@@ -1070,8 +1077,21 @@ function fillPanels(s: GameState): void {
   }
   const finalSlot = app.querySelector('.final-slot');
   if (finalSlot) finalSlot.innerHTML = finalHtml(s);
+  for(const b of app.querySelectorAll<HTMLButtonElement>('[data-action=restoreDraft]'))
+    b.disabled=savedDraft?.state!==s || !!savedDraft?.draft.counter!==!!tradeDraft?.counter;
+  if(latest?.state===s && !s.trade && !s.auction?.secret){
+    const box=document.createElement('details');
+    box.className='ledger';
+    box.innerHTML=`<summary>${t('studio.last')}</summary>${latest.lines.map(line=>`<div>${escapeHtml(line)}</div>`).join('')}`;
+    app.querySelector('.players-list')?.append(box);
+  }
   const handoffSlot = app.querySelector('.handoff-slot');
   if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
+  const passing=!!handoffSlot?.innerHTML;
+  for(const el of game.querySelectorAll<HTMLElement>('.players-list,.hud,.action-bar,.side')){
+    el.inert=passing;
+    el.classList.toggle('shielded',passing);
+  }
   game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
 }
 
@@ -1287,9 +1307,10 @@ function openReplay(startAt?: number): void {
   };
   const frames = replayStates(file,ctx);
   replay = new Replay(frames,file.actions,draw);
-  const moments=analyzeStates(frames,file.actions,ctx).moments;
-  const cuts = moments.length ? moments.map(m=>m.move+1) : highlights(frames);
+  const moments=analyzeStates(frames,file.actions,ctx,{maxMoments:50}).moments;
+  const cuts = moments.length ? [...moments].sort((a,b)=>b.score-a.score).slice(0,5).map(m=>m.move+1).sort((a,b)=>a-b) : highlights(frames);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  if(moments.length)studio(dialog,replay,frames,moments,()=>clearTimeout(timer));
   if (cuts.length) {
     const clips = document.createElement('button');
     clips.dataset.replay='clips';
@@ -1342,6 +1363,8 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
   const changes = moneyChanges(prev, state);
+  const lines=changesBetween(prev,state);
+  if(lines.length)latest={state,lines};
   const notices = moneyNotices(prev, state);
   if(prev.phase!=='auction' && state.phase!=='auction' && Number.isFinite(speed.factor)){
     const lines=['groupCompleted','rivalry','protectsCash','buildPlan','tradeProposed','counterOffer'];
@@ -1366,6 +1389,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
     if (m && state.phase !== 'gameOver') showMoment(m, playerColor(state.players[m.seat]));
   };
   setTimeout(() => {
+    if(session.state!==state)return;
     if (board3d?.isBusy) finishMove = showResults;
     else showResults();
   }, 0);
@@ -1569,15 +1593,27 @@ app.addEventListener('click', (e) => {
       }
       return;
     }
-    case 'settings':
+    case 'settings': {
+      const oldSymbols=loadSettings().symbols;
       openSettings((next) => {
         audio.setVolumes(next.sfxVolume, next.musicVolume);
-        if (board3d) board3d.quality = next.quality;
+        if(board3d && next.symbols!==oldSymbols){ destroy3d(); render(); }
+        else if (board3d) board3d.quality = next.quality;
       });
       return;
+    }
     case 'toggleMusic':
       audio.setMusic(!audio.musicOn);
       return render();
+    case 'saveDraft':
+      if(tradeDraft) savedDraft={state,draft:structuredClone(tradeDraft)};
+      return render();
+    case 'restoreDraft':
+      if(savedDraft?.state===state && tradeDraft && !!savedDraft.draft.counter===!!tradeDraft.counter){
+        tradeDraft=structuredClone(savedDraft.draft);
+        render();
+      }
+      return;
     case 'openTrade': {
       const to = state.players.find((o) => o.id !== state.current && !o.bankrupt)!.id;
       tradeDraft = { to, give: { money: 0, spaces: [] }, get: { money: 0, spaces: [] } };
@@ -1708,6 +1744,11 @@ app.addEventListener('click', (e) => {
       return render();
     case 'undo':
       if (online || !session.undo()) return;
+      latest=null;
+      savedDraft=null;
+      clearMoveEffects();
+      finishMove=null;
+      board3d?.skip();
       error = '';
       selected = null;
       persist();
@@ -1942,3 +1983,8 @@ window.addEventListener('hashchange', () => {
 
 render();
 void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : []);
+
+app.addEventListener('input',e=>{
+  const slider=e.target as HTMLInputElement;
+  if(slider.matches('[data-resize-finance]')) app.style.setProperty('--finance-height',slider.value+'px');
+});

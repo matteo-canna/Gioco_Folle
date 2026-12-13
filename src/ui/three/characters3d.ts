@@ -142,7 +142,12 @@ class Figure implements Piece {
     chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07);
     chest.position.y = 0.23 + bob * 0.017;
     head.rotation.x = mix(head.rotation.x, hurt ? 0.3 : happy || surprised ? -0.46 : -0.31 + 0.04 * bob);
-    head.rotation.y = mix(head.rotation.y, speed ? 0 : bob * 0.2);
+    head.rotation.y = mix(head.rotation.y, speed ? stride*.07 : bob * 0.2);
+    const cloth=still ? 1 : 1-Math.exp(-dt*8);
+    const {fabric,scarf}=this.model;
+    fabric.rotation.x += (.024*speed+.09*wave+.15*weight-fabric.rotation.x)*cloth;
+    scarf.rotation.z += (.22*stride+.08*wave-scarf.rotation.z)*cloth;
+    scarf.rotation.x += (-.017*speed-.12*weight-scarf.rotation.x)*cloth;
     head.rotation.z = mix(head.rotation.z, happy ? wave * 0.13 : pose === 'idle' ? 0.07 * bob : 0);
     eyes.scale.y = !still && (this.time * tempo + 1) % 3.7 < 0.12 ? 0.09 : hurt ? 0.55 : surprised ? 1.31 : 1;
     smile.scale.y = mix(smile.scale.y, surprised ? 1.8 : happy ? 1.48 : hurt ? 0.46 : 1);

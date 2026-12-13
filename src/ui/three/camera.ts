@@ -5,7 +5,7 @@ export type CameraMode = 'follow' | 'overview';
 export const MIN_ZOOM = 0.45;
 export const MAX_ZOOM = 1.8;
 
-export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory'; progress: number };
+export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory' | 'auction' | 'duel'; progress: number };
 
 export class CameraRig {
   cinema = false;
@@ -44,6 +44,8 @@ export class CameraRig {
       const focus = dice || kind ? 1 : 0.86;
       this.target.set(p.x * focus, dice ? 0.42 : kind === 'victory' ? 0.45 : 0.22, p.z * focus);
       if (dice) distance = 3.42;
+      else if (kind==='duel') distance=9.4;
+      else if (kind==='auction') distance=5.2;
       else if (kind) distance = kind === 'victory' ? 2.85 : kind === 'purchase' ? 4.4 : 3.6;
       else distance = 5.7;
       if (this.camera.aspect * this.freeWidth < 0.65) distance += 0.42;

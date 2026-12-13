@@ -284,12 +284,16 @@ export function streetLife(t: Terrain, roads: T.CatmullRomCurve3[], lights: T.Ma
     }
     const p = new T.Vector3(), dir = new T.Vector3();
     const step = (time:number) => {
-      const phase = time * (car ? 0.38 : 0.154) + i * 1.97;
+      // Due passeggiate parallele con una pausa al termine di ogni tratta.
+      const clock=time+(i===3?1.3:i*2.7);
+      const cycle=clock%23;
+      const phase=car ? time*.38 : (Math.floor(clock/23)+Math.min(1,cycle/19))*Math.PI;
       const u = 0.5 - Math.cos(phase) * 0.485;
       road.getPointAt(u,p);
       road.getTangentAt(u,dir);
       const side = i % 2 ? 0.042 : -0.032;
       const x = p.x + dir.z*side, z = p.z - dir.x*side;
+      if(t.isWater(x,z)) return;
       const y = t.heightAt(x,z);
       const ahead = t.heightAt(x+0.075*dir.x,z+0.075*dir.z);
       const sign = Math.sin(phase) < 0 ? -1 : 1;

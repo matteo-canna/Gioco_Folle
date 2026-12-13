@@ -22,8 +22,14 @@ it('ricostruisce le botteghe anche tornando indietro',()=>{
   own(s,'periferia-2',1);
   scene.update(s);
   expect(scene.mesh.count).toBeGreaterThan(0);
+  const active=scene.mesh.count;
   s.ownership['periferia-2'].mortgaged=true;
   scene.update(s);
+  expect(scene.mesh.count).toBe(6); // serranda chiusa
+  s.ownership['periferia-2'].mortgaged=false;
+  scene.update(s);
+  expect(scene.mesh.count).toBe(active);
+  scene.update(newGame());
   expect(scene.mesh.count).toBe(0);
   scene.dispose();
 });

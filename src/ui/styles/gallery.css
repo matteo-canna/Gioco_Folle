@@ -49,3 +49,23 @@ dialog.atlas, dialog.gallery {
 .career h4 {margin:12px 0 4px}
 .career div {font-size:.92em;font-variant-numeric:tabular-nums}
 .prizes {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px}
+.gallery canvas[hidden] {display:none}
+.photo-tools {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:6px auto}
+.photo-tools button,.photo-tools select,.atlas form button {min-height:44px}
+.photo-tools button[aria-pressed=true] {outline:2px solid #ffc95e}
+.photo-tools label {display:grid;gap:3px;font-size:.85em}
+.atlas-grid .gsym {position:absolute;top:-2px;left:-2px;border-radius:50%;background:#fffadc;color:#102637;padding:2px}
+.shielded {visibility:hidden!important}
+.chapters,.finance,.ledger,.trade-delta {border:1px solid #bf98554d;border-radius:12px;padding:8px 10px;margin:6px 0;background:#ab914e0a;font-variant-numeric:tabular-nums}
+.finance,.ledger,.trade-delta {font-size:.84em;overflow-wrap:anywhere}
+.finance summary,.ledger summary,.chapters summary {font-weight:700;cursor:pointer}
+.finance div {display:grid;gap:6px;max-height:var(--finance-height,140px);overflow:auto;padding:8px 0}
+.finance input {display:none}
+.chapters div,.draft-actions {display:flex;flex-wrap:wrap;gap:5px;margin-block:7px}
+.chapters select {max-width:100%}
+.replay-dialog:has(.chapters[open]) .replay-board {max-height:48dvh}
+.trade-delta {border-inline-start:4px solid #36968b}
+@media(max-width:900px){
+  .finance input {display:block;width:100%;accent-color:#248580}
+  .chapters :is(select,button),.draft-actions button,.finance summary {min-height:44px}
+}

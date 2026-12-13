@@ -60,12 +60,13 @@ describe('Attori e scenari', () => {
       poses.add(tempo);
       mesh.updateMatrixWorld(true);
       mesh.skeleton.update();
-      expect(mesh.skeleton.bones.length).toBe(15);
+      expect(mesh.skeleton.bones.length).toBe(17);
+      expect(mesh.skeleton.bones.map(b=>b.name)).toEqual(expect.arrayContaining(['fabric','scarf']));
       expect(mesh.skeleton.boneMatrices.every(Number.isFinite)).toBe(true);
       const positions = mesh.geometry.attributes.position;
       expect(positions.count).toBeGreaterThan(1000);
       expect(positions.array.every(Number.isFinite)).toBe(true);
-      expect(mesh.geometry.attributes.skinIndex.array.every(i => i < 15)).toBe(true);
+      expect(mesh.geometry.attributes.skinIndex.array.every(i => i < mesh.skeleton.bones.length)).toBe(true);
       mesh.geometry.dispose();
       mesh.material.dispose();
       mesh.skeleton.dispose();

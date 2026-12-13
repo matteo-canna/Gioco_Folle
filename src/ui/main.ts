@@ -1,3 +1,4 @@
+import { ReplayIndex } from '../analysis/replayIndex';
 import { forecast } from '../analysis/forecast';
 import { tradeAlternatives, isAlternativeStale } from '../analysis/tradeOptions';
 import { outlook, alternatives } from './journal';
@@ -1336,7 +1337,10 @@ function openReplay(startAt?: number): void {
   const moments=analyzeStates(frames,file.actions,ctx,{maxMoments:50}).moments;
   const cuts = moments.length ? [...moments].sort((a,b)=>b.score-a.score).slice(0,5).map(m=>m.move+1).sort((a,b)=>a-b) : highlights(frames);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  if(moments.length)studio(dialog,replay,frames,moments,()=>clearTimeout(timer));
+  if(frames.length>1){
+    const replayContext={board:ctx.board,cards:ctx.cards};
+    studio(dialog,replay,frames,moments,()=>clearTimeout(timer),()=>new ReplayIndex(file,replayContext).chapters());
+  }
   if (cuts.length) {
     const clips = document.createElement('button');
     clips.dataset.replay='clips';

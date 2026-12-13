@@ -1,6 +1,6 @@
 # Secondo ciclo grafico · Prima integrazione del 13 dicembre
 
-Base main 1e181e3. Integrazione della campagna fino a 9f128be. Solo Lago, Alpi e Venti. Le righe descrivono il lavoro avviato e il controllo ancora necessario per chiudere ogni obiettivo.
+Base main 1e181e3. Integrazione della campagna fino a 3593739. Solo Lago, Alpi e Venti. Le righe descrivono il lavoro avviato e il controllo ancora necessario per chiudere ogni obiettivo.
 
 | N. | Disponibile sul ramo grafico | Da completare o verificare |
 |---|---|---|
@@ -13,7 +13,7 @@ Base main 1e181e3. Integrazione della campagna fino a 9f128be. Solo Lago, Alpi e
 | 7 | Sguardi, sciarpe, mantelli e test dei personaggi | Verificare presa, piedi e accessori ingombranti in movimento |
 | 8 | Riepilogo dei trasferimenti e pulizia degli effetti | Provare annullamenti durante sequenze rapide |
 | 9 | Regia di aste e duelli | Rifinire ritorno manuale e completamento dei progetti |
-| 10 | Filtri replay, differenze, foto con fuoco e PNG | Collegare i capitoli C11 e provare i file esportati |
+| 10 | Capitoli C11, filtri replay, differenze, foto con fuoco e PNG | Verificare il salto fra capitoli e i file esportati |
 | 11 | Ripresa della tappa e confronto delle regole | Aggiungere data e giro alla scheda di ripresa |
 | 12 | Riserva, scadenze e intervalli C5 su richiesta | Verificare pannello e riservatezza al passaggio di dispositivo |
 | 13 | Alternative C7, selezione sul tabellone e bozza | Controllare tastiera e controproposte in rete |

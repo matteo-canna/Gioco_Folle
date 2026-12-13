@@ -70,6 +70,21 @@ Rapporto completo: [`laboratorio-ciclo-2.md`](laboratorio-ciclo-2.md). In sintes
 2. In classica a 2 giocatori il secondo posto vince di più (posto 0: 42,6%). È così anche su main (le partite classiche
    sono identiche, vedi `compatibilita-ciclo-2.md`): non dipende da questo ramo.
 
+### Computer più furbi nei progetti (13 dic 2026)
+
+Il valore di un versamento ora conta la quota di **tutti** i dividendi del progetto, anche delle fasi già chiuse
+(prima contava solo la fase successiva, così chi arrivava dopo non entrava mai), e gli affitti più alti di ogni
+fase che il versamento chiude. Confronto a 4 computer dello stesso livello, due col calcolo nuovo e due col vecchio
+a posti alternati, progetti e catene accesi, 300 partite (semi 1-100, tre città):
+
+| Livello | Vittorie calcolo nuovo | Vittorie calcolo vecchio |
+|---|---|---|
+| normale | 191 | 107 |
+| difficile | 156 | 143 |
+
+Provate e scartate (peggiori o uguali al calcolo nuovo): orizzonte di 25 giri invece di 15, orizzonte che cala col
+passare dei giri, versare sempre il massimo, versare per togliere quota al rivale più ricco.
+
 ### Computer con e senza piani (C6)
 
 90 coppie, 4 computer normali, regole della campagna: due con piani e due senza a posti alternati.

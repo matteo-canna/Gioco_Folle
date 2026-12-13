@@ -184,3 +184,29 @@ dialog.atlas, dialog.gallery {
   }
   .game.game3d .view-buttons.overlay button { flex: 0 0 44px; }
 }
+
+/* Sulla stampa rimane il nome breve. La scheda e il lettore usano il nome completo. */
+.game2d .board .space .name {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  hyphens: manual;
+  line-height: 1.08;
+  text-wrap: balance;
+  font-weight: 750;
+}
+.game2d .board .space.corner .name { font-size: .9em; }
+.game2d .space .price { font-size: .92em; }
+.game .players-list .player-head { flex-wrap: wrap; gap: var(--gap-xs) var(--gap-s); }
+.game .players-list .player-head strong {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@container (height < 510px) or (width < 510px) {
+  .game2d .board .space .price { display: none; }
+  .game2d .board .space:not(.corner) .icon { font-size: 1.05em; }
+  .game2d .board .space .name { margin-block: auto; }
+  .game2d .board .space.corner .name { margin: 0; }
+}

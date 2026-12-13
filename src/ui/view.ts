@@ -1,3 +1,4 @@
+import { tileCaption } from '../i18n/tileCaption';
 import { projectArt } from './projectArt';
 import { rentExposure } from '../engine/botPlan';
 import { interestOn } from '../engine/rules';
@@ -162,7 +163,7 @@ export function renderBoard(state: GameState, selected: string | null): string {
         ${color ? `<span class="band" style="background:${color}">${symbolHtml(space)}${housePips(own?.houses ?? 0)}${space.type === 'property' && state.landmarks?.[space.group] ? `<span class="lm" title="${t(`landmarkName.${state.landmarks[space.group].id}` as MsgKey)}">${LANDMARK_ICONS[state.landmarks[space.group].id]}</span>` : ''}</span>` : ''}
         ${owner}
         ${icon}
-        <span class="name">${escapeHtml(spaceName(space.id))}</span>
+        <span class="name" title="${escapeHtml(spaceName(space.id))}">${escapeHtml(tileCaption(space.id))}</span>
         ${price}
         <span class="pawns ${here.length > 3 ? 'crowd' : ''}">${tokens}</span>
       </button>`;

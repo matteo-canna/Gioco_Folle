@@ -21,7 +21,46 @@ const bundle = join(dir, 'perf.js');
 await build({ entryPoints: ['scripts/lib/prestazioniBrowser.ts'], bundle: true, format: 'iife', platform: 'browser', target: 'es2022', outfile: bundle, logLevel: 'warning' });
 const code = readFileSync(bundle, 'utf8');
 
+// Ciclo 3 (L4): la partita come la gioca la pagina, con e senza motore in background. Il Worker ha
+// bisogno di un indirizzo vero: le due parti si servono da un sito finto con page.route.
+const turnBundle = join(dir, 'turno.js');
+const workerBundle = join(dir, 'motore.js');
+await build({ entryPoints: ['scripts/lib/turnoBrowser.ts'], bundle: true, format: 'iife', platform: 'browser', target: 'es2022', outfile: turnBundle, logLevel: 'warning' });
+await build({ entryPoints: ['src/analysis/engineWorker.ts'], bundle: true, format: 'iife', platform: 'browser', target: 'es2022', outfile: workerBundle, logLevel: 'warning' });
+const TURN_RATES = [4, 6] as const;
+const TURN_SEEDS = 1;
+const TURN_STEPS = 400;
+interface TurnResult {
+  mode: string;
+  steps: number;
+  longTasks: number[];
+  maxSyncMs: number;
+  botRoundTrip: number[];
+  describe: number[];
+  replayOpenMs: number[];
+}
+const turns: { rate: number; worker: boolean; r: TurnResult }[] = [];
+
 const browser = await chromium.launch();
+for (const rate of TURN_RATES) {
+  for (const worker of [false, true]) {
+    const page = await browser.newPage();
+    await page.route('http://prova.local/**', (route) => {
+      const url = route.request().url();
+      if (url.endsWith('/turno.js')) return route.fulfill({ contentType: 'text/javascript', body: readFileSync(turnBundle, 'utf8') });
+      if (url.endsWith('/motore.js')) return route.fulfill({ contentType: 'text/javascript', body: readFileSync(workerBundle, 'utf8') });
+      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>turno</title><script src="/turno.js"></script>' });
+    });
+    await page.goto('http://prova.local/');
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    const r = await page.evaluate(([w, seeds, steps]) => (globalThis as unknown as { __turno: (w: boolean, s: number, n: number) => Promise<TurnResult> }).__turno(w as boolean, seeds as number, steps as number), [worker, TURN_SEEDS, TURN_STEPS] as const);
+    turns.push({ rate, worker, r });
+    await page.close();
+    process.stderr.write(`turno CPU ÷${rate} ${worker ? 'con' : 'senza'} motore in background: fatto (${r.mode})\n`);
+  }
+}
+
 const results: Record<number, PerfResult> = {};
 for (const rate of RATES) {
   const page = await browser.newPage();
@@ -57,6 +96,22 @@ resta questo ma la pagina non si blocca.
 ${header}
 |---|${RATES.map(() => '---|').join('')}---|---|
 ${rows.join('\n')}
+
+## Turno del computer con il motore in background (ciclo 3)
+
+La partita come la gioca la pagina: ${TURN_SEEDS * 3} partite tra 4 computer con progetti e catene, al più ${TURN_STEPS}
+mosse ciascuna. A ogni mossa la pagina chiede la mossa del computer e la previsione del posto 0 al motore
+(\`createEngineClient\`), applica la mossa, calcola battute e ritmo (\`describeStep\`, \`paceStep\`) e aspetta un
+fotogramma; a fine partita apre il replay (\`engine.replayIndex\`). "Blocchi" sono i compiti del thread principale
+oltre 50 ms (PerformanceObserver \`longtask\`); "parte sincrona" è il tempo più lungo passato dalla pagina in una
+mossa (applyAction + battute + ritmo). Senza Worker la previsione e l'indice del replay si calcolano nella pagina
+(l'indice a pezzi da 8 ms).
+
+| CPU | Motore | Modo | Mosse | Blocchi > 50 ms | Blocco più lungo | Parte sincrona max | Mossa del computer p50 / p95 | describeStep p50 / p95 | Apertura replay |
+|---|---|---|---|---|---|---|---|---|---|
+${turns
+  .map(({ rate, worker, r }) => `| ÷${rate} | ${worker ? 'Worker' : 'pagina'} | ${r.mode} | ${r.steps} | ${r.longTasks.length} | ${r.longTasks.length ? f(Math.max(...r.longTasks)) : '—'} | ${f(r.maxSyncMs)} | ${f(quantile(r.botRoundTrip, 0.5))} / ${f(quantile(r.botRoundTrip, 0.95))} | ${f(quantile(r.describe, 0.5))} / ${f(quantile(r.describe, 0.95))} | ${r.replayOpenMs.map(f).join(', ')} |`)
+  .join('\n')}
 `;
 writeFileSync(OUT, md);
 console.log(md);

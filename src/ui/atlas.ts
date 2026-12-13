@@ -1,7 +1,7 @@
 import { board } from '../data';
 import type { GameState } from '../engine';
 import { t, spaceName } from '../i18n';
-import { gridSide, gridPosition, escapeHtml, groupColor, money } from './view';
+import { groupSymbol, gridSide, gridPosition, escapeHtml, groupColor, money } from './view';
 import { playerColor, playerMarks, inkOn } from './characters';
 import { chartSvg } from './summary';
 import { motionReduced } from './motion';
@@ -20,6 +20,7 @@ export function openAtlas(state: GameState, select: (id:string)=>void, series:im
     const label = [spaceName(s.id), owner == null ? '' : t('space.ownedBy',{name:state.players[owner].name}), ...here.map(p=>p.name)].filter(Boolean).join(' · ');
     return `<button data-index="${i}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"
       style="grid-area:${row}/${col};background:${bg};color:${inkOn(bg)};border-top:5px solid ${groupColor(s) ?? '#c39447'}">
+      ${s.type==='property'?`<span aria-hidden="true" class="gsym">${groupSymbol(s.group)}</span>`:''}
       ${escapeHtml(owner == null ? String(i+1) : marks[owner])}
       ${here.map(p=>`<i style="background:${playerColor(p)}"></i>`).join('')}</button>`;
   }).join('');

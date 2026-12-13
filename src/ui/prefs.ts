@@ -4,6 +4,7 @@ import type { SkyMode } from './three/city';
 import type { MsgKey } from '../i18n';
 import { sortLeaderboard, type LeaderEntry } from './summary';
 import { ACHIEVEMENTS, emptyProfile, MAX_HISTORY, unlockedTitles, type MatchHistoryEntry, type Profile } from './achievements';
+import { parseSpecs } from '../progression/specializations';
 import { parseCareer } from '../progression/career';
 import { parseStyle } from '../progression/playStyle';
 import { isProtected, readText, safeRemove, safeWrite } from '../progression/safeStore';
@@ -168,6 +169,7 @@ export function parseProgress(raw: string | null): Progress {
       : [];
     if (history.length) profile.history = history;
     // carriera (assente nei profili salvati prima del 12 dic 2026)
+    if(p.specs)profile.specs=parseSpecs(p.specs);
     const career = parseCareer(p.career);
     if (career) profile.career = career;
     const style = parseStyle(p.style);

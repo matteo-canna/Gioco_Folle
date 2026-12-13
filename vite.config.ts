@@ -28,6 +28,10 @@ function offline(): Plugin {
         chunk.imports.forEach(visit);
       };
       Object.values(bundle).forEach((c) => c.type === 'chunk' && c.isEntry && visit(c.fileName));
+      // Tutti i pacchetti di lingua, le regole e gli esercizi restano disponibili offline.
+      for(const c of Object.values(bundle)){
+        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/cityRules\.ts|ui\/practice\.ts)$/.test(id)))visit(c.fileName);
+      }
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))
         .map((c) => c.fileName);

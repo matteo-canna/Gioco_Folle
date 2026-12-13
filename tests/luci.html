@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="it">
+<meta charset="UTF-8">
+<title>Gioco Folle! · Prove di luce</title>
+<style>
+body{background:#0d222b;color:#fff4d6;font:15px system-ui;margin:16px}main{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}figure{margin:0}img{width:100%;border-radius:8px}h1{font-size:22px}output{display:block;margin:10px 0}
+</style>
+<h1>Tre città · Quattro luci</h1>
+<output>Preparazione…</output><main></main>
+<script type="module">
+import { gallery } from '../src/ui/three/gallery';
+import { boardTitle } from '../src/i18n';
+const next=()=>new Promise(r=>requestAnimationFrame(r));
+for(const id of ['lago','alpi','venti']){
+  gallery(id);
+  const dialog=document.querySelector('dialog[open]');
+  dialog.querySelector('[data-lock]').click();
+  const select=dialog.querySelector('[data-light]');
+  await next();
+  for(const light of [3,0,1,2]){
+    select.value=String(light);
+    select.dispatchEvent(new Event('change'));
+    const canvas=dialog.querySelector('canvas');
+    const card=document.createElement('figure');
+    const img=new Image();
+    img.alt=boardTitle(id)+' · '+select.selectedOptions[0].textContent;
+    img.src=canvas.toDataURL();
+    card.append(img,img.alt);
+    document.querySelector('main').append(card);
+    await next();
+  }
+  dialog.close();
+  await next();
+}
+document.querySelector('output').textContent='12 inquadrature · '+navigator.userAgent;
+</script>
+</html>

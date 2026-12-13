@@ -35,7 +35,8 @@ export function waves(material: T.MeshStandardMaterial, clock: T.IUniform<number
       float bands = sin(depthColor.g*53.0-waterTime*1.7+ripple*0.42);
       outgoingLight *= mix(vec3(0.58,0.77,0.92),vec3(0.83,1.14,1.02),shallows);
       outgoingLight += vec3(0.36,0.72,0.78)*diffuseColor.g*shallows*smoothstep(0.87,1.0,bands);
-      float foam = shore*smoothstep(-0.9,0.76,ripple+sin(lake.x*31.0)*0.46);
+      float breaker=sin(shore*9.4-waterTime*1.76+ripple*.42);
+      float foam = shore*smoothstep(-0.74,0.86,breaker*.58+ripple*.53+sin(lake.x*31.0)*0.32);
       float light = clamp(diffuseColor.g*1.75,0.18,1.0);
       outgoingLight += vec3(0.65,0.9,1.0)*light*(foam*0.9 + glitter*0.54 + fresnel*0.4);
       #include <opaque_fragment>

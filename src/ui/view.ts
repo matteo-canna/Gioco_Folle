@@ -1,3 +1,6 @@
+import { projectArt } from './projectArt';
+import { rentExposure } from '../engine/botPlan';
+import { interestOn } from '../engine/rules';
 import { postcard, gavel } from './cardArt';
 import { toolIcon } from './mapTools';
 // Funzioni di rendering: trasformano lo stato del motore in HTML.
@@ -127,7 +130,7 @@ export function housesText(houses: number): string {
 export function renderBoardBox(state: GameState, selected: string | null): string {
   const art = boardArt(currentBoard());
   const artStyle = art ? `;--board-art:url('${art}')` : '';
-  return `<div class="board board-${currentBoard()}" style="${boardStyle()}">${renderBoard(state, selected)}<div class="center ${art ? 'has-art' : ''}" style="${centerStyle()}${artStyle}">${renderTable(state)}</div></div>`;
+  return `<div class="board board-${currentBoard()}" style="${boardStyle()}">${renderBoard(state, selected)}<div class="center ${art ? 'has-art' : ''}" style="${centerStyle()}${artStyle}">${renderTable(state)}${projectArt(state)}</div></div>`;
 }
 
 // Il tabellone è un solo punto di sosta per il tasto Tab: le frecce scorrono le caselle
@@ -354,6 +357,7 @@ export function renderPlayers(state: GameState): string {
             ${(p.loan ?? 0) > 0 ? `<span class="badge loan">${t('loan.badge', { amount: money(p.loan!) })}</span>` : ''}
             <span class="money ${p.money < 0 ? 'negative' : ''}" title="${t('player.cash')}">${money(p.money)}</span>
           </div>
+          ${p.bankrupt ? '' : financePanel(state,p.id)}
           <div class="player-meta">
             <span>${where}</span>
             ${p.bot ? `<span class="bot-kind" title="${escapeHtml(botStyleText(p.bot.style))}">${toolIcon('bot')} ${escapeHtml(botLabel(p.bot))}</span>` : ''}
@@ -594,6 +598,18 @@ export function tradeRecapHtml(d: { give: TradeSide; get: TradeSide }): string {
 }
 
 // Modulo per preparare uno scambio: si scelgono il giocatore, le caselle e i soldi.
+function financePanel(state:GameState,id:number){
+  const p=state.players[id];
+  const risk=rentExposure(state,{board,cards},id,3);
+  const rate=Math.min(LOAN_INSTALLMENT,p.loan??0);
+  return `<details class="finance" data-panel="finance-${id}"><summary>${t('studio.reserve')} · ${money(p.money-rate-risk.expected)}</summary>
+    <div><strong>${t('studio.next')}</strong>
+    <span>${t('studio.rent')} ≈ ${money(risk.expected)}</span>
+    <span>${t('studio.installment')} · ${money(rate)}</span>
+    <section data-outlook="${id}"></section>
+    <input type="range" min="90" max="240" value="140" aria-label="${t('studio.expand')}" data-resize-finance></div></details>`;
+}
+
 export interface TradeDraft {
   to: number;
   give: TradeSide;
@@ -604,9 +620,16 @@ export interface TradeDraft {
 
 // Chi completa quale quartiere se lo scambio va in porto: la cosa da guardare prima di accettare.
 export function tradeSummaryHtml(state: GameState, offer: { from: number; to: number; give: TradeSide; get: TradeSide }): string {
+  const balances=[offer.from,offer.to].map((id,i)=>{
+    const give=i?offer.get:offer.give, get=i?offer.give:offer.get;
+    const fee=interestOn(state,{board,cards},get.spaces);
+    const p=state.players[id];
+    return `<div>${escapeHtml(p.name)} · ${money(p.money)} → <b>${money(p.money-give.money+get.money-fee)}</b>${fee?' · '+t('studio.interest')+' '+money(fee):''}</div>`;
+  }).join('');
+  const comparison=`<div class="trade-delta"><strong>${t('studio.balance')}</strong>${balances}</div>`;
   const done = tradeCompletions(state, { board, cards }, offer);
-  if (!done.length) return `<p class="trade-note">${t('trade.noCompletion')}</p>${tradeVerdictHtml(state, offer)}`;
-  return done
+  if (!done.length) return comparison+`<p class="trade-note">${t('trade.noCompletion')}</p>${tradeVerdictHtml(state, offer)}`;
+  return comparison+done
     .map((d) => {
       const g = board.groups.find((x) => x.id === d.group)!;
       return `<p class="trade-note complete" style="--g:${g.color}">${t('trade.completes', { name: `<strong>${escapeHtml(state.players[d.player].name)}</strong>`, group: `<strong>${escapeHtml(g.name)}</strong>` })}</p>`;
@@ -702,6 +725,8 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
     ${d.counter ? `<p class="hint">${t('trade.counterHint')}</p>` : `<label class="row">${t('trade.with')}
       <select data-trade="to">${others.map((o) => `<option value="${o.id}" ${o.id === d.to ? 'selected' : ''}>${o.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(o.name)}</option>`).join('')}</select>
     </label>`}
+    <div class="draft-actions"><button type="button" data-action="saveDraft">${t('studio.draft')}</button>
+      <button type="button" data-action="restoreDraft">${t('studio.restore')}</button></div>
     <div class="trade-cols">
       <fieldset><legend>${t('trade.youGive')}</legend>
         ${list(me.id, 'give')}
@@ -714,7 +739,9 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
         ${extras(other.id, 'get')}
       </fieldset>
     </div>
-    ${d.counter ? '' : `<button type="button" class="link fair-trade" data-action="fairTrade">${t('fair.button')}</button>`}
+    ${d.counter ? '' : `<button type="button" class="link fair-trade" data-action="fairTrade">${t('fair.button')}</button>
+      <button type="button" data-action="compareTrades">${t('studio.compare')}</button>
+      <section data-options aria-live="polite"></section>`}
     <div class="trade-foot">
       <p class="trade-recap" data-trade-recap aria-live="polite">${tradeRecapHtml(d)}</p>
       <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>

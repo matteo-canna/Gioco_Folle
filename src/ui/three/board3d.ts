@@ -1,6 +1,10 @@
+import { Projects3D } from './projects3d';
+import { visibleProjects } from '../projectArt';
+import { sites } from '../projectArt';
+import { artX } from './diorama';
 import { Kiosks } from './kiosks';
 import { DistrictScene } from './fair';
-import { Weather } from './weather';
+import { Weather, weatherFor } from './weather';
 import type { Climate, Finish } from '../expedition';
 // Tabellone 3D: caselle, pedine animate, case e camera che segue la pedina in movimento.
 import * as THREE from 'three';
@@ -47,6 +51,7 @@ export class Board3D {
   private finish!: (style: Finish) => void;
   private shot: (Shot & { duration: number; subject: THREE.Object3D | null }) | null = null;
   private focusPlayer = 0;
+  private projects = new Projects3D();
   private shops = new Kiosks();
   private fair = new DistrictScene();
   private eventFlag = document.createElement('span');
@@ -85,6 +90,9 @@ export class Board3D {
     this.finish(finish);
     this.wake();
   }
+  onEnvironment?: (env:import('../../contracts/cycle2').AudioEnvironment)=>void;
+  private nextMix=0;
+  private lastDecision=-Infinity;
   private frameShot(kind: Shot['kind'], subject: THREE.Object3D | null, duration: number) {
     if (this.cameraMode !== 'follow' || this.reduceMotion || this.rig.moved || !Number.isFinite(this.speed)) return;
     this.shot = { kind, subject, duration, progress: 0 };
@@ -246,6 +254,7 @@ export class Board3D {
 
     // le decorazioni sono disegnate per il centro del tabellone grande: si riducono con lui
     this.city.group.scale.setScalar((boardSide() - 2) / 9);
+    this.city.group.add(this.projects.mesh);
     this.scene.add(this.city.group,this.fair.root,this.shops.mesh);
     this.scene.add(this.fx.group);
 
@@ -321,6 +330,28 @@ export class Board3D {
       }
     }
     if (!prev && state.round === 1 && state.phase !== 'gameOver') this.frameShot('intro',null,1.35);
+    if(prev && !this.shot && !this.cinema && this.clock.elapsedTime-this.lastDecision>3){
+      const prior=visibleProjects(prev);
+      const built=visibleProjects(state).find(p=>p.stage>(prior.find(x=>x.id===p.id)?.stage??0));
+      if(built){
+        const [x,z]=sites[built.id];
+        const target=new THREE.Object3D();
+        target.position.set(artX(x),0,artX(z)).multiplyScalar(this.city.group.scale.x);
+        this.frameShot('build',target,1.6);
+      }
+      const auction=state.auction;
+      if(auction && !auction.secret && auction.highestBidder!==prev.auction?.highestBidder && (auction.bids??0)>=2){
+        const lot=this.tiles.find(m=>m.userData.spaceId===auction.spaceId);
+        if(lot)this.frameShot('auction',lot,1.15);
+      }else if(state.trade && !prev.trade){
+        const {from,to}=state.trade;
+        const center=new THREE.Object3D();
+        const a=this.tokens[from].mesh.position,b=this.tokens[to].mesh.position;
+        center.position.lerpVectors(a,b,.5);
+        if(a.distanceTo(b)<4)this.frameShot('duel',center,1.45);
+      }
+      if(this.shot)this.lastDecision=this.clock.elapsedTime;
+    }
     this.lastState = state;
     this.updateEvent(state);
     this.fillTag();
@@ -362,6 +393,11 @@ export class Board3D {
     // alla prima partita mostrata il cielo parte già dall'ora giusta
     if (this.skyPhase < 0) this.skyPhase = this.skyMode === 'cycle' ? (this.round - 1) % SKY_STEPS : this.skyMode === 'day' ? 0 : 2;
 
+    if(this.city.ground){
+      const projects=visibleProjects(state);
+      this.city.updateDistricts(projects.find(p=>p.id==='lago-mercato')?.stage??0,projects.find(p=>p.id==='venti-faro')?.stage??3);
+      this.projects.update(projects,this.city.ground);
+    }
     this.shops.update(state);
     this.updateBuildings(state, prev !== null);
     this.setSelected(selected);
@@ -645,7 +681,11 @@ export class Board3D {
             }
             t.pendingReaction = null;
           }
-          t.mesh.rotation.y = turnTowards(t.mesh.rotation.y, Math.atan2(t.mesh.position.x,t.mesh.position.z), turnK);
+          const trade=this.lastState?.trade;
+          const seat=this.tokens.indexOf(t);
+          const peer=trade && (trade.from===seat || trade.to===seat) ? this.tokens[trade.from===seat?trade.to:trade.from].mesh.position : null;
+          const angle=peer ? Math.atan2(peer.x-t.mesh.position.x,peer.z-t.mesh.position.z) : Math.atan2(t.mesh.position.x,t.mesh.position.z);
+          t.mesh.rotation.y=turnTowards(t.mesh.rotation.y,angle,still?1:turnK);
         }
         t.character.update(playDt);
         continue;
@@ -706,6 +746,7 @@ export class Board3D {
       this.pendingDraw = null;
     }
     const drawing = this.city.updateDraws(playDt, still);
+    this.city.setStreetDetail(this.level!=='bassa' && this.rig.zoom<1.38);
     this.city.update(dt, still);
     this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();
@@ -733,7 +774,19 @@ export class Board3D {
     // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
     // basta ripresentare la scena quando cambia qualcosa.
     if(!still || this.dirty || this.skyMoving || moving || !this.rig.settled || !this.dice.visibleUntil){
+      if(this.onEnvironment && this.clock.elapsedTime>=this.nextMix){
+        this.nextMix=this.clock.elapsedTime+.24;
+        const p=this.camera.position;
+        const climate=weatherFor(currentBoard(),this.round,this.weather.mode);
+        const storm=climate==='rain'||climate==='snow';
+        this.onEnvironment({distance:p.length(),x:-p.x,z:-p.z,dayPhase:(this.skyPhase*.25+.5)%1,
+          wind:storm?.88:currentBoard()==='venti'?.68:.27,rain:storm?.85:0});
+      }
       this.renderer.render(this.scene, this.camera);
+      if(this.container.hasAttribute('data-measure')){
+        const {render,memory}=this.renderer.info;
+        this.container.dataset.measure=JSON.stringify({calls:render.calls,triangles:render.triangles,...memory});
+      }
       this.dirty=false;
     }
     this.placeTag();
@@ -866,7 +919,7 @@ export class Board3D {
     const was = this.pointers.delete(e.pointerId);
     if (this.cinema || !was || this.dragged || this.pointers.size) return;
     // un tocco durante un'animazione la salta, invece di selezionare una casella
-    if (this.busy) {
+    if (this.busy || (this.shot && this.shot.kind!=='intro')) {
       this.skip();
       return;
     }
@@ -987,6 +1040,7 @@ export class Board3D {
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.eventFlag.remove();
+    this.projects.dispose();
     this.shops.dispose();
     this.fair.dispose();
     this.weather.dispose();

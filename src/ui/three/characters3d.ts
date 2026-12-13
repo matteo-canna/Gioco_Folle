@@ -142,7 +142,12 @@ class Figure implements Piece {
     chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07);
     chest.position.y = 0.23 + bob * 0.017;
     head.rotation.x = mix(head.rotation.x, hurt ? 0.3 : happy || surprised ? -0.46 : -0.31 + 0.04 * bob);
-    head.rotation.y = mix(head.rotation.y, speed ? 0 : bob * 0.2);
+    head.rotation.y = mix(head.rotation.y, speed ? stride*.07 : bob * 0.2);
+    const cloth=still ? 1 : 1-Math.exp(-dt*8);
+    const {fabric,scarf}=this.model;
+    fabric.rotation.x += (.024*speed+.09*wave+.15*weight-fabric.rotation.x)*cloth;
+    scarf.rotation.z += (.22*stride+.08*wave-scarf.rotation.z)*cloth;
+    scarf.rotation.x += (-.017*speed-.12*weight-scarf.rotation.x)*cloth;
     head.rotation.z = mix(head.rotation.z, happy ? wave * 0.13 : pose === 'idle' ? 0.07 * bob : 0);
     eyes.scale.y = !still && (this.time * tempo + 1) % 3.7 < 0.12 ? 0.09 : hurt ? 0.55 : surprised ? 1.31 : 1;
     smile.scale.y = mix(smile.scale.y, surprised ? 1.8 : happy ? 1.48 : hurt ? 0.46 : 1);
@@ -162,9 +167,12 @@ class Figure implements Piece {
       arm.rotation.x = mix(arm.rotation.x, show ? -1.32 + wave * (present ? 0.22 : 0.59) : hurt ? -0.83 : -swing * 0.87);
       arm.rotation.z = mix(arm.rotation.z, s * (salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
       elbow.rotation.x = mix(elbow.rotation.x, salute && !holding ? -1.82 : holding ? -0.72 + bob * gesture : pose === 'run' ? -1.05 : -0.27);
-      hand.rotation.z = holding ? wave * (raised ? gesture : 0.05) : 0;
+      const plant=speed?Math.max(0,-s*Math.cos(t*speed*tempo)):0;
+      calf.rotation.z=mix(calf.rotation.z,-root.rotation.z*plant);
+      thigh.rotation.z=mix(thigh.rotation.z,s*.035*plant);
+      hand.rotation.z=mix(hand.rotation.z,holding?(show?-.21:0)+wave*(raised?gesture:.05):0);
       hand.rotation.y = holding && prop === 'parasol' ? t * 1.6 : 0;
-      hand.rotation.x = holding && (prop === 'pan' || prop === 'wand') && happy ? wave * 0.89 : 0;
+      hand.rotation.x = mix(hand.rotation.x,holding && (prop === 'pan' || prop === 'wand') && happy ? wave * 0.58 : show ? -.23 : 0);
     }
     if (this.shadow) {
       const y = this.root.parent?.position.y ?? 0;

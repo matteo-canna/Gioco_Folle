@@ -1,0 +1,75 @@
+import { SPEC_NODES } from '../progression/specializations';
+import { CITY_IDS, SPEC_PATHS, type StageView, type StageGoal, type StageDef, type CampaignProgress, type SpecNodeView, type ChallengeAttempt, type ChoiceComparison, type Forecast, type TradeAlternative } from '../contracts/cycle2';
+import { boardTitle,t } from '../i18n';
+import { boardArt } from './boardArt';
+import { projectLabel } from './projectArt';
+import { escapeHtml as esc, money } from './view';
+
+export function objective(g:StageGoal){
+  const n='min' in g?g.min:'count' in g?g.count:'stage' in g?g.stage:undefined;
+  const label=g.kind==='project'?projectLabel(g.projectId):t(`goal2.${g.kind}`);
+  const when='when' in g?' · '+t(`goal2.${g.when}`):'';
+  return label+(n===undefined?'':' ≥ '+n)+when;
+}
+
+export function journal(defs:readonly StageDef[],views:StageView[],progress:CampaignProgress){
+  return `<section class="travel"><h2>${t('book.title')}</h2><div class="city-pages">${CITY_IDS.map((id,i)=>{
+    const stages=defs.filter(d=>d.chapter===id);
+    const completed=stages.filter(d=>views.find(v=>v.id===d.id)?.state==='completed').length;
+    return `<article><header style="background-image:linear-gradient(transparent,#071f2bea),url(${boardArt(id)})">
+      <small>0${i+1} · ${completed}/${stages.length}</small><h3>${esc(boardTitle(id))}</h3></header>
+      ${stages.map(d=>{
+        const v=views.find(x=>x.id===d.id);
+        if(!v)return '';
+        const current=progress.current?.stageId===d.id;
+        const resume=current && !!progress.current?.save;
+        return `<details class="journey-stage ${v.state}" ${current?'open':''}>
+          <summary><b>${d.order}${d.branch?esc(d.id.slice(-1).toUpperCase()):''}</b> ${t(('chapter.'+d.id) as import('../i18n').MsgKey)}
+            <span class="medal ${v.medal}">${v.medal==='none'?v.state==='locked'?'○':'→':'★ '+t(`book.${v.medal}`)}</span></summary>
+          <div><small>${t(`lesson.${d.lesson}`)} · ${t('round.n',{n:d.maxRounds})}</small>
+          <strong>${objective(d.main)}</strong>
+          ${d.optional.map((g,j)=>`<span>${v.optional[j]?'✓':'◇'} ${objective(g)}</span>`).join('')}
+          ${v.state==='locked'?`<small>${t('book.requires')} · ${v.requires.map(id=>{const r=defs.find(x=>x.id===id);return r?esc(boardTitle(r.chapter))+' '+r.order+(r.branch?esc(r.id.slice(-1).toUpperCase()):''):esc(id);}).join(' / ')}</small>`:`<button type="button" class="primary" data-stage="${esc(d.id)}">${t(resume?'setup.continue':'scenarios.play')}</button>`}
+          </div></details>`;
+      }).join('')}</article>`;
+  }).join('')}</div></section>`;
+}
+
+export function outlook(f:Forecast){
+  return `<div class="outlook">${f.bands.map(b=>`<div><strong>${t('round.n',{n:b.rounds})} · ≈ ${money(b.p50)}</strong>
+    <span>P10–P90 · ${money(b.p10)} – ${money(b.p90)}</span>
+    <span>${t('book.risk')} · ${Math.round(100*b.deficit)}%</span></div>`).join('')}
+    ${f.certain.length?`<b>${t('book.due')}</b>`:''}
+    ${f.certain.map(x=>`<span>${t('round.n',{n:x.round})} · ${t(`book.${x.kind}`)} · ${money(x.amount)}</span>`).join('')}</div>`;
+}
+
+export function alternatives(options:TradeAlternative[],names:string[],from:number){
+  const fields=['cash','worth','redeemCost','expectedRent','groups','risk'] as const;
+  return options.slice(0,3).map((a,i)=>`<details class="trade-delta"><summary>${t('studio.compare')} ${i+1} · ${esc(names[a.offer.to])}</summary>
+    ${[a.from,a.to].map((side,j)=>`<b>${esc(names[j?a.offer.to:from])}</b>${fields.map(k=>`<div>${t(`metric.${k}`)} · ${side.before[k]} → ${side.after[k]}</div>`).join('')}`).join('')}
+    <button type="button" data-action="useAlternative" data-option-trade="${i}">${t('book.use')}</button></details>`).join('');
+}
+
+export function specializationTree(nodes:SpecNodeView[]){
+  return `<div class="city-pages">${SPEC_PATHS.map(path=>`<article><h3>${t(`book.${path}`)}</h3>
+    ${nodes.filter(n=>n.path===path).map(n=>{
+      const metric=SPEC_NODES.find(d=>d.id===n.id)?.metric??'games';
+      const title=t(('spec.'+metric) as import('../i18n').MsgKey);
+      return `<div class="tier ${n.state}"><b>${n.state==='done'?'★':'◇'} ${n.tier} · ${title}</b>
+      <progress max="${n.target}" value="${Math.min(n.target,n.value)}" aria-label="${title}"></progress>
+      <small>${n.value}/${n.target}${n.requires.length?' · '+t('book.requires')+' '+t(`book.${path}`)+' '+(n.tier-1):''}</small></div>`;
+    }).join('')}</article>`).join('')}</div>`;
+}
+
+export function archive(attempts:ChallengeAttempt[]){
+  return [...attempts].reverse().map(a=>{
+    const best=Math.max(...attempts.filter(x=>x.equivalence===a.equivalence).map(x=>x.score));
+    return `<div class="tier">${esc(a.date)} · ${a.score} · ${t('book.record')} ${best} (${a.score-best})</div>`;
+  }).join('');
+}
+export function simulation(c:ChoiceComparison,labels:string[]){
+  return `<section class="simulation"><h3>${t('book.simulation')} · ${c.samples}</h3>${c.choices.map((x,i)=>`<div class="tier">
+    <strong>${c.best===i?'★ ':''}${esc(labels[i])}</strong>
+    <span>${t('career.worth')} ≈ ${money(Math.round(x.meanWorth))} · 90% [${Math.round(x.low)}, ${Math.round(x.high)}]</span>
+    <span>${t('studio.victory')} ${Math.round(100*x.winRate)}% · ${t('studio.bankrupt')} ${Math.round(100*x.bankruptRate)}%</span></div>`).join('')}</section>`;
+}

@@ -2,7 +2,7 @@ import { toolIcon } from './mapTools';
 // Impostazioni di comodità: lingua, dimensione del testo, movimento e volumi. Si salvano nel browser
 // e si applicano subito, sia nella schermata iniziale sia in partita.
 import { KEYS, readPref, writePref } from './prefs';
-import { detectLang, getLang, LANGS, setLang, t, type Lang, type MsgKey } from '../i18n';
+import { loadLang, detectLang, getLang, LANGS, setLang, t, type Lang, type MsgKey } from '../i18n';
 import { QUALITIES, type Quality } from './quality';
 import { BACKGROUNDS, DEFAULT_BACKGROUND, type BackgroundId } from './setupBackground';
 export { motionReduced } from './motion';
@@ -140,12 +140,19 @@ export function openSettings(onChange: (s: Settings) => void): void {
   dialog.setAttribute('aria-labelledby', 'settings-title');
   dialog.innerHTML = dialogHtml(loadSettings());
   document.body.append(dialog);
-  dialog.addEventListener('input', (e) => {
+  let revision=0;
+  dialog.addEventListener('input', async (e) => {
     const form = dialog.querySelector<HTMLFormElement>('[data-settings]')!;
     const next = parseSettings(JSON.stringify(Object.fromEntries(new FormData(form))));
     const input = e.target as HTMLInputElement;
     if (input.type === 'range') input.nextElementSibling!.textContent = `${input.value}%`;
     const before = getLang();
+    const seq=++revision;
+    if(resolveLang(next.lang)!==before){
+      try { await loadLang(resolveLang(next.lang)); }
+      catch { if(seq===revision)dialog.innerHTML=dialogHtml(loadSettings()); return; }
+      if(seq!==revision)return;
+    }
     saveSettings(next);
     applySettings(next);
     onChange(next);

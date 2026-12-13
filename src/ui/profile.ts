@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { mergeCareer } from '../progression/career';
 import { mergeStyle } from '../progression/playStyle';
 
+import { mergeSpecs } from '../progression/specializations';
 export const PROFILE_EXT = '.folle-profilo';
 export const OLD_PROFILE_EXT = '.sdrogo-profilo';
 export const PROFILE_VERSION = 1;
@@ -67,6 +68,7 @@ export function mergeProgress(mine: Progress, other: Progress): Progress {
       .slice(0, MAX_HISTORY);
   }
   // la carriera si unisce senza doppioni: reimportare lo stesso profilo non dà altri XP o premi
+  if(a.specs||b.specs)profile.specs=mergeSpecs(a.specs,b.specs);
   const career = mergeCareer(a.career, b.career);
   if (career) profile.career = career;
   const style = mergeStyle(a.style, b.style);

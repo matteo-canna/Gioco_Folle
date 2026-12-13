@@ -1,3 +1,11 @@
+import { ReplayIndex } from '../analysis/replayIndex';
+import { specGameFrom,recordSpecGame } from '../progression/specializations';
+import { tradeVerdict } from '../engine';
+import { forecast } from '../analysis/forecast';
+import { tradeAlternatives, isAlternativeStale } from '../analysis/tradeOptions';
+import { outlook, alternatives } from './journal';
+import { ensureCityRules,usesCityRules } from '../engine';
+import { StageSession } from './campaignView';
 import { expedition, readStyle } from './expedition';
 import { toolIcon } from './mapTools';
 // Controller dell'interfaccia: collega i clic alle azioni del motore e ridisegna la pagina.
@@ -24,7 +32,8 @@ import { BotScheduler } from './bots';
 import { explainBotAction,reactionReasons,fairTrade,teamName,SECRET_GOAL_BONUS } from '../engine';
 import { careerGameKey } from '../progression/career';
 import { analyzeStates,analyzeMatch } from '../analysis/match';
-import { soundFor,moodForState } from './sounds';
+import { musicStateFor } from './audioMix';
+import { soundFor } from './sounds';
 import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
 import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoard } from './boardStore';
 import { setupOffline } from './pwa';
@@ -38,12 +47,13 @@ import { QUICK_SAYS, sayText } from '../net/chat';
 import { turnServers } from '../net/turn';
 import { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
-import { animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
+import { changesBetween, studio } from './studio';
+import { clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
-import { boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
-import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
+import { loadLang, boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
+import { resolveLang, applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
 import { bankerAdvice, dangerAlerts, matchLessons, type Lesson } from './advice';
 import { commentary } from './commentator';
 import { leagueSummaryHtml, loadLeague, recordLeagueGame, saveLeague, type LeagueResult } from './league';
@@ -63,11 +73,12 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 type ViewMode = '3d' | '2d';
 
 const session = new GameSession(ctx);
+const journey=new StageSession(session,ctx);
 // impostazioni di comodità (testo, movimento, volumi): valgono da subito
 const startSettings = loadSettings();
-applySettings(startSettings);
+const initialLanguage=resolveLang(startSettings.lang);
 audio.setVolumes(startSettings.sfxVolume, startSettings.musicVolume);
-translateSplash();
+
 // i tabelloni fatti con l'editor, poi l'ultimo tabellone usato; una partita salvata ha il suo,
 // e session.load() lo sceglie
 loadCustomBoards();
@@ -75,6 +86,7 @@ loadCustomBoards();
 const lastBoard = readPref(KEYS.board);
 useBoard(isLegacyBoard(lastBoard) ? DEFAULT_BOARD : lastBoard);
 session.load();
+journey.restore();
 let selected: string | null = null;
 let error = '';
 let viewMode: ViewMode = webglAvailable() && readPref(KEYS.view) !== '2d' ? '3d' : '2d';
@@ -89,6 +101,8 @@ let newsFrom = session.state?.eventCount ?? 0;
 let lastActorBot = false;
 // scambio che la persona di turno sta preparando
 let tradeDraft: TradeDraft | null = null;
+let savedDraft:{state:GameState;draft:TradeDraft}|null=null;
+let latest:{state:GameState;lines:string[]}|null=null;
 // finestra informativa aperta (panoramica live o scorciatoie tastiera)
 let activeModal: 'overview' | 'shortcuts' | null = null;
 // asta segreta pass-and-play: id del giocatore che ha appena tolto la schermata di privacy
@@ -133,7 +147,7 @@ function phoneTable(): typeof phones {
 
 // salva la partita in corso, tranne quelle online
 function persist(): void {
-  if (!online) session.save();
+  if (!online) {session.save(); if(journey.active)journey.persist();}
 }
 
 function lobbyView(): LobbyView {
@@ -501,6 +515,25 @@ function showSetup(): void {
     },
   }, {
     onScenario: (scenarioId, humanName) => startScenario(scenarioId, humanName),
+    onStage:(id,name)=>{
+      if(!journey.start(id,name,useBoard))return;
+      bots.cancel();
+      destroy3d();
+      activeTournament=null;
+      activeModal=null;
+      lastSetup=null;
+      dailyDay=null;
+      handoffSeat=null;
+      resumeOffered=false;
+      selected=null;
+      tradeDraft=null;
+      newGoals=[];
+      error='';
+      newsFrom=session.state?.eventCount??0;
+      lastActorBot=false;
+      session.save();
+      render();
+    },
     onStartTournament: (players, rules) => startTournament(players, rules),
     onResumeTournament: () => resumeTournament(),
   });
@@ -694,6 +727,7 @@ function controlsHtml(s: GameState): string {
     : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
+    ${!tradeDraft && !waiting && !s.trade && !botToPlay() ? journey.controls(s) : ''}
     ${waiting ? '' : helpHtml(s)}
     ${saysHtml()}
     ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
@@ -875,7 +909,7 @@ function infoHtml(s: GameState): string {
       : online.room.rematch
     : null;
   const onlineRematch = online && s.phase === 'gameOver' ? renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
-  finalBody = s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s, canMoments: !!session.toFile() && keyMoments?.state !== s }) + (leagueResult?.state === s ? leagueSummaryHtml(leagueResult.res) : '') + keyMomentsHtml(s) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : '';
+  finalBody = s.phase === 'gameOver' ? (journey.active ? journey.result : '') + renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament && !journey.active, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s, canMoments: !!session.toFile() && keyMoments?.state !== s }) + (leagueResult?.state === s ? leagueSummaryHtml(leagueResult.res) : '') + keyMomentsHtml(s) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : '';
   return `
     ${s.phase === 'gameOver' ? (finalHidden === s ? `<button type="button" class="primary final-show" data-action="finalShow">${toolIcon('trophy')} ${t('final.show')}</button>` : '') : viewMode === '3d' ? renderEvents(s) : ''}
     ${expedition(s, mySeats(s), viewMode === '3d')}
@@ -917,7 +951,8 @@ function render(): void {
   if (!s || resumeOffered) audio.stopScene();
   else {
     audio.setScene(currentBoard());
-    audio.setMood(moodForState(s));
+    audio.setMusicState(musicStateFor(s));
+    if(viewMode==='2d')audio.setEnvironment({distance:10,x:0,z:0,rain:0,wind:.25,dayPhase:.5});
   }
   if (online && !s) return showLobby();
   if (!s || resumeOffered) return showSetup();
@@ -1014,6 +1049,10 @@ app.addEventListener('keydown', (e) => {
 
 // Seleziona una casella (o la deseleziona) e la descrive a voce.
 function selectSpace(spaceId: string | null): void {
+  if(tradeDraft && spaceId){
+    const box=[...app.querySelectorAll<HTMLInputElement>('#trade-form input[data-trade$="-space"]')].find(x=>x.value===spaceId);
+    if(box){box.click();return;}
+  }
   selected = selected === spaceId ? null : spaceId;
   error = '';
   if (selected && session.state) announce(`${spaceLabel(session.state, board.spaces.findIndex((sp) => sp.id === selected))}. ${t('announce.cardOpen')}`);
@@ -1086,7 +1125,7 @@ function fillPanels(s: GameState): void {
     : '';
   game.classList.toggle('compact-players',compact);
   app.querySelector('.players-list')!.innerHTML = `<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s);
-  for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = openPanels.has(panel.dataset.panel!);
+  for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = panel.open || openPanels.has(panel.dataset.panel!);
   board3d?.setStyle(readStyle());
   // sul telefono, nel 2D, i comandi della vista stanno nel cassetto
   const toolsInDrawer = phone && viewMode === '2d';
@@ -1099,8 +1138,21 @@ function fillPanels(s: GameState): void {
   }
   const finalSlot = app.querySelector('.final-slot');
   if (finalSlot) finalSlot.innerHTML = finalHtml(s);
+  for(const b of app.querySelectorAll<HTMLButtonElement>('[data-action=restoreDraft]'))
+    b.disabled=savedDraft?.state!==s || !!savedDraft?.draft.counter!==!!tradeDraft?.counter;
+  if(latest?.state===s && !s.trade && !s.auction?.secret){
+    const box=document.createElement('details');
+    box.className='ledger';
+    box.innerHTML=`<summary>${t('studio.last')}</summary>${latest.lines.map(line=>`<div>${escapeHtml(line)}</div>`).join('')}`;
+    app.querySelector('.players-list')?.append(box);
+  }
   const handoffSlot = app.querySelector('.handoff-slot');
   if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
+  const passing=!!handoffSlot?.innerHTML;
+  for(const el of game.querySelectorAll<HTMLElement>('.players-list,.hud,.action-bar,.side')){
+    el.inert=passing;
+    el.classList.toggle('shielded',passing);
+  }
   game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
 }
 
@@ -1172,6 +1224,7 @@ function create3d(Board3DClass: typeof Board3D): void {
   board3d.cameraMode = cameraMode;
   board3d.skyMode = skyMode;
   board3d.speed = speed.factor;
+  board3d.onEnvironment=env=>audio.setEnvironment(env);
   board3d.onHop = () => audio.play('hop');
 }
 
@@ -1245,12 +1298,33 @@ function checkGoals(state: GameState): void {
   const seats = mySeats(state);
   // alla prima partita finita il padrone del dispositivo è chi gioca al primo posto da persona
   if (!online && seats.length && ownerName() === null) setOwnerName(state.players[seats[0]].name);
+  const file=session.toFile();
+  const frames=file && file.state===state ? replayStates(file,ctx):[];
+  const bonuses=state.players.map(()=>({auctionsWon:0,fairTrades:0}));
+  for(let i=1;i<frames.length;i++){
+    const prev=frames[i-1],next=frames[i],auction=prev.auction;
+    if(auction && next.auction?.spaceId!==auction.spaceId){
+      const owner=next.ownership[auction.spaceId]?.owner;
+      if(owner!=null && auction.highestBidder===owner)bonuses[owner].auctionsWon++;
+    }
+    const trade=prev.trade;
+    if(trade && file?.actions[i-1]?.type==='acceptTrade' && tradeVerdict(prev,ctx,trade)==='fair'){
+      bonuses[trade.from].fairTrades++;
+      bonuses[trade.to].fairTrades++;
+    }
+  }
   for (const seat of seats) {
     // online il posto è sempre di chi ha il dispositivo; in casa ogni amico ha il suo profilo
     const who = state.players[seat].name;
     const progress = online ? loadProgress() : loadProgressFor(who);
     const base = { state, ctx, seat, stats: state.stats?.[seat] ?? emptyStats(), online: !!online };
     const profile = updateProfile(progress.profile, base, presetId, currentBoard());
+    const earned=recordSpecGame(profile.specs,careerGameKey(state,seat),specGameFrom({...base,...bonuses[seat]}));
+    profile.specs=earned.specs;
+    for(const reward of earned.rewards){
+      const [,path,tier]=reward.split('-');
+      newGoals.push({icon:'★',title:who,prize:t(('book.'+path) as MsgKey)+' '+tier});
+    }
     const last=profile.career?.last;
     if(last && last.key===careerGameKey(state,seat) && !progress.profile.career?.recorded.includes(last.key)){
       newGoals.push({icon:'★',title:state.players[seat].name,prize:`+${last.gain.xp} XP · ${t('career.level')} ${last.gain.levelAfter}`});
@@ -1316,9 +1390,14 @@ function openReplay(startAt?: number): void {
   };
   const frames = replayStates(file,ctx);
   replay = new Replay(frames,file.actions,draw);
-  const moments=analyzeStates(frames,file.actions,ctx).moments;
-  const cuts = moments.length ? moments.map(m=>m.move+1) : highlights(frames);
+  audio.setPace(replay.speed,true);
+  const moments=analyzeStates(frames,file.actions,ctx,{maxMoments:50}).moments;
+  const cuts = moments.length ? [...moments].sort((a,b)=>b.score-a.score).slice(0,5).map(m=>m.move+1).sort((a,b)=>a-b) : highlights(frames);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  if(frames.length>1){
+    const replayContext={board:ctx.board,cards:ctx.cards};
+    studio(dialog,replay,frames,moments,()=>clearTimeout(timer),async()=>(await ReplayIndex.build(file,replayContext)).chapters());
+  }
   if (cuts.length) {
     const clips = document.createElement('button');
     clips.dataset.replay='clips';
@@ -1351,10 +1430,11 @@ function openReplay(startAt?: number): void {
     if (!replay) return;
     clearTimeout(timer);
     if (el.dataset.replay === 'seek') replay.seek(Number(el.value) / 1000);
-    if (el.dataset.replay === 'speed') replay.speed = Number(el.value) as ReplaySpeed;
+    if (el.dataset.replay === 'speed'){ replay.speed=Number(el.value) as ReplaySpeed;audio.setPace(replay.speed,true); }
   });
   dialog.addEventListener('close', () => {
     clearTimeout(timer);
+    audio.setPace(speed.factor);
     replay?.stop();
     replay = null;
     dialog.remove();
@@ -1371,6 +1451,8 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
   const changes = moneyChanges(prev, state);
+  const lines=changesBetween(prev,state);
+  if(lines.length)latest={state,lines};
   const notices = moneyNotices(prev, state);
   if(prev.phase!=='auction' && state.phase!=='auction' && Number.isFinite(speed.factor)){
     const lines=['groupCompleted','rivalry','protectsCash','buildPlan','tradeProposed','counterOffer'];
@@ -1395,6 +1477,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
     if (m && state.phase !== 'gameOver') showMoment(m, playerColor(state.players[m.seat]));
   };
   setTimeout(() => {
+    if(session.state!==state)return;
     if (board3d?.isBusy) finishMove = showResults;
     else showResults();
   }, 0);
@@ -1406,12 +1489,12 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   if (prev.phase !== 'gameOver' && state.phase === 'gameOver') {
     saveLeaderboard(addResult(loadLeaderboard(), state, ctx));
     // campionato tra amici: solo le partite sullo stesso dispositivo con almeno due persone
-    if (!online && dailyDay === null) {
+    if (!online && dailyDay === null && !journey.isChallenge) {
       const res = recordLeagueGame(loadLeague(), state, ctx);
       if (res) saveLeague(res.league);
       leagueResult = res ? { state, res } : null;
     }
-    checkGoals(state);
+    if(!journey.isChallenge)checkGoals(state);
     if (activeTournament && !activeTournament.completed) {
       activeTournament = recordTournamentStage(activeTournament, state, ctx);
       saveTournament(activeTournament);
@@ -1500,6 +1583,22 @@ app.addEventListener('click', (e) => {
       if (navigator.share) void navigator.share({ title: t('keymoments.title'), text: body }).catch(() => undefined);
       else void navigator.clipboard?.writeText(body).then(() => note && (note.textContent = t('keymoments.copied')));
       return;
+    }
+    case 'compareTrades':
+    case 'useAlternative': {
+      if(!tradeDraft || tradeDraft.counter || state.trade)return;
+      const options=tradeAlternatives(state,ctx,state.current,{to:tradeDraft.to,max:3});
+      if(action==='compareTrades'){
+        const panel=target.parentElement?.querySelector('[data-options]');
+        if(panel)panel.innerHTML=alternatives(options,state.players.map(p=>p.name),state.current)||t('fair.none');
+        return;
+      }
+      const option=options[Number(target.dataset.optionTrade)];
+      if(!option || isAlternativeStale(option,state,state.current))return;
+      const {to,give,get}=structuredClone(option.offer);
+      tradeDraft={to,give,get};
+      error='';
+      return render();
     }
     case 'fairTrade': {
       const offer = fairTrade(state, ctx, state.current);
@@ -1599,15 +1698,37 @@ app.addEventListener('click', (e) => {
       }
       return;
     }
-    case 'settings':
+    case 'settings': {
+      const oldSymbols=loadSettings().symbols;
       openSettings((next) => {
         audio.setVolumes(next.sfxVolume, next.musicVolume);
-        if (board3d) board3d.quality = next.quality;
+        if(board3d && next.symbols!==oldSymbols){ destroy3d(); render(); }
+        else if (board3d) board3d.quality = next.quality;
       });
       return;
+    }
     case 'toggleMusic':
       audio.setMusic(!audio.musicOn);
       return render();
+    case 'chainPick':
+      if(myTurn(state) && !botToPlay() && target.dataset.chain && (target.dataset.option==='a'||target.dataset.option==='b'))
+        act({type:'chooseChain',chainId:target.dataset.chain,option:target.dataset.option});
+      return;
+    case 'fund': {
+      const field=target.closest('.city-work')?.querySelector('input');
+      if(myTurn(state) && !botToPlay() && target.dataset.project && field?.reportValidity())
+        act({type:'contributeProject',projectId:target.dataset.project,amount:field.valueAsNumber});
+      return;
+    }
+    case 'saveDraft':
+      if(tradeDraft) savedDraft={state,draft:structuredClone(tradeDraft)};
+      return render();
+    case 'restoreDraft':
+      if(savedDraft?.state===state && tradeDraft && !!savedDraft.draft.counter===!!tradeDraft.counter){
+        tradeDraft=structuredClone(savedDraft.draft);
+        render();
+      }
+      return;
     case 'openTrade': {
       const to = state.players.find((o) => o.id !== state.current && !o.bankrupt)!.id;
       tradeDraft = { to, give: { money: 0, spaces: [] }, get: { money: 0, spaces: [] } };
@@ -1681,6 +1802,7 @@ app.addEventListener('click', (e) => {
     case 'speed':
       speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
       writePref(KEYS.speed, speed.id);
+      audio.setPace(speed.factor);
       if (board3d) board3d.speed = speed.factor;
       return render();
     case 'atlas': {
@@ -1740,6 +1862,11 @@ app.addEventListener('click', (e) => {
       return render();
     case 'undo':
       if (online || !session.undo()) return;
+      latest=null;
+      savedDraft=null;
+      clearMoveEffects();
+      finishMove=null;
+      board3d?.skip();
       error = '';
       selected = null;
       persist();
@@ -1926,6 +2053,13 @@ document.addEventListener('keydown', (e) => {
 });
 
 // nella versione per Mac i file sono già sul computer: niente service worker
+async function boot(){
+try { await loadLang(initialLanguage); }
+catch { startSettings.lang='it'; }
+if(usesCityRules(session.state?.rules))await ensureCityRules();
+applySettings(startSettings);
+audio.setPace(speed.factor);
+translateSplash();
 if (!DESKTOP) setupOffline();
 setupDesktopLinks();
 
@@ -1974,3 +2108,28 @@ window.addEventListener('hashchange', () => {
 
 render();
 void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : []);
+}
+void boot();
+
+app.addEventListener('input',e=>{
+  const slider=e.target as HTMLInputElement;
+  if(slider.matches('[data-resize-finance]')) app.style.setProperty('--finance-height',slider.value+'px');
+});
+
+const forecastLanguages=new WeakMap<GameState,Map<string,string>>();
+// Calcolo su richiesta, solo per il pannello effettivamente aperto.
+app.addEventListener('toggle',event=>{
+  const panel=event.target;
+  const state=session.state;
+  if(!state || !(panel instanceof HTMLDetailsElement) || !panel.open || !panel.isConnected)return;
+  const slot=panel.querySelector<HTMLElement>('[data-outlook]');
+  if(!slot || slot.hasChildNodes())return;
+  const id=Number(slot.dataset.outlook);
+  if(state.players[id]){
+    const key=getLang()+'-'+id;
+    const values=forecastLanguages.get(state)??new Map<string,string>();
+    if(!values.has(key))values.set(key,outlook(forecast(state,ctx,id)));
+    forecastLanguages.set(state,values);
+    slot.innerHTML=values.get(key)!;
+  }
+},true);

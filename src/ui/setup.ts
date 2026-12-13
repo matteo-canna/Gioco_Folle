@@ -1,4 +1,8 @@
 import { styleCard } from './styleCard';
+import { ensureCityRules } from '../engine';
+import { travelBook } from './campaignView';
+import { specializationTree } from './journal';
+import { specViews } from '../progression/specializations';
 import { careerPanel } from './careerPanel';
 import { toolIcon } from './mapTools';
 // Schermata iniziale: chi gioca, personaggi, regole della casa e classifica tra amici.
@@ -194,6 +198,7 @@ export interface OnlineOffer {
 }
 
 export interface ExtraModesOffer {
+  onStage?: (id:string,name:string)=>void;
   onScenario: (scenarioId: string, humanName: string) => void;
   onStartTournament: (players: PlayerSetup[], rules: Partial<GameRules>) => void;
   onResumeTournament: () => void;
@@ -301,6 +306,7 @@ export function renderGoals(who = ''): string {
       <h4>${t('profile.title')} · ${have.size}/${ACHIEVEMENTS.length}</h4>
       ${picker}
       ${careerPanel(p.profile.career)}
+      <details class="travel"><summary>${t('spec.title')}</summary>${specializationTree(specViews(p.profile.specs))}</details>
       ${styleCard(p.profile.style, p.profile.career, board.currency.symbol)}
       <button type="button" data-cup>${toolIcon('trophy')} ${t('tools.preview')}</button>
       <progress class="trophy-progress"  aria-label="${t('profile.title')}" max="${ACHIEVEMENTS.length}" value="${have.size}"></progress>
@@ -456,6 +462,8 @@ export function renderSetup(
                 <select name="evening">${EVENING_MINUTES.map((m) => `<option value="${m}" ${m === 60 ? 'selected' : ''}>${t('setup.eveningMinutes', { n: m })}</option>`).join('')}</select>
               </label>
               <div class="my-rules-save">
+                <button type="button" class="link" data-compare-rules hidden>${t('studio.compare')}</button>
+                <div data-rule-preview></div>
                 <button type="button" class="link" data-myrules-open>${t('myrules.save')}</button>
                 <span class="my-rules-form" data-myrules-form hidden>
                   <input name="myrulesName" maxlength="${MY_RULES_NAME_MAX}" aria-label="${t('myrules.name')}" placeholder="${t('myrules.placeholder')}">
@@ -505,6 +513,8 @@ export function renderSetup(
               <label class="check"><input type="checkbox" name="secretGoals"> ${t('rules.secretGoals', { amount: `${money} ${SECRET_GOAL_BONUS}` })}</label>
               </fieldset>
               <fieldset class="rules-group"><legend>${t('rulesGroup.deals')}</legend><p class="hint">${t('rulesGroup.dealsHint')}</p>
+              <label class="check" data-city-rule><input type="checkbox" name="projects"> ${t('town.projects')}</label>
+              <label class="check" data-city-rule><input type="checkbox" name="chains"> ${t('town.chains')}</label>
               <label class="check"><input type="checkbox" name="shares"> ${toolIcon('chart')} ${t('rules.shares', { n: SHARES_PER_GROUP, pct: Math.round(SHARE_CUT * 100) })}</label>
               <label class="check"><input type="checkbox" name="landmarks"> ${toolIcon('vault')} ${t('rules.landmarks')}</label>
               <label class="check"><input type="checkbox" name="fastAuctions"> ${toolIcon('istantanea')} ${t('rules.fastAuctions')}</label>
@@ -554,6 +564,7 @@ export function renderSetup(
         </div>
         <div class="more-modes tab-panel" role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" ${setupTab === 'modes' ? '' : 'hidden'}>
           <h2 id="modes-title" class="visually-hidden">${t('setup.moreModes')}</h2>
+          ${extraModes?.onStage ? travelBook()+`<details class="travel" data-practice><summary>${t('book.simulation')} · 12</summary></details>`:''}
           <div class="modes-grid">
             ${online ? onlineHtml() : ''}
             <div id="daily-slot">${renderDaily()}</div>
@@ -700,6 +711,32 @@ export function renderSetup(
   );
   const form = document.querySelector<HTMLFormElement>('#setup-form')!;
   if (extraModes) {
+    const training=document.querySelector<HTMLDetailsElement>('[data-practice]');
+    if(training)training.ontoggle=async()=>{
+      if(!training.open||training.dataset.ready)return;
+      training.dataset.ready='1';
+      try{
+        const [module]=await Promise.all([import('./practice'),ensureCityRules()]);
+        if(!training.isConnected)return;
+        const template=document.createElement('template');
+        template.innerHTML=module.practice();
+        const content=template.content.querySelector('details')!;
+        content.querySelector('summary')?.remove();
+        training.append(...Array.from(content.childNodes));
+        training.onclick=e=>{
+          const attempt=(e.target as Element).closest<HTMLElement>('[data-attempt],[data-practice-hint]');
+          if(attempt)module.tryChoice(attempt);
+        };
+      }catch{delete training.dataset.ready;training.open=false;}
+    };
+    document.querySelector('#panel-modes')?.addEventListener('click',async e=>{
+      const id=(e.target as Element).closest<HTMLElement>('[data-stage]')?.dataset.stage;
+      if(!id)return;
+      const name=form.querySelector<HTMLInputElement>('input[name=p0]')?.value.trim()||t('setup.playerN',{n:1});
+      closePicker();
+      await ensureCityRules();
+      if(form.isConnected)extraModes.onStage?.(id,name);
+    });
     document.querySelector('.scenarios-card')?.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-scenario]');
       if (!btn?.dataset.scenario) return;
@@ -817,6 +854,11 @@ export function renderSetup(
       .join('');
     box.setAttribute('aria-label', tn('setup.seats', seats.length));
     const boardInput = form.querySelector<HTMLInputElement>('input[name=board]:checked');
+    const city=['lago','alpi','venti'].includes(boardInput?.value??'');
+    form.querySelectorAll<HTMLElement>('[data-city-rule]').forEach(label=>{
+      label.hidden=!city;
+      label.querySelector('input')!.disabled=!city;
+    });
     form.querySelector('[data-summary-board]')!.textContent = boardInput?.closest('label')?.querySelector('strong')?.textContent ?? '';
     const preset = form.querySelector<HTMLInputElement>('input[name=preset]:checked');
     form.querySelector('[data-summary-preset]')!.textContent = preset?.closest('label')?.querySelector('strong')?.textContent ?? '';
@@ -877,6 +919,8 @@ export function renderSetup(
     field<HTMLInputElement>('pot').checked = false;
     field<HTMLInputElement>('events').checked = !!r.events;
     field<HTMLInputElement>('wheel').checked = !!r.wheel;
+    field<HTMLInputElement>('projects').checked=!!r.projects;
+    field<HTMLInputElement>('chains').checked=!!r.chains;
     field<HTMLInputElement>('shares').checked = !!r.shares;
     field<HTMLInputElement>('landmarks').checked = !!r.landmarks;
     field<HTMLInputElement>('buildCards').checked = !!r.buildCards;
@@ -907,7 +951,36 @@ export function renderSetup(
         .filter((el) => el.name !== 'demo' && el.name !== 'tips')
         .map((el) => [el.name, el instanceof HTMLInputElement ? el.checked : el.value]),
     );
+  const compare=form.querySelector<HTMLButtonElement>('[data-compare-rules]')!;
+  const rulePreview=form.querySelector<HTMLElement>('[data-rule-preview]')!;
+  compare.hidden=!loadMyRules().length;
+  compare.onclick=()=>{
+    if(rulePreview.childElementCount){rulePreview.replaceChildren();return;}
+    const fields=ruleFields();
+    for(const saved of loadMyRules()){
+      const card=document.createElement('details');
+      const title=document.createElement('summary');
+      title.textContent=saved.name;
+      card.append(title);
+      for(const field of form.querySelectorAll<HTMLInputElement|HTMLSelectElement>('.rules-grid [name]')){
+        const key=field.name;
+        const value=saved.fields[key];
+        if(value===undefined||value===fields[key])continue;
+        const format=(v:string|boolean)=>field instanceof HTMLSelectElement ? [...field.options].find(o=>o.value===v)?.textContent??'—' : v?'✓':'×';
+        const label=field.closest('label')?.cloneNode(true) as HTMLElement|undefined;
+        label?.querySelector('select')?.remove();
+        const row=document.createElement('div');
+        row.textContent=(label?.textContent?.trim()||key)+' · '+format(fields[key])+' → '+format(value);
+        card.append(row);
+      }
+      if(card.childElementCount===1)card.append(t('studio.same'));
+      rulePreview.append(card);
+    }
+  };
+  form.addEventListener('change',()=>rulePreview.replaceChildren());
   const refreshMine = (checkIndex?: number) => {
+    compare.hidden=!loadMyRules().length;
+    rulePreview.replaceChildren();
     const list = form.querySelector<HTMLElement>('.types .preset-list')!;
     list.querySelectorAll('.preset.mine').forEach((n) => n.remove());
     list.insertAdjacentHTML('beforeend', myRulesHtml());
@@ -1025,7 +1098,7 @@ export function renderSetup(
   const showError = (text: string) => {
     form.querySelector('[data-setup-error]')!.innerHTML = `<p class="error">${text}</p>`;
   };
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = new FormData(form);
     const demo = data.get('demo') === 'on';
@@ -1055,6 +1128,11 @@ export function renderSetup(
     const presetId = String(data.get('preset') ?? 'custom');
     savePreset(presetId.startsWith('mine:') ? 'custom' : presetId);
     closePicker();
+    const projects=data.has('projects'),chains=data.has('chains');
+    if(projects||chains){
+      await ensureCityRules();
+      if(!form.isConnected)return;
+    }
     onStart({
       players,
       rules: {
@@ -1064,6 +1142,8 @@ export function renderSetup(
         parkPot: data.get('pot') === 'on',
         events: data.get('events') === 'on',
         wheel: data.get('wheel') === 'on',
+        ...(projects?{projects:true}:{}),
+        ...(chains?{chains:true}:{}),
         shares: data.get('shares') === 'on',
         landmarks: data.get('landmarks') === 'on',
         buildCards: data.get('buildCards') === 'on',

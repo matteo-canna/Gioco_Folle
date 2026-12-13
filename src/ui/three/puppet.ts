@@ -54,6 +54,8 @@ export function puppet(look: Appearance) {
   };
   const root = joint('hips', null, 0, 0.68);
   const chest = joint('chest', root, 0, 0.23);
+  const fabric=joint('fabric',chest,0,.22,-.21);
+  const scarf=joint('scarf',chest,.13,.22,.26);
   const head = joint('head', chest, 0, 0.8);
   const eyes = joint('eyes', head, 0, 0.005, 0.411);
   const smile = joint('smile', head, 0, -0.212, 0.392);
@@ -96,7 +98,7 @@ export function puppet(look: Appearance) {
   add(chest, ball, skin, 0, 0.354, 0, 0.153, 0.202, 0.15);
   if (id === 'signora' || id === 'pasticcera') add(root, cone, pants, 0, -0.14, 0, 0.39, 0.4, 0.31);
   if (look.cape && (id === 'mago' || look.item === 'cape' || look.item === 'capeOnly'))
-    add(chest, cone, coat, 0, -0.13, -0.35, 0.44, 0.78, 0.066, 0, 0.32);
+    add(fabric, cone, coat, 0, -0.35, -0.14, 0.44, 0.78, 0.066, 0, 0.32);
 
   for (const { thigh, calf, arm, elbow, hand, s } of limbs) {
     add(thigh, barrel, pants, 0, -0.141, 0, 0.142, 0.32, 0.145);
@@ -135,7 +137,7 @@ export function puppet(look: Appearance) {
   }
   if(gear==='acc-sciarpa'){
     add(chest,barrel,red,0,.24,0,.32,.115,.25);
-    add(chest,ball,red,.13,.04,.26,.074,.24,.036,-.23);
+    add(scarf,ball,red,0,-.18,0,.074,.24,.036,-.23);
   }
   if(gear==='acc-occhiali-sole'){
     for(const s of [-1,1]) add(head,ball,ink,s*.18,0,.505,.162,.116,.032);
@@ -210,5 +212,5 @@ export function puppet(look: Appearance) {
   mesh.bind(new T.Skeleton(bones));
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4);
   mesh.castShadow = mesh.receiveShadow = true;
-  return { mesh, root, head, eyes, smile, chest, limbs, tempo, prop };
+  return { mesh, root, fabric, scarf, head, eyes, smile, chest, limbs, tempo, prop };
 }

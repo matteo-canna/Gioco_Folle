@@ -38,6 +38,7 @@ export interface Profile {
   // carriera: XP, livelli, statistiche per mappa, missioni settimanali e premi estetici
   // (src/progression/career.ts; assente nei profili di prima)
   career?: Career;
+  specs?: import('../contracts/cycle2').SpecProgress;
   // totali per "Il tuo stile di gioco" (src/progression/playStyle.ts; assente nei profili di prima)
   style?: StyleTotals;
 }

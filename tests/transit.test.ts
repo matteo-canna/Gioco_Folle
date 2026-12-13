@@ -3,11 +3,19 @@ import * as T from 'three';
 import {Terrain,dioramaData,artX} from '../src/ui/three/diorama';
 import {crossing,lakeRoutes,railPath,windPhase} from '../src/ui/three/transit';
 
-it('il centro degli scafi resta in acqua e il pontile si apre solo a battello fermo',()=>{
+it('il perimetro degli scafi resta in acqua e il pontile si apre solo a battello fermo',()=>{
   const t=new Terrain(dioramaData('lago')!);
-  for(const pts of lakeRoutes){
+  for(const [i,pts] of lakeRoutes.entries()){
     const curve=new T.CatmullRomCurve3(pts.map(([x,z])=>new T.Vector3(artX(x),0,artX(z))),true);
-    expect(curve.getSpacedPoints(1000).filter(p=>!t.isWater(p.x,p.z))).toEqual([]);
+    const dry=curve.getSpacedPoints(1000).filter((p,j)=>{
+      const d=curve.getTangentAt(j/1000);
+      for(const a of [-1,0,1])for(const b of [-1,0,1]){
+        const x=a*(i?.18:.213),z=b*(i?.069:.073);
+        if(!t.isWater(p.x+x*d.x-z*d.z,p.z+x*d.z+z*d.x))return true;
+      }
+      return false;
+    });
+    expect(dry).toEqual([]);
   }
   for(let i=0;i<1200;i++){
     const c=crossing(i*.1,48,8);

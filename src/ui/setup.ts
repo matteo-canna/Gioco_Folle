@@ -710,7 +710,7 @@ export function renderSetup(
   const form = document.querySelector<HTMLFormElement>('#setup-form')!;
   if (extraModes) {
     document.querySelector('#panel-modes')?.addEventListener('click',e=>{
-      const attempt=(e.target as Element).closest<HTMLElement>('[data-attempt]');
+      const attempt=(e.target as Element).closest<HTMLElement>('[data-attempt],[data-practice-hint]');
       if(attempt)return tryChoice(attempt);
       const id=(e.target as Element).closest<HTMLElement>('[data-stage]')?.dataset.stage;
       if(!id)return;

@@ -1,4 +1,4 @@
-import { EXERCISES, exerciseStart, compareChoices, gradeExercise } from '../analysis/training';
+import { EXERCISES, exerciseStart, hintFor, compareChoices, gradeExercise } from '../analysis/training';
 import { boardChoice,cards } from '../data';
 import { boardTitle,t,spaceName } from '../i18n';
 import { projectLabel } from './projectArt';
@@ -33,6 +33,8 @@ export function practice(){
     ${EXERCISES.map((d,i)=>{const {state,labels}=exercise(i);return `<details class="journey-stage" data-exercise="${i}"><summary>${esc(boardTitle(d.boardId))} · ${i%4+1}</summary>
       <div>${t('studio.reserve')} · ${money(state.players[0].money)}
       ${labels.map((label,j)=>`<button type="button" data-attempt="${j}">${esc(label)}</button>`).join('')}
+      <button type="button" data-practice-hint>${t('spec.hint')} 1/3</button>
+      <ol aria-live="polite"></ol>
       <section aria-live="polite"></section></div></details>`}).join('')}</details>`;
 }
 
@@ -40,11 +42,24 @@ export function tryChoice(button:HTMLElement){
   const box=button.closest<HTMLElement>('[data-exercise]');
   if(!box)return;
   const {state,ctx,def,labels}=exercise(Number(box.dataset.exercise));
+  const used=Number(box.dataset.hints??0);
+  if(button.hasAttribute('data-practice-hint')){
+    const count=hintFor(def,used).length;
+    const first=def.choices[0];
+    const action=first.type;
+    const field=action==='buy'?'lot':action==='bid'?'auction':action==='build'?'build':action==='contributeProject'?'project':'mortgage';
+    const hints=[t('hint.reserve'),t(('hint.'+field) as import('../i18n').MsgKey),t('hint.compare')];
+    box.dataset.hints=String(count);
+    box.querySelector('ol')!.innerHTML=hints.slice(0,count).map(h=>`<li>${esc(h)}</li>`).join('');
+    button.textContent=t('spec.hint')+' '+Math.min(3,count+1)+'/3';
+    if(count===3)button.setAttribute('disabled','');
+    return;
+  }
   const result=compareChoices(state,ctx,def.choices,{samples:12,horizonRounds:3});
   const choice=Number(button.dataset.attempt);
-  const attempt=gradeExercise(def,result,choice,box.dataset.retry?2:1,0);
+  const attempt=gradeExercise(def,result,choice,box.dataset.retry?2:1,used);
   const retry=!attempt.correct&&!box.dataset.retry;
   box.dataset.retry='1';
   box.querySelector('section')!.innerHTML=(attempt.correct?'✓ ':'✗ ')+esc(labels[choice])+(retry?'':simulation(result,labels));
-  box.querySelectorAll('button').forEach(b=>b.disabled=!retry||b===button);
+  box.querySelectorAll<HTMLButtonElement>('[data-attempt]').forEach(b=>b.disabled=!retry||b===button);
 }

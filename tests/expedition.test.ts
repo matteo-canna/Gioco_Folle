@@ -97,13 +97,18 @@ describe('Attori e scenari', () => {
     const life = streetLife(t, streets(id), new T.MeshBasicMaterial());
     for (const m of life.actors) {
       let wet = 0;
+      const last=m.obj.position.clone();
+      let largest=0;
       for (let time=0; time<44; time+=0.1) {
         m.step(time);
         const {x,y,z} = m.obj.position;
+        largest=Math.max(largest,Math.hypot(x-last.x,z-last.z));
+        last.copy(m.obj.position);
         expect(y).toBeGreaterThanOrEqual(t.heightAt(x,z));
         if (t.isWater(x,z) || y < (t.level ?? 0)) wet++;
       }
       expect(wet).toBe(0);
+      expect(largest).toBeLessThan(.18);
     }
     expect(weatherFor(id,3,'auto')).toBe(id === 'alpi' ? 'snow' : 'rain');
     expect(weatherFor(id,3,'clear')).toBe('clear');

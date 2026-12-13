@@ -59,6 +59,11 @@ function offline(): Plugin {
         '',
         '-'.repeat(60),
         '',
+        ...['fraunces', 'plus-jakarta-sans', 'jetbrains-mono'].flatMap((font) => [
+          font + ' (Fontsource Variable Latin), SIL Open Font License 1.1',
+          readFileSync('docs/fonts/' + font + '.txt', 'utf8').trim(),
+          '',
+        ]),
         'three.js (motore 3D), licenza MIT:',
         '',
         readFileSync('node_modules/three/LICENSE', 'utf8').trim(),

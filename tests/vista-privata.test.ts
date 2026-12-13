@@ -84,17 +84,19 @@ describe('vista privata dei telefoni', () => {
         const viewer = seatOfPeer[to];
         expect(viewer).not.toBeUndefined();
         if (msg.t === 'state' && full) expect(leaksSecrets(full, msg.state, viewer)).toEqual([]);
-        if (msg.t !== 'private') continue;
+        const view = msg.t === 'private' ? msg.view : msg.t === 'state' ? msg.priv : undefined;
+        if (msg.t === 'state' && viewer === null) expect(msg.priv).toBeUndefined();
+        if (!view) continue;
         privates++;
         // solo al telefono del posto, mai a chi guarda
-        expect(viewer).toBe(msg.view.seat);
-        expect(leaksPrivate(msg.view, viewer)).toEqual([]);
-        if (msg.view.secretGoal) withGoal++;
-        if (msg.view.advice) withAdvice++;
-        if (msg.view.sealedBid !== null) withBid++;
-        if (msg.view.chains.length) withChains++;
+        expect(viewer).toBe(view.seat);
+        expect(leaksPrivate(view, viewer)).toEqual([]);
+        if (view.secretGoal) withGoal++;
+        if (view.advice) withAdvice++;
+        if (view.sealedBid !== null) withBid++;
+        if (view.chains.length) withChains++;
         // uguale a quella calcolata sullo stato completo dell'oste
-        expect(msg.view).toEqual(privateView(full!, t.ctx, msg.view.seat, msg.view.n, actingPlayer(full!) === msg.view.seat ? { advice: { k: 'why.raiseMoney' } } : {}));
+        expect(view).toEqual(privateView(full!, t.ctx, view.seat, view.n, actingPlayer(full!) === view.seat ? { advice: { k: 'why.raiseMoney' } } : {}));
       }
       // ogni telefono ha la vista del suo posto, aggiornata all'ultimo stato
       for (const [seat, phone] of t.phones) {
@@ -102,7 +104,7 @@ describe('vista privata dei telefoni', () => {
         expect(phone.priv).toEqual(privateView(t.host.state!, t.ctx, seat, t.host.moves, actingPlayer(t.host.state!) === seat ? { advice: { k: 'why.raiseMoney' } } : {}));
       }
       expect(t.watcher.priv).toBeNull();
-      expect(t.sent.some((x) => x.to === 'tel-guarda' && x.msg.t === 'private')).toBe(false);
+      expect(t.sent.some((x) => x.to === 'tel-guarda' && (x.msg.t === 'private' || (x.msg.t === 'state' && x.msg.priv)))).toBe(false);
     }
     expect(privates).toBeGreaterThan(1000);
     expect(withGoal).toBeGreaterThan(0);
@@ -146,6 +148,18 @@ describe('vista privata dei telefoni', () => {
     t.host.act(chooseBotAction(t.host.state!, t.ctx));
     t.net.flush();
     expect(t.sent.some((x) => x.msg.t === 'state')).toBe(true);
-    expect(t.sent.some((x) => x.msg.t === 'private')).toBe(false);
+    expect(t.sent.some((x) => x.msg.t === 'private' || (x.msg.t === 'state' && x.msg.priv))).toBe(false);
+    expect(t.host.refreshPrivate()).toBe(0);
+  });
+
+  it('refreshPrivate manda la vista aggiornata solo al posto chiesto', () => {
+    const t = table(3);
+    t.sent.length = 0;
+    t.host.privateExtras = (_s, seat) => (seat === 2 ? { advice: { k: 'why.bankrupt' } } : {});
+    expect(t.host.refreshPrivate(2)).toBe(1);
+    t.net.flush();
+    expect(t.sent.map((x) => [x.to, x.msg.t])).toEqual([['tel-2', 'private']]);
+    expect(t.phones.get(2)!.priv!.advice).toEqual({ k: 'why.bankrupt' });
+    expect(t.phones.get(1)!.priv!.advice).toBeNull();
   });
 });

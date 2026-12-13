@@ -5,11 +5,12 @@ import { actingPlayer, applyAction, BOT_STYLES, chooseBotAction, createGame, ope
 import { DEFAULT_BOARD } from '../data/boards';
 import { PROTOCOL_VERSION, REMATCH_TIMEOUT_MS, type Member, type NetMessage } from './protocol';
 import { cleanLook, cleanName, cleanRematchReply, uniqueColors } from './sanitize';
-import { SAY_GAP_MS, sayText } from './chat';
+import { FLOOD_BURST, FLOOD_EVERY_MS, RateLimiter, SAY_BURST, SAY_EVERY_MS, SAY_GAP_MS, sayText } from './chat';
 import type { Transport } from './transport';
 import { CONTENT_VERSION } from '../contracts/cycle2';
-import { publicSnapshot, SeqWindow, versionCheck } from './continuity';
+import { compareVersions, publicSnapshot, SeqWindow, versionCheck } from './continuity';
 import { privateView, type PrivateExtras } from './privateView';
+import type { PrivateSeatView } from '../contracts/cycle3';
 import { rematchSetup } from '../ui/session';
 import { format, t, type Message } from '../i18n';
 
@@ -60,6 +61,11 @@ export class HostRoom {
   // Senza, la vista ha solo i dati del motore. false spegne del tutto le viste private.
   privateExtras: ((state: GameState, seat: number) => PrivateExtras) | null | false = null;
   private lastSay = new Map<number, number>();
+  // ciclo 3: limiti per chi manda troppo (reazioni per posto, tutti i messaggi per dispositivo)
+  private sayLimit = new RateLimiter(SAY_BURST, SAY_EVERY_MS);
+  private flood = new RateLimiter(FLOOD_BURST, FLOOD_EVERY_MS);
+  // messaggi scartati perché arrivati troppo in fretta (per le prove e la diagnosi)
+  dropped = 0;
   // conferme, doppioni e chi guarda soltanto (continuity.ts)
   private seqs = new SeqWindow();
   private watchers = new Set<string>();
@@ -116,18 +122,36 @@ export class HostRoom {
   private sendState(peer: string, action: Action | null): void {
     if (!this.state) return;
     const seat = this.seats.get(peer) ?? null;
-    this.transport.send({ t: 'state', state: publicSnapshot(this.state, seat), n: this.moves, action, boardId: this.boardId }, peer);
+    // la vista privata va solo a chi siede a quel posto (mai a chi guarda), dentro lo stato
+    const priv = this.privateFor(seat);
+    this.transport.send({ t: 'state', state: publicSnapshot(this.state, seat), n: this.moves, action, boardId: this.boardId, ...(priv ? { priv } : {}) }, peer);
     this.seqs.sent(peer, this.now());
-    // la vista privata va solo a chi siede a quel posto (mai a chi guarda)
-    if (seat !== null && this.privateExtras !== false && this.state.players[seat]) {
-      let extra: PrivateExtras = {};
-      try {
-        extra = this.privateExtras?.(this.state, seat) ?? {};
-      } catch {
-        extra = {};
-      }
-      this.transport.send({ t: 'private', view: privateView(this.state, this.ctx, seat, this.moves, extra) }, peer);
+  }
+
+  // Vista privata di un posto (null per chi guarda o con le viste spente).
+  private privateFor(seat: number | null): PrivateSeatView | null {
+    if (seat === null || this.privateExtras === false || !this.state?.players[seat]) return null;
+    let extra: PrivateExtras = {};
+    try {
+      extra = this.privateExtras?.(this.state, seat) ?? {};
+    } catch {
+      extra = {};
     }
+    return privateView(this.state, this.ctx, seat, this.moves, extra);
+  }
+
+  // Manda di nuovo la vista privata ai dispositivi seduti (tutti o solo `seat`), per esempio quando
+  // la previsione calcolata in background è pronta. Restituisce a quanti dispositivi è andata.
+  refreshPrivate(seat?: number): number {
+    let sent = 0;
+    for (const [peer, s] of this.seats) {
+      if (seat !== undefined && s !== seat) continue;
+      const view = this.privateFor(s);
+      if (!view) continue;
+      this.transport.send({ t: 'private', view }, peer);
+      sent++;
+    }
+    return sent;
   }
 
   // Stato a tutti i dispositivi collegati (seduti e spettatori).
@@ -184,9 +208,19 @@ export class HostRoom {
   }
 
   private receive(msg: NetMessage, from: string): void {
+    if (!msg || typeof msg !== 'object') return;
+    // un dispositivo che manda troppi messaggi: quelli in più si scartano. Mosse e conferme no:
+    // le mosse fuori turno si rifiutano subito e le conferme seguono gli stati mandati dall'oste.
+    if (msg.t !== 'action' && msg.t !== 'ack' && !this.flood.allow(from, this.now())) {
+      this.dropped++;
+      return;
+    }
     if (msg.t === 'hello') {
-      if (versionCheck({ v: PROTOCOL_VERSION, content: CONTENT_VERSION }, { v: msg.v, content: typeof msg.content === 'number' ? msg.content : undefined }) !== 'ok') {
-        this.transport.send({ t: 'bye', ...why({ k: 'net.version' }) }, from);
+      const content = typeof msg.content === 'number' ? msg.content : undefined;
+      if (versionCheck({ v: PROTOCOL_VERSION, content: CONTENT_VERSION }, { v: msg.v, content }) !== 'ok') {
+        // chi ha il sito vecchio lo sa: "ricarica la pagina" a lui, "aggiorna" a chi ha creato il tavolo
+        const verdict = compareVersions({ protocol: PROTOCOL_VERSION, content: CONTENT_VERSION }, { protocol: Number(msg.v), content: content ?? NaN });
+        this.transport.send({ t: 'bye', ...why({ k: 'net.version' }), verdict }, from);
         return;
       }
       if (typeof msg.key === 'string' && msg.key) this.keyOfPeer.set(from, msg.key.slice(0, 40));
@@ -224,7 +258,10 @@ export class HostRoom {
     }
     if (msg.t === 'say') {
       const seat = this.seats.get(from);
-      if (seat !== undefined) this.say(seat, msg.id);
+      if (seat !== undefined && !this.say(seat, msg.id)) {
+        const retryMs = this.sayRetry(seat);
+        if (retryMs > 0) this.transport.send({ t: 'slowDown', retryMs }, from);
+      }
       return;
     }
     if (msg.t === 'rematchReply') {
@@ -529,10 +566,17 @@ export class HostRoom {
     if (!this.state || typeof id !== 'string' || !sayText(id)) return false;
     const t = this.now();
     if (t - (this.lastSay.get(seat) ?? -Infinity) < SAY_GAP_MS) return false;
+    if (!this.sayLimit.allow(seat, t)) return false;
     this.lastSay.set(seat, t);
     this.transport.send({ t: 'said', seat, id });
     this.onSaid?.(seat, id);
     return true;
+  }
+
+  // Fra quanti ms il posto può mandare un'altra reazione (0 = subito).
+  sayRetry(seat: number): number {
+    const t = this.now();
+    return Math.max(0, (this.lastSay.get(seat) ?? -Infinity) + SAY_GAP_MS - t, this.sayLimit.retryIn(seat, t));
   }
 
   close(): void {

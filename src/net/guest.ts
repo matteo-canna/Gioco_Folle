@@ -8,7 +8,10 @@ import { DEFAULT_BOARD } from '../data/boards';
 import { CONTENT_VERSION } from '../contracts/cycle2';
 import { ACTION_RETRY_MS, MAX_ACTION_RETRIES } from './continuity';
 import { cleanPrivateView } from './privateView';
-import type { PrivateSeatView } from '../contracts/cycle3';
+import type { PrivateSeatView, VersionVerdict } from '../contracts/cycle3';
+
+declare const __BUILD_TIME__: string;
+const BUILD = typeof __BUILD_TIME__ === 'string' ? __BUILD_TIME__ : undefined;
 import { it as italian } from '../i18n/it';
 import { t, type MsgKey, type Params } from '../i18n';
 
@@ -22,6 +25,11 @@ export class GuestRoom {
   seat: number | null = null;
   // ciclo 3: vista privata del proprio posto (privateView.ts), null per chi guarda soltanto
   priv: PrivateSeatView | null = null;
+  // ciclo 3: chi ha il sito vecchio quando l'oste chiude per versione diversa
+  closedVerdict: VersionVerdict | null = null;
+  // reazioni: l'oste ha chiesto di aspettare fino a quest'ora (orologio di questo dispositivo)
+  slowUntil = 0;
+  onSlowDown: ((retryMs: number) => void) | null = null;
   onPrivate: ((view: PrivateSeatView) => void) | null = null;
   members: Member[] = [];
   // come mi chiama l'oste (per riconoscermi nell'elenco)
@@ -54,6 +62,9 @@ export class GuestRoom {
   // l'oste è tornato dopo essere uscito
   onHostBack: (() => void) | null = null;
   private hadHost = false;
+  // dispositivi nella stanza e ultima presentazione (per ripresentarsi se si perde)
+  private peers = new Set<string>();
+  private helloAt = -Infinity;
   // mossa mandata e non ancora confermata da uno stato o da un rifiuto (per riprovare)
   private pending: { action: Action; seq: number; at: number; tries: number } | null = null;
 
@@ -66,10 +77,12 @@ export class GuestRoom {
     private now: () => number = () => Date.now(),
   ) {
     transport.onPeerJoin((peer) => {
+      this.peers.add(peer);
       // ci si presenta a chi entra: risponde solo l'oste
-      if (!this.host) transport.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, look: this.look, key: this.key || undefined, content: CONTENT_VERSION }, peer);
+      if (!this.host) this.hello(peer);
     });
     transport.onPeerLeave((peer) => {
+      this.peers.delete(peer);
       if (peer !== this.host) return;
       // si resta collegati: se l'oste torna (ricaricando la pagina) ci si ripresenta
       this.host = null;
@@ -78,6 +91,11 @@ export class GuestRoom {
       this.onHostLeft?.();
     });
     transport.onMessage((msg, from) => this.receive(msg, from));
+  }
+
+  private hello(peer: string): void {
+    this.helloAt = this.now();
+    this.transport.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, look: this.look, key: this.key || undefined, content: CONTENT_VERSION, ...(BUILD ? { build: BUILD } : {}) }, peer);
   }
 
   get connected(): boolean {
@@ -138,6 +156,7 @@ export class GuestRoom {
         if (msg.action || !prev) this.lastMoveAt = this.now();
         if (msg.state.phase !== 'gameOver') this.rematch = null;
         this.state = msg.state;
+        if (msg.priv !== undefined) this.takePrivate(msg.priv);
         this.onChange?.(prev, msg.state, msg.action);
         // regole della campagna: il loro pezzo serve anche a chi guarda (affitti con i progetti)
         if (usesCityRules(msg.state.rules) && !cityRules()) {
@@ -148,13 +167,9 @@ export class GuestRoom {
         }
         return;
       }
-      case 'private': {
-        const view = cleanPrivateView(msg.view, this.seat);
-        if (!view || (this.priv && view.n < this.priv.n)) return;
-        this.priv = view;
-        this.onPrivate?.(view);
+      case 'private':
+        this.takePrivate(msg.view);
         return;
-      }
       case 'rematch': {
         const clean = cleanRematchProposal(msg, this.state?.players.length);
         if (!clean) return;
@@ -170,11 +185,26 @@ export class GuestRoom {
         this.lastError = reasonText(msg);
         this.onError?.(this.lastError);
         return;
+      case 'slowDown': {
+        const ms = Math.min(Math.max(Number(msg.retryMs) || 0, 0), 60_000);
+        this.slowUntil = this.now() + ms;
+        this.onSlowDown?.(ms);
+        return;
+      }
       case 'bye':
+        if (msg.verdict === 'guestOld' || msg.verdict === 'hostOld' || msg.verdict === 'incompatible' || msg.verdict === 'same') this.closedVerdict = msg.verdict;
         this.closed = reasonText(msg);
         this.onError?.(this.closed);
         return;
     }
+  }
+
+  // Vista privata arrivata (con lo stato o da sola): solo del proprio posto, mai più vecchia.
+  private takePrivate(raw: unknown): void {
+    const view = cleanPrivateView(raw, this.seat);
+    if (!view || (this.priv && view.n < this.priv.n)) return;
+    this.priv = view;
+    this.onPrivate?.(view);
   }
 
   private syncBoard(boardId: string | undefined): void {
@@ -199,6 +229,8 @@ export class GuestRoom {
   // Mossa senza risposta da troppo: si rimanda con lo stesso numero (l'oste non la rifà due volte).
   // Vero se l'ha rimandata.
   checkPending(): boolean {
+    // ciclo 3: senza risposta dell'oste (presentazione persa per strada) ci si ripresenta
+    if (!this.host && !this.closed && this.peers.size && this.now() - this.helloAt >= ACTION_RETRY_MS) for (const peer of this.peers) this.hello(peer);
     const p = this.pending;
     if (!p || !this.host || this.now() - p.at < ACTION_RETRY_MS) return false;
     if (p.tries >= MAX_ACTION_RETRIES) {
@@ -212,8 +244,11 @@ export class GuestRoom {
     return true;
   }
 
-  say(id: string): void {
+  // Falso se l'oste ha chiesto di aspettare (troppe reazioni di fila): l'interfaccia lo mostra.
+  say(id: string): boolean {
+    if (this.now() < this.slowUntil) return false;
     if (this.host && this.seat !== null) this.transport.send({ t: 'say', id }, this.host);
+    return true;
   }
 
   // Risponde alla proposta di rivincita dell'oste ("Ci sto" / "No, grazie").

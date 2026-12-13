@@ -5,6 +5,8 @@ import { cleanLook, cleanName, cleanRematchProposal } from './sanitize';
 import { sayText } from './chat';
 import type { Transport } from './transport';
 import { DEFAULT_BOARD } from '../data/boards';
+import { CONTENT_VERSION } from '../contracts/cycle2';
+import { ACTION_RETRY_MS, MAX_ACTION_RETRIES } from './continuity';
 import { it as italian } from '../i18n/it';
 import { t, type MsgKey, type Params } from '../i18n';
 
@@ -47,6 +49,8 @@ export class GuestRoom {
   // l'oste è tornato dopo essere uscito
   onHostBack: (() => void) | null = null;
   private hadHost = false;
+  // mossa mandata e non ancora confermata da uno stato o da un rifiuto (per riprovare)
+  private pending: { action: Action; seq: number; at: number; tries: number } | null = null;
 
   constructor(
     private transport: Transport,
@@ -58,13 +62,14 @@ export class GuestRoom {
   ) {
     transport.onPeerJoin((peer) => {
       // ci si presenta a chi entra: risponde solo l'oste
-      if (!this.host) transport.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, look: this.look, key: this.key || undefined }, peer);
+      if (!this.host) transport.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, look: this.look, key: this.key || undefined, content: CONTENT_VERSION }, peer);
     });
     transport.onPeerLeave((peer) => {
       if (peer !== this.host) return;
       // si resta collegati: se l'oste torna (ricaricando la pagina) ci si ripresenta
       this.host = null;
       this.moves = -1;
+      this.pending = null;
       this.onHostLeft?.();
     });
     transport.onMessage((msg, from) => this.receive(msg, from));
@@ -76,6 +81,8 @@ export class GuestRoom {
 
   // Millisecondi rimasti a chi è di turno (null: nessun limite, o gioca il computer).
   timeLeft(): number | null {
+    // chiamata ogni secondo dalla pagina: ne approfitta per riprovare una mossa rimasta senza risposta
+    this.checkPending();
     const s = this.state;
     if (!s || this.limitMs === null || s.phase === 'gameOver' || !this.host) return null;
     const who = actingPlayer(s);
@@ -111,6 +118,9 @@ export class GuestRoom {
         this.onPresence?.();
         return;
       case 'state': {
+        // conferma anche gli stati già visti: l'oste smette di rimandarli
+        this.transport.send({ t: 'ack', seq: msg.n, host: from }, from);
+        this.pending = null;
         if (msg.n <= this.moves) return;
         this.syncBoard(msg.boardId);
         const prev = this.state;
@@ -136,6 +146,7 @@ export class GuestRoom {
         if (Number.isInteger(msg.seat) && sayText(msg.id) && this.state && msg.seat >= 0 && msg.seat < this.state.players.length) this.onSaid?.(msg.seat, msg.id);
         return;
       case 'rejected':
+        if (this.pending && msg.seq === this.pending.seq) this.pending = null;
         this.lastError = reasonText(msg);
         this.onError?.(this.lastError);
         return;
@@ -160,7 +171,25 @@ export class GuestRoom {
   send(action: Action): void {
     if (!this.host) return;
     this.lastError = '';
-    this.transport.send({ t: 'action', action, seq: ++this.seq }, this.host);
+    const seq = ++this.seq;
+    this.pending = { action, seq, at: this.now(), tries: 1 };
+    this.transport.send({ t: 'action', action, seq }, this.host);
+  }
+
+  // Mossa senza risposta da troppo: si rimanda con lo stesso numero (l'oste non la rifà due volte).
+  // Vero se l'ha rimandata.
+  checkPending(): boolean {
+    const p = this.pending;
+    if (!p || !this.host || this.now() - p.at < ACTION_RETRY_MS) return false;
+    if (p.tries >= MAX_ACTION_RETRIES) {
+      this.pending = null;
+      this.transport.send({ t: 'resend', from: this.moves, host: this.host }, this.host);
+      return false;
+    }
+    p.tries++;
+    p.at = this.now();
+    this.transport.send({ t: 'action', action: p.action, seq: p.seq }, this.host);
+    return true;
   }
 
   say(id: string): void {

@@ -7,6 +7,8 @@ import { PROTOCOL_VERSION, REMATCH_TIMEOUT_MS, type Member, type NetMessage } fr
 import { cleanLook, cleanName, cleanRematchReply, uniqueColors } from './sanitize';
 import { SAY_GAP_MS, sayText } from './chat';
 import type { Transport } from './transport';
+import { CONTENT_VERSION } from '../contracts/cycle2';
+import { publicSnapshot, SeqWindow, versionCheck } from './continuity';
 import { rematchSetup } from '../ui/session';
 import { format, t, type Message } from '../i18n';
 
@@ -52,6 +54,9 @@ export class HostRoom {
   onSaid: ((seat: number, id: string) => void) | null = null;
   onRematch: (() => void) | null = null;
   private lastSay = new Map<number, number>();
+  // conferme, doppioni e chi guarda soltanto (continuity.ts)
+  private seqs = new SeqWindow();
+  private watchers = new Set<string>();
 
   constructor(
     private transport: Transport,
@@ -97,6 +102,29 @@ export class HostRoom {
     this.onLobby?.(this.members);
   }
 
+  // Stato a un dispositivo: ognuno vede solo i suoi segreti (publicSnapshot).
+  private sendState(peer: string, action: Action | null): void {
+    if (!this.state) return;
+    const seat = this.seats.get(peer) ?? null;
+    this.transport.send({ t: 'state', state: publicSnapshot(this.state, seat), n: this.moves, action, boardId: this.boardId }, peer);
+    this.seqs.sent(peer, this.now());
+  }
+
+  // Stato a tutti i dispositivi collegati (seduti e spettatori).
+  private broadcastState(action: Action | null): void {
+    for (const peer of new Set([...this.seats.keys(), ...this.watchers])) this.sendState(peer, action);
+  }
+
+  // Rimanda l'ultimo stato a chi non l'ha confermato in tempo. Solo agli ospiti che confermano
+  // (le versioni prima del ciclo 2 non confermano mai: a loro non si rimanda niente).
+  resendStale(): string[] {
+    if (!this.state) return [];
+    const peers = [...new Set([...this.seats.keys(), ...this.watchers])].filter((p) => this.seqs.acknowledged(p) >= 0);
+    const stale = this.seqs.stale(peers, this.moves, this.now());
+    for (const p of stale) this.sendState(p, null);
+    return stale;
+  }
+
   // Posti di persone senza nessun dispositivo collegato.
   offlineSeats(): number[] {
     if (!this.state) return [];
@@ -116,6 +144,8 @@ export class HostRoom {
       this.publishLobby();
       return;
     }
+    this.watchers.delete(peer);
+    this.seqs.forgetAck(peer);
     const oldSeat = this.seats.get(peer);
     if (!this.seats.delete(peer)) return;
     if (this.rematch && oldSeat !== undefined && this.rematch.pending.delete(oldSeat)) {
@@ -133,7 +163,7 @@ export class HostRoom {
 
   private receive(msg: NetMessage, from: string): void {
     if (msg.t === 'hello') {
-      if (msg.v !== PROTOCOL_VERSION) {
+      if (versionCheck({ v: PROTOCOL_VERSION, content: CONTENT_VERSION }, { v: msg.v, content: typeof msg.content === 'number' ? msg.content : undefined }) !== 'ok') {
         this.transport.send({ t: 'bye', ...why({ k: 'net.version' }) }, from);
         return;
       }
@@ -152,8 +182,10 @@ export class HostRoom {
         return;
       }
       const seat = this.seatFor(from);
+      if (seat === null) this.watchers.add(from);
+      else this.watchers.delete(from);
       this.transport.send({ t: 'welcome', seat, boardId: this.boardId }, from);
-      this.transport.send({ t: 'state', state: this.state!, n: this.moves, action: null, boardId: this.boardId }, from);
+      this.sendState(from, null);
       if (seat !== null) {
         this.publishPresence();
         this.onChange?.(this.state, this.state!, null);
@@ -183,7 +215,22 @@ export class HostRoom {
       else this.publishRematch();
       return;
     }
+    if (msg.t === 'ack') {
+      if (msg.host === this.transport.selfId) this.seqs.ack(from, msg.seq);
+      return;
+    }
+    if (msg.t === 'resend') {
+      if (msg.host === this.transport.selfId && this.state) this.sendState(from, null);
+      return;
+    }
     if (msg.t === 'action') {
+      // la stessa mossa arrivata due volte (rete che ripete, ospite che riprova): non si rifà,
+      // si rimanda lo stato così l'ospite sa com'è andata
+      if (this.seqs.isDuplicate(from, msg.seq)) {
+        if (this.state) this.sendState(from, null);
+        return;
+      }
+      this.seqs.markAction(from, msg.seq);
       const seat = this.seats.get(from);
       const result: Message | null = seat === undefined ? { k: 'net.watching' } : this.tryApply(seat, msg.action, true);
       if (result) this.transport.send({ t: 'rejected', seq: msg.seq, ...why(result) }, from);
@@ -251,7 +298,7 @@ export class HostRoom {
     }
     this.lastMoveAt = this.now();
     for (const [peer, seat] of this.seats) this.transport.send({ t: 'welcome', seat, boardId: this.boardId }, peer);
-    this.transport.send({ t: 'state', state, n: this.moves, action: null, boardId: this.boardId });
+    this.broadcastState(null);
     this.publishPresence();
     this.onChange?.(null, state, null);
   }
@@ -296,7 +343,7 @@ export class HostRoom {
     this.moves++;
     this.lastMoveAt = this.now();
     const back = byPerson && this.away.delete(seat);
-    this.transport.send({ t: 'state', state: next, n: this.moves, action, boardId: this.boardId });
+    this.broadcastState(action);
     if (back) this.publishPresence();
     this.onChange?.(prev, next, action);
     return null;
@@ -330,6 +377,7 @@ export class HostRoom {
   // Tempo scaduto: da qui in poi per quel posto gioca il computer, finché la persona non fa una mossa.
   // A fine partita controlla anche i 30 secondi della proposta di rivincita.
   checkTimer(): boolean {
+    this.resendStale();
     if (this.rematch && this.rematchTimeLeft() === 0) {
       this.launchRematch();
       return true;
@@ -406,7 +454,10 @@ export class HostRoom {
     });
     // chi non ha accettato non ha più un posto in questa partita: guarda soltanto
     for (const [peer] of this.seats) {
-      if (!newSeats.has(peer)) this.transport.send({ t: 'welcome', seat: null }, peer);
+      if (!newSeats.has(peer)) {
+        this.transport.send({ t: 'welcome', seat: null }, peer);
+        this.watchers.add(peer);
+      }
     }
     this.seatOfKey.clear();
     this.away.clear();

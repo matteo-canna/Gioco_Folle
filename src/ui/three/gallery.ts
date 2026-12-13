@@ -31,7 +31,7 @@ function trophy(count:number,total:number) {
 export function gallery(id:string, progress?:HTMLProgressElement) {
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
   const scene=new T.Scene();
-  const city=progress ? null : new City(id);
+  const city=progress ? null : new City(id,true);
   const model=city?.group ?? trophy(progress!.value,progress!.max);
   const light=new T.DirectionalLight(0xffdfaf,2.5);
   light.position.set(-5,8,4);
@@ -76,7 +76,7 @@ export function gallery(id:string, progress?:HTMLProgressElement) {
     lightSelect.onchange=()=>{setLight(); redraw();};
     studio.querySelector<HTMLSelectElement>('[data-shot]')!.onchange=e=>{
       shot=Number((e.target as HTMLSelectElement).value);
-      const points=id==='lago' ? [[-.6,-2],[-1.6,2.4]] : id==='alpi' ? [[0,0],[1.35,-2.16]] : [[-.9,-.6],[1.94,-1.7]];
+      const points=id==='lago' ? [[-.6,-2],[-1.64,2.44]] : id==='alpi' ? [[0,0],[1.35,-2.16]] : [[-.9,-.6],[1.94,-1.7]];
       const [x,z]=points[shot-1]??[0,0];
       target.set(x,shot===0?0:.32,z);
       redraw();
@@ -132,7 +132,8 @@ export function gallery(id:string, progress?:HTMLProgressElement) {
     const dt=still || !now || !last ? 0 : Math.max(0,Math.min(.06,(now-last)/1000));
     if(now) last=now;
     elapsed+=dt;
-    const angle=Number(slider.value)*Math.PI/180 + (still ? 0 : Math.sin(elapsed*.35)*.38);
+    const preset=shot===2 ? (id==='lago' ? -.86 : id==='alpi' ? .35 : .46) : 0;
+    const angle=preset+Number(slider.value)*Math.PI/180 + (still ? 0 : Math.sin(elapsed*.35)*.38);
     const distance=(city ? [21,12,6][shot] : 5.9)/Math.min(1,camera.aspect);
     const tilt=city ? [.86,.64,.45][shot] : .21;
     camera.position.set(Math.sin(angle)*Math.cos(tilt),Math.sin(tilt),Math.cos(angle)*Math.cos(tilt)).multiplyScalar(distance);

@@ -1,3 +1,7 @@
+import { Projects3D } from './projects3d';
+import { visibleProjects } from '../projectArt';
+import { sites } from '../projectArt';
+import { artX } from './diorama';
 import { Kiosks } from './kiosks';
 import { DistrictScene } from './fair';
 import { Weather } from './weather';
@@ -47,6 +51,7 @@ export class Board3D {
   private finish!: (style: Finish) => void;
   private shot: (Shot & { duration: number; subject: THREE.Object3D | null }) | null = null;
   private focusPlayer = 0;
+  private projects = new Projects3D();
   private shops = new Kiosks();
   private fair = new DistrictScene();
   private eventFlag = document.createElement('span');
@@ -247,6 +252,7 @@ export class Board3D {
 
     // le decorazioni sono disegnate per il centro del tabellone grande: si riducono con lui
     this.city.group.scale.setScalar((boardSide() - 2) / 9);
+    this.city.group.add(this.projects.mesh);
     this.scene.add(this.city.group,this.fair.root,this.shops.mesh);
     this.scene.add(this.fx.group);
 
@@ -323,6 +329,14 @@ export class Board3D {
     }
     if (!prev && state.round === 1 && state.phase !== 'gameOver') this.frameShot('intro',null,1.35);
     if(prev && !this.shot && !this.cinema && this.clock.elapsedTime-this.lastDecision>3){
+      const prior=visibleProjects(prev);
+      const built=visibleProjects(state).find(p=>p.stage>(prior.find(x=>x.id===p.id)?.stage??0));
+      if(built){
+        const [x,z]=sites[built.id];
+        const target=new THREE.Object3D();
+        target.position.set(artX(x),0,artX(z)).multiplyScalar(this.city.group.scale.x);
+        this.frameShot('build',target,1.6);
+      }
       const auction=state.auction;
       if(auction && !auction.secret && auction.highestBidder!==prev.auction?.highestBidder && (auction.bids??0)>=2){
         const lot=this.tiles.find(m=>m.userData.spaceId===auction.spaceId);
@@ -377,6 +391,7 @@ export class Board3D {
     // alla prima partita mostrata il cielo parte già dall'ora giusta
     if (this.skyPhase < 0) this.skyPhase = this.skyMode === 'cycle' ? (this.round - 1) % SKY_STEPS : this.skyMode === 'day' ? 0 : 2;
 
+    if(this.city.ground)this.projects.update(visibleProjects(state),this.city.ground);
     this.shops.update(state);
     this.updateBuildings(state, prev !== null);
     this.setSelected(selected);
@@ -1006,6 +1021,7 @@ export class Board3D {
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.eventFlag.remove();
+    this.projects.dispose();
     this.shops.dispose();
     this.fair.dispose();
     this.weather.dispose();

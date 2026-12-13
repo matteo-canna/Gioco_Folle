@@ -69,3 +69,26 @@ dialog.atlas, dialog.gallery {
   .finance input {display:block;width:100%;accent-color:#248580}
   .chapters :is(select,button),.draft-actions button,.finance summary {min-height:44px}
 }
+.center:has(.project-pin){position:relative}
+.project-pin {position:absolute;width:clamp(18px,5%,40px);transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 2px 2px #142b4066)}
+.project-pin svg{display:block;width:100%}
+[data-rule-preview]:not(:empty){width:100%;padding:12px;line-height:1.55;border:1px solid #afa063;border-radius:12px}
+.travel {padding:clamp(12px,2vw,24px);background:#102e33;border:1px solid #ae9260;border-radius:22px;color:#fff4db;margin-bottom:16px}
+.travel h2,.travel h3 {color:#fff4db}
+.city-pages {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:14px}
+.city-pages article {overflow:hidden;border-radius:14px;border:1px solid #b0915b70;background:#193c40;color:#fff7e2}
+.city-pages header {display:flex;flex-direction:column;justify-content:end;min-height:145px;background-size:cover;background-position:center;padding:16px}
+.city-pages header h3 {margin:4px 0 0;text-shadow:0 1px 5px #111}
+.stage summary {display:flex;align-items:center;min-height:50px;cursor:pointer;gap:8px;padding:8px 12px;border-top:1px solid #ffffff20}
+.stage summary b {display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#ffcf74;color:#162d34}
+.stage.locked summary b {background:#9ab6b8}
+.stage[open] {background:#0d2b30}
+.medal {font-size:.77em;margin-left:auto}
+.medal.oro {color:#ffdc79}
+.medal.bronzo {color:#ffb38b}
+.medal.argento {color:#c6e4ff}
+.stage>div,.tier,.outlook,.outlook>div {display:grid;gap:6px;padding:12px;overflow-wrap:anywhere}
+.tier {border-inline-start:2px solid #ffcc70;margin:8px 10px}
+.tier progress {width:100%;accent-color:#58d4bd}
+.stage button {min-height:44px}
+.simulation {border:1px dashed #c38b37;border-radius:14px;padding:12px}

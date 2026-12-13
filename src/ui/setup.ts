@@ -456,6 +456,8 @@ export function renderSetup(
                 <select name="evening">${EVENING_MINUTES.map((m) => `<option value="${m}" ${m === 60 ? 'selected' : ''}>${t('setup.eveningMinutes', { n: m })}</option>`).join('')}</select>
               </label>
               <div class="my-rules-save">
+                <button type="button" class="link" data-compare-rules hidden>${t('studio.compare')}</button>
+                <div data-rule-preview></div>
                 <button type="button" class="link" data-myrules-open>${t('myrules.save')}</button>
                 <span class="my-rules-form" data-myrules-form hidden>
                   <input name="myrulesName" maxlength="${MY_RULES_NAME_MAX}" aria-label="${t('myrules.name')}" placeholder="${t('myrules.placeholder')}">
@@ -907,7 +909,36 @@ export function renderSetup(
         .filter((el) => el.name !== 'demo' && el.name !== 'tips')
         .map((el) => [el.name, el instanceof HTMLInputElement ? el.checked : el.value]),
     );
+  const compare=form.querySelector<HTMLButtonElement>('[data-compare-rules]')!;
+  const rulePreview=form.querySelector<HTMLElement>('[data-rule-preview]')!;
+  compare.hidden=!loadMyRules().length;
+  compare.onclick=()=>{
+    if(rulePreview.childElementCount){rulePreview.replaceChildren();return;}
+    const fields=ruleFields();
+    for(const saved of loadMyRules()){
+      const card=document.createElement('details');
+      const title=document.createElement('summary');
+      title.textContent=saved.name;
+      card.append(title);
+      for(const field of form.querySelectorAll<HTMLInputElement|HTMLSelectElement>('.rules-grid [name]')){
+        const key=field.name;
+        const value=saved.fields[key];
+        if(value===undefined||value===fields[key])continue;
+        const format=(v:string|boolean)=>field instanceof HTMLSelectElement ? [...field.options].find(o=>o.value===v)?.textContent??'—' : v?'✓':'×';
+        const label=field.closest('label')?.cloneNode(true) as HTMLElement|undefined;
+        label?.querySelector('select')?.remove();
+        const row=document.createElement('div');
+        row.textContent=(label?.textContent?.trim()||key)+' · '+format(fields[key])+' → '+format(value);
+        card.append(row);
+      }
+      if(card.childElementCount===1)card.append(t('studio.same'));
+      rulePreview.append(card);
+    }
+  };
+  form.addEventListener('change',()=>rulePreview.replaceChildren());
   const refreshMine = (checkIndex?: number) => {
+    compare.hidden=!loadMyRules().length;
+    rulePreview.replaceChildren();
     const list = form.querySelector<HTMLElement>('.types .preset-list')!;
     list.querySelectorAll('.preset.mine').forEach((n) => n.remove());
     list.insertAdjacentHTML('beforeend', myRulesHtml());

@@ -653,7 +653,9 @@ export class City {
   private boatPoint = new THREE.Vector3();
   private boatDirection = new THREE.Vector3();
 
-  constructor(boardId = 'citta') {
+  get ground(){return this.terrain;}
+
+  constructor(boardId = 'citta', gallery=false) {
     this.boardId = boardId;
     const rnd = rand(2026);
     const waterHex = boardId === 'isola' ? 0x22a6c4 : boardId === 'valle' ? 0x2c7ea6 : boardId === 'alpi' ? 0x8fd0e0 : boardId === 'venti' ? 0x57f4e3 : boardId === 'lago' ? 0x71d2cf : 0x2a84be;
@@ -687,7 +689,7 @@ export class City {
       this.buildTrafficCars();
     }
     if (!this.terrain) this.buildFloatingSign();
-    this.buildCornerLandmarks();
+    if(!gallery)this.buildCornerLandmarks();
     this.buildHotAirBalloon();
     this.buildBirds(rnd);
     this.buildClouds(rnd);

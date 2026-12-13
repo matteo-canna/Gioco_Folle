@@ -1,3 +1,4 @@
+import { projectArt } from './projectArt';
 import { rentExposure } from '../engine/botPlan';
 import { interestOn } from '../engine/rules';
 import { postcard, gavel } from './cardArt';
@@ -129,7 +130,7 @@ export function housesText(houses: number): string {
 export function renderBoardBox(state: GameState, selected: string | null): string {
   const art = boardArt(currentBoard());
   const artStyle = art ? `;--board-art:url('${art}')` : '';
-  return `<div class="board board-${currentBoard()}" style="${boardStyle()}">${renderBoard(state, selected)}<div class="center ${art ? 'has-art' : ''}" style="${centerStyle()}${artStyle}">${renderTable(state)}</div></div>`;
+  return `<div class="board board-${currentBoard()}" style="${boardStyle()}">${renderBoard(state, selected)}<div class="center ${art ? 'has-art' : ''}" style="${centerStyle()}${artStyle}">${renderTable(state)}${projectArt(state)}</div></div>`;
 }
 
 // Il tabellone è un solo punto di sosta per il tasto Tab: le frecce scorrono le caselle

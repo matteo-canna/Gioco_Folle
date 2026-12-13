@@ -1,6 +1,8 @@
 # Contratti del secondo ciclo (logica per Codex)
 
-Ramo `ia/campagna-simulazione-v2`, base `1e181e3` (PR #99). Tutti i tipi stanno in
+Ramo `ia/campagna-simulazione-v2`, base `1e181e3` (PR #99). Versione finale della consegna.
+Testi suggeriti per l'interfaccia: [`testi-ciclo-2.md`](testi-ciclo-2.md). Bilanciamento: [`bilanciamento-ciclo-2.md`](bilanciamento-ciclo-2.md).
+Compatibilità: [`compatibilita-ciclo-2.md`](compatibilita-ciclo-2.md). Tutti i tipi stanno in
 [`src/contracts/cycle2.ts`](../src/contracts/cycle2.ts) e si importano da lì:
 
 ```ts
@@ -49,8 +51,11 @@ Regole comuni a ogni modulo:
 |---|---|---|
 | `STAGES` | `readonly StageDef[]` | id stabili, ordine di capitolo |
 | `findStage` | `(id: string) => StageDef \| undefined` | |
-| `validateCampaign` | `(stages?: readonly StageDef[]) => string[]` | errori: riferimenti, caselle, cicli, tappe irraggiungibili; `[]` = valida |
-| `createStageGame` | `(id: StageId, ctx: GameContext, humanName?: string) => GameState` | posto 0 umano, avversari computer, `rules.maxRounds` = limite |
+| `validateCampaign` | `(stages?: readonly StageDef[], spaceIds?: (boardId) => Set<string>) => string[]` | errori: riferimenti, caselle, cicli, tappe irraggiungibili; `[]` = valida |
+| `createStageGame` | `(id: StageId, ctx: GameContext, humanName = 'Tu', seed?: number) => GameState` | posto 0 umano, avversari computer, `rules.maxRounds` = limite; lancia `Error` se `ctx` non è la mappa della tappa |
+| `StageTracker` | `new StageTracker(def, initial, ctx)`, `.push(prev, next, action)`, `.outcome()` | segue la tappa mossa per mossa (per l'avanzamento in partita) |
+| `medalFor` | `(main: boolean, optional: readonly boolean[]) => Medal` | |
+| `nextStage` / `isCompleted` / `mergeCampaign` | `(p) => StageId \| null` / `(p, id) => boolean` / `(a, b) => CampaignProgress` | unione idempotente |
 | `evaluateStage` | `(def, initial, actions, ctx) => StageOutcome` | rigioca il registro; non modifica nulla |
 | `stageViews` | `(p: CampaignProgress) => StageView[]` | stato, medaglia, facoltativi |
 | `recordStage` | `(p, outcome, gameKey) => CampaignProgress` | idempotente per `gameKey` (`careerGameKey`) |
@@ -70,6 +75,18 @@ Azione nuova: `{ type: 'contributeProject', projectId, amount }` (fase `roll` o 
 | `PROJECTS` | `readonly ProjectDef[]` (9: `lago-pontile`, `lago-mercato`, `lago-lungolago`, `alpi-stazione`, `alpi-viadotto`, `alpi-rifugio`, `venti-faro`, `venti-darsena`, `venti-terrazze`) |
 | `projectsFor` | `(boardId: string) => ProjectDef[]` |
 | `contributionLimit` | `(state, ctx, projectId, player) => number` (0 = non può) |
+| `contributionMin` | `(state, projectId) => number` |
+| `projectView` | `(state) => ProjectState[]` (per i pannelli) |
+| `projectRentFactor` | `(state, group) => number` (1 = nessun bonus) |
+| `cityOf` | `(ctx) => 'lago' \| 'alpi' \| 'venti' \| null` (dai gruppi del tabellone; editor e mappe vecchie = null: niente progetti) |
+
+Errori dell'azione: `RuleError('err.notNow')` fuori turno, progetto finito o fase sbagliata; `RuleError('err.badAmount')`
+sotto il minimo, sopra il limite del turno o oltre i contanti. Esempio:
+
+```ts
+const s2 = applyAction(s, { type: 'contributeProject', projectId: 'lago-mercato', amount: 60 }, ctx);
+// s2.projects['lago-mercato'].progress === 60, contributors[s.current] === 60
+```
 
 ## 3. Catene (C4) — `src/engine/chains.ts`
 
@@ -81,6 +98,12 @@ conseguenze in scadenza → dividendi dei progetti → evento del quartiere (gi�
 |---|---|
 | `CHAINS` | `readonly ChainDef[]` (4 per città) |
 | `chainChoices` | `(state, ctx, player) => ChainChoiceView[]` |
+| `chainsFor` / `findChain` | `(boardId) => ChainDef[]` / `(id) => ChainDef \| undefined` |
+| `chainMaxCost` | `(option) => number` (per gli avvisi di cassa) |
+
+Una catena si offre quando esce la sua carta o il suo evento; va scelta entro la fine del turno di chi la riceve,
+altrimenti vale la scelta B (`fallback`). Errori dell'azione: `err.notNow` (nessuna catena in attesa per te),
+`err.badChoice` (opzione sconosciuta), `err.noMoney` (la scelta A costa più dei contanti). Chi fallisce perde le catene.
 
 ## 4. Previsione (C5) — `src/analysis/forecast.ts`
 
@@ -90,18 +113,116 @@ conseguenze in scadenza → dividendi dei progetti → evento del quartiere (gi�
 | `forecastKey` | `(state, player) => string` |
 | `isForecastStale` | `(f: Forecast, state) => boolean` |
 
-## 5-11. Altri moduli
+Costo: p50 0,7 ms, p95 2 ms con 200 campioni (contenitore cloud). Calcolarla quando cambia `forecastKey`, non a ogni fotogramma.
 
-| Obiettivo | File | Funzioni principali |
+## 5. Piani dei computer (C6) — `src/engine/botPlans.ts`
+
+| Funzione | Firma | Note |
 |---|---|---|
-| C6 | `src/engine/botPlans.ts` | `botPlans(state, ctx, me, budget?)`, `planAction(state, ctx)` |
-| C7 | `src/analysis/tradeOptions.ts` | `tradeAlternatives(state, ctx, from, opts?)`, `isAlternativeStale(alt, state)` |
-| C8 | `src/analysis/training.ts` | `compareChoices`, `branchAt`, `EXERCISES`, `exerciseStart`, `gradeExercise`, `hintFor` |
-| C9 | `src/progression/specializations.ts` | `SPEC_NODES`, `specGameFrom`, `recordSpecGame`, `specViews`, `mergeSpecs`, `parseSpecs` |
-| C10 | `src/progression/challenges.ts` | `localDate`, `cycleOf`, `challengeFor`, `recordChallenge`, `parseChallenges` |
-| C11 | `src/analysis/replayIndex.ts` + `match.ts` | `ReplayIndex`, `matchChapters`, `filterMoments`, `turningPoints`, `compareMove` |
-| C12 | `src/progression/safeStore.ts` | `safeWrite`, `safeRead`, `previewImport`, `PROTECTED_KEYS` |
-| C13 | `src/net/continuity.ts` | `SeqWindow`, `publicSnapshot`, `versionCheck` |
-| C14-15 | `src/ui/audioMix.ts` | `cityPlanes`, `mixFor`, `musicStateFor`, `nextBarTime`, `VoiceLimiter`, `burstGate` |
+| `botPlans` | `(state, ctx, me, budget = 12) => BotPlan[]` | piani ordinati per punteggio, con `reasons` (codici in `testi-ciclo-2.md`) e `abandonCost` |
+| `planAction` | `(state, ctx) => Action \| null` | null con regole classiche: la partita classica non cambia |
+| `planReserve` | `(state, ctx, me) => number` | riserva di cassa del computer |
 
-Le firme definitive, gli esempi e gli scenari di errore arrivano con le consegne successive (C5, C11, finale).
+`BotProfile.plans = false` spegne i piani (solo per i confronti del laboratorio).
+
+## 6. Alternative di scambio (C7) — `src/analysis/tradeOptions.ts`
+
+`tradeAlternatives(state, ctx, from, { to?, max = 3 }) => TradeAlternative[]`, `isAlternativeStale(alt, state, from) => boolean`.
+Ogni alternativa ha metriche prima/dopo per entrambi (contanti, patrimonio, quartieri, affitto atteso) e il giudizio
+`fair | unfair` di `tradeVerdict`. Lista vuota se non c'è niente di sensato da proporre.
+
+## 7. Allenamento (C8) — `src/analysis/training.ts`
+
+| Funzione | Firma |
+|---|---|
+| `branchAt` | `(file: { initial, actions }, move, ctx) => GameState \| null` |
+| `compareChoices` | `(state, ctx, choices, { samples = 32, horizon = 6, seed? }) => ChoiceComparison` (`best` solo se il limite inferiore al 90% del vantaggio è sopra zero) |
+| `EXERCISES`, `findExercise`, `exerciseStart(def, ctx)` | 12 esercizi, 4 per città |
+| `hintFor(def, used)`, `gradeExercise(def, comparison, choice, attempt, hintsUsed)`, `canRetry(prev)` | |
+
+Tempo: 0,35-0,95 s per confronto: farlo dopo la scelta, non mentre si sceglie.
+
+## 8. Specializzazioni (C9) e sfide (C10)
+
+`src/progression/specializations.ts`: `SPEC_NODES` (3 percorsi × 6), `suggestedPath(style)`, `specGameFrom(input)`,
+`recordSpecGame(p, key, game) => { specs, rewards }` (idempotente per chiave), `specViews(p)`, `specTotals(p)`,
+`mergeSpecs(a, b)`, `parseSpecs(raw)`. Salva l'interfaccia in `sdrogopoli-specializzazioni` con `saveSpecs`.
+
+`src/progression/challenges.ts`: `localDate(now, offsetMinutes)` (il fuso arriva da fuori), `cycleOf(date)`,
+`challengeFor(date)`, `createChallengeGame(def, ctx)`, `challengeScore(outcome, worth)`,
+`recordChallenge(p, def, result, today) => { progress, rewarded, delta }` (premio solo il giorno della sfida e una volta),
+`challengeHistory`, `challengeArchive(today)`, `mergeChallenges`, `parseChallenges`. Chiave `sdrogopoli-sfide`.
+
+## 9. Replay (C11) — `src/analysis/replayIndex.ts`
+
+`new ReplayIndex({ initial, actions }, ctx, every = 30)`: `length`, `stored`, `complete`, `stateAt(i)`, `info(i)`,
+`chapters()`, `turningPoints({ player?, types? })`, `compareMove(move, alternative)`.
+Indice di una partita intera: p50 83 ms (farlo una volta, all'apertura del replay); salto: p50 1,6 ms, p95 4,4 ms.
+`filterMoments(moments, { player?, types? })` in `src/analysis/match.ts` filtra i momenti chiave esistenti.
+
+## 10. Salvataggi sicuri (C12)
+
+`src/progression/safeStore.ts` (nel pacchetto iniziale, nessuna dipendenza):
+
+| Funzione | Firma | Codici |
+|---|---|---|
+| `safeWrite` | `(store, key, json, { maxVersion? }) => SaveResult` | ok, unchanged, invalid, quota, unavailable, future |
+| `safeRead` | `(store, key, { parse, maxVersion?, migrations? }) => LoadResult<T>` | ok, recovered, invalid, unavailable, future |
+| `safeRemove` | `(store, key) => SaveCode` | lascia l'ultimo valore valido in `<chiave>~prec` |
+| `readText` | `(store, key) => string \| null` | per `prefs.readPref` |
+| `migrate` | `(raw, target, steps) => unknown` | un passo per versione |
+| `PROTECTED_KEYS`, `CYCLE2_KEYS`, `backupKey` | | |
+
+`prefs.readPref/writePref/removePref` passano già da qui per le chiavi protette (API invariata).
+`src/progression/saveBundle.ts`: `loadCampaign/saveCampaign`, `loadSpecs/saveSpecs`, `loadChallenges/saveChallenges`,
+`bundleFile(bundle)` (file di profilo esteso, leggibile anche dalle versioni vecchie), `previewImport(mine, text, ops, imported)`
+→ `{ summary: ImportSummary, merged, fingerprint }` senza scrivere, `applyImport(store, preview, progressKey, imported)`,
+`loadImported(store)`. `ops` per il profilo: `{ parse: parseProgress, merge: mergeProgress, count: p => ({ games, unlocked, title }) }`.
+
+Ordine per importare: leggere il file → `previewImport` → mostrare `summary` → alla conferma `applyImport` → rileggere i dati.
+
+## 11. Continuità online (C13) — `src/net/continuity.ts`
+
+Già collegata in `host.ts` e `guest.ts`, nessun lavoro richiesto all'interfaccia: ogni posto riceve
+`publicSnapshot(state, seat)` (niente obiettivi segreti o offerte chiuse altrui, mazzi in ordine alfabetico, niente seme);
+l'ospite conferma ogni stato (`ack`), riprova una mossa senza risposta dopo 3 s (fino a 3 volte, poi chiede lo stato),
+l'oste scarta le mosse doppie e rimanda lo stato a chi non l'ha confermato da 2,5 s (dentro `checkTimer`, già chiamato ogni secondo).
+`versionCheck(host, guest)`: protocollo uguale e, se entrambi la dichiarano, stessa `CONTENT_VERSION`. Versioni prima del ciclo 2
+continuano a giocare (non mandano `ack` né `content`).
+
+## 12. Audio (C14-C15) — `src/ui/audioMix.ts` e `audio.ts`
+
+| Funzione | Firma |
+|---|---|
+| `CITY_PLANES`, `cityPlanes(city)` | tre piani per città: lago acqua/approdi/mercato, alpi valle/treno/stazione, venti onde/darsena/vele |
+| `mixFor(city, env)` | `PlaneMix[]` (gain 0-1,6, pan −1…1, lowpass Hz) |
+| `musicStateFor(state & { me?, projects? })` | `MusicState` |
+| `nextBarTime(now, start, bpm, beatsPerBar = 4)` | secondi |
+| `VoiceLimiter`, `SFX_PRIORITY`, `SFX_DURATION`, `duckFor(sfx)`, `BurstGate.forPace(speed, replay)` | |
+| `audio.setEnvironment(env)`, `audio.setMusicState(state)`, `audio.setPace(speedFactor, replay)` | |
+
+`AudioEnvironment`: `wind` e `rain` 0-1, `dayPhase` 0-1 (0 e 1 mezzanotte, 0,5 mezzogiorno), `distance` in unità della
+scena 3D (8 vicino, 40 lontano), `x`/`z` posizione del centro del tabellone rispetto alla telecamera.
+Il cambio di stato musicale avviene sul primo ottavo della battuta successiva; al massimo 12 effetti insieme;
+musica e ambiente si abbassano sotto vittoria, ultimo giro, quartiere completato, affitto pesante, martelletto.
+
+## 13. Matrice finale: obiettivo → file → prove → risultato
+
+| Obiettivo | File principali | Prove | Risultato |
+|---|---|---|---|
+| C1 | `src/contracts/cycle2.ts`, questo documento, `tests/fixtures/ciclo2/` | `tsc` | contratti e dati di prova |
+| C2 | `src/progression/campaign.ts`, `campaignStages.ts`, `scripts/campagna.ts` | `campagna.test.ts` (26) | 18 tappe valide, tutte completabili (registri in `registri-campagna.json`) |
+| C3 | `src/engine/projects.ts`, `cityLayer.ts`, `rules.ts` | `progetti-catene.test.ts` | 9 progetti, azione annullabile |
+| C4 | `src/engine/chains.ts`, `cityCheck.ts` | `progetti-catene.test.ts` | 12 catene, conseguenze ritardate |
+| C5 | `src/analysis/forecast.ts`, `scripts/previsione.ts` | `previsione.test.ts` | 72-82% dei valori reali dentro la banda 10-90 |
+| C6 | `src/engine/botPlans.ts`, `bot.ts`, `scripts/lib/laboratorio.ts` | `invarianti-ciclo2.test.ts`, laboratorio | vedi `bilanciamento-ciclo-2.md` |
+| C7 | `src/analysis/tradeOptions.ts` | `scambi-alternative.test.ts` | fino a 3 alternative con metriche |
+| C8 | `src/analysis/training.ts` | `allenamento.test.ts` | 12 esercizi, 9 con scelta migliore netta |
+| C9-C10 | `specializations.ts`, `challenges.ts` | `carriera-sfide.test.ts` | unione idempotente, premi una volta |
+| C11 | `src/analysis/replayIndex.ts`, `match.ts` | `replay-avanzato.test.ts` | stati conservati = mosse/30 |
+| C12 | `safeStore.ts`, `saveBundle.ts`, `prefs.ts` | `salvataggi.test.ts` (20) | spazio pieno, scritture rotte, versioni future, import ripetuto |
+| C13 | `src/net/continuity.ts`, `host.ts`, `guest.ts`, `transport.ts` | `continuita.test.ts` (10), `net.test.ts` | partita intera con 8% perse, 6% doppie, 6% in ritardo: stati uguali |
+| C14-C15 | `audioMix.ts`, `audioScenes.ts`, `ambient.ts`, `audio.ts` | `audio-citta.test.ts` (12), `audio.test.ts` | zero nodi e timer dopo 20 cambi di scena |
+| C16 | `scripts/laboratorio.ts`, `scripts/lib/laboratorio.ts` | `npm run laboratorio` | `laboratorio-ciclo-2.md` |
+| C17 | `src/analysis/invariants.ts`, `scripts/impronte.ts`, `scripts/prestazioni.ts` | `invarianti-ciclo2.test.ts` | partite classiche identiche a main; `prestazioni-ciclo-2.md` |
+| C18 | `docs/*-ciclo-2.md` | | questo documento |

@@ -1,0 +1,202 @@
+{
+ "seeds": 100,
+ "planSeeds": 30,
+ "classic": {
+  "games": 900,
+  "finished": 896,
+  "unreachable": 4,
+  "roundsMedian": 47,
+  "roundsP95": 85,
+  "msMedian": 93.00832000000082,
+  "msP95": 206.55068000000028,
+  "firstSeatEdge": {
+   "2": {
+    "wins": 127,
+    "games": 298,
+    "share": 0.4261744966442953,
+    "expected": 0.5
+   },
+   "3": {
+    "wins": 105,
+    "games": 299,
+    "share": 0.3511705685618729,
+    "expected": 0.3333333333333333
+   },
+   "4": {
+    "wins": 85,
+    "games": 299,
+    "share": 0.2842809364548495,
+    "expected": 0.25
+   }
+  },
+  "winsBySeat": {
+   "2": [
+    127,
+    171
+   ],
+   "3": [
+    105,
+    80,
+    114
+   ],
+   "4": [
+    85,
+    73,
+    74,
+    67
+   ]
+  },
+  "winsByLevel": {
+   "normale": {
+    "wins": 284,
+    "seats": 903
+   },
+   "difficile": {
+    "wins": 431,
+    "seats": 900
+   },
+   "facile": {
+    "wins": 181,
+    "seats": 897
+   }
+  },
+  "winsByStyle": {
+   "equilibrato": {
+    "wins": 164,
+    "seats": 513
+   },
+   "costruttore": {
+    "wins": 198,
+    "seats": 564
+   },
+   "collezionista": {
+    "wins": 183,
+    "seats": 567
+   },
+   "prudente": {
+    "wins": 181,
+    "seats": 558
+   },
+   "mercante": {
+    "wins": 170,
+    "seats": 498
+   }
+  },
+  "tradesPerGame": 2.3555555555555556,
+  "auctionsPerGame": 8.642222222222221,
+  "bankruptciesPerGame": 1.9933333333333334,
+  "varietyPerGame": 15.377777777777778,
+  "anomalies": 0,
+  "anomalyKinds": {}
+ },
+ "campaign": {
+  "games": 900,
+  "finished": 893,
+  "unreachable": 7,
+  "roundsMedian": 44,
+  "roundsP95": 78,
+  "msMedian": 133.8168810000061,
+  "msP95": 294.77502100000856,
+  "firstSeatEdge": {
+   "2": {
+    "wins": 150,
+    "games": 296,
+    "share": 0.5067567567567568,
+    "expected": 0.5
+   },
+   "3": {
+    "wins": 115,
+    "games": 299,
+    "share": 0.38461538461538464,
+    "expected": 0.3333333333333333
+   },
+   "4": {
+    "wins": 98,
+    "games": 298,
+    "share": 0.3288590604026846,
+    "expected": 0.25
+   }
+  },
+  "winsBySeat": {
+   "2": [
+    150,
+    146
+   ],
+   "3": [
+    115,
+    86,
+    98
+   ],
+   "4": [
+    98,
+    64,
+    74,
+    62
+   ]
+  },
+  "winsByLevel": {
+   "normale": {
+    "wins": 302,
+    "seats": 903
+   },
+   "difficile": {
+    "wins": 379,
+    "seats": 900
+   },
+   "facile": {
+    "wins": 212,
+    "seats": 897
+   }
+  },
+  "winsByStyle": {
+   "equilibrato": {
+    "wins": 154,
+    "seats": 513
+   },
+   "costruttore": {
+    "wins": 197,
+    "seats": 564
+   },
+   "collezionista": {
+    "wins": 198,
+    "seats": 567
+   },
+   "prudente": {
+    "wins": 163,
+    "seats": 558
+   },
+   "mercante": {
+    "wins": 181,
+    "seats": 498
+   }
+  },
+  "tradesPerGame": 2.6455555555555557,
+  "auctionsPerGame": 8.36111111111111,
+  "bankruptciesPerGame": 1.988888888888889,
+  "varietyPerGame": 17.22111111111111,
+  "anomalies": 0,
+  "anomalyKinds": {}
+ },
+ "plans": {
+  "games": 90,
+  "withPlans": {
+   "wins": 49,
+   "seats": 180,
+   "bankrupt": 131,
+   "contributions": 850
+  },
+  "withoutPlans": {
+   "wins": 41,
+   "seats": 180,
+   "bankrupt": 139
+  },
+  "roundsMedian": 46,
+  "roundsMedianBaseline": 42,
+  "variety": 18.18888888888889,
+  "varietyBaseline": 16.9
+ },
+ "anomalies": {
+  "classic": [],
+  "campaign": []
+ }
+}

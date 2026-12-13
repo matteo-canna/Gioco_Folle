@@ -37,6 +37,9 @@ export type BotStyle = 'equilibrato' | 'costruttore' | 'collezionista' | 'pruden
 export interface BotProfile {
   level: BotLevel;
   style: BotStyle;
+  // piani per progetti e catene (ciclo 2): false = sceglie sempre la via semplice e non finanzia
+  // progetti. Serve solo ai confronti del laboratorio; assente = piani attivi.
+  plans?: boolean;
 }
 
 // Aspetto del personaggio-pedina. Il motore non lo usa nelle regole.

@@ -167,9 +167,12 @@ class Figure implements Piece {
       arm.rotation.x = mix(arm.rotation.x, show ? -1.32 + wave * (present ? 0.22 : 0.59) : hurt ? -0.83 : -swing * 0.87);
       arm.rotation.z = mix(arm.rotation.z, s * (salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
       elbow.rotation.x = mix(elbow.rotation.x, salute && !holding ? -1.82 : holding ? -0.72 + bob * gesture : pose === 'run' ? -1.05 : -0.27);
-      hand.rotation.z = holding ? wave * (raised ? gesture : 0.05) : 0;
+      const plant=speed?Math.max(0,-s*Math.cos(t*speed*tempo)):0;
+      calf.rotation.z=mix(calf.rotation.z,-root.rotation.z*plant);
+      thigh.rotation.z=mix(thigh.rotation.z,s*.035*plant);
+      hand.rotation.z=mix(hand.rotation.z,holding?(show?-.21:0)+wave*(raised?gesture:.05):0);
       hand.rotation.y = holding && prop === 'parasol' ? t * 1.6 : 0;
-      hand.rotation.x = holding && (prop === 'pan' || prop === 'wand') && happy ? wave * 0.89 : 0;
+      hand.rotation.x = mix(hand.rotation.x,holding && (prop === 'pan' || prop === 'wand') && happy ? wave * 0.58 : show ? -.23 : 0);
     }
     if (this.shadow) {
       const y = this.root.parent?.position.y ?? 0;

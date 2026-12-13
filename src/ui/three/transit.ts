@@ -45,6 +45,13 @@ export function pier(t:Terrain){
   }
   for(let i=0;i<7;i++) box(dock,i%2?0xbd4134:0xffe6be,(i-3)*.052,.233,.86,.052,.04,.282).rotation.x=.19;
   for(const s of [-1,1]) box(dock,0x713823,s*.13,.12,.87,.018,.24,.018);
+  // Serrande e ceste del mercato all’arrivo del battello.
+  let market=0;
+  const stalls=[-1,1].map(s=>{
+    const shutter=box(obj,0x30796d,s*.071,.108,.758,.126,.146,.014);
+    const fruit=box(obj,s>0?0xffba39:0xdf583a,s*.084,.054,.723,.062,.047,.061);
+    return {shutter,fruit};
+  });
   const hinge=new T.Group();
   hinge.position.set(0,.019,.217);
   obj.add(hinge);
@@ -58,6 +65,12 @@ export function pier(t:Terrain){
   });
   const step=(time:number)=>{
     const {phase,ramp}=crossing(time,48,8);
+    const opening=Math.max(ramp,market/3);
+    for(const {shutter,fruit} of stalls){
+      shutter.scale.y=.146-.13*opening;
+      shutter.position.y=.181-shutter.scale.y/2;
+      fruit.visible=opening>.45;
+    }
     hinge.rotation.x=1.48*(1-ramp);
     people.forEach((p,i)=>{
       const u=T.MathUtils.smoothstep(phase,1+i*.82,3.8+i*.82);
@@ -68,7 +81,7 @@ export function pier(t:Terrain){
     });
   };
   step(0);
-  return {dock,obj,step};
+  return {dock,obj,step,setMarket:(stage:number)=>{market=stage;}};
 }
 
 export function railPath(t:Pick<Terrain,'heightAt'>){

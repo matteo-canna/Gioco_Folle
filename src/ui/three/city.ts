@@ -1,5 +1,5 @@
 import { gardens, balconies } from './gardens';
-import { crossing, lakeRoutes, pier, railway, windPhase } from './transit';
+import { crossing, lakeRoutes, pier, railPath, railway, windPhase } from './transit';
 import { alpineRiver, paintLand, scenery, streets, streetLife, woodland } from './landscape';
 import { foliage, waves } from './nature';
 // Diorama urbano realistico HD+ (v2) per Gioco Folle!:
@@ -634,6 +634,19 @@ export class City {
   private dayWater: number;
   private rotors: THREE.Group[] = [];
   private movers: Mover[] = [];
+  private setMarket?:(stage:number)=>void;
+  private localActors:Mover[]=[];
+  updateDistricts(market:number,lighthouse:number){
+    this.setMarket?.(market);
+    if(this.boardId==='venti' && this.lighthouseBeam){
+      this.lighthouseBeam.scale.z=.53+.13*lighthouse;
+      this.lighthouseBeam.rotation.x=-.04;
+    }
+    for(const m of this.movers)if(m.obj.name==='port')m.step(this.time);
+  }
+  setStreetDetail(near:boolean){
+    for(let i=3;i<this.localActors.length;i++)this.localActors[i].obj.visible=near && this.localActors[0].obj.visible;
+  }
   private chimneys: THREE.Vector3[] = [
     new THREE.Vector3(1.14, 0.72, 3.06), // Club Nautico
     new THREE.Vector3(-2.95, 1.56, 2.02), // Borgo Vecchio
@@ -777,6 +790,7 @@ export class City {
       this.group.add(scenery(t,boardId,roads), gardens(t,boardId,roads));
       const local = streetLife(t, roads, this.lampMat);
       this.group.add(local.posts, ...local.actors.map(m => m.obj));
+      this.localActors=local.actors;
       this.movers.push(...local.actors);
       for (const [x,z] of local.positions.slice(0,2)) {
         const light = new THREE.PointLight(0xffb54a, 0, 0.95);
@@ -1282,7 +1296,12 @@ export class City {
     // galleria del trenino
     const portal = new THREE.Group();
     portal.position.set(artX(790), this.gy(790, 50, 0.08) - 0.02, artX(50));
-    portal.rotation.y = 0.5;
+    if(this.terrain){
+      const rail=railPath(this.terrain);
+      portal.position.copy(rail.getPointAt(1));
+      portal.lookAt(rail.getPointAt(.96));
+      portal.scale.set(1.72,1.83,1.2);
+    }else portal.rotation.y = 0.5;
     const arch = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.035, 8, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8c8c86, roughness: 0.9 }));
     arch.position.y = 0.08;
     const hole = new THREE.Mesh(new THREE.CircleGeometry(0.075, 16, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x0b0b0b }));
@@ -1292,7 +1311,9 @@ export class City {
       jamb.position.set(s * 0.09, 0.04, 0);
       portal.add(jamb);
     }
-    portal.add(arch, hole);
+    const tunnel=new THREE.Mesh(new THREE.PlaneGeometry(.145,.084),hole.material);
+    tunnel.position.set(0,.04,.004);
+    portal.add(arch,hole,tunnel);
     this.group.add(portal);
 
     // piloni della funivia (in alto a destra e accanto al torrente)
@@ -1496,6 +1517,8 @@ export class City {
     if(this.terrain){
       const port=pier(this.terrain);
       this.group.add(port.dock,port.obj);
+      this.setMarket=port.setMarket;
+      port.obj.name='port';
       this.movers.push(port);
     }
     this.boats.push(this.makeSteamer());
@@ -2788,7 +2811,7 @@ export class City {
       else this.windmillBlades.rotation.z = -this.time * 0.72;
     }
     this.rotors.forEach((r, i) => (r.rotation.z = -this.breeze.value * (0.62 + i * 0.09)));
-    if (this.movers[0]?.obj.visible) for (const m of this.movers) m.step(this.time);
+    if (this.movers[0]?.obj.visible) for (const m of this.movers) if(m.obj.visible)m.step(this.time);
 
     // 5. Mongolfiera in volo lento e fiamma calda
     if (this.balloonGroup && this.balloonGroup.visible) {

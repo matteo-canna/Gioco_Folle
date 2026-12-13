@@ -31,7 +31,8 @@ import { BotScheduler } from './bots';
 import { explainBotAction,reactionReasons,fairTrade,teamName,SECRET_GOAL_BONUS } from '../engine';
 import { careerGameKey } from '../progression/career';
 import { analyzeStates,analyzeMatch } from '../analysis/match';
-import { soundFor,moodForState } from './sounds';
+import { musicStateFor } from './audioMix';
+import { soundFor } from './sounds';
 import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
 import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoard } from './boardStore';
 import { setupOffline } from './pwa';
@@ -920,7 +921,8 @@ function render(): void {
   if (!s || resumeOffered) audio.stopScene();
   else {
     audio.setScene(currentBoard());
-    audio.setMood(moodForState(s));
+    audio.setMusicState(musicStateFor(s));
+    if(viewMode==='2d')audio.setEnvironment({distance:10,x:0,z:0,rain:0,wind:.25,dayPhase:.5});
   }
   if (online && !s) return showLobby();
   if (!s || resumeOffered) return showSetup();
@@ -1192,6 +1194,7 @@ function create3d(Board3DClass: typeof Board3D): void {
   board3d.cameraMode = cameraMode;
   board3d.skyMode = skyMode;
   board3d.speed = speed.factor;
+  board3d.onEnvironment=env=>audio.setEnvironment(env);
   board3d.onHop = () => audio.play('hop');
 }
 
@@ -1357,6 +1360,7 @@ function openReplay(startAt?: number): void {
   };
   const frames = replayStates(file,ctx);
   replay = new Replay(frames,file.actions,draw);
+  audio.setPace(replay.speed,true);
   const moments=analyzeStates(frames,file.actions,ctx,{maxMoments:50}).moments;
   const cuts = moments.length ? [...moments].sort((a,b)=>b.score-a.score).slice(0,5).map(m=>m.move+1).sort((a,b)=>a-b) : highlights(frames);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1396,10 +1400,11 @@ function openReplay(startAt?: number): void {
     if (!replay) return;
     clearTimeout(timer);
     if (el.dataset.replay === 'seek') replay.seek(Number(el.value) / 1000);
-    if (el.dataset.replay === 'speed') replay.speed = Number(el.value) as ReplaySpeed;
+    if (el.dataset.replay === 'speed'){ replay.speed=Number(el.value) as ReplaySpeed;audio.setPace(replay.speed,true); }
   });
   dialog.addEventListener('close', () => {
     clearTimeout(timer);
+    audio.setPace(speed.factor);
     replay?.stop();
     replay = null;
     dialog.remove();
@@ -1764,6 +1769,7 @@ app.addEventListener('click', (e) => {
     case 'speed':
       speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
       writePref(KEYS.speed, speed.id);
+      audio.setPace(speed.factor);
       if (board3d) board3d.speed = speed.factor;
       return render();
     case 'atlas': {
@@ -2018,6 +2024,7 @@ async function boot(){
 try { await loadCatalog(initialLanguage); }
 catch { startSettings.lang='it'; }
 applySettings(startSettings);
+audio.setPace(speed.factor);
 translateSplash();
 if (!DESKTOP) setupOffline();
 setupDesktopLinks();

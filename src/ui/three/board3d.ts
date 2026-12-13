@@ -1,3 +1,4 @@
+import { weatherFor } from './weather';
 import { Projects3D } from './projects3d';
 import { visibleProjects } from '../projectArt';
 import { sites } from '../projectArt';
@@ -90,6 +91,8 @@ export class Board3D {
     this.finish(finish);
     this.wake();
   }
+  onEnvironment?: (env:import('../../contracts/cycle2').AudioEnvironment)=>void;
+  private nextMix=0;
   private lastDecision=-Infinity;
   private frameShot(kind: Shot['kind'], subject: THREE.Object3D | null, duration: number) {
     if (this.cameraMode !== 'follow' || this.reduceMotion || this.rig.moved || !Number.isFinite(this.speed)) return;
@@ -391,7 +394,11 @@ export class Board3D {
     // alla prima partita mostrata il cielo parte già dall'ora giusta
     if (this.skyPhase < 0) this.skyPhase = this.skyMode === 'cycle' ? (this.round - 1) % SKY_STEPS : this.skyMode === 'day' ? 0 : 2;
 
-    if(this.city.ground)this.projects.update(visibleProjects(state),this.city.ground);
+    if(this.city.ground){
+      const projects=visibleProjects(state);
+      this.city.updateDistricts(projects.find(p=>p.id==='lago-mercato')?.stage??0,projects.find(p=>p.id==='venti-faro')?.stage??3);
+      this.projects.update(projects,this.city.ground);
+    }
     this.shops.update(state);
     this.updateBuildings(state, prev !== null);
     this.setSelected(selected);
@@ -740,6 +747,7 @@ export class Board3D {
       this.pendingDraw = null;
     }
     const drawing = this.city.updateDraws(playDt, still);
+    this.city.setStreetDetail(this.level!=='bassa' && this.rig.zoom<1.38);
     this.city.update(dt, still);
     this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();
@@ -767,7 +775,19 @@ export class Board3D {
     // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
     // basta ripresentare la scena quando cambia qualcosa.
     if(!still || this.dirty || this.skyMoving || moving || !this.rig.settled || !this.dice.visibleUntil){
+      if(this.onEnvironment && this.clock.elapsedTime>=this.nextMix){
+        this.nextMix=this.clock.elapsedTime+.24;
+        const p=this.camera.position;
+        const climate=weatherFor(currentBoard(),this.round,this.weather.mode);
+        const storm=climate==='rain'||climate==='snow';
+        this.onEnvironment({distance:p.length(),x:-p.x,z:-p.z,dayPhase:(this.skyPhase*.25+.5)%1,
+          wind:storm?.88:currentBoard()==='venti'?.68:.27,rain:storm?.85:0});
+      }
       this.renderer.render(this.scene, this.camera);
+      if(this.container.hasAttribute('data-measure')){
+        const {render,memory}=this.renderer.info;
+        this.container.dataset.measure=JSON.stringify({calls:render.calls,triangles:render.triangles,...memory});
+      }
       this.dirty=false;
     }
     this.placeTag();
@@ -900,7 +920,7 @@ export class Board3D {
     const was = this.pointers.delete(e.pointerId);
     if (this.cinema || !was || this.dragged || this.pointers.size) return;
     // un tocco durante un'animazione la salta, invece di selezionare una casella
-    if (this.busy) {
+    if (this.busy || this.shot) {
       this.skip();
       return;
     }

@@ -283,15 +283,25 @@ export function streetLife(t: Terrain, roads: T.CatmullRomCurve3[], lights: T.Ma
       for (const s of [-1,1]) legs.push(part(obj,0x26405b,s*0.016,0.037,0,0.021,0.069,0.023));
     }
     const p = new T.Vector3(), dir = new T.Vector3();
+    // Trova il tratto continuo più lungo sulla corsia effettiva, prima di animare.
+    const side=car ? .042 : [.052,-.052,.052,-.052][i-1];
+    let start=0,end=0,run=0;
+    for(let j=0;j<=384;j++){
+      road.getPointAt(j/384,p);
+      road.getTangentAt(j/384,dir);
+      const x=p.x+dir.z*side,z=p.z-dir.x*side;
+      if(t.isWater(x,z)||t.heightAt(x,z)<(t.level??-1))run=j+1;
+      else if(j-run>end-start){start=run;end=j;}
+    }
     const step = (time:number) => {
       // Due passeggiate parallele con una pausa al termine di ogni tratta.
-      const clock=time+(i===3?1.3:i*2.7);
+      const clock=time+(i===3||i===2?5.4:i*2.7);
       const cycle=clock%23;
       const phase=car ? time*.38 : (Math.floor(clock/23)+Math.min(1,cycle/19))*Math.PI;
-      const u = 0.5 - Math.cos(phase) * 0.485;
+      const u = (start+(end-start)*(0.5-Math.cos(phase)*.485))/384;
       road.getPointAt(u,p);
       road.getTangentAt(u,dir);
-      const side = i % 2 ? 0.042 : -0.032;
+
       const x = p.x + dir.z*side, z = p.z - dir.x*side;
       if(t.isWater(x,z)) return;
       const y = t.heightAt(x,z);

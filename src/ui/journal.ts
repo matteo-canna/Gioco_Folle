@@ -23,7 +23,7 @@ export function journal(defs:readonly StageDef[],views:StageView[],progress:Camp
         if(!v)return '';
         const current=progress.current?.stageId===d.id;
         const resume=current && !!progress.current?.save;
-        return `<details class="stage ${v.state}" ${current?'open':''}>
+        return `<details class="journey-stage ${v.state}" ${current?'open':''}>
           <summary><b>${d.order}${d.branch?esc(d.id.slice(-1).toUpperCase()):''}</b> ${t(`lesson.${d.lesson}`)}
             <span class="medal ${v.medal}">${v.medal==='none'?v.state==='locked'?'○':'→':'★ '+t(`book.${v.medal}`)}</span></summary>
           <div><small>${t('round.n',{n:d.maxRounds})}</small>

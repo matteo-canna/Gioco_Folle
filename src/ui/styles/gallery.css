@@ -79,18 +79,18 @@ dialog.atlas, dialog.gallery {
 .city-pages article {overflow:hidden;border-radius:14px;border:1px solid #b0915b70;background:#193c40;color:#fff7e2}
 .city-pages header {display:flex;flex-direction:column;justify-content:end;min-height:145px;background-size:cover;background-position:center;padding:16px}
 .city-pages header h3 {margin:4px 0 0;text-shadow:0 1px 5px #111}
-.stage summary {display:flex;align-items:center;min-height:50px;cursor:pointer;gap:8px;padding:8px 12px;border-top:1px solid #ffffff20}
-.stage summary b {display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#ffcf74;color:#162d34}
-.stage.locked summary b {background:#9ab6b8}
-.stage[open] {background:#0d2b30}
+.journey-stage summary {display:flex;align-items:center;min-height:50px;cursor:pointer;gap:8px;padding:8px 12px;border-top:1px solid #ffffff20}
+.journey-stage summary b {display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#ffcf74;color:#162d34}
+.journey-stage.locked summary b {background:#9ab6b8}
+.journey-stage[open] {background:#0d2b30}
 .medal {font-size:.77em;margin-left:auto}
 .medal.oro {color:#ffdc79}
 .medal.bronzo {color:#ffb38b}
 .medal.argento {color:#c6e4ff}
-.stage>div,.tier,.outlook,.outlook>div {display:grid;gap:6px;padding:12px;overflow-wrap:anywhere}
+.journey-stage>div,.tier,.outlook,.outlook>div {display:grid;gap:6px;padding:12px;overflow-wrap:anywhere}
 .tier {border-inline-start:2px solid #ffcc70;margin:8px 10px}
 .tier progress {width:100%;accent-color:#58d4bd}
-.stage button {min-height:44px}
+.journey-stage button {min-height:44px}
 .simulation {border:1px dashed #c38b37;border-radius:14px;padding:12px}
 .city-tasks {max-height:34dvh;overflow:auto;background:var(--space);border-radius:12px;padding:8px;font-size:.88rem;min-width:0}
 .city-tasks summary {cursor:pointer;font-weight:700}
@@ -102,3 +102,21 @@ dialog.atlas, dialog.gallery {
 .city-work input {max-width:85px}
 .resume-stage {display:flex;align-items:center;gap:12px;text-align:left;width:100%;margin-bottom:12px}
 .resume-stage img {width:66px;aspect-ratio:1;border-radius:10px;object-fit:cover}
+.travel summary,.travel button,.city-tasks :is(button,input,summary),.finance summary,.chapters :is(summary,button,select),.photo-tools :is(button,select),[data-options] :is(button,summary){min-height:44px;min-width:44px;cursor:pointer}
+.travel summary,.city-tasks summary{display:flex;align-items:center;gap:.45rem;overflow-wrap:anywhere}
+.travel summary::before,.city-tasks summary::before{content:'▸';color:currentColor}
+.travel[open]>summary::before,.travel details[open]>summary::before,.city-tasks[open]>summary::before{content:'▾'}
+.travel .journey-stage summary::before{display:none}
+.travel :focus-visible,.city-tasks :focus-visible,.photo-tools :focus-visible{outline:3px solid #fac961;outline-offset:-3px}
+.travel .tier.done{border-color:#5ce9c0;background:#124840}
+.travel .tier.locked{border-color:#8ba3ab}
+.travel :is(.tier,progress,button){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.travel .tier{font-variant-numeric:tabular-nums}
+.finance [data-outlook] div{max-height:none;overflow:visible}
+@media(max-width:900px){
+ .finance input[type=range]{min-height:44px;position:sticky;bottom:0;background:Canvas}
+ .city-tasks{max-height:36dvh;flex:0 1 auto;min-height:44px}
+ .city-tasks:not([open]) summary{white-space:normal;line-height:1.2}
+ .travel .city-pages{grid-template-columns:1fr}
+ .photo-tools{max-height:32dvh;overflow:auto}
+}

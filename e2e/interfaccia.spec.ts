@@ -58,3 +58,13 @@ test('con due persone sullo stesso telefono si passa il dispositivo', async ({ p
   await expect(passa).toHaveCount(0);
   expect((await stato(page)).phase).not.toBe('gameOver');
 });
+
+test('in due si può scegliere Classica senza che torni Rapida', async ({ page }) => {
+  await apri(page, { 'sdrogopoli-vista': '2d' });
+  await page.check('[name=preset][value=classica]');
+  await expect(page.locator('[name=quick]')).not.toBeChecked();
+  await page.fill('input[name=p0]', 'Ada');
+  await expect(page.locator('[name=preset][value=classica]')).toBeChecked();
+  await nuovaPartita(page);
+  await expect(page.locator('.board .owned')).toHaveCount(0);
+});

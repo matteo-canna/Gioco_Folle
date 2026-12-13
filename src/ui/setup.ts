@@ -1037,7 +1037,8 @@ export function renderSetup(
   };
   form.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
-    if (!el.matches('input[name^=p]')) return;
+    // Anche preset e projects iniziano per p. Solo i nomi dei posti cambiano la proposta rapida.
+    if (!/^p\d+$/.test(el.name)) return;
     syncQuick();
     showDuration();
     // il nome compare anche nell'etichetta della pedina

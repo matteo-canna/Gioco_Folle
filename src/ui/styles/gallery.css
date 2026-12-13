@@ -314,3 +314,4 @@ dialog.atlas, dialog.gallery {
   .game .trade-foot { position: static; }
   .game .turn-stats { gap: var(--gap-xs); }
 }
+.turn-stats > span:last-child { display: inline-flex; gap: .35em; flex-wrap: wrap; }

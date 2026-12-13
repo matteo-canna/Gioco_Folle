@@ -86,3 +86,16 @@ test('il lancio sposta la pedina 2D e la lascia nella casella finale', async ({ 
   await expect(page.locator('.landing')).toHaveCount(0);
   await expect(pawn).toBeVisible();
 });
+
+test('la barra dei comandi lascia libera la fila inferiore di caselle', async ({ page }) => {
+  await apri(page, { 'sdrogopoli-vista': '2d' });
+  await nuovaPartita(page);
+  for (const [width, height] of [[1024, 640], [1280, 720], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    const bar = page.locator('.game2d .view-buttons.overlay');
+    await expect(bar).toBeVisible();
+    const board = await page.locator('.game2d .board').boundingBox();
+    const controls = await bar.boundingBox();
+    expect(board!.y + board!.height).toBeLessThanOrEqual(controls!.y);
+  }
+});

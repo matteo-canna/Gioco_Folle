@@ -3,6 +3,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { giocaUnPasso } from './aiuti';
 
+// Le previsioni sono personali. Il resto della lista deve coincidere su ogni schermo.
+async function elencoPubblico(page: Page) {
+  return page.locator('.players-list').evaluate(list => {
+    const copy = list.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('.finance').forEach(panel => panel.remove());
+    return copy.textContent;
+  });
+}
+
+async function verificaRiserva(page: Page, nome: string) {
+  await expect(page.locator('.players-list .finance')).toHaveCount(1);
+  await expect(page.locator('.players-list .player:has(.finance) .player-head strong')).toHaveText(nome);
+}
+
 async function giro(page: Page): Promise<number> {
   const t = (await page.locator('.turn').first().textContent()) ?? '';
   return Number(/Giro (\d+)/.exec(t)?.[1] ?? 0);
@@ -47,6 +61,8 @@ test('due persone e un computer giocano online sullo stesso tavolo', async ({ co
   await oste.click('[data-lobby-start]');
   await expect(oste.locator('.game')).toBeVisible();
   await expect(ospite.locator('.game')).toBeVisible();
+  await verificaRiserva(oste, 'Anna');
+  await verificaRiserva(ospite, 'Bruno');
   await expect(ospite.locator('.saved')).toContainText(code);
   // tocca ad Anna: Bruno vede chi sta giocando invece dei pulsanti
   await expect(ospite.locator('.actions.waiting')).toContainText('gioca Anna');
@@ -62,7 +78,7 @@ test('due persone e un computer giocano online sullo stesso tavolo', async ({ co
     )
     .toBe(true);
   // i due schermi mostrano la stessa partita
-  await expect.poll(async () => (await ospite.locator('.players-list').textContent()) === (await oste.locator('.players-list').textContent())).toBe(true);
+  await expect.poll(async () => (await elencoPubblico(ospite)) === (await elencoPubblico(oste))).toBe(true);
   expect(errori).toEqual([]);
 
   // chi crea il tavolo esce: l'ospite lo viene a sapere
@@ -170,7 +186,7 @@ test('quattro dispositivi giocano insieme fino al giro 5 e vedono la stessa part
       { timeout: 200_000, intervals: [100] },
     )
     .toBe(true);
-  const elenco = await oste.locator('.players-list').textContent();
-  for (const p of ospiti) await expect.poll(() => p.locator('.players-list').textContent()).toBe(elenco);
+  const elenco = await elencoPubblico(oste);
+  for (const p of ospiti) await expect.poll(() => elencoPubblico(p)).toBe(elenco);
   expect(errori).toEqual([]);
 });

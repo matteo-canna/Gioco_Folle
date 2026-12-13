@@ -606,6 +606,7 @@ function financePanel(state:GameState,id:number){
     <div><strong>${t('studio.next')}</strong>
     <span>${t('studio.rent')} ≈ ${money(risk.expected)}</span>
     <span>${t('studio.installment')} · ${money(rate)}</span>
+    <section data-outlook="${id}"></section>
     <input type="range" min="90" max="240" value="140" aria-label="${t('studio.expand')}" data-resize-finance></div></details>`;
 }
 
@@ -738,7 +739,9 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
         ${extras(other.id, 'get')}
       </fieldset>
     </div>
-    ${d.counter ? '' : `<button type="button" class="link fair-trade" data-action="fairTrade">${t('fair.button')}</button>`}
+    ${d.counter ? '' : `<button type="button" class="link fair-trade" data-action="fairTrade">${t('fair.button')}</button>
+      <button type="button" data-action="compareTrades">${t('studio.compare')}</button>
+      <section data-options aria-live="polite"></section>`}
     <div class="trade-foot">
       <p class="trade-recap" data-trade-recap aria-live="polite">${tradeRecapHtml(d)}</p>
       <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>

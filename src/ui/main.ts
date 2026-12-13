@@ -1,3 +1,6 @@
+import { forecast } from '../analysis/forecast';
+import { tradeAlternatives, isAlternativeStale } from '../analysis/tradeOptions';
+import { outlook, alternatives } from './journal';
 import { StageSession } from './campaignView';
 import { expedition, readStyle } from './expedition';
 import { toolIcon } from './mapTools';
@@ -1519,6 +1522,22 @@ app.addEventListener('click', (e) => {
       else void navigator.clipboard?.writeText(body).then(() => note && (note.textContent = t('keymoments.copied')));
       return;
     }
+    case 'compareTrades':
+    case 'useAlternative': {
+      if(!tradeDraft || tradeDraft.counter || state.trade)return;
+      const options=tradeAlternatives(state,ctx,state.current,{to:tradeDraft.to,max:3});
+      if(action==='compareTrades'){
+        const panel=target.parentElement?.querySelector('[data-options]');
+        if(panel)panel.innerHTML=alternatives(options,state.players.map(p=>p.name),state.current)||t('fair.none');
+        return;
+      }
+      const option=options[Number(target.dataset.optionTrade)];
+      if(!option || isAlternativeStale(option,state,state.current))return;
+      const {to,give,get}=structuredClone(option.offer);
+      tradeDraft={to,give,get};
+      error='';
+      return render();
+    }
     case 'fairTrade': {
       const offer = fairTrade(state, ctx, state.current);
       if (!offer) {
@@ -2028,3 +2047,14 @@ app.addEventListener('input',e=>{
   const slider=e.target as HTMLInputElement;
   if(slider.matches('[data-resize-finance]')) app.style.setProperty('--finance-height',slider.value+'px');
 });
+
+// Calcolo su richiesta, solo per il pannello effettivamente aperto.
+app.addEventListener('toggle',event=>{
+  const panel=event.target;
+  const state=session.state;
+  if(!state || !(panel instanceof HTMLDetailsElement) || !panel.open || !panel.isConnected)return;
+  const slot=panel.querySelector<HTMLElement>('[data-outlook]');
+  if(!slot || slot.hasChildNodes())return;
+  const id=Number(slot.dataset.outlook);
+  if(state.players[id])slot.innerHTML=outlook(forecast(state,ctx,id));
+},true);

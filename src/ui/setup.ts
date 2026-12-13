@@ -1,4 +1,5 @@
 import { styleCard } from './styleCard';
+import { practice,tryChoice } from './practice';
 import { travelBook } from './campaignView';
 import { careerPanel } from './careerPanel';
 import { toolIcon } from './mapTools';
@@ -558,7 +559,7 @@ export function renderSetup(
         </div>
         <div class="more-modes tab-panel" role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" ${setupTab === 'modes' ? '' : 'hidden'}>
           <h2 id="modes-title" class="visually-hidden">${t('setup.moreModes')}</h2>
-          ${extraModes?.onStage ? travelBook():''}
+          ${extraModes?.onStage ? travelBook()+practice():''}
           <div class="modes-grid">
             ${online ? onlineHtml() : ''}
             <div id="daily-slot">${renderDaily()}</div>
@@ -706,6 +707,8 @@ export function renderSetup(
   const form = document.querySelector<HTMLFormElement>('#setup-form')!;
   if (extraModes) {
     document.querySelector('#panel-modes')?.addEventListener('click',e=>{
+      const attempt=(e.target as Element).closest<HTMLElement>('[data-attempt]');
+      if(attempt)return tryChoice(attempt);
       const id=(e.target as Element).closest<HTMLElement>('[data-stage]')?.dataset.stage;
       if(!id)return;
       const name=form.querySelector<HTMLInputElement>('input[name=p0]')?.value.trim()||t('setup.playerN',{n:1});

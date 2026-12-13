@@ -46,7 +46,7 @@ export function alternatives(options:TradeAlternative[],names:string[],from:numb
   const fields=['cash','worth','redeemCost','expectedRent','groups','risk'] as const;
   return options.slice(0,3).map((a,i)=>`<details class="trade-delta"><summary>${t('studio.compare')} ${i+1} · ${esc(names[a.offer.to])}</summary>
     ${[a.from,a.to].map((side,j)=>`<b>${esc(names[j?a.offer.to:from])}</b>${fields.map(k=>`<div>${t(`metric.${k}`)} · ${side.before[k]} → ${side.after[k]}</div>`).join('')}`).join('')}
-    <button type="button" data-option-trade="${i}">${t('book.use')}</button></details>`).join('');
+    <button type="button" data-action="useAlternative" data-option-trade="${i}">${t('book.use')}</button></details>`).join('');
 }
 
 export function specializationTree(nodes:SpecNodeView[]){

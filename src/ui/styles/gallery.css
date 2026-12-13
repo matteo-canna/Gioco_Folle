@@ -225,3 +225,5 @@ dialog.atlas, dialog.gallery {
   border-radius: var(--radius);
   box-shadow: var(--shadow-s);
 }
+.game2d .board .space.landing { z-index: 6; overflow: visible; }
+.game2d .board .space.landing .pawn { animation: none; }

@@ -149,7 +149,7 @@ export function renderBoard(state: GameState, selected: string | null): string {
     const tokens = here
       .map((p) => {
         const c = playerColor(p);
-        return `<span class="pawn art ${p.id === state.current && state.phase !== 'gameOver' ? 'now' : ''}" style="--c:${c}" title="${escapeHtml(p.name)}">${characterImg(appearanceOf(p).character, 'pawn-img')}<span class="pawn-mark" style="background:${c};color:${inkOn(c)}">${escapeHtml(marks[p.id])}</span></span>`;
+        return `<span data-pawn="${p.id}" class="pawn art ${p.id === state.current && state.phase !== 'gameOver' ? 'now' : ''}" style="--c:${c}" title="${escapeHtml(p.name)}">${characterImg(appearanceOf(p).character, 'pawn-img')}<span class="pawn-mark" style="background:${c};color:${inkOn(c)}">${escapeHtml(marks[p.id])}</span></span>`;
       })
       .join('');
     const owner = own ? playerBadge(state, own.owner, 'owner') : '';

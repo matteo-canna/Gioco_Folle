@@ -1,3 +1,4 @@
+import { route } from '../movePath';
 import { Projects3D } from './projects3d';
 import { visibleProjects } from '../projectArt';
 import { sites } from '../projectArt';
@@ -370,7 +371,7 @@ export class Board3D {
       const reaction = prev && prev !== state ? reactionFor(prev, state, p.id) : null;
       if (reaction) view.pendingReaction = reaction;
       if (p.position !== view.shownPosition) {
-        this.enqueueMove(view, p.id, view.shownPosition, p.position, p.inJail);
+        this.enqueueMove(state, view, p.id, view.shownPosition, p.position, p.inJail);
         view.shownPosition = p.position;
         this.focusPlayer = p.id;
       }
@@ -419,14 +420,8 @@ export class Board3D {
 
   // Prepara i salti casella per casella. Indietro di poche caselle (carte) si cammina all'indietro;
   // verso la Caserma si fa un unico grande salto.
-  private enqueueMove(view: TokenView, playerId: number, from: number, to: number, jailed: boolean): void {
-    const SIZE = boardSize();
-    const forward = (to - from + SIZE) % SIZE;
-    const backward = (from - to + SIZE) % SIZE;
-    const path: number[] = [];
-    if (jailed && board.spaces[to].type === 'jail') path.push(to);
-    else if (backward <= 3) for (let k = 1; k <= backward; k++) path.push((from - k + SIZE) % SIZE);
-    else for (let k = 1; k <= forward; k++) path.push((from + k) % SIZE);
+  private enqueueMove(state: GameState, view: TokenView, playerId: number, from: number, to: number, jailed: boolean): void {
+    const path = route(state, playerId, from, to, boardSize(), jailed && board.spaces[to].type === 'jail');
 
     let prev = view.queue.length ? view.queue[view.queue.length - 1].to : view.mesh.position.clone();
     let origin = from;
@@ -684,7 +679,9 @@ export class Board3D {
           const trade=this.lastState?.trade;
           const seat=this.tokens.indexOf(t);
           const peer=trade && (trade.from===seat || trade.to===seat) ? this.tokens[trade.from===seat?trade.to:trade.from].mesh.position : null;
-          const angle=peer ? Math.atan2(peer.x-t.mesh.position.x,peer.z-t.mesh.position.z) : Math.atan2(t.mesh.position.x,t.mesh.position.z);
+          const face = peer ?? (winner || t.character.reacting ? this.camera.position : null);
+          const angle = face ? Math.atan2(face.x - t.mesh.position.x, face.z - t.mesh.position.z)
+            : restYaw(t.mesh.position);
           t.mesh.rotation.y=turnTowards(t.mesh.rotation.y,angle,still?1:turnK);
         }
         t.character.update(playDt);

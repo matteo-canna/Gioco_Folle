@@ -1,3 +1,4 @@
+import { prepareDirector, stageMove, paperHops } from './movePath';
 import { PaperView } from './paperView';
 import { ReplayIndex } from '../analysis/replayIndex';
 import { specGameFrom,recordSpecGame } from '../progression/specializations';
@@ -960,6 +961,7 @@ function render(): void {
   }
   if (online && !s) return showLobby();
   if (!s || resumeOffered) return showSetup();
+  prepareDirector();
   const focus = focusKey();
   if (viewMode === '3d') render3d(s);
   else {
@@ -1457,6 +1459,7 @@ function openReplay(startAt?: number): void {
 function afterMove(prev: GameState, state: GameState, action: Action, mine: boolean): void {
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
+  const script = Number.isFinite(speed.factor) ? stageMove(prev, state, action, ctx) : undefined;
   const changes = moneyChanges(prev, state);
   const lines=changesBetween(prev,state);
   if(lines.length)latest={state,lines};
@@ -1482,7 +1485,12 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
       showNotices(notices, speed.factor);
       return;
     }
-    transfer(app, changes, speed.factor);
+    if (script) {
+      for (const beat of script) {
+        if (beat.type !== 'payment' || typeof beat.from !== 'number' || typeof beat.to !== 'number' || !beat.amount) continue;
+        transfer(app, [{ seat: beat.from, delta: -beat.amount }, { seat: beat.to, delta: beat.amount }], speed.factor);
+      }
+    } else transfer(app, changes, speed.factor);
     animateMoney(app, changes, money, (seat) => session.state?.players[seat]?.money ?? 0, speed.factor);
     showNotices(notices, speed.factor);
     const m = moments.at(-1);
@@ -1490,6 +1498,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   };
   setTimeout(() => {
     if(session.state!==state)return;
+    if (viewMode === '2d') paperHops(app, prev, state, speed.factor);
     if (board3d?.isBusy) finishMove = showResults;
     else showResults();
   }, 0);

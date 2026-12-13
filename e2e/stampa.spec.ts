@@ -64,3 +64,25 @@ test('zoom 2D con due dita, trascinamento e ritorno alla vista intera', async ({
   await page.keyboard.press('0');
   await expect(board).toHaveCSS('transform', 'none');
 });
+
+test('il lancio sposta la pedina 2D e la lascia nella casella finale', async ({ page }) => {
+  await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-velocita': 'lenta' });
+  await nuovaPartita(page);
+  const pawn = page.locator('.board [data-pawn="0"]');
+  await expect(pawn).toBeVisible();
+  await page.evaluate(() => {
+    const root = document.querySelector('.game2d')!.parentElement!;
+    const observer = new MutationObserver(() => {
+      const tile = root.querySelector('.landing [data-pawn="0"]');
+      if (tile?.getAnimations().some(animation => animation.playState === 'running')) {
+        root.setAttribute('data-moving', 'yes');
+        observer.disconnect();
+      }
+    });
+    observer.observe(root, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await page.locator('.actions [data-action=roll]').first().click();
+  await expect(page.locator('#app')).toHaveAttribute('data-moving', 'yes');
+  await expect(page.locator('.landing')).toHaveCount(0);
+  await expect(pawn).toBeVisible();
+});

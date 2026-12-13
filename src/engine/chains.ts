@@ -106,6 +106,7 @@ export function applyChainChoice(state: GameState, chainId: string, option: 'a' 
 
 function pushResolved(c: ChainsState, r: ResolvedConsequence): void {
   c.resolved.push(r);
+  c.total = (c.total ?? 0) + 1;
   if (c.resolved.length > MAX_RESOLVED_CHAINS) c.resolved.splice(0, c.resolved.length - MAX_RESOLVED_CHAINS);
 }
 

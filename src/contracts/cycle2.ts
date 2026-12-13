@@ -236,6 +236,8 @@ export interface ChainsState {
   scheduled: ScheduledConsequence[];
   // ultime risolte (al massimo MAX_RESOLVED_CHAINS)
   resolved: ResolvedConsequence[];
+  // quante conseguenze sono state risolte in tutto (cresce soltanto)
+  total?: number;
 }
 
 // Opzione come la vede l'interfaccia.
@@ -304,6 +306,8 @@ export interface BotPlan {
   abandonCost: number;
   // azione legale da fare se il piano non si può seguire
   fallback: Action;
+  // prossima azione del piano (assente per la riserva)
+  action?: Action;
 }
 
 // ---------- C7: alternative di scambio ----------

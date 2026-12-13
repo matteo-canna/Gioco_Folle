@@ -20,6 +20,7 @@
     "regole": "vite-node scripts/regole.ts",
     "peso": "vite-node scripts/peso.ts",
     "caselle": "vite-node scripts/caselle.ts",
+    "campagna": "vite-node scripts/campagna.ts",
     "simula:valle": "vite-node scripts/simula.ts -- 300 4 docs/bilanciamento-valle.md valle",
     "build:desktop": "tsc --noEmit && vite build --mode desktop --base ./ --outDir dist-desktop",
     "mac": "tauri dev",

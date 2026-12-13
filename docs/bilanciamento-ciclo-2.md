@@ -50,13 +50,40 @@ Rapporto completo: [`laboratorio-ciclo-2.md`](laboratorio-ciclo-2.md). In sintes
 
 ### Regressioni e punti da guardare
 
-1. **Vantaggio del primo posto con le regole della campagna**: a 4 giocatori il posto 0 vince il 32,9% (atteso 25%,
-   in classica 28,4%); a 3 giocatori 38,5% (classica 35,1%). Probabile causa: chi gioca per primo trova i progetti vuoti
-   e prende la quota più grande dei dividendi. Correzione candidata (non fatta, cambia l'economia): dividendi divisi
-   in parti uguali tra chi ha contribuito almeno il minimo, oppure primo contributo possibile solo dal giro 2.
-   La campagna gioca sempre dal posto 0 contro computer: lì il vantaggio va al giocatore.
+1. **Vantaggio del primo posto con le regole della campagna** (corretto in parte, 13 dic 2026).
+   Causa misurata: nel giro 1 i posti 0 e 1 riempivano da soli la prima fase dei progetti (la più conveniente: 15-30 di
+   dividendo per giro su 120-280 versati) e i posti 2 e 3 entravano solo verso il giro 8, a condizioni peggiori.
+   Le catene non c'entrano (posto 0 come in classica). Correzione: **parte equa**, nel primo giro di ogni fase ognuno
+   versa al massimo obiettivo ÷ giocatori che possono versare. Ora tutti e quattro entrano nel giro 1.
+   Misura con `scratch` a 4 computer, 1.200 partite per variante (semi 1-400, tre città):
+
+   | Regole | Vittorie del posto 0 (4 giocatori) | 3 giocatori (600 partite) |
+   |---|---|---|
+   | Classiche | 24,6% | 31,2% |
+   | Campagna prima | 29,1% | 38,5% (300 partite) |
+   | Campagna con parte equa | 28,0% | 32,4% |
+
+   A 3 giocatori il vantaggio è sparito; a 4 resta circa 3 punti sopra la classica (l'errore della misura è circa
+   1,3 punti). Quello che resta viene dai progetti con vie richieste (chi compra per primo può versare per primo) e
+   dai dividendi molto redditizi (circa 3 volte il versato in una partita), che allungano il vantaggio di chi parte
+   avanti. Prova scartata: dividendi al 60% (i computer smettono di versare e i progetti spariscono).
 2. In classica a 2 giocatori il secondo posto vince di più (posto 0: 42,6%). È così anche su main (le partite classiche
    sono identiche, vedi `compatibilita-ciclo-2.md`): non dipende da questo ramo.
+
+### Computer più furbi nei progetti (13 dic 2026)
+
+Il valore di un versamento ora conta la quota di **tutti** i dividendi del progetto, anche delle fasi già chiuse
+(prima contava solo la fase successiva, così chi arrivava dopo non entrava mai), e gli affitti più alti di ogni
+fase che il versamento chiude. Confronto a 4 computer dello stesso livello, due col calcolo nuovo e due col vecchio
+a posti alternati, progetti e catene accesi, 300 partite (semi 1-100, tre città):
+
+| Livello | Vittorie calcolo nuovo | Vittorie calcolo vecchio |
+|---|---|---|
+| normale | 191 | 107 |
+| difficile | 156 | 143 |
+
+Provate e scartate (peggiori o uguali al calcolo nuovo): orizzonte di 25 giri invece di 15, orizzonte che cala col
+passare dei giri, versare sempre il massimo, versare per togliere quota al rivale più ricco.
 
 ### Computer con e senza piani (C6)
 

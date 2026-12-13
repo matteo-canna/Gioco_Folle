@@ -28,7 +28,8 @@
     "simula:valle": "vite-node scripts/simula.ts -- 300 4 docs/bilanciamento-valle.md valle",
     "build:desktop": "tsc --noEmit && vite build --mode desktop --base ./ --outDir dist-desktop",
     "mac": "tauri dev",
-    "build:mac": "tauri build"
+    "build:mac": "tauri build",
+    "prestazioni:telefono": "vite-node scripts/prestazioni-telefono.ts --"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

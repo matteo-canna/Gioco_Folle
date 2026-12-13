@@ -10,9 +10,9 @@ dello stato finale. Le impronte misurate su `1e181e3` (main) e su questo ramo co
 
 ## Peso iniziale
 
-`npm run peso` passa con 219 969 byte compressi su 220 000 (margine circa 31 byte). Per rientrare, regole dei progetti
-e delle catene e la parte pesante dell'audio si caricano dopo (`ensureCityRules()`, `audio.ready()`). Qualunque
-modulo nuovo dell'interfaccia va caricato a parte, altrimenti il controllo fallisce.
+`npm run peso`: circa 47 KB di margine sui 220 000 byte (13 dic 2026). Regole dei progetti e delle catene, parte
+pesante dell'audio e le lingue inglese e spagnola (frasi e carte) si caricano dopo l'avvio (`ensureCityRules()`,
+`audio.ready()`, `loadLang()`). Qualunque modulo nuovo dell'interfaccia va comunque caricato a parte.
 
 ## Salvataggi e chiavi del browser
 

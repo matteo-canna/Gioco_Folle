@@ -122,13 +122,13 @@ export function renderLeague(l: League = loadLeague()): string {
   return `<details class="leaderboard league" ${table.length ? 'open' : ''}>
     <summary>${toolIcon('trophy')} ${t('league.title')}</summary>
     <p class="hint">${t('league.season', { n: l.season, played: l.played, total: LEAGUE_GAMES })} · ${t('league.rules', { points: LEAGUE_POINTS.join('/') })}</p>
-    ${l.lastChampion ? `<p class="league-champion">🏆 ${t('league.champion', { name: esc(l.lastChampion.name), n: l.lastChampion.season })}</p>` : ''}
+    ${l.lastChampion ? `<p class="league-champion">${toolIcon('trophy')} ${t('league.champion', { name: esc(l.lastChampion.name), n: l.lastChampion.season })}</p>` : ''}
     ${
       table.length
         ? `<table><thead><tr><th>#</th><th>${t('leader.name')}</th><th>${t('league.points')}</th><th>${t('leader.wins')}</th><th>${t('leader.games')}</th></tr></thead><tbody>${rows}</tbody></table>`
         : `<p class="hint">${t('league.empty')}</p>`
     }
-    ${cups.length ? `<p class="league-cups">${t('league.cups')}: ${cups.map((c) => `${esc(c.name)} ${'🏆'.repeat(Math.min(c.cups, 5))}${c.cups > 5 ? `×${c.cups}` : ''}`).join(' · ')}</p>` : ''}
+    ${cups.length ? `<p class="league-cups">${t('league.cups')}: ${cups.map((c) => `${esc(c.name)} ${toolIcon('trophy').repeat(Math.min(c.cups, 5))}${c.cups > 5 ? `×${c.cups}` : ''}`).join(' · ')}</p>` : ''}
     ${l.played ? `<button type="button" class="link" data-league-close>${t('league.close')}</button>` : ''}
   </details>`;
 }
@@ -136,5 +136,5 @@ export function renderLeague(l: League = loadLeague()): string {
 // Riga per il riepilogo di fine partita.
 export function leagueSummaryHtml(r: LeagueResult): string {
   const pts = r.awarded.filter((a) => a.points > 0).map((a) => `${esc(a.name)} +${a.points}`).join(' · ');
-  return `<p class="league-result">${toolIcon('trophy')} ${t('league.result', { n: r.season })} ${pts}${r.champion ? `<br><strong>🏆 ${t('league.champion', { name: esc(r.champion), n: r.season })}</strong>` : ''}</p>`;
+  return `<p class="league-result">${toolIcon('trophy')} ${t('league.result', { n: r.season })} ${pts}${r.champion ? `<br><strong>${toolIcon('trophy')} ${t('league.champion', { name: esc(r.champion), n: r.season })}</strong>` : ''}</p>`;
 }

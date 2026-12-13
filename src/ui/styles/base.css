@@ -96,3 +96,16 @@ select option { background: var(--panel); color: var(--ink); }
   flex: none;
   pointer-events: none;
 }
+:root {
+  --roof: #14613e;
+  --wall: #42bd78;
+  --hotel-roof: #922e25;
+  --hotel-wall: #ff7461;
+  --building-shadow: drop-shadow(0 1px 1px var(--black));
+}
+.event-seal { vertical-align: middle; }
+.chip.mini .mini-mark svg, .phone-badge svg, .notice .event-seal {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -.2em;
+}

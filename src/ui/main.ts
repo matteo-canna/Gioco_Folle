@@ -786,7 +786,7 @@ function buildLessons(s: GameState): string {
   const parts = seats.map((seat) => {
     const list = matchLessons(states, file.actions, ctx, seat, t('advice.nothing'));
     const title = t(s.winner === seat ? 'lesson.titleWin' : 'lesson.title');
-    return `<h4>🔍 ${title}${seats.length > 1 ? ` · ${escapeHtml(s.players[seat].name)}` : ''}</h4>${list.length ? `<ol class="lessons">${list.map(lessonHtml).join('')}</ol>` : `<p>${t('lesson.none')}</p>`}`;
+    return `<h4>${toolIcon('follow')} ${title}${seats.length > 1 ? ` · ${escapeHtml(s.players[seat].name)}` : ''}</h4>${list.length ? `<ol class="lessons">${list.map(lessonHtml).join('')}</ol>` : `<p>${t('lesson.none')}</p>`}`;
   });
   return `<section class="summary lessons-box" role="region" aria-label="${t('lesson.title')}">${parts.join('')}<p class="hint">${t('lesson.hint')}</p></section>`;
 }
@@ -808,12 +808,12 @@ function helpHtml(s: GameState): string {
     : '';
   const adviceHtml = advice
     ? `<div class="advice" role="status">
-        <h4>💡 ${t('advice.title')}</h4>
+        <h4>${toolIcon('help')} ${t('advice.title')}</h4>
         <p class="advice-what">${escapeHtml(text(advice.what))}</p>
         ${advice.why.map((w) => `<p class="advice-why">${escapeHtml(text(w))}</p>`).join('')}
         <div class="advice-buttons"><button type="button" class="primary" data-action="adviceDo">${t('advice.do')}</button><button type="button" class="link" data-action="adviceHide">${t('advice.hide')}</button></div>
       </div>`
-    : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">💡 ${t('advice.button')}</button>`;
+    : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">${toolIcon('help')} ${t('advice.button')}</button>`;
   return `<div class="table-help">${alertsHtml}${adviceHtml}${secretGoalHtml(s, seat)}</div>`;
 }
 

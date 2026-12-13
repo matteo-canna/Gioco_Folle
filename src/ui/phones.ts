@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Telefoni come telecomandi nella partita sullo stesso schermo.
 // Nella schermata iniziale, in basso a destra, c'è un codice QR: chi lo inquadra apre il gioco sul
 // suo telefono, sceglie nome e personaggio e prende un posto tra i giocatori. A partita iniziata il
@@ -105,7 +106,7 @@ export function waitText(nameHtml: string): string {
   return tx('waitPhone').replace('{name}', nameHtml);
 }
 export function footerHtml(code: string): string {
-  return `<p class="saved">📱 ${tx('footer').replace('{code}', `<strong>${escapeHtml(code)}</strong>`)}
+  return `<p class="saved">${toolIcon('phone')} ${tx('footer').replace('{code}', `<strong>${escapeHtml(code)}</strong>`)}
     <button type="button" class="link" data-action="phonesQr">${tx('showQr')}</button></p>`;
 }
 
@@ -117,7 +118,7 @@ export function showGameQr(code: string): void {
   const box = document.createElement('aside');
   box.className = 'phone-qr open in-game';
   box.setAttribute('aria-labelledby', 'phone-qr-title');
-  box.innerHTML = `<header><h2 id="phone-qr-title"><span aria-hidden="true">📱</span> ${tx('title')}</h2>
+  box.innerHTML = `<header><h2 id="phone-qr-title"><span aria-hidden="true">${toolIcon('phone')}</span> ${tx('title')}</h2>
       <button type="button" class="phone-qr-hide" data-phone-close>${tx('close')}</button></header>
     <a class="phone-qr-code" href="${escapeHtml(phoneLink(code))}" target="_blank" rel="noopener" aria-label="${escapeHtml(tx('scan'))}">${qrSvg(phoneLink(code))}</a>
     <p class="phone-qr-scan">${tx('scan')}<br><span>${tx('code')}: <strong>${escapeHtml(code)}</strong></span></p>
@@ -271,7 +272,7 @@ function fillRow(f: HTMLFormElement, i: number, m: Member): void {
     select.disabled = true;
   }
   if (!row.querySelector('.phone-badge')) {
-    row.querySelector('.seat-meta')?.insertAdjacentHTML('beforeend', `<span class="phone-badge">📱 ${tx('phone')}</span>`);
+    row.querySelector('.seat-meta')?.insertAdjacentHTML('beforeend', `<span class="phone-badge">${toolIcon('phone')} ${tx('phone')}</span>`);
   }
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -354,7 +355,7 @@ function draw(app: HTMLElement | null = null): void {
   if (!open) {
     box.innerHTML = `<h2 id="phone-qr-title" class="visually-hidden">${tx('title')}</h2>
       <button type="button" class="phone-qr-toggle" data-phone-show aria-expanded="false">
-        <span aria-hidden="true">📱</span> <span>${tx('title')}</span>
+        <span aria-hidden="true">${toolIcon('phone')}</span> <span>${tx('title')}</span>
       </button>`;
     return;
   }
@@ -367,12 +368,12 @@ function draw(app: HTMLElement | null = null): void {
       : `<a class="phone-qr-code" href="${escapeHtml(phoneLink(link.code))}" target="_blank" rel="noopener" aria-label="${escapeHtml(tx('scan'))}: ${escapeHtml(phoneLink(link.code))}">${qrSvg(phoneLink(link.code))}</a>
         <p class="phone-qr-scan">${tx('scan')}<br><span>${tx('code')}: <strong data-phone-code>${link.code}</strong></span></p>`;
   box.innerHTML = `
-    <header><h2 id="phone-qr-title"><span aria-hidden="true">📱</span> ${tx('title')}</h2>
+    <header><h2 id="phone-qr-title"><span aria-hidden="true">${toolIcon('phone')}</span> ${tx('title')}</h2>
       <button type="button" class="phone-qr-hide" data-phone-hide aria-expanded="true">${tx('hide')}</button></header>
     <p class="hint">${tx('intro')}</p>
     ${body}
     <ul class="phone-qr-list" aria-live="polite">${list.length
-      ? list.map((m) => `<li>${m.look ? characterImg(m.look.character, 'chip-img') : '📱'} <strong>${escapeHtml(m.name)}</strong> <small>${rows.has(m.id) ? (m.ready ? tx('ready') : tx('choosing')) : tx('full')}</small></li>`).join('')
+      ? list.map((m) => `<li>${m.look ? characterImg(m.look.character, 'chip-img') : toolIcon('phone')} <strong>${escapeHtml(m.name)}</strong> <small>${rows.has(m.id) ? (m.ready ? tx('ready') : tx('choosing')) : tx('full')}</small></li>`).join('')
       : `<li class="hint">${tx('none')}</li>`}</ul>
     <details class="phone-qr-privacy"><summary>Privacy</summary><p>${tx('privacy')} ${tx('sameWifi')}</p></details>`;
 }

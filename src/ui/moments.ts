@@ -1,6 +1,6 @@
 import { postcard } from './cardArt';
 import { board } from '../data';
-import { toolIcon } from './mapTools';
+import { seal } from './mapTools';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
 // quelle in fondo mettono gli avvisi nella pagina.
@@ -119,6 +119,9 @@ function noticeElement(m: Message): HTMLElement {
       el.append(tag);
     }
     el.append(document.createTextNode(text(m)));
+  } else if (m.k === 'log.auctionWon' || m.k === 'log.buys') {
+    el.innerHTML = seal(m.k === 'log.auctionWon' ? 'auction' : 'house');
+    el.append(document.createTextNode(' ' + text(m)));
   } else el.textContent = text(m);
   // le frasi del cronista hanno un aspetto loro
   if (String(m.k).startsWith('cron.')) el.classList.add('cronista');
@@ -170,21 +173,10 @@ export function showMoment(m: Moment, color: string): void {
   el.style.setProperty('--c', color);
   const icon = document.createElement('span');
   icon.className = 'moment-icon';
-  icon.innerHTML = toolIcon(m.msg.k === 'moment.bankrupt' ? 'istantanea' : m.msg.k === 'moment.hotel' ? 'cube' : 'overview');
+  icon.innerHTML = seal(m.msg.k === 'moment.bankrupt' ? 'mortgage' : m.msg.k === 'moment.hotel' ? 'hotel' : 'overview');
   const p = document.createElement('p');
   p.textContent = text(m.msg);
   el.append(icon, p);
-  if (!motionReduced() && m.icon !== '💥') {
-    // coriandoli: pochi pezzi di carta colorata che cadono
-    for (let i = 0; i < 18; i++) {
-      const c = document.createElement('i');
-      c.className = 'confetto';
-      c.style.setProperty('--x', `${Math.round((i / 17) * 100)}%`);
-      c.style.setProperty('--d', `${(i * 37) % 400}ms`);
-      c.style.setProperty('--h', `${(i * 47) % 360}`);
-      el.append(c);
-    }
-  }
   box.append(el);
   setTimeout(() => el.remove(), 2600);
 }

@@ -195,11 +195,6 @@
 .moment p { margin: 6px 0 0; font-weight: 700; font-size: 1.15em; }
 .moment-icon { font-size: 2.6em; display: block; line-height: 1; }
 @keyframes moment-pop { from { opacity: 0; transform: scale(0.7); } 12% { opacity: 1; transform: scale(1.06); } 20% { transform: scale(1); } 85% { opacity: 1; } to { opacity: 0; } }
-.confetto {
-  position: absolute; top: -10px; left: var(--x); width: 7px; height: 11px; border-radius: 2px;
-  background: hsl(var(--h) 75% 55%); animation: confetto-fall 1.6s ease-in var(--d) forwards; opacity: 0;
-}
-@keyframes confetto-fall { from { opacity: 1; transform: translateY(0) rotate(0); } to { opacity: 0; transform: translateY(160px) rotate(540deg); } }
 
 /* ---------- 3D: cartellino della casella e ritorno alla vista proposta ---------- */
 .space-tag {

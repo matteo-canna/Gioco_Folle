@@ -186,7 +186,7 @@ export function renderSummary(
     })
     .join('');
   const prizes = awards(state)
-    .map((a) => `<li><span class="award-emoji">${a.emoji}</span><div><strong>${a.title}</strong>: ${esc(state.players[a.playerId].name)}<br><small>${a.detail}</small></div></li>`)
+    .map((a) => `<li><span class="award-emoji">${toolIcon('trophy')}</span><div><strong>${a.title}</strong>: ${esc(state.players[a.playerId].name)}<br><small>${a.detail}</small></div></li>`)
     .join('');
   const showRematch = extra?.canRematch !== false;
   return `<section class="summary">

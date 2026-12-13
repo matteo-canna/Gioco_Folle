@@ -55,3 +55,12 @@ export const paths = {
 export function toolIcon(name: keyof typeof paths): string {
   return `<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
 }
+
+// Il testo accanto al sigillo comunica l'esito anche senza il disegno.
+export function seal(name: 'house' | 'auction' | 'mortgage' | 'trophy' | 'hotel' | 'overview'): string {
+  return `<svg class="event-seal" aria-hidden="true" viewBox="0 0 40 40" width="32" height="32">
+    <circle cx="20" cy="20" r="19" fill="var(--wood)" stroke="var(--gold)"/>
+    <circle cx="20" cy="20" r="16" stroke="var(--gold)" stroke-dasharray="1 2.35" fill="none"/>
+    <path d="${paths[name]}" transform="translate(8 8)" fill="none" stroke="var(--gold-bright)" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}

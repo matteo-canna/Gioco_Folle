@@ -2,7 +2,7 @@ import { projectArt } from './projectArt';
 import { rentExposure } from '../engine/botPlan';
 import { interestOn } from '../engine/rules';
 import { postcard, gavel } from './cardArt';
-import { toolIcon } from './mapTools';
+import { seal, toolIcon } from './mapTools';
 // Funzioni di rendering: trasformano lo stato del motore in HTML.
 import { board, cards, currentBoard } from '../data';
 import { boardArt } from './boardArt';
@@ -337,7 +337,7 @@ export function renderPlayers(state: GameState): string {
               const o = state.ownership[sp.id];
               const c = groupColor(sp) ?? '#8a948d';
               const label = `${spaceName(sp.id)}${o.mortgaged ? ` (${t('space.mortgaged')})` : ''}${o.houses ? `, ${housesText(o.houses)}` : ''}`;
-              const mark = o.houses === 5 ? '▲' : o.houses ? String(o.houses) : sp.type === 'station' ? '🚉' : sp.type === 'utility' ? '⚡' : '';
+              const mark = o.houses === 5 ? toolIcon('hotel') : o.houses ? String(o.houses) : sp.type === 'station' ? toolIcon('rail') : sp.type === 'utility' ? toolIcon('istantanea') : '';
               return `<button class="chip mini ${o.mortgaged ? 'mortgaged' : ''}" data-space="${sp.id}" style="--g:${c};color:${inkOn(c)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${symbolHtml(sp)}<span class="mini-mark">${mark}</span></button>`;
             })
             .join('');
@@ -365,7 +365,7 @@ export function renderPlayers(state: GameState): string {
           </div>
           ${state.rules?.heroes && !p.bankrupt ? `<div class="hero-note">${toolIcon('trophy')} ${escapeHtml(t(`hero.${heroForPlayer(p).id}` as MsgKey))}</div>` : ''}
           ${p.jailCards.length ? `<div class="status">${toolIcon('card')} ${tn('player.jailCards', p.jailCards.length)}</div>` : ''}
-          ${state.secretGoals?.[p.id]?.doneRound !== undefined ? `<div class="status secret-done">🎯 ${escapeHtml(t('secret.badge', { goal: t(`goal.${state.secretGoals[p.id].id}` as MsgKey) }))}</div>` : ''}
+          ${state.secretGoals?.[p.id]?.doneRound !== undefined ? `<div class="status secret-done">${toolIcon('flag')} ${escapeHtml(t('secret.badge', { goal: t(`goal.${state.secretGoals[p.id].id}` as MsgKey) }))}</div>` : ''}
           ${owned ? `<div class="chips">${owned}</div>` : ''}
         </div>`;
     })
@@ -398,7 +398,7 @@ function renderLoanControls(state: GameState, playerId: number): string {
 // Pulsanti delle azioni disponibili nella fase corrente.
 export function renderTurnActions(state: GameState, opts?: { secretRevealed?: boolean; online?: boolean }): string {
   if (state.phase === 'gameOver') {
-    return `<p class="winner">${toolIcon('trophy')} ${t('turn.wins', { name: escapeHtml(state.players[state.winner!].name) })}</p>
+    return `<p class="winner">${seal('trophy')} ${t('turn.wins', { name: escapeHtml(state.players[state.winner!].name) })}</p>
       <button data-action="newGame">${t('btn.newGame')}</button>`;
   }
   const p = state.players[actingPlayer(state)];

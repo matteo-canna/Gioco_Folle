@@ -3,6 +3,7 @@
 import type { Action, Appearance, GameState } from '../engine';
 import type { MsgKey, Params } from '../i18n';
 import type { NetAck, NetResendRequest } from '../contracts/cycle2';
+import type { PrivateSeatView } from '../contracts/cycle3';
 
 // 2: registro e motivi dei rifiuti come frasi da tradurre (chiave e valori)
 export const PROTOCOL_VERSION = 2;
@@ -43,6 +44,9 @@ export type ToGuest =
   | { t: 'welcome'; seat: number | null; boardId?: string }
   // stato completo dopo ogni mossa; "n" conta le mosse, così si scartano messaggi vecchi
   | { t: 'state'; state: GameState; n: number; action: Action | null; boardId?: string }
+  // ciclo 3: vista privata del posto (privateView.ts), solo al dispositivo seduto a quel posto,
+  // subito dopo lo stato con lo stesso n. Le versioni prima la ignorano.
+  | { t: 'private'; view: PrivateSeatView }
   // mossa rifiutata (non è il tuo turno, regola violata…)
   // reason è il testo in italiano; key e p la frase da mostrare nella lingua di chi la riceve
   | { t: 'rejected'; seq: number; reason: string; key?: MsgKey; p?: Params }

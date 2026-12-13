@@ -9,6 +9,7 @@ import { SAY_GAP_MS, sayText } from './chat';
 import type { Transport } from './transport';
 import { CONTENT_VERSION } from '../contracts/cycle2';
 import { publicSnapshot, SeqWindow, versionCheck } from './continuity';
+import { privateView, type PrivateExtras } from './privateView';
 import { rematchSetup } from '../ui/session';
 import { format, t, type Message } from '../i18n';
 
@@ -55,6 +56,9 @@ export class HostRoom {
   onLobby: ((members: Member[]) => void) | null = null;
   onSaid: ((seat: number, id: string) => void) | null = null;
   onRematch: (() => void) | null = null;
+  // Ciclo 3: dati in più per la vista privata di un posto (previsione, consiglio, idee di scambio).
+  // Senza, la vista ha solo i dati del motore. false spegne del tutto le viste private.
+  privateExtras: ((state: GameState, seat: number) => PrivateExtras) | null | false = null;
   private lastSay = new Map<number, number>();
   // conferme, doppioni e chi guarda soltanto (continuity.ts)
   private seqs = new SeqWindow();
@@ -114,6 +118,16 @@ export class HostRoom {
     const seat = this.seats.get(peer) ?? null;
     this.transport.send({ t: 'state', state: publicSnapshot(this.state, seat), n: this.moves, action, boardId: this.boardId }, peer);
     this.seqs.sent(peer, this.now());
+    // la vista privata va solo a chi siede a quel posto (mai a chi guarda)
+    if (seat !== null && this.privateExtras !== false && this.state.players[seat]) {
+      let extra: PrivateExtras = {};
+      try {
+        extra = this.privateExtras?.(this.state, seat) ?? {};
+      } catch {
+        extra = {};
+      }
+      this.transport.send({ t: 'private', view: privateView(this.state, this.ctx, seat, this.moves, extra) }, peer);
+    }
   }
 
   // Stato a tutti i dispositivi collegati (seduti e spettatori).

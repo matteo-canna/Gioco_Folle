@@ -7,6 +7,8 @@ import type { Transport } from './transport';
 import { DEFAULT_BOARD } from '../data/boards';
 import { CONTENT_VERSION } from '../contracts/cycle2';
 import { ACTION_RETRY_MS, MAX_ACTION_RETRIES } from './continuity';
+import { cleanPrivateView } from './privateView';
+import type { PrivateSeatView } from '../contracts/cycle3';
 import { it as italian } from '../i18n/it';
 import { t, type MsgKey, type Params } from '../i18n';
 
@@ -18,6 +20,9 @@ function reasonText(msg: { reason: string; key?: MsgKey; p?: Params }): string {
 export class GuestRoom {
   state: GameState | null = null;
   seat: number | null = null;
+  // ciclo 3: vista privata del proprio posto (privateView.ts), null per chi guarda soltanto
+  priv: PrivateSeatView | null = null;
+  onPrivate: ((view: PrivateSeatView) => void) | null = null;
   members: Member[] = [];
   // come mi chiama l'oste (per riconoscermi nell'elenco)
   myId = '';
@@ -108,6 +113,7 @@ export class GuestRoom {
         this.onLobby?.(this.members);
         return;
       case 'welcome':
+        if (msg.seat !== this.seat) this.priv = null;
         this.seat = msg.seat;
         this.syncBoard(msg.boardId);
         return;
@@ -140,6 +146,13 @@ export class GuestRoom {
             if (this.state === shown) this.onChange?.(prev, shown, null);
           });
         }
+        return;
+      }
+      case 'private': {
+        const view = cleanPrivateView(msg.view, this.seat);
+        if (!view || (this.priv && view.n < this.priv.n)) return;
+        this.priv = view;
+        this.onPrivate?.(view);
         return;
       }
       case 'rematch': {

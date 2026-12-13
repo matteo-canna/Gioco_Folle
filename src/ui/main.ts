@@ -476,6 +476,7 @@ function myTurn(s: GameState): boolean {
 // ---------- schermata iniziale ----------
 
 function showSetup(): void {
+  clearMoveEffects();
   destroy3d();
   const s = session.state;
   const resume = s && resumeOffered
@@ -1469,12 +1470,17 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   // la bancarotta è già nel registro; quartieri e palazzi si dicono a parte
   announce(...moments.filter((m) => m.msg.k !== 'moment.bankrupt').map(momentText));
   const showResults = () => {
-    if (session.state !== state) return;
-    if (Number.isFinite(speed.factor)) transfer(app,changes);
-    animateMoney(app, changes, money, (seat) => session.state?.players[seat]?.money ?? 0);
+    if (session.state !== state || !app.querySelector('.game')) return;
+    if (!Number.isFinite(speed.factor)) {
+      // Il saldo è già definitivo dopo il render. Niente conteggi o code fra turni.
+      showNotices(notices, speed.factor);
+      return;
+    }
+    transfer(app, changes, speed.factor);
+    animateMoney(app, changes, money, (seat) => session.state?.players[seat]?.money ?? 0, speed.factor);
     showNotices(notices, speed.factor);
     const m = moments.at(-1);
-    if (m && state.phase !== 'gameOver') showMoment(m, playerColor(state.players[m.seat]));
+    if (m && state.phase !== 'gameOver') showMoment(m, playerColor(state.players[m.seat]), speed.factor);
   };
   setTimeout(() => {
     if(session.state!==state)return;
@@ -1518,6 +1524,10 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
 
 // Un solo gestore di clic per tutta la pagina.
 app.addEventListener('click', (e) => {
+  if ((e.target as Element).closest('.game.busy .actions[data-skip]')) {
+    board3d?.skip();
+    return;
+  }
   const fold = (e.target as Element).closest<HTMLElement>('[data-fold]');
   if (fold) {
     compact = !compact;
@@ -1804,6 +1814,11 @@ app.addEventListener('click', (e) => {
       writePref(KEYS.speed, speed.id);
       audio.setPace(speed.factor);
       if (board3d) board3d.speed = speed.factor;
+      if (!Number.isFinite(speed.factor)) {
+        finishMove = null;
+        board3d?.skip();
+        clearMoveEffects();
+      }
       return render();
     case 'atlas': {
       const file=session.toFile();

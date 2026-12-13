@@ -56,7 +56,7 @@ export function openAtlas(state: GameState, select: (id:string)=>void, series:im
   box.showModal();
 }
 
-export function transfer(app: HTMLElement, changes: MoneyChange[]) {
+export function transfer(app: HTMLElement, changes: MoneyChange[], pace = 1) {
   if (motionReduced() || changes.length!==2 || changes[0].delta!==-changes[1].delta) return;
   const [a,b] = [...changes].sort((a,b)=>a.delta-b.delta).map(({seat})=>
     app.querySelector(`.player[data-seat="${seat}"] .portrait`)?.getBoundingClientRect());
@@ -72,7 +72,7 @@ export function transfer(app: HTMLElement, changes: MoneyChange[]) {
       const u=j/12;
       const [x,y]=path[0].map((v,k)=>v+(path[1][k]-v)*u);
       return {transform:`translate(${x+Math.sin(Math.PI*u)*42}px,${y-Math.sin(Math.PI*u)*36}px) rotateY(${360*u}deg)`,opacity:Math.sin(Math.PI*u)**0.4};
-    }),{duration:540,delay:i*65,easing:'ease-in-out'});
+    }),{duration:540/pace,delay:i*65/pace,easing:'ease-in-out'});
     anim.onfinish=anim.oncancel=()=>coin.remove();
   }
 }

@@ -138,6 +138,7 @@ function pump(): void {
   }
   const { m, factor } = queue.shift()!;
   const el = noticeElement(m);
+  el.style.animationDuration = `${360 / factor}ms`;
   box.append(el);
   setTimeout(() => {
     el.remove();
@@ -150,7 +151,7 @@ export function clearMoveEffects(){
   queue.length=0;
   if(pumping!==null)clearTimeout(pumping);
   pumping=null;
-  document.querySelectorAll('.air-coin,#avvisi > *,#momento > *').forEach(el=>{
+  document.querySelectorAll('.air-coin,.money-delta,#avvisi > *,#momento > *').forEach(el=>{
     el.getAnimations().forEach(a=>a.cancel());
     el.remove();
   });
@@ -158,6 +159,18 @@ export function clearMoveEffects(){
 
 // Avvisi brevi in alto, in fila: al massimo due insieme, gli altri arrivano uno dopo l'altro.
 export function showNotices(lines: Message[], durationFactor = 1): void {
+  if (!Number.isFinite(durationFactor)) {
+    // Conserva una ricevuta statica fino alla prossima mossa.
+    const box = layer('avvisi', 'notices');
+    box.replaceChildren(...lines.slice(-MAX_VISIBLE).map(line => {
+      const row = noticeElement(line);
+      row.style.animation = 'none';
+      row.dataset.receipt = '';
+      return row;
+    }));
+    return;
+  }
+  document.querySelectorAll('#avvisi [data-receipt]').forEach(row => row.remove());
   if (!lines.length) return;
   for (const m of lines) queue.push({ m, factor: durationFactor });
   queue.splice(0, Math.max(0, queue.length - MAX_QUEUE));
@@ -165,7 +178,7 @@ export function showNotices(lines: Message[], durationFactor = 1): void {
 }
 
 // Un momento forte: un cartello al centro per un paio di secondi.
-export function showMoment(m: Moment, color: string): void {
+export function showMoment(m: Moment, color: string, pace = 1): void {
   const box = layer('momento', 'moment-layer');
   box.replaceChildren();
   const el = document.createElement('div');
@@ -178,11 +191,13 @@ export function showMoment(m: Moment, color: string): void {
   p.textContent = text(m.msg);
   el.append(icon, p);
   box.append(el);
-  setTimeout(() => el.remove(), 2600);
+  el.style.animationDuration = `${2600 / pace}ms`;
+  icon.style.animationDuration = `${550 / pace}ms`;
+  setTimeout(() => el.remove(), 2600 / pace);
 }
 
 // I soldi nella scheda del giocatore: il numero scorre fino al valore nuovo e compare "+200" o "−50".
-export function animateMoney(root: ParentNode, changes: MoneyChange[], format: (n: number) => string, finalOf: (seat: number) => number): void {
+export function animateMoney(root: ParentNode, changes: MoneyChange[], format: (n: number) => string, finalOf: (seat: number) => number, pace = 1): void {
   const reduced = motionReduced();
   for (const { seat, delta } of changes) {
     const el = root.querySelector<HTMLElement>(`.player[data-seat="${seat}"] .money`);
@@ -192,14 +207,15 @@ export function animateMoney(root: ParentNode, changes: MoneyChange[], format: (
     chip.setAttribute('aria-hidden', 'true');
     chip.textContent = `${delta > 0 ? '+' : '−'}${format(Math.abs(delta))}`;
     el.before(chip);
-    setTimeout(() => chip.remove(), 1600);
+    chip.style.animationDuration = `${1600 / pace}ms`;
+    setTimeout(() => chip.remove(), 1600 / pace);
     if (reduced) continue;
     const end = finalOf(seat);
     const start = end - delta;
     const t0 = performance.now();
     const step = (now: number) => {
-      if (!el.isConnected) return;
-      const k = Math.min((now - t0) / 600, 1);
+      if (!el.isConnected || !chip.isConnected) return;
+      const k = Math.max(0, Math.min((now - t0) * pace / 600, 1));
       el.textContent = format(Math.round(start + (end - start) * (1 - (1 - k) ** 3)));
       if (k < 1) requestAnimationFrame(step);
     };

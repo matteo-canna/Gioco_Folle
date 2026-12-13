@@ -25,3 +25,15 @@ test('installabile e giocabile senza rete', async ({ page, context }) => {
   await page.click('#setup-form button[type=submit]');
   await expect(page.locator('.board')).toBeVisible();
 });
+
+test('la copertina porta alla campagna, alla carriera e ai posti senza perdere le scelte', async ({ page }) => {
+  await apri(page);
+  await page.locator('input[name=p0]').fill('Ada');
+  await page.locator('[data-cover=career]').click();
+  await expect(page.locator('#goals-slot .goals > summary')).toBeFocused();
+  await page.locator('[data-cover=campaign]').click();
+  await expect(page.locator('section.travel h2')).toBeFocused();
+  await page.locator('[data-cover=play]').click();
+  await expect(page.locator('#who-title')).toBeFocused();
+  await expect(page.locator('input[name=p0]')).toHaveValue('Ada');
+});

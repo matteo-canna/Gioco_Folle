@@ -406,6 +406,14 @@ export function renderSetup(
           <p class="tagline">${t(DESKTOP ? 'setup.taglineDesktop' : 'setup.tagline', { min: MIN_PLAYERS, max: MAX_PLAYERS })}</p>
         </div>
       </header>
+      <nav class="cover-nav" aria-label="Gioco Folle!">
+        <button type="button" class="primary" data-cover="play">${toolIcon('dice')}${t('cover.play')}</button>
+        <button type="button" data-cover="phone">${toolIcon('phone')}${t('cover.phone')}</button>
+        ${online ? `<button type="button" data-cover="online">${toolIcon('overview')}${t('cover.online')}</button>` : ''}
+        ${extraModes?.onStage ? `<button type="button" data-cover="campaign">${toolIcon('flag')}${t('cover.campaign')}</button>` : ''}
+        <button type="button" data-cover="career">${toolIcon('career')}${t('cover.career')}</button>
+        <button type="button" data-cover="settings">${toolIcon('settings')}${t('settings.title')}</button>
+      </nav>
       ${resume ? `<section class="card resume" aria-labelledby="resume-title">
         <h2 id="resume-title">${t('setup.resumeTitle')}</h2>
         ${resume.summary}
@@ -586,7 +594,7 @@ export function renderSetup(
         </div>
       </section>
       <footer class="credits">
-        <p>🆓 ${t('footer.free')}</p>
+        <p>${t('footer.free')}</p>
         <p>${t('footer.version', { v: buildLabel() })} · <button type="button" class="link" data-credits>${t('footer.credits')}</button> · <button type="button" class="link" data-settings>${toolIcon('settings')} ${t('settings.title')}</button> · <a href="${reportUrl(null, 'iniziale')}" target="_blank" rel="noopener">${t('report.link')}</a></p>
       </footer>
       <dialog class="credits-dialog" aria-labelledby="credits-title">
@@ -614,6 +622,25 @@ export function renderSetup(
     }
     for (const panel of tabs.querySelectorAll<HTMLElement>('[role=tabpanel]')) panel.hidden = panel.id !== `panel-${id}`;
   };
+  // Un solo percorso per ciascuna azione, anche dopo aver ripreso una partita.
+  document.querySelector('.cover-nav')!.addEventListener('click', (event) => {
+    const key = (event.target as Element).closest<HTMLElement>('[data-cover]')?.dataset.cover;
+    if (!key) return;
+    if (key === 'settings' || key === 'phone') {
+      document.querySelector<HTMLButtonElement>(key === 'settings' ? '[data-settings]' : '[data-phone-show]')?.click();
+      return;
+    }
+    if (key === 'play') document.querySelector<HTMLButtonElement>('[data-new-game]')?.click();
+    else chooseTab(key === 'career' ? 'friends' : 'modes');
+    const selector = key === 'play' ? '#who-title' : key === 'campaign' ? 'section.travel h2' :
+      key === 'online' ? '#online-title' : '#goals-slot .goals > summary';
+    const target = document.querySelector<HTMLElement>(selector);
+    if (!target) return;
+    if (target.parentElement instanceof HTMLDetailsElement) target.parentElement.open = true;
+    if (target.tagName === 'H2') target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  });
   tabs.querySelector('[role=tablist]')!.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
     if (b) chooseTab(b.dataset.tab as SetupTab);

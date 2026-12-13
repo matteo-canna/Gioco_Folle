@@ -8,6 +8,12 @@ Città; 2-4 giocatori; con e senza obiettivi segreti, prestiti, aste segrete, ed
 dello stato finale. Le impronte misurate su `1e181e3` (main) e su questo ramo coincidono; sono salvate in
 `tests/fixtures/ciclo2/impronte-classiche.json` e `invarianti-ciclo2.test.ts` le controlla a ogni giro di prove.
 
+## Peso iniziale
+
+`npm run peso` passa con 219 969 byte compressi su 220 000 (margine circa 31 byte). Per rientrare, regole dei progetti
+e delle catene e la parte pesante dell'audio si caricano dopo (`ensureCityRules()`, `audio.ready()`). Qualunque
+modulo nuovo dell'interfaccia va caricato a parte, altrimenti il controllo fallisce.
+
 ## Salvataggi e chiavi del browser
 
 | Chiave | Contenuto | Novità |

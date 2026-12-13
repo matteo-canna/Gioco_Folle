@@ -107,9 +107,10 @@ describe('motore audio', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("l'ambiente regola i piani del paesaggio della città", () => {
+  it("l'ambiente regola i piani del paesaggio della città", async () => {
     const { e, ctx } = engine();
     e.unlock();
+    await e.ready();
     e.setScene('alpi');
     const created = ctx.created;
     e.setEnvironment({ wind: 0.9, rain: 0.5, dayPhase: 0.1, distance: 35 });
@@ -118,9 +119,10 @@ describe('motore audio', () => {
     expect(e.environment.wind).toBe(0.9);
   });
 
-  it('lo stato musicale cambia sul battere, non subito', () => {
+  it('lo stato musicale cambia sul battere, non subito', async () => {
     const { e, ctx } = engine();
     e.unlock();
+    await e.ready();
     expect(e.musicPlaying).toBe(true);
     e.setMusicState('asta');
     expect(e.musicState).toBe('asta');
@@ -136,9 +138,10 @@ describe('motore audio', () => {
     expect(e.currentMood).toBe('victory');
   });
 
-  it('effetti oltre il limite di voci non creano nodi', () => {
+  it('effetti oltre il limite di voci non creano nodi', async () => {
     const { e, ctx } = engine();
     e.unlock();
+    await e.ready();
     e.setMusic(false);
     for (let i = 0; i < MAX_VOICES; i++) e.play('landmark');
     const before = ctx.created;
@@ -147,9 +150,10 @@ describe('motore audio', () => {
     expect(e.activeVoices).toBe(MAX_VOICES);
   });
 
-  it('a velocità veloce gli effetti ripetuti si saltano', () => {
+  it('a velocità veloce gli effetti ripetuti si saltano', async () => {
     const { e, ctx } = engine();
     e.unlock();
+    await e.ready();
     e.setMusic(false);
     e.setPace(Infinity);
     const before = ctx.created;
@@ -159,9 +163,10 @@ describe('motore audio', () => {
     expect(ctx.created - before).toBe(one);
   });
 
-  it('dopo 20 cambi di scena e di stato non restano nodi né timer', () => {
+  it('dopo 20 cambi di scena e di stato non restano nodi né timer', async () => {
     const { e, ctx } = engine();
     e.unlock();
+    await e.ready();
     const scenes = ['lago', 'alpi', 'venti', 'citta'];
     const states = ['esplorazione', 'progetto', 'asta', 'rischio', 'vittoria'] as const;
     for (let i = 0; i < 20; i++) {

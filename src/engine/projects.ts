@@ -20,17 +20,17 @@ const phases = (t: [number, number, number], group: string, d1: number, pct: num
 
 export const PROJECTS: readonly ProjectDef[] = [
   // Lago: liquidità e rendite
-  { id: 'lago-pontile', boardId: 'lago', phases: phases([120, 200, 300], 'pescatori', 15, 25, 35), minContribution: 20, maxPerTurn: 100, requiresGroup: 'pescatori' },
-  { id: 'lago-mercato', boardId: 'lago', phases: phases([180, 280, 400], 'bancarelle', 20, 20, 45), minContribution: 20, maxPerTurn: 120 },
-  { id: 'lago-lungolago', boardId: 'lago', phases: phases([240, 360, 500], 'passeggiata', 25, 20, 60), minContribution: 30, maxPerTurn: 150, requiresGroup: 'passeggiata' },
+  { id: 'lago-pontile', boardId: 'lago', phases: /* @__PURE__ */ phases([120, 200, 300], 'pescatori', 15, 25, 35), minContribution: 20, maxPerTurn: 100, requiresGroup: 'pescatori' },
+  { id: 'lago-mercato', boardId: 'lago', phases: /* @__PURE__ */ phases([180, 280, 400], 'bancarelle', 20, 20, 45), minContribution: 20, maxPerTurn: 120 },
+  { id: 'lago-lungolago', boardId: 'lago', phases: /* @__PURE__ */ phases([240, 360, 500], 'passeggiata', 25, 20, 60), minContribution: 30, maxPerTurn: 150, requiresGroup: 'passeggiata' },
   // Alpi: pianificazione edilizia e riserve
-  { id: 'alpi-stazione', boardId: 'alpi', phases: phases([150, 250, 350], 'cunicoli', 15, 25, 40), minContribution: 20, maxPerTurn: 100 },
-  { id: 'alpi-viadotto', boardId: 'alpi', phases: phases([220, 340, 480], 'cascate', 25, 20, 55), minContribution: 30, maxPerTurn: 140, requiresGroup: 'cascate' },
-  { id: 'alpi-rifugio', boardId: 'alpi', phases: phases([300, 420, 600], 'cima', 30, 15, 70), minContribution: 40, maxPerTurn: 160, requiresGroup: 'cima' },
+  { id: 'alpi-stazione', boardId: 'alpi', phases: /* @__PURE__ */ phases([150, 250, 350], 'cunicoli', 15, 25, 40), minContribution: 20, maxPerTurn: 100 },
+  { id: 'alpi-viadotto', boardId: 'alpi', phases: /* @__PURE__ */ phases([220, 340, 480], 'cascate', 25, 20, 55), minContribution: 30, maxPerTurn: 140, requiresGroup: 'cascate' },
+  { id: 'alpi-rifugio', boardId: 'alpi', phases: /* @__PURE__ */ phases([300, 420, 600], 'cima', 30, 15, 70), minContribution: 40, maxPerTurn: 160, requiresGroup: 'cima' },
   // Venti: aste e scambi
-  { id: 'venti-faro', boardId: 'venti', phases: phases([280, 400, 560], 'puntafaro', 30, 15, 65), minContribution: 40, maxPerTurn: 160 },
-  { id: 'venti-darsena', boardId: 'venti', phases: phases([180, 280, 400], 'porticciolo', 20, 20, 45), minContribution: 20, maxPerTurn: 120, requiresGroup: 'porticciolo' },
-  { id: 'venti-terrazze', boardId: 'venti', phases: phases([240, 360, 500], 'vigne', 25, 20, 60), minContribution: 30, maxPerTurn: 150, requiresGroup: 'vigne' },
+  { id: 'venti-faro', boardId: 'venti', phases: /* @__PURE__ */ phases([280, 400, 560], 'puntafaro', 30, 15, 65), minContribution: 40, maxPerTurn: 160 },
+  { id: 'venti-darsena', boardId: 'venti', phases: /* @__PURE__ */ phases([180, 280, 400], 'porticciolo', 20, 20, 45), minContribution: 20, maxPerTurn: 120, requiresGroup: 'porticciolo' },
+  { id: 'venti-terrazze', boardId: 'venti', phases: /* @__PURE__ */ phases([240, 360, 500], 'vigne', 25, 20, 60), minContribution: 30, maxPerTurn: 150, requiresGroup: 'vigne' },
 ];
 
 export function findProject(id: string): ProjectDef | undefined {

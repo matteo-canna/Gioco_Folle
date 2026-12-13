@@ -16,3 +16,4 @@ export * from './secretGoals';
 export * from './projects';
 export * from './chains';
 export * from './botPlans';
+export { ensureCityRules, usesCityRules, cityRules } from './cityHooks';

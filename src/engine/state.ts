@@ -5,7 +5,7 @@ import { deckCards, gameCards } from './cards';
 import { rngStep, type Rng } from './dice';
 import type { Message } from '../i18n';
 import type { ChainsState, ProjectState } from '../contracts/cycle2';
-import { initProjects } from './projects';
+import { cityRules, usesCityRules } from './cityHooks';
 
 export type LogLine = string | Message;
 
@@ -502,8 +502,11 @@ export function createGame(players: (string | PlayerSetup)[], gameCtx: GameConte
     rngState: holder.rngState,
   };
   if (fullRules.quickStart) dealProperties(state, ctx);
-  if (fullRules.projects) state.projects = initProjects(ctx);
-  if (fullRules.chains) state.chains = { pending: [], scheduled: [], resolved: [] };
+  if (usesCityRules(fullRules)) {
+    const city = cityRules();
+    if (!city) throw new Error('ensureCityRules'); // regole della campagna non ancora caricate
+    city.init(state, ctx);
+  }
   state.rngState = holder.rngState;
   // le carte obiettivo dipendono solo dal seme: non toccano dadi e mazzi
   if (fullRules.secretGoals) state.secretGoals = dealSecretGoals(state.players.length, ctx, holder.seed ?? 0);

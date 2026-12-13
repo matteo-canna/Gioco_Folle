@@ -7,9 +7,12 @@
 // Ciclo 2 (C14): ogni suono delle tre città appartiene a un piano (fondo, attività, primo piano)
 // che audioMix.ts regola con vento, pioggia, ora del giorno e distanza della telecamera.
 import type { AudioPlane } from '../contracts/cycle2';
+import { sceneKeyFor, type Mood, type SceneKey } from './audioKeys';
 
-export const SCENE_KEYS = ['base', 'lago', 'montagna', 'isola', 'venezia', 'metropoli', 'riviera', 'borgo', 'natale'] as const;
-export type SceneKey = (typeof SCENE_KEYS)[number];
+// Chiavi, atmosfere e moodFor stanno in audioKeys.ts (leggero, nel pacchetto iniziale); questo file
+// con i dati dei paesaggi si carica al primo tocco insieme ad ambient.ts e audioMix.ts.
+export { BOARD_SCENES, MOODS, moodFor, SCENE_KEYS, sceneKeyFor, type Mood, type MoodInput, type SceneKey } from './audioKeys';
+
 
 // Un suono che ritorna ogni tanto (remi, onde, campanelli…). Tutto sintetizzato:
 //  noise: soffio filtrato (acqua, vento, folla, treno) con attacco e rilascio;
@@ -172,28 +175,12 @@ export const SCENES: Record<SceneKey, SceneConfig> = {
   },
 };
 
-// Id dei tabelloni che hanno già un ambiente proprio (gli altri usano la propria chiave audio o "base").
-export const BOARD_SCENES: Record<string, SceneKey> = {
-  lago: 'lago',
-  alpi: 'montagna',
-  venti: 'isola',
-  valle: 'montagna',
-  isola: 'isola',
-  citta: 'base',
-};
-
 // Ambiente per un tabellone o una chiave audio; qualunque id sconosciuto usa "base".
 export function sceneFor(id: string | null | undefined): SceneConfig {
-  if (!id) return SCENES.base;
-  const key = (SCENE_KEYS as readonly string[]).includes(id) ? (id as SceneKey) : BOARD_SCENES[id];
-  return SCENES[key ?? 'base'];
+  return SCENES[sceneKeyFor(id)];
 }
 
 // ---------- musica dinamica ----------
-
-// project (C15): un progetto cittadino si sta costruendo
-export const MOODS = ['explore', 'project', 'auction', 'tension', 'victory'] as const;
-export type Mood = (typeof MOODS)[number];
 
 // Come cambia la musica in ogni momento della partita.
 export interface MoodStyle {
@@ -221,25 +208,6 @@ export const MOOD_STYLES: Record<Mood, MoodStyle> = {
 
 // Secondi di dissolvenza tra un'atmosfera e l'altra.
 export const MOOD_FADE = 1.2;
-
-// Stato minimo della partita che serve per scegliere l'atmosfera (si può passare un GameState).
-export interface MoodInput {
-  phase: string;
-  round?: number;
-  rules?: { maxRounds?: number | null };
-  players: { money: number; bankrupt: boolean }[];
-}
-
-// Atmosfera adatta allo stato: asta in corso, partita finita, tensione (qualcuno in debito o
-// ultimi due giri di una partita a tempo) oppure esplorazione.
-export function moodFor(state: MoodInput): Mood {
-  if (state.phase === 'gameOver') return 'victory';
-  if (state.phase === 'auction') return 'auction';
-  const max = state.rules?.maxRounds;
-  if (max && (state.round ?? 1) >= max - 1) return 'tension';
-  if (state.players.some((p) => !p.bankrupt && p.money < 0)) return 'tension';
-  return 'explore';
-}
 
 // ---------- posizione delle sorgenti ----------
 

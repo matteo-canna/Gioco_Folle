@@ -3,9 +3,7 @@ import { rollDice } from './dice';
 import { deckCards, findCard, gameCards } from './cards';
 import { BANKER_TIP, defaultRules, emptyStats, shuffle, withRng, EVENT_IDS, FOUNTAIN_FACTOR, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, LOAN_MAX, WEALTH_TAX_EVERY, WEALTH_TAX_RATE, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId, MARKET_IDS, MARKET_PAY, MAX_JAIL_ATTEMPTS, SPRINT_FACES, UPKEEP_PER_HOUSE, WHEEL_EVERY, type EventId, type GameContext, type GroupEvent, type MarketId, type PendingMortgage, type SprintFace, type GameState, type Player, type PlayerStats, type TradeOffer, type TradeSide } from './state';
 import { SECRET_GOAL_BONUS, secretGoalMet } from './secretGoals';
-import { applyContribution, projectRentFactor } from './projects';
-import { applyChainChoice } from './chains';
-import { cityLayerAfter } from './cityLayer';
+import { cityRules, usesCityRules } from './cityHooks';
 import { heroBuildCost, heroBuyPrice, heroJailFine, heroLoanInterest, heroRentAdjust, heroSalaryBonus, heroTaxAmount } from './heroes';
 import type { BoardData, Card, CardEffect, DeckId, PropertySpace, Space } from './types';
 import { format, type MsgKey, type Params } from '../i18n';
@@ -226,7 +224,7 @@ export function rentFactor(state: GameState, ctx: GameContext, spaceId: string):
   if (landmarkOn(state, ctx, spaceId) === 'fontana') f *= FOUNTAIN_FACTOR;
   if (state.market?.id === 'rialzo') f *= 1.25;
   if (state.market?.id === 'ribasso') f *= 0.75;
-  if (state.projects && space && space.type === 'property') f *= projectRentFactor(state, space.group);
+  if (state.projects && space && space.type === 'property') f *= cityRules()?.rentFactor(state, space.group) ?? 1;
   return f;
 }
 
@@ -1535,6 +1533,10 @@ function doBankrupt(state: GameState, ctx: GameContext): void {
 // Applica un'azione e restituisce il nuovo stato. Lancia RuleError se l'azione non è valida.
 export function applyAction(state: GameState, action: Action, gameCtx: GameContext): GameState {
   if (state.phase === 'gameOver') throw new RuleError('err.gameOver');
+  // regole della campagna non ancora caricate (ensureCityRules): la mossa si rifiuta invece di
+  // giocare una partita diversa da quella salvata
+  const city = usesCityRules(state.rules) ? cityRules() : null;
+  if (usesCityRules(state.rules) && !city) throw new RuleError('err.notNow');
   // con uno scambio in sospeso si può solo accettare o rifiutare
   if (state.trade && action.type !== 'acceptTrade' && action.type !== 'rejectTrade' && action.type !== 'counterTrade') {
     throw new RuleError('err.answerTradeFirst');
@@ -1578,18 +1580,13 @@ export function applyAction(state: GameState, action: Action, gameCtx: GameConte
     case 'takeLoan': doTakeLoan(next, action.amount); break;
     case 'repayLoan': doRepayLoan(next, action.amount); break;
     case 'chooseMortgage': doChooseMortgage(next, ctx, action.spaceId, action.redeem); break;
-    case 'contributeProject': {
-      const err = applyContribution(next, ctx, action.projectId, action.amount);
-      if (err) throw new RuleError(err);
+    case 'contributeProject':
+    case 'chooseChain':
+      if (!city) throw new RuleError('err.notNow');
+      city.apply(next, action, ctx);
       break;
-    }
-    case 'chooseChain': {
-      const err = applyChainChoice(next, action.chainId, action.option);
-      if (err) throw new RuleError(err);
-      break;
-    }
   }
-  if (next.rules.projects || next.rules.chains) cityLayerAfter(state, next, action, ctx);
+  if (city) city.after(state, next, action, ctx);
   // obiettivi della partita: si controllano dopo ogni mossa, ma non a metà di un'asta, di uno scambio o di una scelta d'ipoteca
   if (next.phase !== 'gameOver' && next.phase !== 'auction' && next.phase !== 'mortgageChoice' && !next.trade) {
     if (next.secretGoals) checkSecretGoals(next, ctx);

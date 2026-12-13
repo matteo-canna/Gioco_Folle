@@ -5,3 +5,7 @@
 import { setBoard } from '../src/data';
 
 setBoard('citta');
+
+// Regole della campagna (progetti e catene): nel gioco si caricano a parte con ensureCityRules(),
+// nelle prove subito.
+import '../src/engine/cityRules';

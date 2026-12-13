@@ -9,6 +9,7 @@ import { ReplayIndex } from '../src/analysis/replayIndex';
 import { botPlans } from '../src/engine/botPlans';
 import { safeWrite, type StorageLike } from '../src/progression/safeStore';
 import { quantile } from './lib/laboratorio';
+import '../src/engine/cityRules'; // regole della campagna (nel gioco: ensureCityRules)
 
 const OUT = process.argv[2] ?? 'docs/prestazioni-ciclo-2.md';
 const time = (fn: () => void) => {

@@ -6,6 +6,7 @@
 import { boardChoice, cards } from '../../src/data';
 import { applyAction, BOT_STYLES, chooseBotAction, createGame, RuleError, type Action, type BotLevel, type BotProfile, type GameContext, type GameRules, type GameState } from '../../src/engine';
 import { checkInvariants, invariantBase, transferIsConserved } from '../../src/analysis/invariants';
+import '../../src/engine/cityRules'; // regole della campagna (nel gioco: ensureCityRules)
 
 export const LAB_CITIES = ['lago', 'alpi', 'venti'] as const;
 export const LAB_PLAYERS = [2, 3, 4] as const;

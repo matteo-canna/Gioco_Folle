@@ -70,6 +70,12 @@ Esempi: [`tests/fixtures/ciclo2/`](../tests/fixtures/ciclo2/) (profilo nuovo, ca
 Regola facoltativa `rules.projects`. Stato in `GameState.projects: Record<id, ProjectState>`.
 Azione nuova: `{ type: 'contributeProject', projectId, amount }` (fase `roll` o `endTurn`, giocatore di turno).
 
+**Caricamento a parte.** Progetti e catene stanno in un pezzo separato del gioco (`src/engine/cityRules.ts`), per
+restare sotto il limite di peso iniziale. Prima di `createGame` con `rules.projects` o `rules.chains`, e prima di
+riprendere una partita salvata con quelle regole, chiamare `await ensureCityRules()` (esportata da `src/engine`).
+Senza, `createGame` lancia `Error('ensureCityRules')` e ogni azione risponde `err.notNow`. `session.open()` lo avvia
+già da solo per i salvataggi; `usesCityRules(rules)` dice se serve. Con le regole spente non cambia nulla.
+
 | Funzione | Firma |
 |---|---|
 | `PROJECTS` | `readonly ProjectDef[]` (9: `lago-pontile`, `lago-mercato`, `lago-lungolago`, `alpi-stazione`, `alpi-viadotto`, `alpi-rifugio`, `venti-faro`, `venti-darsena`, `venti-terrazze`) |
@@ -205,6 +211,10 @@ continuano a giocare (non mandano `ack` né `content`).
 scena 3D (8 vicino, 40 lontano), `x`/`z` posizione del centro del tabellone rispetto alla telecamera.
 Il cambio di stato musicale avviene sul primo ottavo della battuta successiva; al massimo 12 effetti insieme;
 musica e ambiente si abbassano sotto vittoria, ultimo giro, quartiere completato, affitto pesante, martelletto.
+
+**Caricamento a parte.** Scene, ambiente e mix si caricano dopo il primo tocco: `unlock()` chiama `audio.ready()`
+(una Promise). Prima che finisca, `setEnvironment`/`setMusicState` memorizzano soltanto e vengono applicati appena il
+pezzo arriva; gli effetti brevi suonano subito. Chiavi delle scene e stati d'animo leggeri sono in `src/ui/audioKeys.ts`.
 
 ## 13. Matrice finale: obiettivo → file → prove → risultato
 

@@ -555,6 +555,9 @@ export interface AudioEnvironment {
   z: number;
 }
 
+// Ambiente di partenza (vento leggero, giorno, telecamera a media distanza).
+export const DEFAULT_ENVIRONMENT: AudioEnvironment = { wind: 0.2, rain: 0, dayPhase: 0.5, distance: 18, x: 0, z: 10 };
+
 export type MusicState = 'esplorazione' | 'progetto' | 'asta' | 'rischio' | 'vittoria';
 
 export interface PlaneMix {

@@ -8,6 +8,8 @@
 import type { AmbientPlayer } from './ambient';
 import type { SceneConfig, SpatialInput } from './audioScenes';
 import type { BurstGate, VoiceLimiter } from './audioMix';
+import type { CueGate } from './uiSounds';
+import type { Beat, BeatWeight, UiCue } from '../contracts/cycle3';
 import { sceneKeyFor, type Mood } from './audioKeys';
 import { DEFAULT_ENVIRONMENT, type AudioEnvironment, type MusicState } from '../contracts/cycle2';
 
@@ -15,6 +17,7 @@ interface AudioLib {
   scenes: typeof import('./audioScenes');
   ambient: typeof import('./ambient');
   mix: typeof import('./audioMix');
+  ui: typeof import('./uiSounds');
 }
 
 type Sfx =
@@ -104,6 +107,7 @@ export class AudioEngine {
   private libLoad: Promise<void> | null = null;
   private voices: VoiceLimiter | null = null;
   private gate: BurstGate | null = null;
+  private cueGate: CueGate | null = null;
   private pace: [number, boolean] = [1, false];
 
   constructor(deps: AudioDeps = {}) {
@@ -314,7 +318,10 @@ export class AudioEngine {
   // ravvicinati si saltano (BurstGate).
   setPace(speedFactor: number, replay = false): void {
     this.pace = [speedFactor, replay];
-    if (this.lib) this.gate = this.lib.mix.BurstGate.forPace(speedFactor, replay);
+    if (this.lib) {
+      this.gate = this.lib.mix.BurstGate.forPace(speedFactor, replay);
+      this.cueGate = this.lib.ui.CueGate.forPace(speedFactor, replay);
+    }
   }
 
   get activeVoices(): number {
@@ -325,8 +332,9 @@ export class AudioEngine {
   // Carica paesaggi, lettore e mix (lo fa già unlock; le prove lo aspettano). Arrivati i dati,
   // se l'audio è sbloccato e la musica accesa partono musica e paesaggio.
   ready(): Promise<void> {
-    this.libLoad ??= Promise.all([import('./audioScenes'), import('./ambient'), import('./audioMix')]).then(([scenes, ambient, mix]) => {
-      this.lib = { scenes, ambient, mix };
+    this.libLoad ??= Promise.all([import('./audioScenes'), import('./ambient'), import('./audioMix'), import('./uiSounds')]).then(([scenes, ambient, mix, ui]) => {
+      this.lib = { scenes, ambient, mix, ui };
+      this.cueGate = ui.CueGate.forPace(...this.pace);
       this.scene = scenes.sceneFor(this.sceneId);
       this.voices = new mix.VoiceLimiter();
       this.gate = mix.BurstGate.forPace(...this.pace);
@@ -429,6 +437,33 @@ export class AudioEngine {
       }
     }, 2500);
     return g;
+  }
+
+  // Ciclo 3 (L5): suono dell'interfaccia o di una battuta, dalle ricette di uiSounds.ts, con
+  // volume uniforme (cueScale), filtro contro le raffiche secondo velocità e replay (CueGate) e
+  // limite di voci. Prima del primo tocco, con gli effetti spenti o senza mix caricato: silenzio.
+  // Restituisce true se il suono è partito.
+  cue(cue: UiCue, where?: SpatialInput, weight: BeatWeight = 'normal'): boolean {
+    if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running' || !this.lib) return false;
+    const ui = this.lib.ui;
+    const t = this.ctx.currentTime + 0.01;
+    if (this.cueGate && !this.cueGate.allow(cue, weight, t)) return false;
+    const recipe = ui.CUE_RECIPES[cue];
+    if (this.voices && this.voices.admit(t, ui.cueDuration(cue), recipe.priority) === null) return false;
+    const out = this.spatialOut(where);
+    const k = ui.cueScale(cue);
+    for (const l of recipe.layers) {
+      if (l.kind === 'tone') this.tone(l.freq, t + l.at, l.dur, l.wave, Math.max(l.gain * k, 0.0002), l.to, out);
+      else this.burst(t + l.at, l.dur, l.freq, Math.max(l.gain * k, 0.0002), out);
+    }
+    return true;
+  }
+
+  // Suono di una battuta di describeStep (null = la battuta non ha suono o è stata filtrata).
+  playBeat(beat: Beat, where?: SpatialInput): UiCue | null {
+    if (!this.lib) return null;
+    const cue = this.lib.ui.cueForBeat(beat);
+    return cue && this.cue(cue, where, beat.weight) ? cue : null;
   }
 
   // "where" (facoltativo): posizione della sorgente rispetto alla telecamera, dalla vista 3D.

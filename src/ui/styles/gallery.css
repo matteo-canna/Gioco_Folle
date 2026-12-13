@@ -92,3 +92,13 @@ dialog.atlas, dialog.gallery {
 .tier progress {width:100%;accent-color:#58d4bd}
 .stage button {min-height:44px}
 .simulation {border:1px dashed #c38b37;border-radius:14px;padding:12px}
+.city-tasks {max-height:34dvh;overflow:auto;background:var(--space);border-radius:12px;padding:8px;font-size:.88rem;min-width:0}
+.city-tasks summary {cursor:pointer;font-weight:700}
+.city-tasks small {display:block}
+.city-tasks :is(button,input,summary){min-height:44px}
+.city-work {display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:10px 0;border-top:1px solid #80653255}
+.city-work :is(strong,small,progress){grid-column:1/-1}
+.city-work progress {width:100%;accent-color:#328977}
+.city-work input {max-width:85px}
+.resume-stage {display:flex;align-items:center;gap:12px;text-align:left;width:100%;margin-bottom:12px}
+.resume-stage img {width:66px;aspect-ratio:1;border-radius:10px;object-fit:cover}

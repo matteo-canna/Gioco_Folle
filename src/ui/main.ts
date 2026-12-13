@@ -1,3 +1,4 @@
+import { StageSession } from './campaignView';
 import { expedition, readStyle } from './expedition';
 import { toolIcon } from './mapTools';
 // Controller dell'interfaccia: collega i clic alle azioni del motore e ridisegna la pagina.
@@ -44,8 +45,8 @@ import { shareResult } from './share';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
-import { boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
-import { applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
+import { loadCatalog, boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
+import { resolveLang, applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
 import { bankerAdvice, dangerAlerts, matchLessons, type Lesson } from './advice';
 import { commentary } from './commentator';
 import { leagueSummaryHtml, loadLeague, recordLeagueGame, saveLeague, type LeagueResult } from './league';
@@ -65,11 +66,12 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 type ViewMode = '3d' | '2d';
 
 const session = new GameSession(ctx);
+const journey=new StageSession(session,ctx);
 // impostazioni di comodità (testo, movimento, volumi): valgono da subito
 const startSettings = loadSettings();
-applySettings(startSettings);
+const initialLanguage=resolveLang(startSettings.lang);
 audio.setVolumes(startSettings.sfxVolume, startSettings.musicVolume);
-translateSplash();
+
 // i tabelloni fatti con l'editor, poi l'ultimo tabellone usato; una partita salvata ha il suo,
 // e session.load() lo sceglie
 loadCustomBoards();
@@ -77,6 +79,7 @@ loadCustomBoards();
 const lastBoard = readPref(KEYS.board);
 useBoard(isLegacyBoard(lastBoard) ? DEFAULT_BOARD : lastBoard);
 session.load();
+journey.restore();
 let selected: string | null = null;
 let error = '';
 let viewMode: ViewMode = webglAvailable() && readPref(KEYS.view) !== '2d' ? '3d' : '2d';
@@ -130,7 +133,7 @@ function mySeat(): number | null {
 
 // salva la partita in corso, tranne quelle online
 function persist(): void {
-  if (!online) session.save();
+  if (!online) {session.save(); if(journey.active)journey.persist();}
 }
 
 function lobbyView(): LobbyView {
@@ -493,6 +496,25 @@ function showSetup(): void {
     },
   }, {
     onScenario: (scenarioId, humanName) => startScenario(scenarioId, humanName),
+    onStage:(id,name)=>{
+      if(!journey.start(id,name,useBoard))return;
+      bots.cancel();
+      destroy3d();
+      activeTournament=null;
+      activeModal=null;
+      lastSetup=null;
+      dailyDay=null;
+      handoffSeat=null;
+      resumeOffered=false;
+      selected=null;
+      tradeDraft=null;
+      newGoals=[];
+      error='';
+      newsFrom=session.state?.eventCount??0;
+      lastActorBot=false;
+      session.save();
+      render();
+    },
     onStartTournament: (players, rules) => startTournament(players, rules),
     onResumeTournament: () => resumeTournament(),
   });
@@ -668,6 +690,7 @@ function controlsHtml(s: GameState): string {
     : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
+    ${!online && !tradeDraft && !waiting && !s.trade ? journey.controls(s) : ''}
     ${waiting ? '' : helpHtml(s)}
     ${saysHtml()}
     ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
@@ -849,7 +872,7 @@ function infoHtml(s: GameState): string {
       : online.room.rematch
     : null;
   const onlineRematch = online && s.phase === 'gameOver' ? renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
-  finalBody = s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s, canMoments: !!session.toFile() && keyMoments?.state !== s }) + (leagueResult?.state === s ? leagueSummaryHtml(leagueResult.res) : '') + keyMomentsHtml(s) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : '';
+  finalBody = s.phase === 'gameOver' ? (journey.active ? journey.result : '') + renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament && !journey.active, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s, canMoments: !!session.toFile() && keyMoments?.state !== s }) + (leagueResult?.state === s ? leagueSummaryHtml(leagueResult.res) : '') + keyMomentsHtml(s) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : '';
   return `
     ${s.phase === 'gameOver' ? (finalHidden === s ? `<button type="button" class="primary final-show" data-action="finalShow">${toolIcon('trophy')} ${t('final.show')}</button>` : '') : viewMode === '3d' ? renderEvents(s) : ''}
     ${expedition(s, mySeats(s), viewMode === '3d')}
@@ -1605,6 +1628,16 @@ app.addEventListener('click', (e) => {
     case 'toggleMusic':
       audio.setMusic(!audio.musicOn);
       return render();
+    case 'chainPick':
+      if(journey.active && !online && state.current===0 && target.dataset.chain && (target.dataset.option==='a'||target.dataset.option==='b'))
+        act({type:'chooseChain',chainId:target.dataset.chain,option:target.dataset.option});
+      return;
+    case 'fund': {
+      const field=target.closest('.city-work')?.querySelector('input');
+      if(journey.active && !online && state.current===0 && target.dataset.project && field?.reportValidity())
+        act({type:'contributeProject',projectId:target.dataset.project,amount:field.valueAsNumber});
+      return;
+    }
     case 'saveDraft':
       if(tradeDraft) savedDraft={state,draft:structuredClone(tradeDraft)};
       return render();
@@ -1935,6 +1968,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 // nella versione per Mac i file sono già sul computer: niente service worker
+async function boot(){
+try { await loadCatalog(initialLanguage); }
+catch { startSettings.lang='it'; }
+applySettings(startSettings);
+translateSplash();
 if (!DESKTOP) setupOffline();
 setupDesktopLinks();
 
@@ -1983,6 +2021,8 @@ window.addEventListener('hashchange', () => {
 
 render();
 void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : []);
+}
+void boot();
 
 app.addEventListener('input',e=>{
   const slider=e.target as HTMLInputElement;

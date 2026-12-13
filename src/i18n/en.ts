@@ -142,6 +142,7 @@ export const en: Record<MsgKey, string> = {
   'metric.expectedRent': 'Estimated income',
   'metric.groups': 'Districts',
   'metric.risk': 'Rent exposure',
+  'book.invest': 'Contribute',
   'tools.cinema': 'Cinematic view',
   'tools.return': 'Back to game',
   'model.hat': 'Headwear',

@@ -140,6 +140,7 @@ export const it = {
   'metric.expectedRent': 'Rendite stimate',
   'metric.groups': 'Quartieri',
   'metric.risk': 'Affitti a rischio',
+  'book.invest': 'Contribuisci',
   'tools.cinema': 'Modalità cinema',
   'tools.return': 'Torna alla partita',
   'model.hat': 'Copricapo',

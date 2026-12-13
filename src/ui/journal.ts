@@ -23,12 +23,12 @@ export function journal(defs:readonly StageDef[],views:StageView[],progress:Camp
         const current=progress.current?.stageId===d.id;
         const resume=current && !!progress.current?.save;
         return `<details class="stage ${v.state}" ${current?'open':''}>
-          <summary><b>${d.order}${esc(d.branch??'')}</b> ${t(`lesson.${d.lesson}`)}
+          <summary><b>${d.order}${d.branch?esc(d.id.slice(-1).toUpperCase()):''}</b> ${t(`lesson.${d.lesson}`)}
             <span class="medal ${v.medal}">${v.medal==='none'?v.state==='locked'?'○':'→':'★ '+t(`book.${v.medal}`)}</span></summary>
           <div><small>${t('round.n',{n:d.maxRounds})}</small>
           <strong>${objective(d.main)}</strong>
           ${d.optional.map((g,j)=>`<span>${v.optional[j]?'✓':'◇'} ${objective(g)}</span>`).join('')}
-          ${v.state==='locked'?`<small>${t('book.requires')} · ${v.requires.map(esc).join(' / ')}</small>`:`<button type="button" class="primary" data-stage="${esc(d.id)}">${t(resume?'setup.continue':'scenarios.play')}</button>`}
+          ${v.state==='locked'?`<small>${t('book.requires')} · ${v.requires.map(id=>{const r=defs.find(x=>x.id===id);return r?esc(boardTitle(r.chapter))+' '+r.order+(r.branch?esc(r.id.slice(-1).toUpperCase()):''):esc(id);}).join(' / ')}</small>`:`<button type="button" class="primary" data-stage="${esc(d.id)}">${t(resume?'setup.continue':'scenarios.play')}</button>`}
           </div></details>`;
       }).join('')}</article>`;
   }).join('')}</div></section>`;

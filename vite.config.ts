@@ -28,6 +28,10 @@ function offline(): Plugin {
         chunk.imports.forEach(visit);
       };
       Object.values(bundle).forEach((c) => c.type === 'chunk' && c.isEntry && visit(c.fileName));
+      // Le lingue restano disponibili offline anche prima del primo cambio.
+      for(const c of Object.values(bundle)){
+        if(c.type==='chunk' && /\/i18n\/(en|es)\.ts$/.test(c.facadeModuleId??''))visit(c.fileName);
+      }
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))
         .map((c) => c.fileName);

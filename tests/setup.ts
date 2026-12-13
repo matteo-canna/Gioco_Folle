@@ -5,3 +5,6 @@
 import { setBoard } from '../src/data';
 
 setBoard('citta');
+
+import { loadCatalog } from '../src/i18n';
+await Promise.all([loadCatalog('en'), loadCatalog('es')]);

@@ -1,4 +1,5 @@
 import { styleCard } from './styleCard';
+import { travelBook } from './campaignView';
 import { careerPanel } from './careerPanel';
 import { toolIcon } from './mapTools';
 // Schermata iniziale: chi gioca, personaggi, regole della casa e classifica tra amici.
@@ -194,6 +195,7 @@ export interface OnlineOffer {
 }
 
 export interface ExtraModesOffer {
+  onStage?: (id:string,name:string)=>void;
   onScenario: (scenarioId: string, humanName: string) => void;
   onStartTournament: (players: PlayerSetup[], rules: Partial<GameRules>) => void;
   onResumeTournament: () => void;
@@ -556,6 +558,7 @@ export function renderSetup(
         </div>
         <div class="more-modes tab-panel" role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" ${setupTab === 'modes' ? '' : 'hidden'}>
           <h2 id="modes-title" class="visually-hidden">${t('setup.moreModes')}</h2>
+          ${extraModes?.onStage ? travelBook():''}
           <div class="modes-grid">
             ${online ? onlineHtml() : ''}
             <div id="daily-slot">${renderDaily()}</div>
@@ -702,6 +705,13 @@ export function renderSetup(
   );
   const form = document.querySelector<HTMLFormElement>('#setup-form')!;
   if (extraModes) {
+    document.querySelector('#panel-modes')?.addEventListener('click',e=>{
+      const id=(e.target as Element).closest<HTMLElement>('[data-stage]')?.dataset.stage;
+      if(!id)return;
+      const name=form.querySelector<HTMLInputElement>('input[name=p0]')?.value.trim()||t('setup.playerN',{n:1});
+      closePicker();
+      extraModes.onStage?.(id,name);
+    });
     document.querySelector('.scenarios-card')?.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-scenario]');
       if (!btn?.dataset.scenario) return;

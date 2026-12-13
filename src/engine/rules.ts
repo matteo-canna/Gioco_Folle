@@ -3,6 +3,9 @@ import { rollDice } from './dice';
 import { deckCards, findCard, gameCards } from './cards';
 import { BANKER_TIP, defaultRules, emptyStats, shuffle, withRng, EVENT_IDS, FOUNTAIN_FACTOR, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, LOAN_MAX, WEALTH_TAX_EVERY, WEALTH_TAX_RATE, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId, MARKET_IDS, MARKET_PAY, MAX_JAIL_ATTEMPTS, SPRINT_FACES, UPKEEP_PER_HOUSE, WHEEL_EVERY, type EventId, type GameContext, type GroupEvent, type MarketId, type PendingMortgage, type SprintFace, type GameState, type Player, type PlayerStats, type TradeOffer, type TradeSide } from './state';
 import { SECRET_GOAL_BONUS, secretGoalMet } from './secretGoals';
+import { applyContribution, projectRentFactor } from './projects';
+import { applyChainChoice } from './chains';
+import { cityLayerAfter } from './cityLayer';
 import { heroBuildCost, heroBuyPrice, heroJailFine, heroLoanInterest, heroRentAdjust, heroSalaryBonus, heroTaxAmount } from './heroes';
 import type { BoardData, Card, CardEffect, DeckId, PropertySpace, Space } from './types';
 import { format, type MsgKey, type Params } from '../i18n';
@@ -37,7 +40,10 @@ export type Action =
   | { type: 'takeLoan'; amount: number }
   | { type: 'repayLoan'; amount: number }
   // riscatto dell'ipoteca all'acquisto (regola facoltativa)
-  | { type: 'chooseMortgage'; spaceId: string; redeem: boolean };
+  | { type: 'chooseMortgage'; spaceId: string; redeem: boolean }
+  // progetti cittadini e catene di conseguenze (regole facoltative della campagna)
+  | { type: 'contributeProject'; projectId: string; amount: number }
+  | { type: 'chooseChain'; chainId: string; option: 'a' | 'b' };
 
 export const MIN_BID = 10;
 // controproposte per trattativa: chi riceve ne fa una, chi ha proposto può rispondere con un'altra
@@ -220,6 +226,7 @@ export function rentFactor(state: GameState, ctx: GameContext, spaceId: string):
   if (landmarkOn(state, ctx, spaceId) === 'fontana') f *= FOUNTAIN_FACTOR;
   if (state.market?.id === 'rialzo') f *= 1.25;
   if (state.market?.id === 'ribasso') f *= 0.75;
+  if (state.projects && space && space.type === 'property') f *= projectRentFactor(state, space.group);
   return f;
 }
 
@@ -1571,7 +1578,18 @@ export function applyAction(state: GameState, action: Action, gameCtx: GameConte
     case 'takeLoan': doTakeLoan(next, action.amount); break;
     case 'repayLoan': doRepayLoan(next, action.amount); break;
     case 'chooseMortgage': doChooseMortgage(next, ctx, action.spaceId, action.redeem); break;
+    case 'contributeProject': {
+      const err = applyContribution(next, ctx, action.projectId, action.amount);
+      if (err) throw new RuleError(err);
+      break;
+    }
+    case 'chooseChain': {
+      const err = applyChainChoice(next, action.chainId, action.option);
+      if (err) throw new RuleError(err);
+      break;
+    }
   }
+  if (next.rules.projects || next.rules.chains) cityLayerAfter(state, next, action, ctx);
   // obiettivi della partita: si controllano dopo ogni mossa, ma non a metà di un'asta, di uno scambio o di una scelta d'ipoteca
   if (next.phase !== 'gameOver' && next.phase !== 'auction' && next.phase !== 'mortgageChoice' && !next.trade) {
     if (next.secretGoals) checkSecretGoals(next, ctx);

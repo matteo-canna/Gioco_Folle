@@ -5,6 +5,8 @@
 // Senza Web Audio (o in un test) tutto diventa silenzioso e il gioco funziona lo stesso.
 import { AmbientPlayer } from './ambient';
 import { MOOD_FADE, MOOD_STYLES, sceneFor, spatialParams, type Mood, type SceneConfig, type SpatialInput } from './audioScenes';
+import { BurstGate, cityOfScene, DEFAULT_ENVIRONMENT, duckFor, mixFor, MUSIC_MOOD, SFX_DURATION, SFX_PRIORITY, VoiceLimiter } from './audioMix';
+import type { AudioEnvironment, MusicState } from '../contracts/cycle2';
 
 type Sfx =
   | 'dice'
@@ -83,6 +85,12 @@ export class AudioEngine {
   // volumi da 0 a 1 (impostazioni): 1 è il livello di sempre
   private sfxLevel = 1;
   private musicLevel = 1;
+  // C14-C15: ambiente della scena, stato musicale in attesa del prossimo battere, voci e raffiche
+  private env: AudioEnvironment = { ...DEFAULT_ENVIRONMENT };
+  private music: MusicState = 'esplorazione';
+  private pendingMood: Mood | null = null;
+  private voices = new VoiceLimiter();
+  private gate = new BurstGate();
 
   constructor(deps: AudioDeps = {}) {
     this.random = deps.random ?? Math.random;
@@ -222,6 +230,8 @@ export class AudioEngine {
   stopScene(): void {
     this.stopAmbient();
     this.scene = sceneFor(null);
+    this.pendingMood = null;
+    this.music = 'esplorazione';
     this.setMood('explore');
   }
 
@@ -251,6 +261,51 @@ export class AudioEngine {
     this.moodBus.connect(this.musicGain);
   }
 
+  // Stato della musica (audioMix.musicStateFor): il cambio avviene all'inizio della prossima
+  // battuta, mai a metà. Senza musica in corso vale subito.
+  setMusicState(state: MusicState): void {
+    this.music = state;
+    const mood = MUSIC_MOOD[state];
+    if (!this.musicTimer) {
+      this.pendingMood = null;
+      this.setMood(mood);
+      return;
+    }
+    this.pendingMood = mood === this.mood ? null : mood;
+  }
+
+  get musicState(): MusicState {
+    return this.music;
+  }
+
+  // Ambiente della scena (vento, pioggia, ora del giorno, telecamera): regola i tre piani del
+  // paesaggio sonoro delle tre città. Si può chiamare spesso: valori uguali non cambiano nulla.
+  setEnvironment(env: Partial<AudioEnvironment>): void {
+    const next = { ...this.env, ...env };
+    const same = (Object.keys(next) as (keyof AudioEnvironment)[]).every((k) => next[k] === this.env[k]);
+    this.env = next;
+    if (!same) this.applyMix();
+  }
+
+  get environment(): AudioEnvironment {
+    return { ...this.env };
+  }
+
+  // Velocità di gioco (fattore di SPEEDS in prefs.ts) e replay: a velocità alte gli effetti uguali
+  // ravvicinati si saltano (BurstGate).
+  setPace(speedFactor: number, replay = false): void {
+    this.gate = BurstGate.forPace(speedFactor, replay);
+  }
+
+  get activeVoices(): number {
+    return this.voices.active;
+  }
+
+  private applyMix(glide = 0.8): void {
+    const city = cityOfScene(this.scene.key);
+    if (city && this.ambient?.running) this.ambient.setMix(mixFor(city, this.env), glide);
+  }
+
   get currentScene(): string {
     return this.scene.key;
   }
@@ -268,6 +323,7 @@ export class AudioEngine {
     if (!this.ctx || !this.ambientGain || !this.noise || this.ambient?.running) return;
     this.ambient = new AmbientPlayer(this.ctx, this.ambientGain, this.noise, this.scene, this.random);
     this.ambient.start();
+    this.applyMix(0.05);
   }
 
   private stopAmbient(): void {
@@ -341,6 +397,10 @@ export class AudioEngine {
   play(sfx: Sfx, where?: SpatialInput): void {
     if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime + 0.01;
+    // raffiche (velocità alte, replay) e limite di voci: i suoni meno importanti cedono il posto
+    if (!this.gate.allow(sfx, t)) return;
+    if (this.voices.admit(t, SFX_DURATION[sfx] ?? 0.5, SFX_PRIORITY[sfx] ?? 1) === null) return;
+    this.duck(sfx, t);
     const out = this.spatialOut(where);
     const tone = (freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.3, slideTo?: number) => this.tone(freq, start, dur, type, vol, slideTo, out);
     const burst = (start: number, dur: number, freq: number, vol = 0.25) => this.burst(start, dur, freq, vol, out);
@@ -439,6 +499,18 @@ export class AudioEngine {
     }
   }
 
+  // Musica e ambiente si abbassano per un attimo sotto i suoni importanti.
+  private duck(sfx: Sfx, t: number): void {
+    const d = duckFor(sfx);
+    if (!d || !this.musicGain || !this.ambientGain) return;
+    const music = this.musicTimer ? this.musicVolume() : 0.0001;
+    for (const [g, vol] of [[this.musicGain, music], [this.ambientGain, this.ambientVolume()]] as const) {
+      if (vol <= 0.0001) continue;
+      g.gain.setTargetAtTime(Math.max(vol * d.factor, 0.0001), t, 0.03);
+      g.gain.setTargetAtTime(vol, t + d.seconds, 0.25);
+    }
+  }
+
   // ---------- musica ----------
   // Un piccolo brano originale: accordi morbidi e un arpeggio leggero, in loop.
 
@@ -497,6 +569,12 @@ export class AudioEngine {
     while (this.nextBeat < ctx.currentTime + 0.3) {
       const bar = Math.floor(this.beat / 8) % chords.length;
       const step = this.beat % 8;
+      // cambio di stato musicale in attesa: parte sul primo ottavo della battuta
+      if (step === 0 && this.pendingMood) {
+        const m = this.pendingMood;
+        this.pendingMood = null;
+        this.setMood(m);
+      }
       const chord = chords[bar].map((n) => n + transpose);
       const t = this.nextBeat;
       if (step === 0) {

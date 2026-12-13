@@ -3,6 +3,7 @@
 // Ogni nodo creato viene ricordato e staccato in stop(): cambiando partita o mappa non restano
 // suoni sovrapposti né nodi abbandonati.
 import { nextInterval, type AmbientLayer, type SceneConfig } from './audioScenes';
+import type { AudioPlane, PlaneMix } from '../contracts/cycle2';
 
 type Source = AudioScheduledSourceNode;
 
@@ -11,6 +12,9 @@ export class AmbientPlayer {
   private timer: ReturnType<typeof setInterval> | null = null;
   private due = new Map<string, number>();
   private out: GainNode;
+  // un'uscita per piano (C14): volume, filtro e panoramica regolati da setMix
+  private planes = new Map<AudioPlane, { gain: GainNode; filter: BiquadFilterNode; pan: StereoPannerNode | null }>();
+  private bedFilter: BiquadFilterNode | null = null;
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -22,6 +26,36 @@ export class AmbientPlayer {
     this.out = this.track(ctx.createGain());
     this.out.gain.value = 1;
     this.out.connect(destination);
+    for (const plane of ['fondo', 'attivita', 'primoPiano'] as AudioPlane[]) {
+      const gain = this.track(ctx.createGain());
+      gain.gain.value = 1;
+      const filter = this.track(ctx.createBiquadFilter());
+      filter.type = 'lowpass';
+      filter.frequency.value = 12000;
+      const pan = typeof ctx.createStereoPanner === 'function' ? this.track(ctx.createStereoPanner()) : null;
+      gain.connect(filter);
+      if (pan) filter.connect(pan).connect(this.out);
+      else filter.connect(this.out);
+      this.planes.set(plane, { gain, filter, pan });
+    }
+  }
+
+  private planeOut(plane: AudioPlane | undefined): AudioNode {
+    return this.planes.get(plane ?? 'attivita')?.gain ?? this.out;
+  }
+
+  // Applica il mix dei piani (audioMix.mixFor) con una transizione morbida.
+  setMix(mix: PlaneMix[], glide = 0.8): void {
+    const now = this.ctx.currentTime;
+    for (const m of mix) {
+      const p = this.planes.get(m.plane);
+      if (!p) continue;
+      p.gain.gain.setTargetAtTime(Math.max(m.gain, 0.0001), now, glide / 3);
+      p.filter.frequency.setTargetAtTime(Math.max(m.lowpass, 60), now, glide / 3);
+      p.pan?.pan.setTargetAtTime(m.pan, now, glide / 3);
+      // il fondo continuo ha il suo filtro: il vento lo apre
+      if (m.plane === 'fondo' && this.bedFilter) this.bedFilter.frequency.setTargetAtTime(Math.max(m.lowpass, 60), now, glide / 3);
+    }
   }
 
   // Nodi ancora attaccati (serve ai test e per controllare che non ne restino).
@@ -59,6 +93,8 @@ export class AmbientPlayer {
       }
     }
     this.nodes.clear();
+    this.planes.clear();
+    this.bedFilter = null;
   }
 
   private track<T extends AudioNode>(n: T, group?: AudioNode[]): T {
@@ -87,9 +123,10 @@ export class AmbientPlayer {
     const filter = this.track(this.ctx.createBiquadFilter());
     filter.type = 'lowpass';
     filter.frequency.value = bed.lowpass;
+    this.bedFilter = filter;
     const g = this.track(this.ctx.createGain());
     g.gain.value = bed.vol;
-    src.connect(filter).connect(g).connect(this.out);
+    src.connect(filter).connect(g).connect(this.planeOut('fondo'));
     if (bed.swell) {
       // respiro lento del fondo (onde, vento): un oscillatore lentissimo sul volume
       const lfo = this.track(this.ctx.createOscillator());
@@ -120,10 +157,11 @@ export class AmbientPlayer {
     const group: AudioNode[] = [];
     const g = this.track(ctx.createGain(), group);
     const panner = typeof ctx.createStereoPanner === 'function' ? this.track(ctx.createStereoPanner(), group) : null;
+    const dest = this.planeOut(l.plane);
     if (panner) {
       panner.pan.value = pan;
-      g.connect(panner).connect(this.out);
-    } else g.connect(this.out);
+      g.connect(panner).connect(dest);
+    } else g.connect(dest);
     const attack = Math.max(0.005, l.attack ?? 0.01);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(l.vol, 0.0002), t + attack);

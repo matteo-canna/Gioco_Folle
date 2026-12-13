@@ -15,6 +15,7 @@ test('anteprime delle tre città, bacheca e mappa interattiva',async({page},info
     await page.keyboard.press('Escape');
     await expect(page.locator('.gallery')).toHaveCount(0);
   }
+  await page.click('[data-tab=friends]');
   await page.locator('.goals summary').first().click();
   await page.locator('[data-cup]').click();
   await expect(page.locator('.gallery canvas')).toBeVisible();

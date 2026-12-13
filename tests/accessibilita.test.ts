@@ -51,6 +51,7 @@ describe('impostazioni', () => {
       alerts: 'on',
       symbols: 'off',
       commentator: 'on',
+      handoff: 'on',
     });
     expect(parseSettings('{"alerts":"off"}').alerts).toBe('off');
     expect(parseSettings('{"symbols":"on","commentator":"off"}')).toMatchObject({ symbols: 'on', commentator: 'off' });

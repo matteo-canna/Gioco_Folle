@@ -86,34 +86,69 @@ function layer(id: string, cls: string): HTMLElement {
 }
 
 const NOTICE_MS = 3200;
-const MAX_NOTICES = 3;
+// avvisi visibili insieme: gli altri aspettano in fila
+const MAX_VISIBLE = 2;
+// la fila non cresce all'infinito: con le mosse velocissime del computer si tengono gli ultimi
+const MAX_QUEUE = 6;
+// pausa tra un avviso e il successivo, così non arrivano tutti nello stesso istante
+const STAGGER_MS = 420;
 
-// Avvisi brevi in alto: al massimo tre insieme, i più vecchi lasciano il posto.
+// Quanto conta un avviso: le carte e il cronista si vedono grandi, i soldi piccoli.
+export function noticeWeight(m: Message): 'big' | 'normal' | 'small' {
+  const k = String(m.k);
+  if (k === 'log.draws' || k.startsWith('cron.')) return 'big';
+  if (MONEY_KEYS.has(m.k)) return 'small';
+  return 'normal';
+}
+
+const queue: { m: Message; factor: number }[] = [];
+let pumping: ReturnType<typeof setTimeout> | null = null;
+
+function noticeElement(m: Message): HTMLElement {
+  const el = document.createElement('div');
+  el.className = `notice ${noticeWeight(m)}`;
+  if (m.k === 'log.draws') {
+    el.classList.add('drawn-card');
+    el.innerHTML = postcard('card');
+    // le carte proprie della mappa hanno un'etichetta, così si riconoscono
+    if (board.cards?.some((c) => c.id === m.p?.card)) {
+      el.classList.add('map-card');
+      const tag = document.createElement('span');
+      tag.className = 'map-card-tag';
+      tag.textContent = `★ ${t('card.mapTag')}`;
+      el.append(tag);
+    }
+    el.append(document.createTextNode(text(m)));
+  } else el.textContent = text(m);
+  // le frasi del cronista hanno un aspetto loro
+  if (String(m.k).startsWith('cron.')) el.classList.add('cronista');
+  return el;
+}
+
+function pump(): void {
+  pumping = null;
+  const box = layer('avvisi', 'notices');
+  if (!queue.length) return;
+  if (box.children.length >= MAX_VISIBLE) {
+    pumping = setTimeout(pump, STAGGER_MS);
+    return;
+  }
+  const { m, factor } = queue.shift()!;
+  const el = noticeElement(m);
+  box.append(el);
+  setTimeout(() => {
+    el.remove();
+    if (queue.length && !pumping) pump();
+  }, NOTICE_MS / Math.max(factor, 0.5));
+  if (queue.length) pumping = setTimeout(pump, STAGGER_MS);
+}
+
+// Avvisi brevi in alto, in fila: al massimo due insieme, gli altri arrivano uno dopo l'altro.
 export function showNotices(lines: Message[], durationFactor = 1): void {
   if (!lines.length) return;
-  const box = layer('avvisi', 'notices');
-  for (const m of lines.slice(-MAX_NOTICES)) {
-    const el = document.createElement('div');
-    el.className = 'notice';
-    if (m.k === 'log.draws') {
-      el.classList.add('drawn-card');
-      el.innerHTML = postcard('card');
-      // le carte proprie della mappa hanno un'etichetta, così si riconoscono
-      if (board.cards?.some((c) => c.id === m.p?.card)) {
-        el.classList.add('map-card');
-        const tag = document.createElement('span');
-        tag.className = 'map-card-tag';
-        tag.textContent = `★ ${t('card.mapTag')}`;
-        el.append(tag);
-      }
-      el.append(document.createTextNode(text(m)));
-    } else el.textContent = text(m);
-    // le frasi del cronista hanno un aspetto loro
-    if (String(m.k).startsWith('cron.')) el.classList.add('cronista');
-    box.append(el);
-    setTimeout(() => el.remove(), NOTICE_MS / Math.max(durationFactor, 0.5));
-  }
-  while (box.children.length > MAX_NOTICES) box.firstElementChild!.remove();
+  for (const m of lines) queue.push({ m, factor: durationFactor });
+  queue.splice(0, Math.max(0, queue.length - MAX_QUEUE));
+  if (!pumping) pump();
 }
 
 // Un momento forte: un cartello al centro per un paio di secondi.

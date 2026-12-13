@@ -6,7 +6,7 @@ import { toolIcon } from './mapTools';
 import './style.css';
 import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard } from '../data';
 import { actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
-import { escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeSummaryHtml, type TradeDraft } from './view';
+import { escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
 import type { CameraMode } from './three/camera';
 import type { SkyMode } from './three/city';
@@ -21,7 +21,7 @@ import { audio } from './audio';
 import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadProgressFor, ownerName, setOwnerName, saveProgressFor, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
-import { explainBotAction,reactionReasons,fairTrade,SECRET_GOAL_BONUS } from '../engine';
+import { explainBotAction,reactionReasons,fairTrade,teamName,SECRET_GOAL_BONUS } from '../engine';
 import { careerGameKey } from '../progression/career';
 import { analyzeStates,analyzeMatch } from '../analysis/match';
 import { soundFor,moodForState } from './sounds';
@@ -541,6 +541,8 @@ function startGame(choice: SetupChoice, keepTournament = false): void {
   if (!keepTournament) activeTournament = null;
   activeModal = null;
   secretRevealedFor = null;
+  handoffSeat = null;
+  finalHidden = null;
   // la partita del giorno parte dal seme del giorno: stessi dadi e stesse carte per tutti
   dailyDay = choice.daily ?? null;
   useBoard(choice.boardId);
@@ -781,6 +783,55 @@ function renderTournamentBanner(): string {
 // Notizie, fine partita e registro: si leggono con calma.
 // Nel 2D l'evento del quartiere sta al centro del tabellone; nel 3D lì non c'è posto, quindi
 // compare nel pannello di fianco.
+// ---------- fine partita a tutto schermo ----------
+// Il riepilogo (classifica, premi, campionato, momenti, "Dove ho perso") sta in un foglio a tutto
+// schermo sopra il tabellone; "Guarda il tabellone" lo chiude e un pulsante nel pannello lo riapre.
+let finalBody = '';
+let finalHidden: GameState | null = null;
+function finalHtml(s: GameState): string {
+  if (s.phase !== 'gameOver' || finalHidden === s || !finalBody) return '';
+  const w = s.winner === null ? null : s.players[s.winner];
+  const title = w ? t(s.rules?.teams ? 'final.teamTitle' : 'final.title', { name: escapeHtml(s.rules?.teams ? teamName(s, w.id) : w.name) }) : t('game.over');
+  return `<div class="final-screen" role="dialog" aria-modal="true" aria-labelledby="final-title">
+    <div class="final-box" style="--c:${w ? playerColor(w) : 'var(--accent)'}">
+      <header class="final-head">
+        ${w ? playerBadge(s, w.id) : ''}
+        <h2 id="final-title">${title}</h2>
+        <button type="button" class="final-close" data-action="finalHide">${t('final.board')}</button>
+      </header>
+      ${finalBody}
+    </div>
+  </div>`;
+}
+
+// ---------- "Passa il dispositivo a…" ----------
+// Con più persone sullo stesso dispositivo, quando tocca a un'altra persona compare una schermata
+// col suo nome: chi passa il telefono non lascia in vista obiettivo segreto, consigli e scambi.
+let handoffSeat: number | null = null;
+function needsHandoff(s: GameState): number | null {
+  if (online || s.phase === 'gameOver' || loadSettings().handoff === 'off') return null;
+  if (s.players.filter((p) => !p.isBot && !p.bankrupt).length < 2) return null;
+  const actor = actingPlayer(s);
+  if (s.players[actor]?.isBot) return null;
+  // la prima persona di una partita non deve passare niente a nessuno
+  if (handoffSeat === null) handoffSeat = actor;
+  return handoffSeat === actor ? null : actor;
+}
+function handoffHtml(s: GameState): string {
+  const seat = needsHandoff(s);
+  if (seat === null) return '';
+  const p = s.players[seat];
+  return `<div class="handoff" role="dialog" aria-modal="true" aria-labelledby="handoff-title" style="--c:${playerColor(p)}">
+    <div class="handoff-box">
+      ${playerBadge(s, seat)}
+      <p>${t('handoff.pass')}</p>
+      <h2 id="handoff-title">${escapeHtml(p.name)}</h2>
+      <p class="hint">${t(s.trade ? 'handoff.trade' : s.phase === 'auction' ? 'handoff.auction' : 'handoff.turn')}</p>
+      <button type="button" class="primary" data-action="handoff">${t('handoff.ready', { name: escapeHtml(p.name) })}</button>
+    </div>
+  </div>`;
+}
+
 function infoHtml(s: GameState): string {
   // si leggono fino a 40 righe nuove, poi quelle uguali di seguito diventano una (al massimo 8 righe)
   const fresh = Math.min(Math.max((s.eventCount ?? 0) - newsFrom, 0), s.log.length, 40);
@@ -795,8 +846,9 @@ function infoHtml(s: GameState): string {
       : online.room.rematch
     : null;
   const onlineRematch = online && s.phase === 'gameOver' ? renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
+  finalBody = s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s, canMoments: !!session.toFile() && keyMoments?.state !== s }) + (leagueResult?.state === s ? leagueSummaryHtml(leagueResult.res) : '') + keyMomentsHtml(s) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : '';
   return `
-    ${s.phase === 'gameOver' ? renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s, canMoments: !!session.toFile() && keyMoments?.state !== s }) + (leagueResult?.state === s ? leagueSummaryHtml(leagueResult.res) : '') + keyMomentsHtml(s) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : viewMode === '3d' ? renderEvents(s) : ''}
+    ${s.phase === 'gameOver' ? (finalHidden === s ? `<button type="button" class="primary final-show" data-action="finalShow">${toolIcon('trophy')} ${t('final.show')}</button>` : '') : viewMode === '3d' ? renderEvents(s) : ''}
     ${expedition(s, mySeats(s), viewMode === '3d')}
     ${news.length ? `<div class="news"><h4>${t('news.title')}</h4><ul>${news.map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ul></div>` : ''}
     ${selected ? '' : `<p class="hint">${t('hint.tapSpace')}</p>`}
@@ -881,7 +933,7 @@ function restoreFocus(key: string | null): void {
   if (document.activeElement && document.activeElement !== document.body && app.contains(document.activeElement)) return;
   const same = key ? [...app.querySelectorAll(key)].find(visible) : undefined;
   const next = same
-    ?? [...app.querySelectorAll('.actions .primary, .actions button, .trade-editor input, .trade-editor button')].find(visible);
+    ?? [...app.querySelectorAll('.handoff button, .final-screen .final-close, .actions .primary, .actions button, .trade-editor input, .trade-editor button')].find(visible);
   // se non c'è niente da usare (gioca il computer) il focus resta sulla pagina e torna al primo pulsante che compare
   next?.focus({ preventScroll: true });
 }
@@ -978,6 +1030,8 @@ function gameShell(stage: string, mode: ViewMode): string {
       </aside>
       <div class="action-bar"></div>
       <div class="modal-slot"></div>
+      <div class="final-slot"></div>
+      <div class="handoff-slot"></div>
     </div>`;
 }
 
@@ -1014,6 +1068,11 @@ function fillPanels(s: GameState): void {
   if (modalSlot) {
     modalSlot.innerHTML = activeModal === 'overview' ? renderOverviewModal(s) : activeModal === 'shortcuts' ? renderShortcutsModal() : '';
   }
+  const finalSlot = app.querySelector('.final-slot');
+  if (finalSlot) finalSlot.innerHTML = finalHtml(s);
+  const handoffSlot = app.querySelector('.handoff-slot');
+  if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
+  game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
 }
 
 function render2d(s: GameState): void {
@@ -1388,6 +1447,15 @@ app.addEventListener('click', (e) => {
     case 'advice':
       adviceAt = eventNo(state);
       return render();
+    case 'handoff':
+      handoffSeat = actingPlayer(state);
+      return render();
+    case 'finalHide':
+      finalHidden = state;
+      return render();
+    case 'finalShow':
+      finalHidden = null;
+      return render();
     case 'keyMoments':
       keyMoments = { state, list: buildKeyMoments() };
       render();
@@ -1752,6 +1820,7 @@ function refreshTradeSummary(): void {
   const me = tradeDraft.counter && s.trade ? s.trade.to : s.current;
   const html = tradeSummaryHtml(s, { from: me, to: tradeDraft.to, give: tradeDraft.give, get: tradeDraft.get });
   app.querySelectorAll('[data-trade-summary]').forEach((el) => (el.innerHTML = html));
+  app.querySelectorAll('[data-trade-recap]').forEach((el) => (el.innerHTML = tradeRecapHtml(tradeDraft!)));
 }
 
 // Azioni che non si annullano: il primo tocco chiede conferma, il secondo esegue.

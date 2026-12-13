@@ -73,6 +73,12 @@ function offline(): Plugin {
         '',
         '-'.repeat(60),
         '',
+        'uqr (codice QR per collegare i telefoni), licenza MIT:',
+        '',
+        readFileSync('node_modules/uqr/LICENSE', 'utf8').trim(),
+        '',
+        '-'.repeat(60),
+        '',
         "Pedine illustrate, icone, tabellone, testi, suoni e musica sono originali di Gioco Folle!",
         '',
       ].join('\n');

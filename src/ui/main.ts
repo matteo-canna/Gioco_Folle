@@ -39,7 +39,6 @@ import { turnServers } from '../net/turn';
 import { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
 import { animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
-import { shareResult } from './share';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
@@ -122,7 +121,14 @@ let onlineLook: Appearance = setupLooks[0];
 // posto di chi usa questo schermo (null: guarda soltanto)
 function mySeat(): number | null {
   if (!online) return null;
-  return online.role === 'host' ? online.room.hostSeat : online.room.seat;
+  return online.role === 'host' ? online.room.screenSeat() : online.room.seat;
+}
+
+// telefoni collegati col QR nella schermata iniziale (pezzo di codice a parte, ./phones)
+let phones: typeof import('./phones') | null = null;
+// partita sullo stesso schermo con i telefoni (null se non lo è)
+function phoneTable(): typeof phones {
+  return online?.role === 'host' && online.room.phoneSeats ? phones : null;
 }
 
 // salva la partita in corso, tranne quelle online
@@ -351,6 +357,10 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     room.onSaid = showSaid;
     room.onRematch = () => render();
     if (restore) {
+      if (restore.phoneSeats) void import('./phones').then((m) => {
+        phones = m;
+        render();
+      });
       room.restore(restore);
       return;
     }
@@ -404,6 +414,7 @@ function leaveTable(): void {
   if (online.role === 'host') online.room.close();
   else online.room.leave();
   online = null;
+  phones?.forget();
   writeSession(HOST_TABLE, null);
   lobbyShown = false;
   lobbyStatus = '';
@@ -493,6 +504,10 @@ function showSetup(): void {
     onStartTournament: (players, rules) => startTournament(players, rules),
     onResumeTournament: () => resumeTournament(),
   });
+  if (!resume) void import('./phones').then((m) => {
+    phones = m;
+    m.mountPhones(app, ctx);
+  });
   const preview=app.querySelector<HTMLButtonElement>('[data-gallery]')!;
   preview.hidden=!webglAvailable();
   app.classList.toggle('has-gallery',!preview.hidden);
@@ -547,7 +562,7 @@ function startGame(choice: SetupChoice, keepTournament = false): void {
   dailyDay = choice.daily ?? null;
   useBoard(choice.boardId);
   writePref(KEYS.board, currentBoard());
-  session.start(openRound(createGame(choice.players, ctx, choice.rules, choice.seed ?? randomSeed()), ctx));
+  const state = openRound(createGame(choice.players, ctx, choice.rules, choice.seed ?? randomSeed()), ctx);
   // riattivando i consigli si ricomincia da capo
   if (choice.tipsOn && !tutorial.on) tutorial.seen.clear();
   tutorial.on = choice.tipsOn;
@@ -558,6 +573,20 @@ function startGame(choice: SetupChoice, keepTournament = false): void {
   newGoals = [];
   newsFrom = 0;
   lastActorBot = false;
+  // con dei telefoni seduti la partita la tiene questo schermo come un tavolo online
+  const link = phones?.takeSeats(choice.players);
+  if (link) {
+    session.clear();
+    online = { role: 'host', room: link.room, code: link.code };
+    link.room.onLobby = null;
+    link.room.onChange = onTableChange;
+    link.room.onSaid = showSaid;
+    link.room.onRematch = () => render();
+    link.room.setBoard(currentBoard(), ctx.board);
+    link.room.startLocal(state, link.seats);
+    return;
+  }
+  session.start(state);
   session.save();
   render();
 }
@@ -661,7 +690,7 @@ function controlsHtml(s: GameState): string {
   const waiting = s.phase !== 'gameOver' && !myTurn(s);
   const actor = actingPlayer(s);
   const actions = waiting
-    ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `${t('online.watching')}` : `${t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}`}${seatNote(actor)}</p></div>`
+    ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `${t('online.watching')}` : phoneTable()?.waitText(`<strong>${escapeHtml(s.players[actor].name)}</strong>`) ?? t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}${seatNote(actor)}</p></div>`
     : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
@@ -1012,7 +1041,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         <div class="view-buttons in-drawer"></div>
         <div class="hud"></div>
         <div class="players-list"></div>
-        ${online ? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>
+        ${online ? phoneTable()?.footerHtml(online.code) ?? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>
         <details class="slots-box">
           <summary>${t('save.copyOrExport')}</summary>
           <form class="slot-form" data-slot-form>
@@ -1518,7 +1547,8 @@ app.addEventListener('click', (e) => {
       audio.setSfx(!audio.sfxOn);
       return render();
     case 'share':
-      void shareResult(state, ctx).then((how) => {
+      // la carta da condividere si prepara in un pezzo di codice a parte, solo quando serve
+      void import('./share').then((m) => m.shareResult(state, ctx)).then((how) => {
         if (how === 'downloaded') showNotices([{ k: 'share.done' }]);
       });
       return;
@@ -1584,6 +1614,8 @@ app.addEventListener('click', (e) => {
       error = '';
       return render();
     }
+    case 'phonesQr':
+      return phones?.showGameQr(online?.code ?? '');
     case 'toggleSays':
       saysOpen = !saysOpen;
       return render();
@@ -1921,7 +1953,7 @@ if (boardLink) {
 // link di un tavolo (#tavolo=CODICE): si entra subito
 // (nella versione per Mac non c'è il gioco online)
 const linkCode = DESKTOP ? null : codeFromHash(location.hash);
-const savedTable = DESKTOP ? null : readSession(HOST_TABLE);
+const savedTable = readSession(HOST_TABLE);
 if (linkCode) void enterTable('guest', linkCode);
 else if (savedTable) {
   // la pagina di chi ha creato il tavolo si è ricaricata: si riapre lo stesso tavolo

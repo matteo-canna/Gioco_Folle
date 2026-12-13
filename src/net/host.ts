@@ -27,6 +27,8 @@ export interface HostSnapshot {
   limitMs: number | null;
   hostSeat?: number;
   boardId?: string;
+  // partita sullo stesso schermo con i telefoni collegati col QR (startLocal)
+  phoneSeats?: number[];
 }
 
 export class HostRoom {
@@ -57,6 +59,10 @@ export class HostRoom {
   // conferme, doppioni e chi guarda soltanto (continuity.ts)
   private seqs = new SeqWindow();
   private watchers = new Set<string>();
+  // Partita sullo stesso schermo con i telefoni come telecomandi (QR): i posti dei telefoni li
+  // giocano i telefoni, tutti gli altri posti di persone li gioca questo schermo (anche quelli di
+  // un telefono scollegato, finché non torna). null = tavolo online normale.
+  phoneSeats: Set<number> | null = null;
 
   constructor(
     private transport: Transport,
@@ -129,6 +135,8 @@ export class HostRoom {
   offlineSeats(): number[] {
     if (!this.state) return [];
     const taken = new Set(this.seats.values());
+    // sullo stesso schermo solo i posti dei telefoni possono essere "scollegati"
+    if (this.phoneSeats) return [...this.phoneSeats].filter((s) => !taken.has(s));
     return this.state.players.filter((p) => p.id !== this.hostSeat && !p.isBot && !taken.has(p.id)).map((p) => p.id);
   }
 
@@ -288,6 +296,32 @@ export class HostRoom {
     return state;
   }
 
+  // Avvia la partita preparata su questo schermo: "seats" dice quale telefono gioca quale posto.
+  // I telefoni rimasti senza posto guardano soltanto.
+  startLocal(state: GameState, seats: Map<string, number>): void {
+    this.phoneSeats = new Set(seats.values());
+    this.hostSeat = this.firstLocalSeat(state);
+    for (const m of this.members) {
+      if (m.host || seats.has(m.id)) continue;
+      this.watchers.add(m.id);
+      this.transport.send({ t: 'welcome', seat: null, boardId: this.boardId }, m.id);
+    }
+    this.startWith(state, seats);
+  }
+
+  private firstLocalSeat(state: GameState): number {
+    return state.players.find((p) => !p.isBot && !this.phoneSeats?.has(p.id))?.id ?? 0;
+  }
+
+  // Sullo stesso schermo: il posto che sta usando lo schermo adesso (quello di turno, se lo gioca
+  // lo schermo). Online è sempre il posto di chi ha creato il tavolo.
+  screenSeat(): number {
+    if (!this.state || !this.phoneSeats) return this.hostSeat;
+    const seat = actingPlayer(this.state);
+    const p = this.state.players[seat];
+    return p && !p.isBot && ![...this.seats.values()].includes(seat) ? seat : this.hostSeat;
+  }
+
   // Avvia con uno stato già pronto (per i test o per riprendere una partita).
   startWith(state: GameState, seats: Map<string, number>): void {
     this.state = state;
@@ -309,6 +343,7 @@ export class HostRoom {
     this.moves = snap.moves;
     this.seatOfKey = new Map(snap.keys);
     this.limitMs = snap.limitMs;
+    this.phoneSeats = Array.isArray(snap.phoneSeats) ? new Set(snap.phoneSeats.filter((s) => Number.isInteger(s))) : null;
     this.hostSeat = typeof snap.hostSeat === 'number' && Number.isInteger(snap.hostSeat) ? snap.hostSeat : 0;
     if (typeof snap.boardId === 'string' && snap.boardId) this.boardId = snap.boardId;
     this.startWith(snap.state, new Map());
@@ -316,13 +351,13 @@ export class HostRoom {
 
   snapshot(): HostSnapshot | null {
     if (!this.state) return null;
-    return { state: this.state, moves: this.moves, keys: [...this.seatOfKey], limitMs: this.limitMs, hostSeat: this.hostSeat, boardId: this.boardId };
+    return { state: this.state, moves: this.moves, keys: [...this.seatOfKey], limitMs: this.limitMs, hostSeat: this.hostSeat, boardId: this.boardId, ...(this.phoneSeats ? { phoneSeats: [...this.phoneSeats] } : {}) };
   }
 
   // Mossa della persona che usa lo schermo dell'oste.
   act(action: Action): Message | null {
     if (!this.state) return { k: 'net.notStarted' };
-    return this.tryApply(this.hostSeat, action, true);
+    return this.tryApply(this.screenSeat(), action, true);
   }
 
   // Applica la mossa se tocca a quel posto. Restituisce il motivo del rifiuto, o null.
@@ -354,6 +389,8 @@ export class HostRoom {
   isComputerSeat(seat: number): boolean {
     if (!this.state) return false;
     if (this.away.has(seat)) return true;
+    // sullo stesso schermo il computer gioca solo i posti dei computer
+    if (this.phoneSeats) return !!this.state.players[seat]?.isBot;
     if (seat === this.hostSeat) return false;
     if (this.state.players[seat].isBot) return true;
     return ![...this.seats.values()].includes(seat);
@@ -436,7 +473,9 @@ export class HostRoom {
     let nextHostSeat = 0;
     const players: PlayerSetup[] = setup.players.map((pl, newSeat) => {
       const oldSeat = setup.seatOrder[newSeat];
-      if (oldSeat === oldHostSeat) {
+      // sullo stesso schermo restano a giocare tutte le persone senza telefono
+      const local = this.phoneSeats && !this.phoneSeats.has(oldSeat) && !finalState.players[oldSeat]?.isBot;
+      if (oldSeat === oldHostSeat || local) {
         nextHostSeat = newSeat;
         return { ...pl, isBot: false };
       }
@@ -464,6 +503,10 @@ export class HostRoom {
     this.hostSeat = nextHostSeat;
     this.moves++;
     const next = openRound(createGame(players, this.ctx, setup.rules, setup.seed), this.ctx);
+    if (this.phoneSeats) {
+      this.phoneSeats = new Set(newSeats.values());
+      this.hostSeat = this.firstLocalSeat(next);
+    }
     this.startWith(next, newSeats);
   }
 

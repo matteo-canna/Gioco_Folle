@@ -1,5 +1,5 @@
 // Un ospite: si presenta all'oste, aspetta l'inizio, manda le sue mosse e mostra lo stato che riceve.
-import { actingPlayer, type Action, type Appearance, type GameState } from '../engine';
+import { actingPlayer, cityRules, ensureCityRules, usesCityRules, type Action, type Appearance, type GameState } from '../engine';
 import { PROTOCOL_VERSION, type Member, type NetMessage } from './protocol';
 import { cleanLook, cleanName, cleanRematchProposal } from './sanitize';
 import { sayText } from './chat';
@@ -133,6 +133,13 @@ export class GuestRoom {
         if (msg.state.phase !== 'gameOver') this.rematch = null;
         this.state = msg.state;
         this.onChange?.(prev, msg.state, msg.action);
+        // regole della campagna: il loro pezzo serve anche a chi guarda (affitti con i progetti)
+        if (usesCityRules(msg.state.rules) && !cityRules()) {
+          const shown = msg.state;
+          void ensureCityRules().then(() => {
+            if (this.state === shown) this.onChange?.(prev, shown, null);
+          });
+        }
         return;
       }
       case 'rematch': {

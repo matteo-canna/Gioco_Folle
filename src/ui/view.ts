@@ -1,3 +1,4 @@
+import { MAX_JAIL_ATTEMPTS } from '../engine/state';
 import { tileCaption } from '../i18n/tileCaption';
 import { projectArt } from './projectArt';
 import { rentExposure } from '../engine/botPlan';
@@ -468,6 +469,18 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
   if (state.phase === 'roll') {
     if (p.inJail) {
       const fine = heroJailFine(state, p.id);
+      b.push(`<div class="offer custody">
+        <svg viewBox="0 0 64 48" aria-hidden="true">
+          <path fill="var(--bg)" stroke="var(--gold)" d="M4 45V18Q32-12 60 18V45Z"/>
+          <path fill="none" stroke="var(--muted)" stroke-width="3" d="M14 45V12M23 45V7M32 45V5M41 45V7M50 45V12M5 22H59M5 38H59"/>
+          <rect x="25" y="24" width="14" height="13" rx="2" fill="var(--gold)"/>
+          <path stroke="var(--wood)" stroke-width="3" d="M32 28v5"/>
+        </svg>
+        <div><strong>${t('ledger.jail')}</strong>
+          <div>${t('decision.attempt', { n: p.jailAttempts + 1, max: MAX_JAIL_ATTEMPTS })}</div>
+          <div class="attempts" aria-hidden="true">${Array.from({ length: MAX_JAIL_ATTEMPTS }, (_, i) =>
+            `<i class="${i < p.jailAttempts ? 'spent' : ''}"></i>`).join('')}</div>
+        </div></div>`);
       b.push(`<button data-action="payJailFine" ${p.money < fine ? 'disabled' : ''}>${t('btn.payFine', { amount: money(fine) })}</button>`);
       if (p.jailCards.length) b.push(`<button data-action="useJailCard">${t('btn.useJailCard')}</button>`);
       b.push(`<button class="primary" data-action="roll">${toolIcon('dice')} ${t('btn.tryDouble')}</button>`);
@@ -477,6 +490,10 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
   } else if (state.phase === 'buy') {
     const space = board.spaces[p.position];
     const price = 'price' in space ? heroBuyPrice(state, p.id, space.price) : 0;
+    const remaining = p.money - price;
+    b.push(`<div class="payment-preview">${toolIcon('vault')}
+      <span>${remaining < 0 ? t('decision.short', { amount: money(-remaining) })
+        : t('decision.after') + ' · <b>' + money(remaining) + '</b>'}</span></div>`);
     b.push(`<button class="primary" data-action="buy" ${p.money < price ? 'disabled' : ''}>${t('btn.buy', { space: escapeHtml(spaceName(space.id)), amount: money(price) })}</button>`);
     b.push(`<button data-action="decline">${t('btn.decline')}</button>`);
   } else if (state.phase === 'endTurn') {
@@ -528,7 +545,7 @@ function renderTradeOffer(state: GameState): string {
   const tr = state.trade!;
   const from = escapeHtml(state.players[tr.from].name);
   const to = escapeHtml(state.players[tr.to].name);
-  return `<div class="offer">
+  return `<div class="offer trade-offer">
     <h4>${tr.counters ? `${t('trade.counterTitle', { from, to })}` : `${toolIcon('trade')} ${t('trade.offerTitle', { from, to })}`}</h4>
     <div class="offer-cols">
       <div><span class="offer-label">${t('trade.gives', { name: from })}</span>${sideText(tr.give)}</div>
@@ -572,6 +589,17 @@ function renderDebt(state: GameState, playerId: number): string {
   </div>`;
 }
 
+// Scala monetaria condivisa. Nessun conto alla rovescia nelle aste senza scadenza.
+function bidScale(bid: number, price: number) {
+  const scale = Math.max(1, price, bid);
+  return `<div class="bid-scale">
+    <span>${t('decision.list')}</span><b>${money(price)}</b>
+    <i aria-hidden="true" style="--ratio:${price / scale}"></i>
+    <span>${t('decision.bid')}</span><b>${money(bid)}</b>
+    <i aria-hidden="true" style="--ratio:${bid / scale}"></i>
+  </div>`;
+}
+
 function renderAuction(state: GameState): string {
   const a = state.auction!;
   const space = board.spaces.find((s) => s.id === a.spaceId)!;
@@ -587,6 +615,7 @@ function renderAuction(state: GameState): string {
   const turn = escapeHtml(state.players[a.bidders[a.turn]].name);
   return `<div class="offer auction">${gavel}
     <h4>${t('auction.title', { space: escapeHtml(spaceName(space.id)) })} ${'price' in space ? `(${t('auction.value', { amount: money(space.price) })})` : ''}</h4>
+    ${a.highestBid > 0 && 'price' in space ? bidScale(a.highestBid, space.price) : ''}
     <p class="bid-price">${t('auction.highest')} <strong>${leader}</strong></p>
     <div class="bid-seats" aria-hidden="true">${a.bidders.map((id) => `<span class="${a.highestBidder === id ? 'leading' : ''}">${playerBadge(state,id)}</span>`).join('')}</div>
     <p>${t('turn.of', { name: `<strong>${turn}</strong>` })} · ${t('auction.bidders', { names: a.bidders.map((id) => escapeHtml(state.players[id].name)).join(', ') })}</p>
@@ -652,7 +681,7 @@ export function tradeVerdictHtml(state: GameState, offer: { from: number; to: nu
   }
   const banker = state.rules?.bankerRole && state.banker != null ? state.players[state.banker] : null;
   const who = banker ? `${escapeHtml(banker.name)} (${t('banker.badge')})` : t('fair.banker');
-  return `<p class="trade-verdict ${verdict}">⚖️ <strong>${who}</strong>: ${t(verdict === 'fair' ? 'fair.fair' : 'fair.unfair', { name: escapeHtml(state.players[offer.to].name) })}</p>`;
+  return `<p class="trade-verdict ${verdict}">${toolIcon('trade')} <strong>${who}</strong>: ${t(verdict === 'fair' ? 'fair.fair' : 'fair.unfair', { name: escapeHtml(state.players[offer.to].name) })}</p>`;
 }
 
 function tradeableSpaces(state: GameState, owner: number): string[] {

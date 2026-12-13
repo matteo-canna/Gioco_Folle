@@ -716,7 +716,10 @@ function turnHtml(s: GameState): string {
       <span>${s.phase === 'gameOver' ? `<strong>${t('game.over')}</strong>` : t('turn.of', { name: `<strong>${p.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(p.name)}</strong>` })}</span>
       ${activeTournament ? `<span class="pill">${toolIcon('trophy')} ${t('tournament.stage', { stage: Math.min(activeTournament.stage + 1, activeTournament.boards.length), total: activeTournament.boards.length, board: boardTitle(currentBoard()) })}</span>` : ''}
       ${s.rules?.demo ? `<span class="pill demo" title="${t('game.demoTitle')}">Demo</span>` : ''}
-      ${s.rules?.maxRounds ? `<span class="pill">${t('round.ofMax', { n: s.round, max: s.rules.maxRounds })}</span>` : ''}
+      <span class="turn-stats"><span>${s.rules?.maxRounds
+        ? t('round.ofMax', { n: s.round, max: s.rules.maxRounds })
+        : t('round.n', { n: s.round })}</span>
+        <span>${t('player.cash')} <b>${money(p.money)}</b></span></span>
       ${online ? `<span class="pill clock" data-clock aria-label="${t('online.clock')}" ${timeLeft() === null ? 'hidden' : ''}>${clockText(timeLeft() ?? 0)}</span>` : ''}
       ${s.rules?.parkPot ? `<span class="pill" title="${t('game.potTitle')}">${toolIcon('seat')} ${board.currency.symbol} ${s.pot}</span>` : ''}
       ${goalPill(s)}

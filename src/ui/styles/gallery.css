@@ -258,3 +258,59 @@ dialog.atlas, dialog.gallery {
 .project-steps .done svg { color: var(--accent); }
 .city-work label { min-width: 0; }
 .city-work input[data-funding] { display: block; width: 100%; max-width: none; margin: 0; accent-color: var(--gold); }
+
+/* La cifra disponibile resta vicina alla decisione anche a cassetto chiuso. */
+.turn-stats, .payment-preview, .game .offer.custody {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-s);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.turn-stats {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: var(--gap-xs);
+  font-size: .82em;
+}
+.turn-stats b, .payment-preview b { color: var(--gold-bright); white-space: nowrap; }
+.payment-preview { justify-content: center; font-size: .9em; }
+.payment-preview svg, .game .offer.custody svg { flex: none; }
+.game .offer.custody svg { width: 54px; }
+.attempts { display: flex; gap: var(--gap-xs); margin-top: var(--gap-xs); }
+.attempts i { flex: 1; height: 4px; background: var(--gold); }
+.attempts .spent { background: var(--line); }
+.bid-scale {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: var(--gap-xs);
+  font-size: .875em;
+  font-variant-numeric: tabular-nums;
+}
+.bid-scale i {
+  grid-column: 1/-1;
+  background: var(--muted);
+  height: 5px;
+  transform-origin: left;
+  transform: scaleX(var(--ratio));
+}
+.bid-scale i:last-child { background: var(--gold); animation: offer-rise var(--normal) var(--settle); }
+@keyframes offer-rise { from { transform: scaleX(0); } }
+.game .trade-editor, .game .trade-offer { container-type: inline-size; }
+.game :is(.trade-cols fieldset, .offer-cols > div) {
+  min-width: 0;
+  box-shadow: var(--shadow-s);
+  background: var(--panel);
+  border-top: 3px solid var(--gold);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.game :is(.trade-cols fieldset, .offer-cols > div):last-child { border-top-color: var(--accent); }
+@container (width < 300px) {
+  .game :is(.trade-cols,.offer-cols) { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 900px) {
+  .game .trade-foot { position: static; }
+  .game .turn-stats { gap: var(--gap-xs); }
+}

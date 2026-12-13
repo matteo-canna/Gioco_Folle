@@ -265,7 +265,10 @@ export interface ResumeRecord {
   // ms dall'epoca, dato dal chiamante
   savedAt: number;
   // telefoni e online: chiave del tavolo e posti delle persone (chiave → posto)
-  table?: { code: string; keys: [string, number][]; phoneSeats?: number[]; hostSeat?: number | null };
+  // moves: n dell'ultimo stato mandato dall'oste; limitMs: tempo per mossa (HostSnapshot)
+  table?: { code: string; keys: [string, number][]; phoneSeats?: number[]; hostSeat?: number | null; moves?: number; limitMs?: number | null };
+  // dati del tabellone quando è fatto con l'editor (come SaveFile.boardData)
+  boardData?: unknown;
   // campagna e allenamento
   stageId?: string;
   exerciseId?: string;

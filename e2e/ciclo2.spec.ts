@@ -33,6 +33,7 @@ for(const width of [360,1280])for(const id of ['lago','alpi','venti'])for(const 
       return {gpu:gpu?JSON.parse(gpu):null,browser:navigator.userAgent,dpr:devicePixelRatio,medianMs:frames[29],p95Ms:frames[56],
         bytes:performance.getEntriesByType('resource').reduce((n,r)=>n+(r as PerformanceResourceTiming).transferSize,0)};
     });
+    console.log('Misura tabellone',id,view,width,JSON.stringify(metrics));
     await info.attach('fotogrammi',{body:JSON.stringify(metrics),contentType:'application/json'});
     if(width===360){
       await page.setViewportSize({width:800,height:360});

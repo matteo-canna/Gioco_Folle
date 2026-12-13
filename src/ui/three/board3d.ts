@@ -1,11 +1,10 @@
-import { weatherFor } from './weather';
 import { Projects3D } from './projects3d';
 import { visibleProjects } from '../projectArt';
 import { sites } from '../projectArt';
 import { artX } from './diorama';
 import { Kiosks } from './kiosks';
 import { DistrictScene } from './fair';
-import { Weather } from './weather';
+import { Weather, weatherFor } from './weather';
 import type { Climate, Finish } from '../expedition';
 // Tabellone 3D: caselle, pedine animate, case e camera che segue la pedina in movimento.
 import * as THREE from 'three';
@@ -920,7 +919,7 @@ export class Board3D {
     const was = this.pointers.delete(e.pointerId);
     if (this.cinema || !was || this.dragged || this.pointers.size) return;
     // un tocco durante un'animazione la salta, invece di selezionare una casella
-    if (this.busy || this.shot) {
+    if (this.busy || (this.shot && this.shot.kind!=='intro')) {
       this.skip();
       return;
     }

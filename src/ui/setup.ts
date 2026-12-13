@@ -513,6 +513,8 @@ export function renderSetup(
               <label class="check"><input type="checkbox" name="secretGoals"> ${t('rules.secretGoals', { amount: `${money} ${SECRET_GOAL_BONUS}` })}</label>
               </fieldset>
               <fieldset class="rules-group"><legend>${t('rulesGroup.deals')}</legend><p class="hint">${t('rulesGroup.dealsHint')}</p>
+              <label class="check" data-city-rule><input type="checkbox" name="projects"> ${t('town.projects')}</label>
+              <label class="check" data-city-rule><input type="checkbox" name="chains"> ${t('town.chains')}</label>
               <label class="check"><input type="checkbox" name="shares"> ${toolIcon('chart')} ${t('rules.shares', { n: SHARES_PER_GROUP, pct: Math.round(SHARE_CUT * 100) })}</label>
               <label class="check"><input type="checkbox" name="landmarks"> ${toolIcon('vault')} ${t('rules.landmarks')}</label>
               <label class="check"><input type="checkbox" name="fastAuctions"> ${toolIcon('istantanea')} ${t('rules.fastAuctions')}</label>
@@ -852,6 +854,11 @@ export function renderSetup(
       .join('');
     box.setAttribute('aria-label', tn('setup.seats', seats.length));
     const boardInput = form.querySelector<HTMLInputElement>('input[name=board]:checked');
+    const city=['lago','alpi','venti'].includes(boardInput?.value??'');
+    form.querySelectorAll<HTMLElement>('[data-city-rule]').forEach(label=>{
+      label.hidden=!city;
+      label.querySelector('input')!.disabled=!city;
+    });
     form.querySelector('[data-summary-board]')!.textContent = boardInput?.closest('label')?.querySelector('strong')?.textContent ?? '';
     const preset = form.querySelector<HTMLInputElement>('input[name=preset]:checked');
     form.querySelector('[data-summary-preset]')!.textContent = preset?.closest('label')?.querySelector('strong')?.textContent ?? '';
@@ -912,6 +919,8 @@ export function renderSetup(
     field<HTMLInputElement>('pot').checked = false;
     field<HTMLInputElement>('events').checked = !!r.events;
     field<HTMLInputElement>('wheel').checked = !!r.wheel;
+    field<HTMLInputElement>('projects').checked=!!r.projects;
+    field<HTMLInputElement>('chains').checked=!!r.chains;
     field<HTMLInputElement>('shares').checked = !!r.shares;
     field<HTMLInputElement>('landmarks').checked = !!r.landmarks;
     field<HTMLInputElement>('buildCards').checked = !!r.buildCards;
@@ -1089,7 +1098,7 @@ export function renderSetup(
   const showError = (text: string) => {
     form.querySelector('[data-setup-error]')!.innerHTML = `<p class="error">${text}</p>`;
   };
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = new FormData(form);
     const demo = data.get('demo') === 'on';
@@ -1119,6 +1128,11 @@ export function renderSetup(
     const presetId = String(data.get('preset') ?? 'custom');
     savePreset(presetId.startsWith('mine:') ? 'custom' : presetId);
     closePicker();
+    const projects=data.has('projects'),chains=data.has('chains');
+    if(projects||chains){
+      await ensureCityRules();
+      if(!form.isConnected)return;
+    }
     onStart({
       players,
       rules: {
@@ -1128,6 +1142,8 @@ export function renderSetup(
         parkPot: data.get('pot') === 'on',
         events: data.get('events') === 'on',
         wheel: data.get('wheel') === 'on',
+        ...(projects?{projects:true}:{}),
+        ...(chains?{chains:true}:{}),
         shares: data.get('shares') === 'on',
         landmarks: data.get('landmarks') === 'on',
         buildCards: data.get('buildCards') === 'on',

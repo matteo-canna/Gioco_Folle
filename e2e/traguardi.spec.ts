@@ -43,6 +43,18 @@ test('i traguardi si sbloccano a fine partita e restano', async ({ page }, info)
   expect(sbloccati.unlocked).toContain('prima-partita');
   expect(sbloccati.profile.games).toBe(1);
 
+  // Un replay deve poter essere riaperto anche dopo il ripristino, senza nuovi premi.
+  for(let i=0;i<10;i++){
+    await page.reload();
+    await page.click('[data-resume]',{timeout:10000});
+    await page.click('[data-action=replay]',{timeout:10000});
+    await finestra.locator('.chapters summary').click({timeout:10000});
+    await finestra.locator('.chapters div button:not([data-side])').first().click({timeout:10000});
+    await finestra.locator('[data-replay=close]').click();
+    await expect(finestra).toHaveCount(0);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sdrogopoli-profilo')!).profile.games)).toBe(1);
+  }
+
   // tornando alla schermata iniziale il conto è aggiornato e il titolo si può scegliere
   await page.reload();
   await expect(page.locator('.goals > summary')).not.toContainText('0 su 40');

@@ -1,26 +1,30 @@
-# Secondo ciclo grafico · Prima integrazione del 13 dicembre
+# Secondo ciclo grafico · 13 dicembre 2026
 
-Base main 1e181e3. Integrazione della campagna fino a 3593739. Solo Lago, Alpi e Venti. Le righe descrivono il lavoro avviato e il controllo ancora necessario per chiudere ogni obiettivo.
+Il gioco mantiene Lago dell’Imbarcadero, Passo Alpino e Isola dei Venti. Le partite classiche conservano le proprie regole. Il progetto include le modifiche della campagna e dei telefoni fino alla PR #103.
 
-| N. | Disponibile sul ramo grafico | Da completare o verificare |
-|---|---|---|
-| 1 | Corsa del battello con sosta, passerella e imbarco | Sincronizzare il mercato e verificare lo scafo a ogni velocità |
-| 2 | Convoglio articolato, pensilina, porte e neve | Controllare ingressi in galleria e raccordo del viadotto |
-| 3 | Vento condiviso e avanzamento del faro | Rifinire costa, terrazze e occlusione del fascio |
-| 4 | Facciate progressive, chiusure per ipoteca | Confrontare tutte le sagome dopo ripresa e annullamento |
-| 5 | Materiali, finestre e quattro luci in tests/luci.html | Validare i dodici confronti su GPU differenti |
-| 6 | Soste degli abitanti | Controllare continuità dei percorsi, incroci e ostacoli |
-| 7 | Sguardi, sciarpe, mantelli e test dei personaggi | Verificare presa, piedi e accessori ingombranti in movimento |
-| 8 | Riepilogo dei trasferimenti e pulizia degli effetti | Provare annullamenti durante sequenze rapide |
-| 9 | Regia di aste e duelli | Rifinire ritorno manuale e completamento dei progetti |
-| 10 | Capitoli C11, filtri replay, differenze, foto con fuoco e PNG | Verificare il salto fra capitoli e i file esportati |
-| 11 | Ripresa della tappa e confronto delle regole | Aggiungere data e giro alla scheda di ripresa |
-| 12 | Riserva, scadenze e intervalli C5 su richiesta | Verificare pannello e riservatezza al passaggio di dispositivo |
-| 13 | Alternative C7, selezione sul tabellone e bozza | Controllare tastiera e controproposte in rete |
-| 14 | Diario, medaglie, progetti 2D e 3D | Provare ogni ramo fino alla premiazione |
-| 15 | Dodici esercizi simulati, viste per albero e archivio | Collegare C9 e C10 e completare suggerimenti e record |
-| 16 | Simboli 3D e mini-mappa, progetti 2D | Verificare ingrandimento, focus e bersagli tattili |
-| 17 | Tempi fra fotogrammi e byte in e2e/ciclo2.spec.ts | Baseline su hardware, memoria, draw call, perdita WebGL e dieci cicli |
-| 18 | Matrice 3 città × 2 viste × 2 larghezze e prova diario | Eseguire la matrice e completare i test offline, multigiocatore e dispositivi reali |
+| Obiettivo | Risultato e verifica ripetibile |
+|---|---|
+| 1 · Lago | Attracco con decelerazione, passerella, imbarco e apertura del mercato. Il test transit campiona centro e perimetro di ogni scafo in 1.001 posizioni. |
+| 2 · Alpi | Vagoni distanziati sulla stessa curva, pensilina, porte, neve e imbocco della galleria orientato sul binario. Il test transit controlla gli intervalli in curva. |
+| 3 · Venti | Vento condiviso, schiuma guidata dalla profondità, restauro del faro, terrazze e scalinate. |
+| 4 · Architettura | Volumi graduati, tetti e insegne locali, chiusura per ipoteca. La geometria si ricostruisce dallo stato della partita. |
+| 5 · Luce | Quattro luci per città. Il test galleria acquisisce 12 viste a camera bloccata. Con il server di sviluppo si confrontano anche in tests/luci.html. |
+| 6 · Abitanti | Corsie su tratti asciutti continui, gruppi e soste. Il test expedition controlla quota, acqua e distanza fra fotogrammi. |
+| 7 · Pedine | Sguardi, presa, appoggio, mantello e sciarpa. Verifica di 17 articolazioni e trasformazioni dei 20 personaggi. |
+| 8 · Transazioni | Riepilogo dei passaggi di denaro e titoli. Annulla interrompe gli effetti e ripristina lo stato. |
+| 9 · Regia | Aste, duelli e lavori completati. Precedenza alla camera manuale, salto con un tocco e movimento ridotto. |
+| 10 · Replay e foto | Capitoli indicizzati a intervalli, filtri per persona e confronto fra mosse a schermo intero. Tre composizioni, fuoco e PNG della sola città. |
+| 11 · Ripresa | Miniatura, data locale, giro, obiettivo e differenze delle regole. Il test diario-ui verifica il registro dopo il caricamento. |
+| 12 · Finanze | Stime a uno e tre giri, scadenze certe e rischio di deficit. Pannello ridimensionabile, dati nascosti al passaggio di mano. |
+| 13 · Offerte | Tre alternative al massimo, confronto prima/dopo, bozza e selezione delle caselle. |
+| 14 · Campagna | 18 tappe con titoli in tre lingue, medaglie, nove progetti e calendario delle conseguenze. Il test diario-ui riproduce i 18 registri fino al premio. |
+| 15 · Carriera | Tre percorsi per profilo, requisiti e livelli. Sfide con record e archivio, 12 esercizi con tre suggerimenti e seconda prova. |
+| 16 · Accessibilità | Simboli in 3D e nella mappa, progetti in 2D, comandi tattili principali da 44 px, focus e orientamento orizzontale. |
+| 17 · Continuità | Prove di dieci riaperture del replay e dieci cambi di vista. Simulazione della perdita del contesto WebGL e controllo del salvataggio. |
+| 18 · Collaudo | Playwright copre le tre città in 2D e 3D a 360 e 1280 px, rotazione a 800 × 360, diario, lingue, offline, profili, rete, telefoni e accessibilità. |
 
-La prova a 360 px usa una finestra ridotta. I tempi di requestAnimationFrame misurano il browser, non la frequenza effettiva del renderer. Per il confronto finale usare lo stesso dispositivo e la stessa qualità grafica. I dati dei test restano locali.
+## Come leggere le misure
+
+Dopo la build, eseguire `npm run e2e -- ciclo2.spec.ts`. I log «Misura tabellone» riportano browser, densità dei pixel, tempi mediani e p95 fra richieste di fotogramma, byte trasferiti e, quando disponibili, chiamate di disegno, triangoli, geometrie e texture di Three.js. Le geometrie e le texture sono conteggi, non una misura in byte della memoria della GPU.
+
+Le misure automatiche usano Chromium con movimento ridotto. La prova in finestra stretta e quella su Pixel emulato non certificano la fluidità su telefoni fisici. Per il confronto prima e dopo su hardware reale occorrono lo stesso dispositivo, lo stesso browser e la stessa qualità. Restano da validare su GPU differenti gli obiettivi di 60 e 30 fps e le eventuali intersezioni visive degli accessori in tutte le pose.

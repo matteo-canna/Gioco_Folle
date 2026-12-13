@@ -2,7 +2,7 @@ import { challengeFor, challengeStage, challengeHistory, challengeArchive, local
 import { loadCampaign, loadChallenges, saveCampaign, saveChallenges } from '../progression/saveBundle';
 import type {ChallengeDef} from '../contracts/cycle2';
 import { archive } from './journal';
-import { boardTitle,getLang,t } from '../i18n';
+import { boardTitle,getLang,t,groupName,type MsgKey } from '../i18n';
 import { type GameContext,type GameState,readSave } from '../engine';
 import { contributionLimit,contributionMin,findProject } from '../engine/projects';
 import { chainChoices,findChain } from '../engine/chains';
@@ -135,20 +135,26 @@ export class StageSession {
   }
   controls(s:GameState){
     const def=this.active;
-    if(!def||s.phase==='gameOver')return '';
-    const choices=chainChoices(s,this.ctx,0);
-    return `<details class="city-tasks" data-panel="stage-${def.id}">
-      <summary>${this.day?t('spec.calendar')+' · '+this.day.date:t('book.title')+' · '+def.order+' / 5'} · ${objective(def.main)} ${choices.length?'◆':''}</summary>
-      ${def.optional.map(g=>`<small>◇ ${objective(g)}</small>`).join('')}
+    if(s.phase==='gameOver'||(!def&&!s.rules?.projects&&!s.rules?.chains))return '';
+    const seat=def?0:s.current;
+    const choices=chainChoices(s,this.ctx,seat);
+    const scheduled=s.chains?.scheduled.filter(c=>c.player===seat)??[];
+    const title=this.day?t('spec.calendar')+' · '+this.day.date:def?t(('chapter.'+def.id) as MsgKey):t('town.title');
+    const eventTitle=(id:string)=>findChain(id)?t(('event2.'+id) as MsgKey):t('book.chain');
+    return `<details class="city-tasks" data-panel="stage-${def?.id??'city'}" ${choices.length?'open':''}>
+      <summary>${title}${def?' · '+objective(def.main):''} ${choices.length?'◆':''}</summary>
+      ${def?.optional.map(g=>`<small>◇ ${objective(g)}</small>`).join('')??''}
+      ${scheduled.map(c=>`<small>${eventTitle(c.chainId)} · ${t('round.n',{n:c.dueRound})} · ${money(c.amount)}${c.ifOwnsGroupStreet?' · '+esc(t('town.condition',{group:groupName(c.ifOwnsGroupStreet)})):''}</small>`).join('')}
       ${choices.map(c=>{
         const conditional=findChain(c.chainId)?.options.find(o=>o.id===c.option)?.later.ifOwnsGroupStreet;
         return `<button type="button" data-action="chainPick" data-chain="${esc(c.chainId)}" data-option="${c.option}" ${c.legal?'':'disabled'}>
-        ${c.option.toUpperCase()} · ${money(c.now)} → ${money(c.later)} · ${t('round.n',{n:s.round+c.delay})}
-        ${conditional?' · '+esc(conditional):''}</button>`;
+        ${eventTitle(c.chainId)} · ${c.option.toUpperCase()} · ${money(c.now)} → ${money(c.later)} · ${t('round.n',{n:s.round+c.delay})}
+        ${conditional?' · '+esc(t('town.condition',{group:groupName(conditional)})):''}
+        <small>${t('town.cost')} ${money(c.maxCost)}${c.fallback?' · '+t('town.auto'):''}</small></button>`;
       }).join('')}
       ${visibleProjects(s).map(p=>{
-        const limit=contributionLimit(s,this.ctx,p.id,0);
-        const min=contributionMin(s,p.id);
+        const limit=contributionLimit(s,this.ctx,p.id,seat);
+        const min=contributionMin(s,p.id,this.ctx);
         const benefit=findProject(p.id)?.phases[Math.min(p.stage,2)].benefit;
         return `<div class="city-work"><strong>${projectLabel(p.id)} · ${p.stage}/3</strong>
           <progress aria-label="${projectLabel(p.id)}" value="${p.completed?1:p.progress}" max="${p.completed?1:p.target}"></progress>

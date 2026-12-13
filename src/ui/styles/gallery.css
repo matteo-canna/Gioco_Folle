@@ -133,3 +133,17 @@ dialog.atlas, dialog.gallery {
  .game.game3d .action-bar > :not(.bar-head,.actions){grid-column:1/-1}
  .game.game3d .action-bar .actions{margin:0}
 }
+.replay-dialog[open]{
+ width:100dvw;max-width:100dvw;height:100dvh;max-height:100dvh;
+ border-radius:0;margin:0;padding:clamp(10px,2vmin,22px) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ overflow:auto;overscroll-behavior:contain
+}
+.replay-dialog .replay-board{width:min(94vw,70dvh);height:min(94vw,70dvh)}
+.replay-dialog:has(.chapters[open]) .replay-board{width:min(94vw,48dvh);height:min(94vw,48dvh)}
+.replay-dialog :is(.chapters,.replay-bar){max-width:1040px;margin-inline:auto}
+.replay-dialog :is(button,select){min-height:44px;min-width:44px}
+.replay-dialog .chapters>div{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
+.replay-dialog .chapters select{max-width:100%}
+.replay-dialog output{overflow-wrap:anywhere}
+.game .city-tasks summary:focus-visible,.game .finance summary:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+[data-city-rule][hidden]{display:none}

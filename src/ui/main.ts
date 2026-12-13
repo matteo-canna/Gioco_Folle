@@ -4,6 +4,7 @@ import { tradeVerdict } from '../engine';
 import { forecast } from '../analysis/forecast';
 import { tradeAlternatives, isAlternativeStale } from '../analysis/tradeOptions';
 import { outlook, alternatives } from './journal';
+import { ensureCityRules,usesCityRules } from '../engine';
 import { StageSession } from './campaignView';
 import { expedition, readStyle } from './expedition';
 import { toolIcon } from './mapTools';
@@ -726,7 +727,7 @@ function controlsHtml(s: GameState): string {
     : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
-    ${!online && !tradeDraft && !waiting && !s.trade ? journey.controls(s) : ''}
+    ${!tradeDraft && !waiting && !s.trade && !botToPlay() ? journey.controls(s) : ''}
     ${waiting ? '' : helpHtml(s)}
     ${saysHtml()}
     ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
@@ -1124,7 +1125,7 @@ function fillPanels(s: GameState): void {
     : '';
   game.classList.toggle('compact-players',compact);
   app.querySelector('.players-list')!.innerHTML = `<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s);
-  for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = openPanels.has(panel.dataset.panel!);
+  for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = panel.open || openPanels.has(panel.dataset.panel!);
   board3d?.setStyle(readStyle());
   // sul telefono, nel 2D, i comandi della vista stanno nel cassetto
   const toolsInDrawer = phone && viewMode === '2d';
@@ -1710,12 +1711,12 @@ app.addEventListener('click', (e) => {
       audio.setMusic(!audio.musicOn);
       return render();
     case 'chainPick':
-      if(journey.active && !online && state.current===0 && target.dataset.chain && (target.dataset.option==='a'||target.dataset.option==='b'))
+      if(myTurn(state) && !botToPlay() && target.dataset.chain && (target.dataset.option==='a'||target.dataset.option==='b'))
         act({type:'chooseChain',chainId:target.dataset.chain,option:target.dataset.option});
       return;
     case 'fund': {
       const field=target.closest('.city-work')?.querySelector('input');
-      if(journey.active && !online && state.current===0 && target.dataset.project && field?.reportValidity())
+      if(myTurn(state) && !botToPlay() && target.dataset.project && field?.reportValidity())
         act({type:'contributeProject',projectId:target.dataset.project,amount:field.valueAsNumber});
       return;
     }
@@ -2055,6 +2056,7 @@ document.addEventListener('keydown', (e) => {
 async function boot(){
 try { await loadLang(initialLanguage); }
 catch { startSettings.lang='it'; }
+if(usesCityRules(session.state?.rules))await ensureCityRules();
 applySettings(startSettings);
 audio.setPace(speed.factor);
 translateSplash();
@@ -2114,6 +2116,7 @@ app.addEventListener('input',e=>{
   if(slider.matches('[data-resize-finance]')) app.style.setProperty('--finance-height',slider.value+'px');
 });
 
+const forecastLanguages=new WeakMap<GameState,Map<string,string>>();
 // Calcolo su richiesta, solo per il pannello effettivamente aperto.
 app.addEventListener('toggle',event=>{
   const panel=event.target;
@@ -2122,5 +2125,11 @@ app.addEventListener('toggle',event=>{
   const slot=panel.querySelector<HTMLElement>('[data-outlook]');
   if(!slot || slot.hasChildNodes())return;
   const id=Number(slot.dataset.outlook);
-  if(state.players[id])slot.innerHTML=outlook(forecast(state,ctx,id));
+  if(state.players[id]){
+    const key=getLang()+'-'+id;
+    const values=forecastLanguages.get(state)??new Map<string,string>();
+    if(!values.has(key))values.set(key,outlook(forecast(state,ctx,id)));
+    forecastLanguages.set(state,values);
+    slot.innerHTML=values.get(key)!;
+  }
 },true);

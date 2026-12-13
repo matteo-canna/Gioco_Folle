@@ -28,9 +28,9 @@ function offline(): Plugin {
         chunk.imports.forEach(visit);
       };
       Object.values(bundle).forEach((c) => c.type === 'chunk' && c.isEntry && visit(c.fileName));
-      // Le lingue restano disponibili offline anche prima del primo cambio.
+      // Tutti i pacchetti di lingua, le regole e gli esercizi restano disponibili offline.
       for(const c of Object.values(bundle)){
-        if(c.type==='chunk' && /\/i18n\/(en|es)\.ts$/.test(c.facadeModuleId??''))visit(c.fileName);
+        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/cityRules\.ts|ui\/practice\.ts)$/.test(id)))visit(c.fileName);
       }
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))
@@ -74,6 +74,12 @@ function offline(): Plugin {
         '@noble/secp256k1 (usato da Trystero), licenza MIT:',
         '',
         readFileSync('node_modules/@noble/secp256k1/LICENSE', 'utf8').trim(),
+        '',
+        '-'.repeat(60),
+        '',
+        'uqr (codice QR per collegare i telefoni), licenza MIT:',
+        '',
+        readFileSync('node_modules/uqr/LICENSE', 'utf8').trim(),
         '',
         '-'.repeat(60),
         '',

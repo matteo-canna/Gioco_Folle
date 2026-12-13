@@ -75,6 +75,7 @@ Obiettivi (`campaign.goal.<kind>`), con i numeri della tappa:
 | `log.project.contribute` | {name} mette Ƒ {amount} nel progetto {project} |
 | `log.project.phase` | Il progetto {project} completa la fase {stage} |
 | `log.project.dividend` | Dividendo del progetto {project}: Ƒ {amount} |
+| `project.fairShare` | Primo giro della fase: puoi versare al massimo Ƒ {amount} (la tua parte) |
 
 ## Catene di eventi (C4)
 

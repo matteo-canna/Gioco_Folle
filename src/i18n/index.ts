@@ -2,17 +2,9 @@
 // la lingua e si compongono le frasi con i loro valori ({name}, {amount}, ...).
 // I nomi delle vie e dei quartieri sono nomi propri della città e restano in italiano; le altre
 // caselle (Partenza, Caserma, fermate...) e le carte hanno la traduzione in src/data/*.en.json e *.es.json.
-import { ALL_BUILTIN_BOARDS, board, cantiereCards, cantiereCardsEn, cantiereCardsEs, cards, currentChoice } from '../data';
-import cardsEn from '../data/cards.en.json';
-import cardsEs from '../data/cards.es.json';
-import cardsLagoEn from '../data/cards.lago.en.json';
-import cardsLagoEs from '../data/cards.lago.es.json';
-import cardsAlpiEn from '../data/cards.alpi.en.json';
-import cardsAlpiEs from '../data/cards.alpi.es.json';
-import cardsVentiEn from '../data/cards.venti.en.json';
-import cardsVentiEs from '../data/cards.venti.es.json';
+import { ALL_BUILTIN_BOARDS, board, cantiereCards, cards, currentChoice } from '../data';
 import { it, type MsgKey } from './it';
-
+import type { LangPack } from './packs';
 
 export type { MsgKey } from './it';
 export type Lang = 'it' | 'en' | 'es';
@@ -31,19 +23,31 @@ export interface Message {
 
 // Le carte di base, quelle del Cantiere e quelle proprie dei tabelloni illustrati.
 const ALL_CARDS = [...cards.cards, ...cantiereCards.cards, ...ALL_BUILTIN_BOARDS.flatMap((b) => b.data.cards ?? [])];
-const MAP_CARDS_EN = Object.assign({}, cardsLagoEn, cardsAlpiEn, cardsVentiEn) as Record<string, { text: string; options?: string[] }>;
-const MAP_CARDS_ES = Object.assign({}, cardsLagoEs, cardsAlpiEs, cardsVentiEs) as Record<string, { text: string; options?: string[] }>;
-const CATALOGS: Record<Lang, Record<MsgKey, string>> = { it, en:it, es:it };
-export async function loadCatalog(lang:Lang){
-  if(CATALOGS[lang]!==it)return;
-  if(lang==='en')CATALOGS.en=(await import('./en')).en;
-  if(lang==='es')CATALOGS.es=(await import('./es')).es;
-}
-const CARD_TEXT: Record<Lang, Record<string, { text: string; options?: string[] }>> = {
+type CardTexts = Record<string, { text: string; options?: string[] }>;
+// L'italiano è sempre pronto; inglese e spagnolo si caricano a parte (loadLang) per alleggerire
+// l'avvio. Finché una lingua non è arrivata, le frasi escono in italiano.
+const CATALOGS: Partial<Record<Lang, Record<MsgKey, string>>> = { it };
+const CARD_TEXT: Partial<Record<Lang, CardTexts>> = {
   it: Object.fromEntries(ALL_CARDS.map((c) => [c.id, { text: c.text, options: c.effect.kind === 'choice' ? c.effect.options.map((o) => o.label) : undefined }])),
-  en: { ...(cardsEn as Record<string, { text: string; options?: string[] }>), ...cantiereCardsEn, ...MAP_CARDS_EN },
-  es: { ...(cardsEs as Record<string, { text: string; options?: string[] }>), ...cantiereCardsEs, ...MAP_CARDS_ES },
 };
+const loading: Partial<Record<Lang, Promise<void>>> = {};
+// Evento della pagina quando una lingua caricata a parte è pronta (lo stesso del cambio lingua).
+export const LANG_READY_EVENT = 'sdrogopoli-lingua';
+
+export function isLangReady(lang: Lang): boolean {
+  return !!CATALOGS[lang];
+}
+
+// Carica le frasi e le carte di una lingua (una volta sola).
+export function loadLang(lang: Lang): Promise<void> {
+  if (CATALOGS[lang]) return Promise.resolve();
+  loading[lang] ??= import('./packs').then(async (m) => {
+    const pack: LangPack = await m.loadPack(lang as Exclude<Lang, 'it'>);
+    CATALOGS[lang] = pack.messages;
+    CARD_TEXT[lang] = pack.cards;
+  });
+  return loading[lang]!;
+}
 
 let current: Lang = 'it';
 
@@ -54,6 +58,12 @@ export function getLang(): Lang {
 export function setLang(lang: Lang): void {
   current = lang;
   if (typeof document !== 'undefined') document.documentElement.lang = lang;
+  // lingua non ancora caricata: appena arriva la pagina si riscrive (stesso evento del cambio lingua)
+  if (!CATALOGS[lang]) {
+    void loadLang(lang).then(() => {
+      if (current === lang && typeof window !== 'undefined') window.dispatchEvent(new Event(LANG_READY_EVENT));
+    });
+  }
 }
 
 // Lingua del browser: la prima lingua supportata tra quelle preferite, altrimenti inglese.
@@ -116,7 +126,7 @@ export function deckName(deck: string, lang: Lang = current): string {
 }
 
 export function cardText(cardId: string, lang: Lang = current): string {
-  const raw = CARD_TEXT[lang][cardId]?.text ?? CARD_TEXT.it[cardId]?.text ?? cardId;
+  const raw = CARD_TEXT[lang]?.[cardId]?.text ?? CARD_TEXT.it![cardId]?.text ?? cardId;
   // alcune carte nominano la casella dove mandano: cambia col tabellone, quindi si scrive al momento
   if (!raw.includes('{space}')) return raw;
   const role = CARD_TARGET[cardId];
@@ -124,7 +134,7 @@ export function cardText(cardId: string, lang: Lang = current): string {
 }
 
 export function cardOption(cardId: string, option: number, lang: Lang = current): string {
-  const raw = CARD_TEXT[lang][cardId]?.options?.[option] ?? CARD_TEXT.it[cardId]?.options?.[option] ?? String(option + 1);
+  const raw = CARD_TEXT[lang]?.[cardId]?.options?.[option] ?? CARD_TEXT.it![cardId]?.options?.[option] ?? String(option + 1);
   if (!raw.includes('{space}')) return raw;
   const role = CARD_TARGET[`${cardId}#${option}`];
   return role ? raw.replace('{space}', spaceName(board.targets?.[role] ?? role, lang)) : raw;
@@ -158,7 +168,7 @@ export function themedKey(key: string, boardId: string = currentChoice().id): st
 export function format(lang: Lang, rawKey: MsgKey, params?: Params): string {
   const key = themedKey(rawKey) as MsgKey;
   // la chiave può arrivare dalla rete o da un salvataggio: se non è nota si mostra così com'è
-  const template = String((Object.hasOwn(it, key) ? CATALOGS[lang][key] ?? it[key] : null) ?? key);
+  const template = String((Object.hasOwn(it, key) ? CATALOGS[lang]?.[key] ?? it[key] : null) ?? key);
   return template.replace(/\{(\w+)\}/g, (_, name: string) => value(name, params?.[name], lang));
 }
 

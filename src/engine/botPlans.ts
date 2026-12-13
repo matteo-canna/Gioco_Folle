@@ -38,39 +38,53 @@ function ownsIn(state: GameState, ctx: GameContext, me: number, group: string): 
   return ctx.board.spaces.filter((s) => s.type === 'property' && s.group === group && state.ownership[s.id]?.owner === me).length;
 }
 
-// Valore atteso, per il giocatore, di completare la fase in corso di un progetto versando "amount".
+// Fase raggiunta dopo aver versato "amount" (l'eccedenza passa alla fase dopo).
+function stageAfter(p: { stage: number; progress: number }, phases: readonly { target: number }[], amount: number): { stage: number; progress: number } {
+  let stage = p.stage;
+  let progress = p.progress + amount;
+  while (stage < phases.length && progress >= phases[stage].target) {
+    progress -= phases[stage].target;
+    stage++;
+  }
+  return { stage, progress };
+}
+
+// Valore atteso, per il giocatore, di versare "amount" in un progetto: la sua quota dei dividendi
+// (che vale su tutto il progetto, anche sulle fasi già chiuse), più gli affitti più alti se ha vie
+// nel quartiere di una fase che si chiude.
 function projectValue(state: GameState, ctx: GameContext, me: number, projectId: string, amount: number): { value: number; reasons: string[] } {
   const def = findProject(projectId)!;
   const p = state.projects![projectId];
   const reasons: string[] = [];
-  const phase = def.phases[p.stage];
-  if (!phase) return { value: 0, reasons };
+  if (!def.phases[p.stage]) return { value: 0, reasons };
   const left = roundsLeft(state);
-  // quota dei contributi dopo il versamento
-  const mine = (p.contributors[me] ?? 0) + amount;
-  const total = Object.values(p.contributors).reduce((a, b) => a + b, 0) + amount;
-  const share = total ? mine / total : 0;
-  const finishes = p.progress + amount >= p.target;
-  // probabilità che la fase si chiuda: subito se il versamento basta, altrimenti dipende da quanto manca
-  const closeOdds = finishes ? 1 : Math.max(0.15, 1 - (p.target - p.progress - amount) / p.target);
-  let value = 0;
-  if (phase.benefit.kind === 'dividend') {
-    const perRound = projectDividend({ ...p, stage: p.stage + 1 }) - projectDividend(p);
-    value = perRound * share * Math.max(0, left - 1) * closeOdds;
-    reasons.push('dividend');
-  } else {
-    const group = phase.benefit.group;
-    const streets = ownsIn(state, ctx, me, group);
-    if (streets) {
-      const ids = ctx.board.spaces.filter((s) => s.type === 'property' && s.group === group).map((s) => s.id);
-      const rent = ids.filter((id) => state.ownership[id]?.owner === me).reduce((sum, id) => sum + computeRent(state, ctx, id, 7), 0);
-      // circa una fermata ogni 10 turni altrui per casella, per giro
-      const others = state.players.filter((q) => !q.bankrupt && q.id !== me).length;
-      value = rent * (phase.benefit.percent / 100) * 0.1 * others * left * closeOdds;
-      reasons.push('rentBonus');
-    }
+  const mine = p.contributors[me] ?? 0;
+  const total = Object.values(p.contributors).reduce((a, b) => a + b, 0);
+  const shareBefore = total ? mine / total : 0;
+  const shareAfter = (mine + amount) / (total + amount);
+  const after = stageAfter(p, def.phases, amount);
+  const next = def.phases[after.stage];
+  // probabilità che la fase rimasta aperta si chiuda più avanti: dipende da quanto manca
+  const closeOdds = next ? Math.max(0.15, after.progress / next.target) : 0;
+  const divNow = projectDividend(p);
+  const divAfter = projectDividend({ ...p, stage: after.stage });
+  const divNext = next ? projectDividend({ ...p, stage: after.stage + 1 }) : divAfter;
+  const expected = divAfter + (divNext - divAfter) * closeOdds;
+  let value = (shareAfter * expected - shareBefore * divNow) * Math.max(0, left - 1);
+  if (expected > divNow || shareAfter > shareBefore) reasons.push('dividend');
+  // affitti più alti dalle fasi di tipo rentBonus che questo versamento chiude
+  for (const ph of def.phases.slice(p.stage, after.stage)) {
+    if (ph.benefit.kind !== 'rentBonus') continue;
+    const group = ph.benefit.group;
+    if (!ownsIn(state, ctx, me, group)) continue;
+    const ids = ctx.board.spaces.filter((s) => s.type === 'property' && s.group === group).map((s) => s.id);
+    const rent = ids.filter((id) => state.ownership[id]?.owner === me).reduce((sum, id) => sum + computeRent(state, ctx, id, 7), 0);
+    // circa una fermata ogni 10 turni altrui per casella, per giro
+    const others = state.players.filter((q) => !q.bankrupt && q.id !== me).length;
+    value += rent * (ph.benefit.percent / 100) * 0.1 * others * left;
+    reasons.push('rentBonus');
   }
-  if (finishes) reasons.push('phaseCloses');
+  if (after.stage > p.stage) reasons.push('phaseCloses');
   if (left <= 2) reasons.push('endNear');
   return { value: Math.round(value), reasons };
 }
@@ -119,9 +133,10 @@ export function botPlans(state: GameState, ctx: GameContext, me: number, budget 
     if (!limit) continue;
     work++;
     const p = state.projects[def.id];
-    const min = contributionMin(state, def.id);
+    const min = contributionMin(state, def.id, ctx);
     const spendable = Math.max(0, money - reserve);
-    const amount = Math.min(limit, p.target - p.progress, spendable);
+    // di solito quanto basta a chiudere la fase in corso, almeno il minimo
+    const amount = Math.min(limit, Math.max(p.target - p.progress, min), spendable);
     const reasons: string[] = [];
     if (amount < min) {
       reasons.push('reserveLow');

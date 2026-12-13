@@ -171,6 +171,10 @@ export interface ProjectState {
   completed: boolean;
   // contributo già dato nel turno in corso da chi è di turno (si azzera al cambio turno)
   turnSpent?: number;
+  // giro e posto in cui si è aperta la fase in corso (assente = inizio partita: giro 1, posto 0)
+  opened?: [number, number];
+  // versato da ciascuno nella fase in corso (per la parte equa del primo giro di una fase)
+  stageSpent?: Record<number, number>;
 }
 
 // ---------- C4: catene di conseguenze ----------

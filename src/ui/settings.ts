@@ -2,7 +2,7 @@ import { toolIcon } from './mapTools';
 // Impostazioni di comodità: lingua, dimensione del testo, movimento e volumi. Si salvano nel browser
 // e si applicano subito, sia nella schermata iniziale sia in partita.
 import { KEYS, readPref, writePref } from './prefs';
-import { loadCatalog, detectLang, getLang, LANGS, setLang, t, type Lang, type MsgKey } from '../i18n';
+import { loadLang, detectLang, getLang, LANGS, setLang, t, type Lang, type MsgKey } from '../i18n';
 import { QUALITIES, type Quality } from './quality';
 import { BACKGROUNDS, DEFAULT_BACKGROUND, type BackgroundId } from './setupBackground';
 export { motionReduced } from './motion';
@@ -149,7 +149,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
     const before = getLang();
     const seq=++revision;
     if(resolveLang(next.lang)!==before){
-      try { await loadCatalog(resolveLang(next.lang)); }
+      try { await loadLang(resolveLang(next.lang)); }
       catch { if(seq===revision)dialog.innerHTML=dialogHtml(loadSettings()); return; }
       if(seq!==revision)return;
     }

@@ -120,3 +120,16 @@ dialog.atlas, dialog.gallery {
  .travel .city-pages{grid-template-columns:1fr}
  .photo-tools{max-height:32dvh;overflow:auto}
 }
+/* La risoluzione del canvas non deve determinare l'altezza del tabellone
+   quando il telefono ruota e il renderer ricrea il buffer. */
+@media(max-width:900px){
+ .game.game3d .stage{flex:1 1 0;contain:size layout}
+ .game.game3d .board3d{position:absolute;inset:0}
+ .game.game3d .board3d canvas{position:absolute;inset:0}
+}
+@media(max-width:900px) and (max-height:480px){
+ .game.game3d .action-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;max-height:48dvh}
+ .game.game3d .bar-head{flex-wrap:wrap}
+ .game.game3d .action-bar > :not(.bar-head,.actions){grid-column:1/-1}
+ .game.game3d .action-bar .actions{margin:0}
+}

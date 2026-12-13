@@ -1,5 +1,5 @@
 import { styleCard } from './styleCard';
-import { practice,tryChoice } from './practice';
+import { ensureCityRules } from '../engine';
 import { travelBook } from './campaignView';
 import { specializationTree } from './journal';
 import { specViews } from '../progression/specializations';
@@ -562,7 +562,7 @@ export function renderSetup(
         </div>
         <div class="more-modes tab-panel" role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" ${setupTab === 'modes' ? '' : 'hidden'}>
           <h2 id="modes-title" class="visually-hidden">${t('setup.moreModes')}</h2>
-          ${extraModes?.onStage ? travelBook()+practice():''}
+          ${extraModes?.onStage ? travelBook()+`<details class="travel" data-practice><summary>${t('book.simulation')} · 12</summary></details>`:''}
           <div class="modes-grid">
             ${online ? onlineHtml() : ''}
             <div id="daily-slot">${renderDaily()}</div>
@@ -709,14 +709,31 @@ export function renderSetup(
   );
   const form = document.querySelector<HTMLFormElement>('#setup-form')!;
   if (extraModes) {
-    document.querySelector('#panel-modes')?.addEventListener('click',e=>{
-      const attempt=(e.target as Element).closest<HTMLElement>('[data-attempt],[data-practice-hint]');
-      if(attempt)return tryChoice(attempt);
+    const training=document.querySelector<HTMLDetailsElement>('[data-practice]');
+    if(training)training.ontoggle=async()=>{
+      if(!training.open||training.dataset.ready)return;
+      training.dataset.ready='1';
+      try{
+        const [module]=await Promise.all([import('./practice'),ensureCityRules()]);
+        if(!training.isConnected)return;
+        const template=document.createElement('template');
+        template.innerHTML=module.practice();
+        const content=template.content.querySelector('details')!;
+        content.querySelector('summary')?.remove();
+        training.append(...Array.from(content.childNodes));
+        training.onclick=e=>{
+          const attempt=(e.target as Element).closest<HTMLElement>('[data-attempt],[data-practice-hint]');
+          if(attempt)module.tryChoice(attempt);
+        };
+      }catch{delete training.dataset.ready;training.open=false;}
+    };
+    document.querySelector('#panel-modes')?.addEventListener('click',async e=>{
       const id=(e.target as Element).closest<HTMLElement>('[data-stage]')?.dataset.stage;
       if(!id)return;
       const name=form.querySelector<HTMLInputElement>('input[name=p0]')?.value.trim()||t('setup.playerN',{n:1});
       closePicker();
-      extraModes.onStage?.(id,name);
+      await ensureCityRules();
+      if(form.isConnected)extraModes.onStage?.(id,name);
     });
     document.querySelector('.scenarios-card')?.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-scenario]');

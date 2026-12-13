@@ -43,6 +43,19 @@ describe('replay avanzato', () => {
     expect(checked).toBe(400);
   }, 60_000);
 
+  it('costruito a pezzi (build) è uguale a quello fatto in un colpo solo', async () => {
+    for (const seed of [4, 8, 9]) {
+      const g = botGame(seed, 900);
+      const sync = new ReplayIndex(g, g.ctx);
+      // sliceMs 0: lascia respirare la pagina dopo ogni mossa
+      const sliced = await ReplayIndex.build(g, g.ctx, undefined, 0);
+      expect(sliced.length).toBe(sync.length);
+      expect(sliced.complete).toBe(sync.complete);
+      expect(sliced.chapters()).toEqual(sync.chapters());
+      expect(sliced.stateAt(sync.length - 1)).toEqual(sync.stateAt(sync.length - 1));
+    }
+  });
+
   it('capitoli in ordine e contigui, svolte con ragione verificabile e filtri', () => {
     const g = botGame(7, 2000);
     const idx = new ReplayIndex(g, g.ctx);

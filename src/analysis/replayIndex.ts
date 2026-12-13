@@ -28,6 +28,55 @@ export interface TurningFilter {
   types?: TurningPoint['reason']['code'][];
 }
 
+interface Prepared {
+  checkpoints: Map<number, GameState>;
+  rows: Row[];
+  read: number;
+  complete: boolean;
+}
+
+function rowOf(ctx: GameContext, s: GameState, prev: GameState | null): Row {
+  const groups: string[] = [];
+  if (prev) for (const g of ctx.board.groups) for (const p of s.players) if (!p.bankrupt && ownsWholeGroup(s, ctx, p.id, g.id) && !ownsWholeGroup(prev, ctx, p.id, g.id)) groups.push(`${p.id}:${g.id}`);
+  return {
+    round: s.round ?? 1,
+    current: s.current,
+    phase: s.phase,
+    cash: s.players.map((p) => (p.bankrupt ? 0 : p.money)),
+    worth: s.players.map((p) => (p.bankrupt ? 0 : netWorth(s, ctx, p.id))),
+    groups,
+    bankrupt: prev ? s.players.filter((p) => p.bankrupt && !prev.players[p.id]?.bankrupt).map((p) => p.id) : [],
+  };
+}
+
+// Rigioca il registro una mossa alla volta (un passo per mossa) e alla fine restituisce il lavoro.
+function* walkReplay(file: { initial: GameState; actions: readonly Action[] }, ctx: GameContext, every: number): Generator<void, Prepared, void> {
+  let s = file.initial;
+  const out: Prepared = { checkpoints: new Map([[0, s]]), rows: [rowOf(ctx, s, null)], read: 0, complete: true };
+  for (const a of file.actions) {
+    let next: GameState;
+    try {
+      next = applyAction(s, a, ctx);
+    } catch {
+      out.complete = false;
+      break;
+    }
+    out.read++;
+    out.rows.push(rowOf(ctx, next, s));
+    if (out.read % every === 0) out.checkpoints.set(out.read, next);
+    s = next;
+    yield;
+  }
+  return out;
+}
+
+function drain(it: Generator<void, Prepared, void>): Prepared {
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
+}
+
 export class ReplayIndex {
   private readonly checkpoints = new Map<number, GameState>();
   private readonly rows: Row[] = [];
@@ -37,43 +86,30 @@ export class ReplayIndex {
   readonly complete: boolean;
   readonly every: number;
 
-  constructor(file: { initial: GameState; actions: readonly Action[] }, ctx: GameContext, every = CHECKPOINT_EVERY) {
+  constructor(file: { initial: GameState; actions: readonly Action[] }, ctx: GameContext, every = CHECKPOINT_EVERY, prepared?: Prepared) {
     this.ctx = { board: ctx.board, cards: ctx.cards };
     this.every = Math.max(1, Math.floor(every));
-    let s = file.initial;
-    this.checkpoints.set(0, s);
-    this.rows.push(this.row(s, null));
-    let complete = true;
-    let read = 0;
-    for (const a of file.actions) {
-      let next: GameState;
-      try {
-        next = applyAction(s, a, this.ctx);
-      } catch {
-        complete = false;
-        break;
-      }
-      read++;
-      this.rows.push(this.row(next, s));
-      if (read % this.every === 0) this.checkpoints.set(read, next);
-      s = next;
-    }
-    this.actions = file.actions.slice(0, read);
-    this.complete = complete;
+    const walk = prepared ?? drain(walkReplay(file, this.ctx, this.every));
+    walk.checkpoints.forEach((v, k) => this.checkpoints.set(k, v));
+    this.rows.push(...walk.rows);
+    this.actions = file.actions.slice(0, walk.read);
+    this.complete = walk.complete;
   }
 
-  private row(s: GameState, prev: GameState | null): Row {
-    const groups: string[] = [];
-    if (prev) for (const g of this.ctx.board.groups) for (const p of s.players) if (!p.bankrupt && ownsWholeGroup(s, this.ctx, p.id, g.id) && !ownsWholeGroup(prev, this.ctx, p.id, g.id)) groups.push(`${p.id}:${g.id}`);
-    return {
-      round: s.round ?? 1,
-      current: s.current,
-      phase: s.phase,
-      cash: s.players.map((p) => (p.bankrupt ? 0 : p.money)),
-      worth: s.players.map((p) => (p.bankrupt ? 0 : netWorth(s, this.ctx, p.id))),
-      groups,
-      bankrupt: prev ? s.players.filter((p) => p.bankrupt && !prev.players[p.id]?.bankrupt).map((p) => p.id) : [],
-    };
+  // Come il costruttore, ma a pezzi: ogni "sliceMs" millisecondi lascia respirare la pagina (su un
+  // telefono lento l'indice di una partita lunga può chiedere quasi un secondo). Stesso risultato.
+  static async build(file: { initial: GameState; actions: readonly Action[] }, ctx: GameContext, every = CHECKPOINT_EVERY, sliceMs = 8): Promise<ReplayIndex> {
+    const plain = { board: ctx.board, cards: ctx.cards };
+    const it = walkReplay(file, plain, Math.max(1, Math.floor(every)));
+    let start = performance.now();
+    for (;;) {
+      const r = it.next();
+      if (r.done) return new ReplayIndex(file, plain, every, r.value);
+      if (performance.now() - start >= sliceMs) {
+        await new Promise((ok) => setTimeout(ok, 0));
+        start = performance.now();
+      }
+    }
   }
 
   // Numero di stati (stato iniziale compreso).

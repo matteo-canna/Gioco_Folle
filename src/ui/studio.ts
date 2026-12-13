@@ -20,7 +20,7 @@ export function changesBetween(a:GameState,b:GameState){
   return rows;
 }
 
-export function studio(dialog:HTMLElement, replay:Replay, frames:GameState[], moments:KeyMoment[], stop:()=>void, chapters:()=>import('../contracts/cycle2').ReplayChapter[]){
+export function studio(dialog:HTMLElement, replay:Replay, frames:GameState[], moments:KeyMoment[], stop:()=>void, chapters:()=>Promise<import('../contracts/cycle2').ReplayChapter[]>){
   const panel=document.createElement('details');
   panel.className='chapters';
   panel.innerHTML=`<summary>${t('studio.chapters')}</summary>
@@ -50,12 +50,14 @@ export function studio(dialog:HTMLElement, replay:Replay, frames:GameState[], mo
   player.onchange=()=>{populate();jump(1);};
   chapter.onchange=()=>jump(1);
   let indexed=false;
-  panel.ontoggle=()=>{
+  panel.ontoggle=async()=>{
     if(!panel.open)return;
     if(!indexed){
       indexed=true;
       const nav=document.createElement('div');
-      for(const c of chapters()){
+      const parts=await chapters();
+      if(!panel.isConnected)return;
+      for(const c of parts){
         if(c.toState<=c.fromState)continue;
         const button=document.createElement('button');
         button.type='button';
@@ -69,7 +71,7 @@ export function studio(dialog:HTMLElement, replay:Replay, frames:GameState[], mo
       }
       panel.querySelector('summary')!.after(nav);
     }
-    jump(1);
+    if(panel.open)jump(1);
   };
   panel.querySelectorAll('button').forEach(button=>button.onclick=()=>jump(Number(button.dataset.side)));
 }

@@ -4,6 +4,7 @@ import { actingPlayer, chooseBotAction, type Action, type GameState } from '../s
 import { GuestRoom } from '../src/net/guest';
 import { HostRoom } from '../src/net/host';
 import { FakeNetwork } from '../src/net/transport';
+import { publicSnapshot } from '../src/net/continuity';
 
 const ctx = { board, cards };
 
@@ -51,7 +52,8 @@ describe('tavolo online (rete finta)', () => {
       for (const g of guests) expect(g.lastError).toBe('');
     }
     expect(host.state!.phase).toBe('gameOver');
-    for (const g of guests) expect(g.state).toEqual(host.state);
+    // ognuno vede lo stato dell'oste senza i segreti degli altri (ordine dei mazzi, seme)
+    for (const g of guests) expect(g.state).toEqual(publicSnapshot(host.state!, g.seat));
   });
 
   it('i posti del computer li muove l\'oste', () => {
@@ -87,7 +89,7 @@ describe('tavolo online (rete finta)', () => {
     const late = new GuestRoom(net.join('ritardatario'), 'Eva');
     net.flush();
     expect(late.seat).toBeNull();
-    expect(late.state).toEqual(host.state);
+    expect(late.state).toEqual(publicSnapshot(host.state!, null));
   });
 
   it('se un ospite esce gioca il computer, e chi rientra riprende il posto', () => {
@@ -203,7 +205,7 @@ describe('tavolo online (rete finta)', () => {
     expect(back).toBe(1);
     expect(bea.seat).toBe(1);
     expect(again.isComputerSeat(1)).toBe(false);
-    expect(bea.state).toEqual(again.state);
+    expect(bea.state).toEqual(publicSnapshot(again.state!, bea.seat));
     // la partita va avanti
     bea.send(chooseBotAction(bea.state!, ctx));
     net.flush();

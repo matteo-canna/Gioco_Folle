@@ -13,7 +13,6 @@ import { renderIntro } from './intro';
 import { buildLabel } from './build';
 import { renderLeaderboard } from './summary';
 import { closeSeason, loadLeague, renderLeague, saveLeague } from './league';
-import { applyWelcome, isFirstLaunch, openWelcome } from './welcome';
 import { addMyRules, loadMyRules, MAX_MY_RULES, MY_RULES_NAME_MAX, removeMyRules, saveMyRules } from './myRules';
 import { colorName, characterDef, characterImg } from './characters';
 import { boardTitle, getLang, t, tn, type MsgKey } from '../i18n';
@@ -967,12 +966,16 @@ export function renderSetup(
   syncSeats();
   // primo avvio: la guida in tre passi compila il modulo e fa partire la partita
   // chi arriva da un link (tavolo online, tabellone condiviso) ha già uno scopo: niente guida
-  if (!resume && !location.search && !location.hash && isFirstLaunch()) {
-    openWelcome(form, (c) => {
-      applyWelcome(form, c);
-      syncSeats();
-      showDuration();
-      form.requestSubmit();
+  // (la guida arriva in un pezzo di codice a parte: serve una volta sola)
+  if (!resume && !location.search && !location.hash) {
+    void import('./welcome').then(({ applyWelcome, isFirstLaunch, openWelcome }) => {
+      if (!isFirstLaunch() || !form.isConnected) return;
+      openWelcome(form, (c) => {
+        applyWelcome(form, c);
+        syncSeats();
+        showDuration();
+        form.requestSubmit();
+      });
     });
   }
   form.addEventListener('click', (e) => {

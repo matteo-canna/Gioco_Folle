@@ -215,3 +215,13 @@ class Analyzer {
     return { players: this.prev?.players.length ?? 0, series: this.series, moments: pickMoments(this.all, this.opts.maxMoments), moves: this.moves, complete };
   }
 }
+
+// ---------- secondo ciclo: filtri e replay avanzato ----------
+
+// Momenti decisivi di una persona e/o di alcuni tipi (i tre collegamenti Rivedi e Condividi di #98
+// restano su pickMoments: questo filtro lavora sul risultato).
+export function filterMoments(moments: readonly KeyMoment[], filter: { player?: number; types?: MomentType[] } = {}): KeyMoment[] {
+  return moments.filter((m) => (filter.player === undefined || m.players.includes(filter.player)) && (!filter.types || filter.types.includes(m.type)));
+}
+
+export { ReplayIndex, CHECKPOINT_EVERY, type TurningFilter } from './replayIndex';

@@ -149,6 +149,11 @@ export function planAction(state: GameState, ctx: GameContext): Action | null {
   if (state.trade || (state.phase !== 'roll' && state.phase !== 'endTurn')) return null;
   const me = actingPlayer(state);
   if (state.players[me].money < 0) return null;
+  // senza piani: per le catene la via semplice, nessun progetto
+  if (state.players[me].bot?.plans === false) {
+    const pending = state.chains?.pending.find((p) => p.player === me);
+    return pending ? (botPlans(state, ctx, me).find((p) => p.kind === 'chain')?.fallback ?? null) : null;
+  }
   for (const plan of botPlans(state, ctx, me)) {
     if (plan.kind === 'chain') return plan.action ?? plan.fallback;
     if (plan.kind === 'project' && plan.score > 0 && state.phase === 'endTurn' && plan.action) return plan.action;

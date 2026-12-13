@@ -7,6 +7,7 @@ import { boardChoice, cards } from '../src/data';
 import { applyAction, chooseBotAction, contributionLimit, type Action, type BotProfile, type GameContext, type GameState } from '../src/engine';
 import { createStageGame, StageTracker, STAGES } from '../src/progression/campaign';
 import type { StageDef } from '../src/contracts/cycle2';
+import '../src/engine/cityRules'; // regole della campagna (nel gioco: ensureCityRules)
 
 const TRIES = Number(process.argv[2] ?? 40);
 const CHECK = process.argv.includes('--controllo');

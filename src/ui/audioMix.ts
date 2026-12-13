@@ -7,7 +7,7 @@
 //    della battuta, mai a metà;
 //  - limite di voci contemporanee, abbassamento della musica sotto i suoni importanti e filtro dei
 //    suoni a raffica (velocità alte e replay).
-import type { AudioEnvironment, AudioPlane, CityId, MusicState, PlaneMix } from '../contracts/cycle2';
+import { DEFAULT_ENVIRONMENT, type AudioEnvironment, type AudioPlane, type CityId, type MusicState, type PlaneMix } from '../contracts/cycle2';
 import { SCENES, spatialParams, type Mood, type MoodInput, type SceneKey } from './audioScenes';
 
 export const AUDIO_PLANES: readonly AudioPlane[] = ['fondo', 'attivita', 'primoPiano'];
@@ -34,7 +34,7 @@ export function cityPlanes(city: CityId): Record<AudioPlane, { sources: string[]
   return out;
 }
 
-export const DEFAULT_ENVIRONMENT: AudioEnvironment = { wind: 0.2, rain: 0, dayPhase: 0.5, distance: 18, x: 0, z: 10 };
+export { DEFAULT_ENVIRONMENT };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, Number.isFinite(v) ? v : a));
 const round = (v: number) => Math.round(v * 1000) / 1000;

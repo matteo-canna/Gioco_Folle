@@ -12,4 +12,3 @@ console.log(`dentro 10°-90° a 1 giro: ${((100 * c.inside1) / c.points).toFixed
 console.log(`dentro 10°-90° a 3 giri: ${((100 * c.inside3) / c.points3).toFixed(1)}% su ${c.points3} punti`);
 console.log(`deficit a 3 giri: previsto ${c.deficitPredicted.toFixed(1)}, osservato ${c.deficitObserved}`);
 console.log(`tempo per previsione (200 campioni): p50 ${q(0.5)} ms, p95 ${q(0.95)} ms`);
-

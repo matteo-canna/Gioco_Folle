@@ -213,4 +213,3 @@ export function safeRemove(store: StorageLike | null | undefined, key: string): 
     return 'unavailable';
   }
 }
-

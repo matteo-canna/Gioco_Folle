@@ -4,6 +4,7 @@
 import { boardChoice, cards } from '../../src/data';
 import { applyAction, chooseBotAction, createGame, type Action, type GameContext, type GameState } from '../../src/engine';
 import { forecast } from '../../src/analysis/forecast';
+import '../../src/engine/cityRules'; // regole della campagna (nel gioco: ensureCityRules)
 
 export function passive(s: GameState, ctx: GameContext): Action {
   const actor = s.trade ? s.trade.to : s.phase === 'auction' && s.auction ? s.auction.bidders[s.auction.turn] : s.current;
@@ -70,4 +71,3 @@ export function calibrate(games: number, firstSeed: number, boardId = 'lago', sa
   }
   return out;
 }
-

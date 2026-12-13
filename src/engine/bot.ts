@@ -8,7 +8,7 @@ import type { BotLevel, BotProfile, BotStyle, GameContext, GameState, Player, Tr
 import { SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId } from './state';
 import type { PropertySpace, Space } from './types';
 import { cardValue, findCard, gameCards } from './cards';
-import { planAction } from './botPlans';
+import { cityRules } from './cityHooks';
 
 // Soldi che il computer normale cerca di tenere da parte per pagare affitti e tasse.
 const RESERVE = 150;
@@ -757,7 +757,7 @@ export function chooseBotAction(state: GameState, ctx: GameContext): Action {
       if (me.money < 0) return raiseMoney(state, ctx) ?? { type: 'bankrupt' };
       // campagna: le catene in sospeso si scelgono subito (solo con le regole della campagna)
       if (state.chains?.pending.some((p) => p.player === actor)) {
-        const plan = planAction(state, ctx);
+        const plan = cityRules()?.plan(state, ctx);
         if (plan) return plan;
       }
       if (me.inJail && me.jailCards.length) return { type: 'useJailCard' };
@@ -820,7 +820,7 @@ export function chooseBotAction(state: GameState, ctx: GameContext): Action {
         tryBuild(state, ctx, k) ??
         tryMortgageToBuild(state, ctx, k) ??
         tryBuyShare(state, ctx, k) ??
-        (state.rules?.projects || state.rules?.chains ? planAction(state, ctx) : null) ??
+        (state.rules?.projects || state.rules?.chains ? (cityRules()?.plan(state, ctx) ?? null) : null) ??
         { type: 'endTurn' }
       );
     default:

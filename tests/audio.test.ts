@@ -53,12 +53,14 @@ describe('ciclo di vita dell\'audio', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('niente suoni prima del primo tocco; la mappa scelta prima parte allo sblocco', () => {
+  it('niente suoni prima del primo tocco; la mappa scelta prima parte allo sblocco', async () => {
     const { e, ctx } = engine();
     e.setScene('venezia');
     e.play('coin');
     expect(ctx.created).toBe(0);
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     expect(e.currentScene).toBe('venezia');
     expect(e.musicPlaying).toBe(true);
     expect(e.liveNodes).toBeGreaterThan(0);
@@ -78,9 +80,11 @@ describe('ciclo di vita dell\'audio', () => {
     expect(e.liveNodes).toBe(0);
   });
 
-  it('cambiando mappa o partita non restano suoni sovrapposti né nodi abbandonati', () => {
+  it('cambiando mappa o partita non restano suoni sovrapposti né nodi abbandonati', async () => {
     const { e, ctx } = engine();
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     e.setScene('riviera');
     for (let i = 0; i < 120; i++) {
       ctx.currentTime += 0.25;
@@ -109,9 +113,11 @@ describe('ciclo di vita dell\'audio', () => {
     expect(e.currentScene).toBe('base');
   });
 
-  it('atmosfere con dissolvenza: il bus vecchio si stacca dopo la sfumatura', () => {
+  it('atmosfere con dissolvenza: il bus vecchio si stacca dopo la sfumatura', async () => {
     const { e } = engine();
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     e.setMood('auction');
     e.setMood('tension');
     expect(e.currentMood).toBe('tension');
@@ -123,9 +129,11 @@ describe('ciclo di vita dell\'audio', () => {
     expect(e.currentMood).toBe('explore');
   });
 
-  it('musica spenta: niente paesaggio; un solo sequencer anche sbloccando più volte', () => {
+  it('musica spenta: niente paesaggio; un solo sequencer anche sbloccando più volte', async () => {
     const { e } = engine();
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     e.unlock();
     e.unlock();
     const timers = vi.getTimerCount();
@@ -141,9 +149,11 @@ describe('ciclo di vita dell\'audio', () => {
     expect(e.liveNodes).toBeGreaterThan(0);
   });
 
-  it('effetti spenti: nessun nodo; effetti con posizione si staccano dopo il suono', () => {
+  it('effetti spenti: nessun nodo; effetti con posizione si staccano dopo il suono', async () => {
     const { e, ctx } = engine();
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     e.setMusic(false);
     e.setSfx(false);
     const before = ctx.created;

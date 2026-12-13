@@ -27,7 +27,7 @@ async function leggiStato(page: Page): Promise<SavedState> {
 
 // Avvia una partita in 2D tra due persone (Ada e Bea) sullo stesso dispositivo, usando solo selettori accessibili.
 async function avviaDuePersone(page: Page): Promise<void> {
-  await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-velocita': 'istantanea' });
+  await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-velocita': 'istantanea', 'sdrogopoli-impostazioni': JSON.stringify({ handoff: 'off' }) });
   await page.getByRole('textbox', { name: 'Nome giocatore 1' }).fill('Ada');
   await page.getByRole('textbox', { name: 'Nome giocatore 2' }).fill('Bea');
   await page.getByRole('combobox', { name: 'Chi controlla il giocatore 2' }).selectOption('human');

@@ -13,6 +13,7 @@ import { renderIntro } from './intro';
 import { buildLabel } from './build';
 import { renderLeaderboard } from './summary';
 import { closeSeason, loadLeague, renderLeague, saveLeague } from './league';
+import { applyWelcome, isFirstLaunch, openWelcome } from './welcome';
 import { addMyRules, loadMyRules, MAX_MY_RULES, MY_RULES_NAME_MAX, removeMyRules, saveMyRules } from './myRules';
 import { colorName, characterDef, characterImg } from './characters';
 import { boardTitle, getLang, t, tn, type MsgKey } from '../i18n';
@@ -356,6 +357,11 @@ function renderTournamentCard(): string {
   </section>`;
 }
 
+// Schede in fondo alla schermata iniziale: altri modi di giocare, campionato e traguardi, il gioco.
+const SETUP_TABS = ['modes', 'friends', 'about'] as const;
+type SetupTab = (typeof SETUP_TABS)[number];
+let setupTab: SetupTab = 'modes';
+
 export function renderSetup(
   app: HTMLElement,
   tipsOn: boolean,
@@ -462,9 +468,7 @@ export function renderSetup(
             <details class="house-rules">
               <summary>${toolIcon('settings')} ${t('rules.title')}</summary>
               <div class="rules-grid">
-              <label class="check demo-toggle"><input type="checkbox" name="demo">
-                <span><strong>${t('setup.demo')}</strong> <span class="badge-demo">${t('setup.experimental')}</span><br>
-                <small>${t('setup.demoText', { n: DEMO_MAX_PLAYERS, rounds: DEMO_ROUNDS, bonus: `${money} ${DEMO_SEAT_BONUS}` })}</small></span></label>
+              <fieldset class="rules-group"><legend>${t('rulesGroup.money')}</legend><p class="hint">${t('rulesGroup.moneyHint')}</p>
               <label>${t('rules.money')}
                 <select name="money">${[1000, 1500, 2000, 2500].map((m) => `<option value="${m}" ${m === board.startingMoney ? 'selected' : ''}>${money} ${m}</option>`).join('')}</select>
               </label>
@@ -477,12 +481,11 @@ export function renderSetup(
                   <option value="40">${t('rules.rounds', { n: 40 })}</option>
                 </select>
               </label>
-              <label>${t('rules.styles')}
-                <select name="styles">
-                  <option value="mix">${t('rules.stylesMix')}</option>
-                  ${BOT_STYLES.map((x) => `<option value="${x.id}">${t('rules.stylesAll', { style: t(`bot.style.${x.id}` as MsgKey).toLowerCase(), text: t(`bot.styleText.${x.id}` as MsgKey) })}</option>`).join('')}
-                </select>
-              </label>
+              <label class="check"><input type="checkbox" name="bonus" checked> ${t('rules.bonus', { amount: `${money} <span data-bonus-amount>${SEAT_BONUS}</span>` })}</label>
+              <label class="check"><input type="checkbox" name="quick"> ${t('rules.quick', { n: QUICK_START_PROPERTIES, two: QUICK_START_TWO_PLAYERS, total: `<span data-board-props>${propertyCount()}</span>` })}</label>
+              <label class="check"><input type="checkbox" name="pot"> ${t('rules.pot')}</label>
+              </fieldset>
+              <fieldset class="rules-group"><legend>${t('rulesGroup.win')}</legend><p class="hint">${t('rulesGroup.winHint')}</p>
               <label>${t('rules.goal')}
                 <select name="goal">
                   <option value="">${t('rules.goalNone')}</option>
@@ -494,26 +497,41 @@ export function renderSetup(
                   <option value="side">${t('rules.goalSide')}</option>
                 </select>
               </label>
-              <label class="check"><input type="checkbox" name="tips" ${tipsOn ? 'checked' : ''}> ${t('rules.tips')}</label>
-              <label class="check"><input type="checkbox" name="quick"> ${t('rules.quick', { n: QUICK_START_PROPERTIES, two: QUICK_START_TWO_PLAYERS, total: `<span data-board-props>${propertyCount()}</span>` })}</label>
-              <label class="check"><input type="checkbox" name="bonus" checked> ${t('rules.bonus', { amount: `${money} <span data-bonus-amount>${SEAT_BONUS}</span>` })}</label>
               <label class="check"><input type="checkbox" name="sprint"> ${toolIcon('dice')} ${t('rules.sprint')}</label>
-              <label class="check"><input type="checkbox" name="pot"> ${t('rules.pot')}</label>
+              </fieldset>
+              <fieldset class="rules-group"><legend>${t('rulesGroup.surprises')}</legend><p class="hint">${t('rulesGroup.surprisesHint')}</p>
               <label class="check"><input type="checkbox" name="events"> ${t('rules.events')}</label>
               <label class="check"><input type="checkbox" name="wheel"> ${t('rules.wheel', { n: WHEEL_EVERY })}</label>
+              <label class="check"><input type="checkbox" name="buildCards"> ${t('rules.buildCards')}</label>
+              <label class="check"><input type="checkbox" name="secretGoals"> ${t('rules.secretGoals', { amount: `${money} ${SECRET_GOAL_BONUS}` })}</label>
+              </fieldset>
+              <fieldset class="rules-group"><legend>${t('rulesGroup.deals')}</legend><p class="hint">${t('rulesGroup.dealsHint')}</p>
               <label class="check"><input type="checkbox" name="shares"> ${toolIcon('chart')} ${t('rules.shares', { n: SHARES_PER_GROUP, pct: Math.round(SHARE_CUT * 100) })}</label>
               <label class="check"><input type="checkbox" name="landmarks"> ${toolIcon('vault')} ${t('rules.landmarks')}</label>
-              <label class="check"><input type="checkbox" name="buildCards"> ${t('rules.buildCards')}</label>
               <label class="check"><input type="checkbox" name="fastAuctions"> ${toolIcon('istantanea')} ${t('rules.fastAuctions')}</label>
+              <label class="check"><input type="checkbox" name="secretAuctions"> ${toolIcon('lock')} ${t('rules.secretAuctions')}</label>
               <label class="check"><input type="checkbox" name="loans"> ${toolIcon('vault')} ${t('rules.loans')}</label>
               <label class="check"><input type="checkbox" name="wealthTax"> ${toolIcon('tax')} ${t('rules.wealthTax')}</label>
               <label class="check"><input type="checkbox" name="mortgageChoice"> ${toolIcon('card')} ${t('rules.mortgageChoice')}</label>
-              <label class="check"><input type="checkbox" name="secretAuctions"> ${toolIcon('lock')} ${t('rules.secretAuctions')}</label>
+              </fieldset>
+              <fieldset class="rules-group"><legend>${t('rulesGroup.special')}</legend><p class="hint">${t('rulesGroup.specialHint')}</p>
               <label class="check"><input type="checkbox" name="heroes"> ${toolIcon('trophy')} ${t('rules.heroes')}</label>
-              <label class="check"><input type="checkbox" name="secretGoals"> ${t('rules.secretGoals', { amount: `${money} ${SECRET_GOAL_BONUS}` })}</label>
               <label class="check"><input type="checkbox" name="bankerRole"> ${t('rules.bankerRole', { amount: `${money} ${BANKER_TIP}` })}</label>
               <label class="check"><input type="checkbox" name="teams"> ${t('rules.teams')}</label>
               <p class="hint">${t('rules.teamsHint')}</p>
+              <label class="check demo-toggle"><input type="checkbox" name="demo">
+                <span><strong>${t('setup.demo')}</strong> <span class="badge-demo">${t('setup.experimental')}</span><br>
+                <small>${t('setup.demoText', { n: DEMO_MAX_PLAYERS, rounds: DEMO_ROUNDS, bonus: `${money} ${DEMO_SEAT_BONUS}` })}</small></span></label>
+              </fieldset>
+              <fieldset class="rules-group"><legend>${t('rulesGroup.bots')}</legend><p class="hint">${t('rulesGroup.botsHint')}</p>
+              <label>${t('rules.styles')}
+                <select name="styles">
+                  <option value="mix">${t('rules.stylesMix')}</option>
+                  ${BOT_STYLES.map((x) => `<option value="${x.id}">${t('rules.stylesAll', { style: t(`bot.style.${x.id}` as MsgKey).toLowerCase(), text: t(`bot.styleText.${x.id}` as MsgKey) })}</option>`).join('')}
+                </select>
+              </label>
+              <label class="check"><input type="checkbox" name="tips" ${tipsOn ? 'checked' : ''}> ${t('rules.tips')}</label>
+              </fieldset>
               </div>
             </details>
           </section>
@@ -531,25 +549,30 @@ export function renderSetup(
           <button class="primary" type="submit">${t('setup.start')}</button>
         </aside>
       </form>
-      <section class="more-modes" aria-labelledby="modes-title">
-        <h2 id="modes-title" class="section-title">${t('setup.moreModes')}</h2>
-        <div class="modes-grid">
-          ${online ? onlineHtml() : ''}
-          <div id="daily-slot">${renderDaily()}</div>
-          ${extraModes ? renderScenariosCard() : ''}
-          ${extraModes ? `<div id="tournament-slot">${renderTournamentCard()}</div>` : ''}
-          ${slots ? `<section class="card saved-games" aria-labelledby="slots-title">${slotsHtml(slots.list)}</section>` : ''}
+      <section class="setup-tabs" aria-label="${t('tabs.label')}">
+        <div class="tabs" role="tablist" aria-label="${t('tabs.label')}">
+          ${SETUP_TABS.map((id) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${id === setupTab}" tabindex="${id === setupTab ? 0 : -1}" data-tab="${id}">${t(`tabs.${id}` as MsgKey)}</button>`).join('')}
         </div>
-      </section>
-      <section class="about" aria-labelledby="about-title">
-        <h2 id="about-title" class="section-title">${t('setup.aboutGame')}</h2>
-        <div class="about-grid">
-          <div class="setup-info">${renderIntro()}</div>
-          <div class="about-side">
+        <div class="more-modes tab-panel" role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" ${setupTab === 'modes' ? '' : 'hidden'}>
+          <h2 id="modes-title" class="visually-hidden">${t('setup.moreModes')}</h2>
+          <div class="modes-grid">
+            ${online ? onlineHtml() : ''}
+            <div id="daily-slot">${renderDaily()}</div>
+            ${extraModes ? renderScenariosCard() : ''}
+            ${extraModes ? `<div id="tournament-slot">${renderTournamentCard()}</div>` : ''}
+            ${slots ? `<section class="card saved-games" aria-labelledby="slots-title">${slotsHtml(slots.list)}</section>` : ''}
+          </div>
+        </div>
+        <div class="about tab-panel" role="tabpanel" id="panel-friends" aria-labelledby="tab-friends" ${setupTab === 'friends' ? '' : 'hidden'}>
+          <div class="about-side friends-grid">
             <div id="league-slot">${renderLeague()}</div>
             <div id="leaderboard-slot">${renderLeaderboard(loadLeaderboard())}</div>
             <div id="goals-slot">${renderGoals()}</div>
           </div>
+        </div>
+        <div class="about tab-panel" role="tabpanel" id="panel-about" aria-labelledby="tab-about" ${setupTab === 'about' ? '' : 'hidden'}>
+          <h2 id="about-title" class="visually-hidden">${t('setup.aboutGame')}</h2>
+          <div class="setup-info">${renderIntro()}</div>
         </div>
       </section>
       <footer class="credits">
@@ -570,6 +593,29 @@ export function renderSetup(
       </dialog>
       ${pickerDialogHtml()}
     </main>`;
+  const tabs = document.querySelector<HTMLElement>('.setup-tabs')!;
+  const chooseTab = (id: SetupTab, focus = false) => {
+    setupTab = id;
+    for (const b of tabs.querySelectorAll<HTMLButtonElement>('[role=tab]')) {
+      const on = b.dataset.tab === id;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    }
+    for (const panel of tabs.querySelectorAll<HTMLElement>('[role=tabpanel]')) panel.hidden = panel.id !== `panel-${id}`;
+  };
+  tabs.querySelector('[role=tablist]')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
+    if (b) chooseTab(b.dataset.tab as SetupTab);
+  });
+  tabs.querySelector('[role=tablist]')!.addEventListener('keydown', (e) => {
+    const k = (e as KeyboardEvent).key;
+    if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'Home' && k !== 'End') return;
+    e.preventDefault();
+    const i = SETUP_TABS.indexOf(setupTab);
+    const next = k === 'Home' ? 0 : k === 'End' ? SETUP_TABS.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + SETUP_TABS.length) % SETUP_TABS.length;
+    chooseTab(SETUP_TABS[next], true);
+  });
   document.querySelector('#league-slot')!.addEventListener('click', (e) => {
     if (!(e.target as HTMLElement).closest('[data-league-close]')) return;
     saveLeague(closeSeason(loadLeague()).league);
@@ -919,6 +965,16 @@ export function renderSetup(
   });
   showDuration();
   syncSeats();
+  // primo avvio: la guida in tre passi compila il modulo e fa partire la partita
+  // chi arriva da un link (tavolo online, tabellone condiviso) ha già uno scopo: niente guida
+  if (!resume && !location.search && !location.hash && isFirstLaunch()) {
+    openWelcome(form, (c) => {
+      applyWelcome(form, c);
+      syncSeats();
+      showDuration();
+      form.requestSubmit();
+    });
+  }
   form.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!b) return;

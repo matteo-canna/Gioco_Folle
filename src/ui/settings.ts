@@ -36,9 +36,11 @@ export interface Settings {
   symbols: 'on' | 'off';
   // il cronista commenta i momenti importanti
   commentator: 'on' | 'off';
+  // "Passa il dispositivo a…" tra un turno e l'altro quando giocano più persone
+  handoff: 'on' | 'off';
 }
 
-export const DEFAULT_SETTINGS: Settings = { lang: 'auto', quality: 'auto', text: 'normale', motion: 'sistema', sfxVolume: 100, musicVolume: 100, background: DEFAULT_BACKGROUND, alerts: 'on', symbols: 'off', commentator: 'on' };
+export const DEFAULT_SETTINGS: Settings = { lang: 'auto', quality: 'auto', text: 'normale', motion: 'sistema', sfxVolume: 100, musicVolume: 100, background: DEFAULT_BACKGROUND, alerts: 'on', symbols: 'off', commentator: 'on', handoff: 'on' };
 
 function volume(v: unknown, fallback: number): number {
   const n = Math.round(Number(v));
@@ -60,6 +62,7 @@ export function parseSettings(raw: string | null): Settings {
       alerts: o.alerts === 'off' ? 'off' : 'on',
       symbols: o.symbols === 'on' ? 'on' : 'off',
       commentator: o.commentator === 'off' ? 'off' : 'on',
+      handoff: o.handoff === 'off' ? 'off' : 'on',
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -106,6 +109,8 @@ function dialogHtml(s: Settings): string {
         <p class="hint">${t('settings.alertsHint')}</p></fieldset>
       <fieldset><legend>${t('settings.commentator')}</legend>${radios('commentator', [{ id: 'on', label: t('settings.commentator.on') }, { id: 'off', label: t('settings.commentator.off') }], s.commentator)}
         <p class="hint">${t('settings.commentatorHint')}</p></fieldset>
+      <fieldset><legend>${t('settings.handoff')}</legend>${radios('handoff', [{ id: 'on', label: t('settings.commentator.on') }, { id: 'off', label: t('settings.commentator.off') }], s.handoff)}
+        <p class="hint">${t('settings.handoffHint')}</p></fieldset>
       <fieldset><legend>${t('settings.colorblind')}</legend>${radios('symbols', [{ id: 'on', label: t('settings.colorblind.on') }, { id: 'off', label: t('settings.colorblind.off') }], s.symbols)}
         <p class="hint">${t('settings.colorblindHint')}</p></fieldset>
       <fieldset><legend>${t('settings.background')}</legend>${radios('background', BACKGROUNDS.map((b) => ({ id: b, label: t(`settings.background.${b}` as MsgKey) })), s.background)}</fieldset>

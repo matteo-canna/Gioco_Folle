@@ -30,6 +30,13 @@ test('i traguardi si sbloccano a fine partita e restano', async ({ page }, info)
   await finestra.locator('[data-replay=close]').click();
   await expect(finestra).toHaveCount(0);
 
+  // il riepilogo sta in una schermata a tutto schermo che si può chiudere e riaprire
+  await expect(page.locator('.final-screen')).toBeVisible();
+  await page.click('[data-action=finalHide]');
+  await expect(page.locator('.final-screen')).toHaveCount(0);
+  await page.click('[data-action=finalShow]');
+  await expect(page.locator('.final-screen')).toBeVisible();
+
   // il riepilogo mostra i traguardi appena raggiunti
   await expect(page.locator('.new-goals li').first()).toBeVisible();
   const sbloccati = await page.evaluate(() => JSON.parse(localStorage.getItem('sdrogopoli-profilo') ?? '{}'));
@@ -39,9 +46,11 @@ test('i traguardi si sbloccano a fine partita e restano', async ({ page }, info)
   // tornando alla schermata iniziale il conto è aggiornato e il titolo si può scegliere
   await page.reload();
   await expect(page.locator('.goals summary')).not.toContainText('0 su 40');
+  await page.click('[data-tab=friends]');
   await page.locator('.goals summary').click();
   await page.selectOption('.goals [data-title]', 'prima-partita');
   await page.reload();
+  await page.click('[data-tab=friends]');
   await page.locator('.goals summary').click();
   await expect(page.locator('.goals [data-title]')).toHaveValue('prima-partita');
 

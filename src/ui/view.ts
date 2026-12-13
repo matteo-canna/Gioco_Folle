@@ -318,14 +318,27 @@ export function renderPlayers(state: GameState): string {
   const ctx = { board, cards, rng: Math.random };
   return state.players
     .map((p) => {
-      // proprietà nell'ordine del tabellone, così i quartieri restano vicini
-      const owned = board.spaces
-        .filter((sp) => state.ownership[sp.id]?.owner === p.id)
-        .map((s) => {
-          const o = state.ownership[s.id];
-          const c = groupColor(s) ?? '#8a948d';
-          const label = `${spaceName(s.id)}${o.mortgaged ? ` (${t('space.mortgaged')})` : ''}${o.houses ? `, ${housesText(o.houses)}` : ''}`;
-          return `<button class="chip ${o.mortgaged ? 'mortgaged' : ''}" data-space="${s.id}" style="--g:${c}" aria-label="${escapeHtml(label)}">${symbolHtml(s)}${escapeHtml(spaceName(s.id))}${o.houses ? ` <span class="chip-houses">${o.houses === 5 ? toolIcon('cube') : toolIcon('cube') + o.houses}</span>` : ''}</button>`;
+      // proprietà raggruppate per quartiere come quadratini colorati: il nome si legge al tocco
+      // (o passando sopra) e nella descrizione a voce
+      const mine = board.spaces.filter((sp) => state.ownership[sp.id]?.owner === p.id);
+      const groupsOrder = [...board.groups.map((g) => g.id), 'station', 'utility'];
+      const keyOf = (sp: Space) => (sp.type === 'property' ? sp.group : sp.type);
+      const owned = groupsOrder
+        .map((key) => {
+          const list = mine.filter((sp) => keyOf(sp) === key);
+          if (!list.length) return '';
+          const g = board.groups.find((x) => x.id === key);
+          const full = !!g && ownsWholeGroup(state, { board, cards }, p.id, g.id);
+          const squares = list
+            .map((sp) => {
+              const o = state.ownership[sp.id];
+              const c = groupColor(sp) ?? '#8a948d';
+              const label = `${spaceName(sp.id)}${o.mortgaged ? ` (${t('space.mortgaged')})` : ''}${o.houses ? `, ${housesText(o.houses)}` : ''}`;
+              const mark = o.houses === 5 ? '▲' : o.houses ? String(o.houses) : sp.type === 'station' ? '🚉' : sp.type === 'utility' ? '⚡' : '';
+              return `<button class="chip mini ${o.mortgaged ? 'mortgaged' : ''}" data-space="${sp.id}" style="--g:${c};color:${inkOn(c)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${symbolHtml(sp)}<span class="mini-mark">${mark}</span></button>`;
+            })
+            .join('');
+          return `<span class="own-group ${full ? 'full' : ''}" ${g ? `title="${escapeHtml(g.name)}"` : ''}>${squares}</span>`;
         })
         .join('');
       const active = p.id === state.current && state.phase !== 'gameOver';
@@ -575,6 +588,11 @@ function renderAuction(state: GameState): string {
   </div>`;
 }
 
+// Riepilogo fisso in fondo al modulo dello scambio: cosa si dà e cosa si riceve.
+export function tradeRecapHtml(d: { give: TradeSide; get: TradeSide }): string {
+  return `<span><strong>${t('trade.recapGive')}</strong> ${sideText(d.give)}</span><span><strong>${t('trade.recapGet')}</strong> ${sideText(d.get)}</span>`;
+}
+
 // Modulo per preparare uno scambio: si scelgono il giocatore, le caselle e i soldi.
 export interface TradeDraft {
   to: number;
@@ -631,12 +649,21 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
     const ids = tradeableSpaces(state, owner);
     if (!ids.length) return `<p class="hint">${t('trade.noSpaces')}</p>`;
     const chosen = side === 'give' ? d.give.spaces : d.get.spaces;
-    return ids
-      .map((id) => {
-        const sp = board.spaces.find((s) => s.id === id)!;
-        const c = groupColor(sp) ?? '#999';
-        return `<label class="pick"><input type="checkbox" data-trade="${side}-space" value="${id}" ${chosen.includes(id) ? 'checked' : ''}>
-          <span class="dot" style="background:${c}"></span>${symbolHtml(sp)}${escapeHtml(spaceName(sp.id))}${state.ownership[id].mortgaged ? ` (${t('space.mortgaged')})` : ''}</label>`;
+    // vie raggruppate per quartiere, ognuna come una pastiglia del suo colore da toccare
+    const spaces = ids.map((id) => board.spaces.find((s) => s.id === id)!);
+    const keys = [...new Set(spaces.map((sp) => (sp.type === 'property' ? sp.group : 'other')))];
+    return keys
+      .map((key) => {
+        const g = board.groups.find((x) => x.id === key);
+        const pills = spaces
+          .filter((sp) => (sp.type === 'property' ? sp.group : 'other') === key)
+          .map((sp) => {
+            const c = groupColor(sp) ?? '#8a948d';
+            return `<label class="pick pill" style="--g:${c}"><input type="checkbox" data-trade="${side}-space" value="${sp.id}" ${chosen.includes(sp.id) ? 'checked' : ''}>
+              <span class="dot" style="background:${c}"></span>${symbolHtml(sp)}<span>${escapeHtml(spaceName(sp.id))}${state.ownership[sp.id].mortgaged ? ` (${t('space.mortgaged')})` : ''}</span></label>`;
+          })
+          .join('');
+        return `<div class="trade-group"><small class="trade-group-name">${g ? escapeHtml(g.name) : t('trade.otherSpaces')}</small><div class="trade-pills">${pills}</div></div>`;
       })
       .join('');
   };
@@ -688,10 +715,13 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
       </fieldset>
     </div>
     ${d.counter ? '' : `<button type="button" class="link fair-trade" data-action="fairTrade">${t('fair.button')}</button>`}
-    <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>
-    <div class="actions">
-      <button class="primary" type="submit">${d.counter ? t('btn.sendCounter') : t('btn.propose')}</button>
-      <button type="button" data-action="closeTrade">${t('btn.cancel')}</button>
+    <div class="trade-foot">
+      <p class="trade-recap" data-trade-recap aria-live="polite">${tradeRecapHtml(d)}</p>
+      <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>
+      <div class="actions">
+        <button class="primary" type="submit">${d.counter ? t('btn.sendCounter') : t('btn.propose')}</button>
+        <button type="button" data-action="closeTrade">${t('btn.cancel')}</button>
+      </div>
     </div>
   </form>`;
 }

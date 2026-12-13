@@ -38,6 +38,7 @@ export async function giocaUnPasso(page: Page): Promise<void> {
     return (await l.count()) && (await l.isVisible()) && (await l.isEnabled()) ? l : null;
   };
   const l =
+    (await primo('.handoff [data-action=handoff]')) ??
     (await primo('.actions button.primary')) ??
     (await primo('.actions [data-action=pass]')) ??
     (await primo('.actions [data-action=decline]')) ??

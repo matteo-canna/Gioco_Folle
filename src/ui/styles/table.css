@@ -377,3 +377,116 @@ body:has(.game) { background: #0c2619; background-image: var(--tbl-felt); backgr
   .game3d .view-buttons.in-drawer .lbl { display: inline; }
   .game3d .view-buttons.in-drawer button { color: #fff6db; background: #153340; }
 }
+
+/* ---------- fine partita a tutto schermo ---------- */
+.final-slot:empty, .handoff-slot:empty { display: none; }
+.final-screen, .handoff {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
+  background: rgba(4, 10, 7, 0.74); backdrop-filter: blur(3px); animation: fade-in 0.25s ease-out;
+}
+.final-box {
+  width: min(760px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
+  background: linear-gradient(180deg, #162b21 0%, #0e1c15 100%); color: #faf4e6;
+  border: 2px solid var(--tbl-brass); border-top: 10px solid var(--c, var(--tbl-brass)); border-radius: 18px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65); padding: 0 18px 18px; animation: dialog-in 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.final-head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 0 -18px 12px; padding: 14px 18px 12px; background: #142820; border-bottom: 1.5px solid var(--tbl-brass-soft);
+}
+.final-head h2 { margin: 0; flex: 1 1 12em; font-family: var(--font-title); font-size: clamp(1.3rem, 4vw, 1.9rem); color: #fff6db; }
+.final-head .final-close { flex: none; }
+.final-box .summary { background: transparent; border: none; padding: 0; }
+.final-box h4 { color: var(--tbl-brass); }
+.final-box a { color: #f5d887; }
+
+/* ---------- "passa il telefono a…" ---------- */
+.handoff { background: color-mix(in srgb, var(--c, #000) 22%, rgba(4, 10, 7, 0.94)); backdrop-filter: blur(10px); }
+.handoff-box {
+  width: min(420px, 100%); text-align: center; display: grid; gap: 10px; justify-items: center;
+  background: linear-gradient(180deg, #162b21 0%, #0e1c15 100%); color: #faf4e6;
+  border: 2px solid var(--tbl-brass); border-top: 10px solid var(--c, var(--tbl-brass)); border-radius: 18px;
+  padding: 22px 20px 20px; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6); animation: dialog-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.handoff-box p { margin: 0; }
+.handoff-box h2 { margin: 0; font-family: var(--font-title); font-size: clamp(1.6rem, 7vw, 2.3rem); color: #fff6db; overflow-wrap: anywhere; }
+.handoff-box .hint { color: #c9d6cd; }
+.handoff-box .badge, .final-head .badge { transform: scale(1.5); margin: 8px; }
+
+/* ---------- pulsanti uguali dappertutto: tasto in rilievo, il principale in oro ---------- */
+.final-box button:not(.link), .handoff-box button, .game .summary button:not(.link), .game .key-moments button:not(.link),
+.game .lessons-box button:not(.link), .game .league button:not(.link), .game .trade-editor button:not(.link), .game .hud .final-show {
+  min-height: 44px; padding: 8px 14px; border-radius: 10px; font-weight: 700; cursor: pointer;
+  background: #1a3025; color: #f7f2e6; border: 1.5px solid var(--tbl-brass-soft); box-shadow: var(--tbl-key);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s, background-color 0.15s;
+}
+.final-box button:not(.link):not(:disabled):hover, .handoff-box button:hover, .game .summary button:not(.link):not(:disabled):hover,
+.game .trade-editor button:not(.link):not(:disabled):hover, .game .hud .final-show:hover {
+  background: #233f31; border-color: var(--tbl-brass); transform: translateY(-1.5px);
+}
+.final-box button:not(.link):active, .handoff-box button:active, .game .trade-editor button:not(.link):active { transform: translateY(1.5px); box-shadow: var(--tbl-key-down); }
+.final-box button.primary, .handoff-box button.primary, .game .summary button.primary, .game .trade-editor button.primary, .game .hud .final-show {
+  color: #081c12; border-color: #f6dc8d; background: linear-gradient(180deg, #f5d882 0%, #dba63d 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), inset 0 -3px 0 rgba(112, 74, 10, 0.45), var(--tbl-key);
+}
+.final-box button.primary:not(:disabled):hover, .handoff-box button.primary:hover, .game .trade-editor button.primary:not(:disabled):hover, .game .hud .final-show:hover {
+  background: linear-gradient(180deg, #fae297 0%, #e5b249 100%);
+}
+.game button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.handoff-box button.primary { font-size: 1.1rem; padding: 12px 22px; }
+.game .hud .final-show { width: 100%; }
+
+/* ---------- schede giocatori compatte: quadratini colorati per quartiere ---------- */
+.game .player .chips, .player .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.own-group { display: inline-flex; gap: 2px; padding: 2px; border-radius: 6px; border: 1px dashed transparent; }
+.own-group.full { border: 1.5px solid var(--tbl-brass); background: rgba(224, 182, 84, 0.12); }
+.game .chip.mini, .chip.mini {
+  position: relative; width: 26px; height: 26px; min-height: 0; padding: 0; display: inline-grid; place-items: center;
+  border: 1px solid rgba(0, 0, 0, 0.45); border-left-width: 1px; border-radius: 5px; background: var(--g); font-size: 0.72em; line-height: 1;
+}
+.game .chip.mini:hover { background: var(--g); filter: brightness(1.15); transform: translateY(-1px); }
+.chip.mini.mortgaged { opacity: 0.45; text-decoration: none; background: repeating-linear-gradient(135deg, var(--g) 0 4px, rgba(0, 0, 0, 0.45) 4px 7px); }
+.chip.mini .mini-mark { font-weight: 800; font-size: 0.95em; }
+.chip.mini .mini-mark:empty { display: none; }
+@media (max-width: 900px) { .game .chip.mini, .chip.mini { width: 30px; height: 30px; } }
+
+/* ---------- scambi: caselle a pastiglie divise per quartiere, riepilogo sempre in vista ---------- */
+.trade-group { display: grid; gap: 3px; }
+.trade-group-name { font-size: 0.74em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8; }
+.trade-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.trade-pills .pick.pill {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 10px 4px 8px;
+  border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--g, #888) 70%, transparent); border-left: 8px solid var(--g, #888);
+  background: rgba(255, 255, 255, 0.05); color: inherit; font-size: 0.82em; cursor: pointer; user-select: none;
+}
+.trade-pills .pick.pill input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.trade-pills .pick.pill:has(input:checked) { background: color-mix(in srgb, var(--g, #888) 40%, #10201a); border-color: var(--tbl-brass); font-weight: 700; }
+.trade-pills .pick.pill:has(input:checked)::before { content: '✓'; font-weight: 900; }
+.trade-pills .pick.pill:has(input:focus-visible) { box-shadow: var(--focus); }
+.trade-pills .pick.pill:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+.trade-foot {
+  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 6px; margin: 4px -12px -10px; padding: 8px 12px 10px;
+  background: #13261d; border-top: 1.5px solid var(--tbl-brass-soft); border-radius: 0 0 10px 10px;
+}
+.trade-recap { margin: 0; font-size: 0.86em; line-height: 1.35; }
+.trade-recap:empty { display: none; }
+@media (max-width: 900px) { .trade-pills .pick.pill { min-height: 44px; font-size: 0.9em; } }
+
+/* ---------- tabellone più grande sul computer: pannelli che si stringono ---------- */
+@media (min-width: 901px) {
+  .game2d { --panel-w: clamp(280px, 22vw, 340px); --gap: 12px; }
+  .game2d .stage { padding-top: 10px; padding-bottom: 10px; }
+  .game2d .board { width: calc(min(100cqw, 100cqh) - 4px); height: calc(min(100cqw, 100cqh) - 4px); }
+}
+@media (min-width: 1280px) {
+  .game2d { --left-w: clamp(240px, 19vw, 310px); }
+}
+.trade-recap span { display: block; }
+.trade-pills .pick.pill { border-radius: 8px; padding: 4px 8px; line-height: 1.2; font-size: 0.8em; }
+.trade-pills .pick.pill:has(input:checked)::before { font-size: 0.9em; }
+.trade-foot .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.trade-foot .actions > * { width: 100%; }
+/* grafico del patrimonio: si svela da sinistra invece di tratteggiare la linea (che lasciava buchi) */
+html:not([data-motion=ridotto]) .summary .chart polyline { stroke-dasharray: none; animation: none; }
+html:not([data-motion=ridotto]) .summary .chart svg { animation: chart-reveal 0.8s ease-out both; }
+@keyframes chart-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

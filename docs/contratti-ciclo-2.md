@@ -70,6 +70,11 @@ Esempi: [`tests/fixtures/ciclo2/`](../tests/fixtures/ciclo2/) (profilo nuovo, ca
 Regola facoltativa `rules.projects`. Stato in `GameState.projects: Record<id, ProjectState>`.
 Azione nuova: `{ type: 'contributeProject', projectId, amount }` (fase `roll` o `endTurn`, giocatore di turno).
 
+**Parte equa (dicembre 2026).** Finché la fase in corso non è rimasta aperta per un giro intero, ognuno può versarne al
+massimo la sua parte: obiettivo diviso per chi può versare (in gioco e, se serve, con una via del quartiere). Nuovi campi
+facoltativi di `ProjectState`: `opened: [giro, posto]` (dove si è aperta la fase) e `stageSpent` (versato da ciascuno
+nella fase). Serve a togliere il vantaggio di chi gioca per primo, che prendeva da solo la fase più conveniente.
+
 **Caricamento a parte.** Progetti e catene stanno in un pezzo separato del gioco (`src/engine/cityRules.ts`), per
 restare sotto il limite di peso iniziale. Prima di `createGame` con `rules.projects` o `rules.chains`, e prima di
 riprendere una partita salvata con quelle regole, chiamare `await ensureCityRules()` (esportata da `src/engine`).
@@ -81,7 +86,8 @@ già da solo per i salvataggi; `usesCityRules(rules)` dice se serve. Con le rego
 | `PROJECTS` | `readonly ProjectDef[]` (9: `lago-pontile`, `lago-mercato`, `lago-lungolago`, `alpi-stazione`, `alpi-viadotto`, `alpi-rifugio`, `venti-faro`, `venti-darsena`, `venti-terrazze`) |
 | `projectsFor` | `(boardId: string) => ProjectDef[]` |
 | `contributionLimit` | `(state, ctx, projectId, player) => number` (0 = non può) |
-| `contributionMin` | `(state, projectId) => number` |
+| `contributionMin` | `(state, projectId, ctx?) => number` (con `ctx` tiene conto della parte equa) |
+| `fairShareLeft` | `(state, ctx, projectId, player) => number` quanto può ancora versare nel primo giro della fase (`Infinity` = nessun tetto) |
 | `projectView` | `(state) => ProjectState[]` (per i pannelli) |
 | `projectRentFactor` | `(state, group) => number` (1 = nessun bonus) |
 | `cityOf` | `(ctx) => 'lago' \| 'alpi' \| 'venti' \| null` (dai gruppi del tabellone; editor e mappe vecchie = null: niente progetti) |

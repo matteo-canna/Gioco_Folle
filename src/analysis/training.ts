@@ -140,12 +140,12 @@ export const EXERCISES: readonly ExerciseDef[] = [
   // Lago: liquidità e rendite
   ex('lago-chiudi-pescatori', 'lago', 11, 'lg-pescatori-2', { setup: { seed: 11, owned: { 'lg-pescatori-1': [0, 0] } }, choices: [{ type: 'buy' }, { type: 'decline' }] }),
   ex('lago-casa-o-cassa', 'lago', 12, 'lg-caserma', { setup: { seed: 12, money: [260, 1500, 1500], owned: { 'lg-darsena-1': [0, 0], 'lg-darsena-2': [0, 0], 'lg-darsena-3': [0, 0], 'lg-castello-1': [1, 3], 'lg-castello-2': [1, 3], 'lg-castello-3': [1, 3] } }, choices: [{ type: 'build', spaceId: 'lg-darsena-3' }, { type: 'endTurn' }] }),
-  ex('lago-mercato-coperto', 'lago', 13, 'lg-caserma', { setup: { seed: 13, money: [700, 1500, 1500], rules: { projects: true } }, choices: [{ type: 'contributeProject', projectId: 'lago-mercato', amount: 120 }, { type: 'endTurn' }] }),
+  ex('lago-mercato-coperto', 'lago', 13, 'lg-caserma', { setup: { seed: 13, money: [700, 1500, 1500], rules: { projects: true } }, choices: [{ type: 'contributeProject', projectId: 'lago-mercato', amount: 60 }, { type: 'endTurn' }] }),
   ex('lago-ipoteca', 'lago', 14, 'lg-caserma', { setup: { seed: 14, money: [900, 1500, 1500], owned: { 'lg-riviera-1': [0, 0], 'lg-riviera-2': [0, 0], 'lg-riviera-3': [0, 0] } }, choices: [{ type: 'mortgage', spaceId: 'lg-riviera-1' }, { type: 'endTurn' }] }),
   // Alpi: pianificazione e riserve
   ex('alpi-terza-casa', 'alpi', 21, 'al-caserma', { setup: { seed: 21, money: [520, 1500, 1500], owned: { 'al-alpeggio-1': [0, 2], 'al-alpeggio-2': [0, 2] } }, choices: [{ type: 'build', spaceId: 'al-alpeggio-1' }, { type: 'endTurn' }] }),
   ex('alpi-cima-cara', 'alpi', 22, 'al-cima-2', { setup: { seed: 22, money: [520, 1500, 1500], owned: { 'al-malga-1': [1, 2], 'al-malga-2': [1, 2], 'al-malga-3': [1, 2] } }, choices: [{ type: 'buy' }, { type: 'decline' }] }),
-  ex('alpi-stazione-riserva', 'alpi', 23, 'al-caserma', { setup: { seed: 23, money: [380, 1500, 1500], rules: { projects: true }, owned: { 'al-chalet-1': [1, 3], 'al-chalet-2': [1, 3], 'al-chalet-3': [1, 3] } }, choices: [{ type: 'contributeProject', projectId: 'alpi-stazione', amount: 100 }, { type: 'endTurn' }] }),
+  ex('alpi-stazione-riserva', 'alpi', 23, 'al-caserma', { setup: { seed: 23, money: [380, 1500, 1500], rules: { projects: true }, owned: { 'al-chalet-1': [1, 3], 'al-chalet-2': [1, 3], 'al-chalet-3': [1, 3] } }, choices: [{ type: 'contributeProject', projectId: 'alpi-stazione', amount: 50 }, { type: 'endTurn' }] }),
   ex('alpi-bosco-o-cascate', 'alpi', 24, 'al-bosco-3', { setup: { seed: 24, owned: { 'al-bosco-1': [0, 0], 'al-bosco-2': [0, 0] } }, choices: [{ type: 'buy' }, { type: 'decline' }] }),
   // Venti: aste e scambi
   ex('venti-asta-saline', 'venti', 31, 've-saline-3', { setup: { seed: 31, owned: { 've-saline-1': [0, 0], 've-saline-2': [0, 0] } }, moves: [{ type: 'roll' }, { type: 'decline' }], choices: [{ type: 'bid', amount: 150 }, { type: 'pass' }] }),

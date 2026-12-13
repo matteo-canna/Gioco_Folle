@@ -66,8 +66,28 @@ function ownsStreetIn(state: GameState, ctx: GameContext, player: number, group:
   return ctx.board.spaces.some((s) => s.type === 'property' && s.group === group && state.ownership[s.id]?.owner === player);
 }
 
+// Giocatori che possono versare nel progetto: in gioco e, se serve, con una via del quartiere.
+function eligiblePlayers(state: GameState, ctx: GameContext, def: ProjectDef): number {
+  return state.players.filter((q) => !q.bankrupt && (!def.requiresGroup || ownsStreetIn(state, ctx, q.id, def.requiresGroup))).length;
+}
+
+// Parte equa: finché la fase in corso non è rimasta aperta per un giro intero, ognuno può versarne
+// al massimo la sua parte (obiettivo diviso per chi può versare). Così chi gioca per primo non si
+// prende da solo la fase più conveniente. Restituisce il tetto per "player" (Infinity = nessuno).
+export function fairShareLeft(state: GameState, ctx: GameContext, projectId: string, player: number): number {
+  const def = findProject(projectId);
+  const p = state.projects?.[projectId];
+  if (!def || !p || p.completed) return Infinity;
+  const [round, seat] = p.opened ?? [1, 0];
+  const fresh = state.round === round || (state.round === round + 1 && state.current < seat);
+  if (!fresh) return Infinity;
+  const share = Math.ceil(p.target / Math.max(1, eligiblePlayers(state, ctx, def)));
+  return Math.max(0, share - (p.stageSpent?.[player] ?? 0));
+}
+
 // Contributo massimo che "player" può versare adesso (0 = non può). Il minimo è def.minContribution,
-// salvo quando per chiudere la fase manca meno: allora si può versare esattamente quel resto.
+// salvo quando per chiudere la fase (o per arrivare alla propria parte equa) manca meno: allora si
+// può versare esattamente quel resto.
 export function contributionLimit(state: GameState, ctx: GameContext, projectId: string, player: number): number {
   const def = findProject(projectId);
   const p = state.projects?.[projectId];
@@ -76,18 +96,21 @@ export function contributionLimit(state: GameState, ctx: GameContext, projectId:
   const me = state.players[player];
   if (!me || me.bankrupt || me.money <= 0) return 0;
   if (def.requiresGroup && !ownsStreetIn(state, ctx, player, def.requiresGroup)) return 0;
-  const left = Math.min(def.maxPerTurn - (p.turnSpent ?? 0), p.target - p.progress, me.money);
+  const fair = fairShareLeft(state, ctx, projectId, player);
+  const left = Math.min(def.maxPerTurn - (p.turnSpent ?? 0), p.target - p.progress, me.money, fair);
   if (left <= 0) return 0;
-  const min = Math.min(def.minContribution, p.target - p.progress);
+  const min = Math.min(def.minContribution, p.target - p.progress, fair);
   return left >= min ? left : 0;
 }
 
-// Minimo accettato in questo momento (il resto della fase se è più piccolo del minimo).
-export function contributionMin(state: GameState, projectId: string): number {
+// Minimo accettato in questo momento da chi è di turno (il resto della fase o della parte equa
+// se è più piccolo del minimo).
+export function contributionMin(state: GameState, projectId: string, ctx?: GameContext): number {
   const def = findProject(projectId);
   const p = state.projects?.[projectId];
   if (!def || !p) return 0;
-  return Math.min(def.minContribution, Math.max(0, p.target - p.progress));
+  const fair = ctx ? fairShareLeft(state, ctx, projectId, state.current) : Infinity;
+  return Math.min(def.minContribution, Math.max(0, p.target - p.progress), fair);
 }
 
 // Applica un contributo già controllato (chiamata da applyAction). Restituisce un errore o null.
@@ -95,16 +118,19 @@ export function applyContribution(state: GameState, ctx: GameContext, projectId:
   const limit = contributionLimit(state, ctx, projectId, state.current);
   if (!limit) return 'err.notNow';
   const n = Math.floor(amount);
-  if (!Number.isFinite(amount) || n !== amount || n < contributionMin(state, projectId) || n > limit) return 'err.badAmount';
+  if (!Number.isFinite(amount) || n !== amount || n < contributionMin(state, projectId, ctx) || n > limit) return 'err.badAmount';
   const p = state.projects![projectId];
   const def = findProject(projectId)!;
   state.players[state.current].money -= n;
   p.progress += n;
   p.turnSpent = (p.turnSpent ?? 0) + n;
   p.contributors[state.current] = (p.contributors[state.current] ?? 0) + n;
+  p.stageSpent = { ...p.stageSpent, [state.current]: (p.stageSpent?.[state.current] ?? 0) + n };
   if (p.progress >= p.target) {
     p.stage++;
     p.progress = 0;
+    p.opened = [state.round, state.current];
+    delete p.stageSpent;
     p.completed = p.stage >= def.phases.length;
     p.target = p.completed ? 0 : def.phases[p.stage].target;
   }

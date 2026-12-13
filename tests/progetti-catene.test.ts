@@ -1,7 +1,7 @@
 // C3-C4: progetti cittadini e catene di conseguenze (regole facoltative della campagna).
 import { describe, expect, it } from 'vitest';
 import { boardChoice, cards } from '../src/data';
-import { applyAction, chainChoices, chooseBotAction, contributionLimit, createGame, CHAINS, isUndoable, PROJECTS, projectRentFactor, computeRent, replay, splitDividend, type GameContext, type GameState } from '../src/engine';
+import { applyAction, chainChoices, chooseBotAction, contributionLimit, createGame, fairShareLeft, CHAINS, isUndoable, PROJECTS, projectRentFactor, computeRent, replay, splitDividend, type GameContext, type GameState } from '../src/engine';
 import { validateChains, validateProjects } from '../src/engine/cityCheck';
 
 const lago: GameContext = { board: boardChoice('lago').data, cards };
@@ -27,14 +27,15 @@ describe('progetti cittadini', () => {
   it('contributo: limiti, fase completata, beneficio una sola volta, annullabile', () => {
     let s = game(lago);
     expect(Object.keys(s.projects!)).toEqual(['lago-pontile', 'lago-mercato', 'lago-lungolago']);
-    // il mercato non chiede vie: si può versare fino a 120 per turno
-    expect(contributionLimit(s, lago, 'lago-mercato', 0)).toBe(120);
+    // il mercato non chiede vie; nel primo giro della fase ognuno ne può versare la sua parte (180 / 2 = 90)
+    expect(contributionLimit(s, lago, 'lago-mercato', 0)).toBe(90);
     expect(contributionLimit(s, lago, 'lago-pontile', 0)).toBe(0); // serve una via dei Pescatori
     expect(() => applyAction(s, { type: 'contributeProject', projectId: 'lago-mercato', amount: 10 }, lago)).toThrow(); // sotto il minimo
-    s = applyAction(s, { type: 'contributeProject', projectId: 'lago-mercato', amount: 120 }, lago);
-    expect(s.players[0].money).toBe(1380);
-    expect(s.projects!['lago-mercato']).toMatchObject({ stage: 0, progress: 120, target: 180, contributors: { 0: 120 } });
-    expect(contributionLimit(s, lago, 'lago-mercato', 0)).toBe(0); // limite del turno raggiunto
+    expect(() => applyAction(s, { type: 'contributeProject', projectId: 'lago-mercato', amount: 100 }, lago)).toThrow(); // oltre la parte equa
+    s = applyAction(s, { type: 'contributeProject', projectId: 'lago-mercato', amount: 90 }, lago);
+    expect(s.players[0].money).toBe(1410);
+    expect(s.projects!['lago-mercato']).toMatchObject({ stage: 0, progress: 90, target: 180, contributors: { 0: 90 } });
+    expect(contributionLimit(s, lago, 'lago-mercato', 0)).toBe(0); // parte equa raggiunta
     expect(isUndoable({ type: 'contributeProject', projectId: 'x', amount: 1 })).toBe(true);
   });
 
@@ -58,12 +59,13 @@ describe('progetti cittadini', () => {
       actions.push(a);
       s = applyAction(s, a, ctx);
     };
-    // Anna versa 120 + 60 in due turni e completa la prima fase del mercato
-    push({ type: 'contributeProject', projectId: 'lago-mercato', amount: 120 });
+    // Anna versa la sua parte equa, poi al giro dopo il resto, e completa la prima fase del mercato
+    push({ type: 'contributeProject', projectId: 'lago-mercato', amount: 90 });
     let guard = 0;
     while (s.round < 2 && guard++ < 200) push(s.current === 0 && s.phase === 'endTurn' ? { type: 'endTurn' } : chooseBotAction(s, ctx));
     while (s.current !== 0 && guard++ < 400) push(chooseBotAction(s, ctx));
-    push({ type: 'contributeProject', projectId: 'lago-mercato', amount: 60 });
+    const rest = s.projects!['lago-mercato'].target - s.projects!['lago-mercato'].progress;
+    if (s.projects!['lago-mercato'].stage === 0) push({ type: 'contributeProject', projectId: 'lago-mercato', amount: rest });
     expect(s.projects!['lago-mercato'].stage).toBe(1);
     const moneyBefore = s.players[0].money;
     while (s.round < 3 && s.phase !== 'gameOver' && guard++ < 800) push(s.current === 0 ? (s.phase === 'endTurn' ? { type: 'endTurn' } : chooseBotAction(s, ctx)) : chooseBotAction(s, ctx));
@@ -124,3 +126,33 @@ function diceRng(...values: number[]) {
   let i = 0;
   return () => (i < values.length ? (values[i++] - 1) / 6 + 0.01 : 0.5);
 }
+
+describe('parte equa dei progetti', () => {
+  it('nel primo giro di una fase ognuno versa al massimo la sua parte, dal giro dopo il tetto sparisce', () => {
+    const ctx = lago;
+    let s = createGame([{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }], ctx, { seatBonus: 0, projects: true }, 7);
+    expect(fairShareLeft(s, ctx, 'lago-mercato', 0)).toBe(45);
+    s = applyAction(s, { type: 'contributeProject', projectId: 'lago-mercato', amount: 45 }, ctx);
+    expect(fairShareLeft(s, ctx, 'lago-mercato', 0)).toBe(0);
+    // un giro dopo, al turno dello stesso posto, il tetto non c'è più
+    const later = structuredClone(s);
+    later.round = 2;
+    later.current = 0;
+    later.phase = 'endTurn';
+    delete later.projects!['lago-mercato'].turnSpent;
+    expect(fairShareLeft(later, ctx, 'lago-mercato', 0)).toBe(Infinity);
+    expect(contributionLimit(later, ctx, 'lago-mercato', 0)).toBe(120);
+  });
+
+  it('una fase completata riapre la parte equa dal giro e dal posto in cui si chiude', () => {
+    const ctx = lago;
+    const s = createGame([{ name: 'A' }, { name: 'B' }], ctx, { seatBonus: 0, projects: true }, 7);
+    s.round = 4;
+    s.phase = 'endTurn';
+    s.projects!['lago-mercato'].progress = 150;
+    const t = applyAction(s, { type: 'contributeProject', projectId: 'lago-mercato', amount: 30 }, ctx);
+    expect(t.projects!['lago-mercato']).toMatchObject({ stage: 1, progress: 0, opened: [4, 0] });
+    expect(t.projects!['lago-mercato'].stageSpent).toBeUndefined();
+    expect(fairShareLeft(t, ctx, 'lago-mercato', 0)).toBe(140); // 280 / 2
+  });
+});

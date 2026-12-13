@@ -10,6 +10,7 @@ export interface Hop {
   from: THREE.Vector3;
   to: THREE.Vector3;
   height: number;
+  seconds?: number;
 }
 
 export interface TokenView {

@@ -1469,7 +1469,7 @@ function openReplay(startAt?: number): void {
 function afterMove(prev: GameState, state: GameState, action: Action, mine: boolean): void {
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
-  const script = Number.isFinite(speed.factor) ? stageMove(prev, state, action, ctx) : undefined;
+  const script = Number.isFinite(speed.factor) ? stageMove(prev, state, action, ctx, speed.id) : undefined;
   const changes = moneyChanges(prev, state);
   const lines=changesBetween(prev,state);
   if(lines.length)latest={state,lines};
@@ -1496,7 +1496,8 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
       return;
     }
     if (script) {
-      for (const beat of script) {
+      for (const { beat, skipped } of script.beats) {
+        if (skipped) continue;
         if (beat.type !== 'payment' || typeof beat.from !== 'number' || typeof beat.to !== 'number' || !beat.amount) continue;
         transfer(app, [{ seat: beat.from, delta: -beat.amount }, { seat: beat.to, delta: beat.amount }], speed.factor);
       }

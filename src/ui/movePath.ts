@@ -1,40 +1,42 @@
 import type { Action, GameContext, GameState } from '../engine';
 import { motionReduced } from './motion';
 
-interface StepBeat {
-  type: string;
-  players: number[];
-  path?: number[];
-  from?: number | string;
-  to?: number | string;
-  amount?: number;
-}
-interface Director {
-  describeStep(prev: GameState, next: GameState, action: Action, ctx: GameContext): StepBeat[];
-}
+import type { PaceSpeed, StepPace } from '../contracts/cycle3';
 
-// Il motore delle battute arriva dal ramo della logica. Nella build precedente
-// e durante il caricamento usiamo il percorso già usato dal diorama.
-const module = import.meta.glob<Director>('../engine/beats.ts')['../engine/beats.ts'];
-let director: Director | undefined;
+let director: typeof import('../engine/beats') | undefined;
+let timing: typeof import('../engine/pace') | undefined;
 let loading = false;
 export function prepareDirector() {
-  if (!module || loading) return;
+  if (loading) return;
   loading = true;
-  void module().then(value => { director = value; }).catch(() => { loading = false; });
+  void Promise.all([import('../engine/beats'), import('../engine/pace')]).then(([beats, pace]) => {
+    director = beats;
+    timing = pace;
+  }).catch(() => { loading = false; });
 }
 
-const scripts = new WeakMap<GameState, StepBeat[]>();
-export function stageMove(prev: GameState, next: GameState, action: Action, ctx: GameContext) {
-  if (!director) return;
+// Le due viste leggono gli stessi passi, senza scrivere nel salvataggio.
+const scripts = new WeakMap<GameState, StepPace>();
+export function stageMove(prev: GameState, next: GameState, action: Action, ctx: GameContext, speed: PaceSpeed) {
+  if (!director || !timing) return;
   const beats = director.describeStep(prev, next, action, ctx);
-  scripts.set(next, beats);
-  return beats;
+  const script = timing.paceStep(beats, {
+    speed, reducedMotion: motionReduced(), onlyBots: next.players.every(p => p.isBot || p.bankrupt),
+  });
+  scripts.set(next, script);
+  return script;
+}
+
+function legs(state: GameState, seat: number) {
+  return scripts.get(state)?.beats.filter(({ beat }) => beat.type === 'move' && beat.players[0] === seat);
+}
+
+export function travelMs(state: GameState, seat: number): number {
+  return legs(state, seat)?.reduce((total, leg) => total + leg.ms, 0) ?? 0;
 }
 
 export function route(state: GameState, seat: number, from: number, to: number, size: number, jailed: boolean): number[] {
-  const script = scripts.get(state)?.filter(b => b.type === 'move' && b.players[0] === seat)
-    .flatMap(b => b.path ?? []);
+  const script = legs(state, seat)?.flatMap(({ beat }) => beat.path ?? []);
   if (script?.length && script.at(-1) === to) return script;
   if (jailed) return [to];
   const back = (from - to + size) % size;
@@ -78,7 +80,9 @@ export function paperHops(root: HTMLElement, prev: GameState, next: GameState, p
     frames.push({ translate: '0px 0px' });
     const tile = cells[p.position];
     tile.classList.add('landing');
-    const animation = pawn.animate(frames, { duration: Math.min(1350, p.inJail ? 550 : steps.length * 170) / pace });
+    const duration = travelMs(next, p.id) || Math.min(1350, p.inJail ? 550 : steps.length * 170) / pace;
+    const delay = legs(next, p.id)?.[0]?.at ?? 0;
+    const animation = pawn.animate(frames, { duration, delay, fill: 'backwards' });
     animation.onfinish = animation.oncancel = () => tile.classList.remove('landing');
     board.addEventListener('pointerdown', () => animation.cancel(), { once: true });
   }

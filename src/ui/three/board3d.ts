@@ -1,4 +1,4 @@
-import { route } from '../movePath';
+import { route, travelMs } from '../movePath';
 import { Projects3D } from './projects3d';
 import { visibleProjects } from '../projectArt';
 import { sites } from '../projectArt';
@@ -425,9 +425,12 @@ export class Board3D {
 
     let prev = view.queue.length ? view.queue[view.queue.length - 1].to : view.mesh.position.clone();
     let origin = from;
+    // playDt include già la velocità. Riportiamo la durata al tempo della scena.
+    const ms = travelMs(state, playerId);
+    const seconds = ms && path.length && Number.isFinite(this.speed) ? ms * this.speed / (1000 * path.length) : undefined;
     for (const idx of path) {
       const next = this.tokenRest(playerId, idx);
-      view.queue.push({ origin, index: idx, from: prev, to: next, height: path.length === 1 && jailed ? 2 : 0.155 });
+      view.queue.push({ origin, index: idx, from: prev, to: next, seconds, height: path.length === 1 && jailed ? 2 : 0.155 });
       origin = idx;
       prev = next;
     }
@@ -691,7 +694,7 @@ export class Board3D {
       // la pedina parte quando i dadi si sono fermati
       t.hopTime += playDt;
       const big = hop.height > 1;
-      const dur = big ? HOP_SECONDS * 3 : HOP_SECONDS;
+      const dur = hop.seconds ?? (big ? HOP_SECONDS * 3 : HOP_SECONDS);
       const u = Math.min(t.hopTime / dur, 1);
       const progress = u * u * (3 - 2 * u);
       t.mesh.position.lerpVectors(hop.from, hop.to, big ? progress : u * 0.62 + progress * 0.38);

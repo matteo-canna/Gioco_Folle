@@ -1,6 +1,6 @@
 // Invarianti della partita (C17): cose che devono valere dopo ogni mossa, qualunque sia la mossa.
 // Puro: le usano il laboratorio di simulazione (scripts/laboratorio.ts) e le prove.
-import { actingPlayer, HOTEL, interestOn, type Action, type GameContext, type GameState } from '../engine';
+import { actingPlayer, HOTEL, interestOn, SECRET_GOAL_BONUS, type Action, type GameContext, type GameState } from '../engine';
 import { beatsMoments, beatsMoney, describeStep } from '../engine/beats';
 import { bigMoments, moneyChanges } from '../engine/moments';
 import { privateView } from '../net/privateView';
@@ -83,7 +83,9 @@ export function transferIsConserved(prev: GameState, next: GameState, action: Ac
   if (action.type !== 'acceptTrade' || !prev.trade) return true;
   const t = prev.trade;
   const interest = interestOn(prev, ctx, [...t.give.spaces, ...t.get.spaces]);
-  return moneyInPlay(prev) - interest === moneyInPlay(next);
+  // un obiettivo segreto completato con lo scambio (uno scambio, stazioni, quartiere...) paga il premio dalla banca
+  const goals = (next.secretGoals ?? []).filter((g, i) => g.doneRound !== undefined && prev.secretGoals?.[i]?.doneRound === undefined).length;
+  return moneyInPlay(prev) - interest + goals * SECRET_GOAL_BONUS === moneyInPlay(next);
 }
 
 // ---------- ciclo 3 (L13): battute, motore in background, vista privata ----------

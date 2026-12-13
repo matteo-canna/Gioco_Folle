@@ -95,9 +95,9 @@ function planTable(p: PlanComparison): string {
   ].join('\n');
 }
 
-const md = `# Laboratorio di simulazione del ciclo 2
+const md = `# Laboratorio di simulazione del ciclo ${/ciclo-(\d+)/.exec(OUT)?.[1] ?? '2'}
 
-Generato con \`npm run laboratorio -- --semi ${SEEDS} --piani ${PLAN_SEEDS}${REF ? ` --riferimento ${REF}` : ''}\` il ${new Date().toISOString().slice(0, 10)}.
+Generato con \`npm run laboratorio -- --semi ${SEEDS} --piani ${PLAN_SEEDS} --profondi ${DEEP_SEEDS}${REF ? ` --riferimento ${REF}` : ''} --uscita ${OUT}\` il ${new Date().toISOString().slice(0, 10)}.
 Macchina: ${cpus()[0]?.model ?? 'sconosciuta'} (${cpus().length} core), Node ${process.version}. Tempo totale: ${(totalMs / 1000).toFixed(0)} s.
 
 Partite tra computer con semi fissi (da 1 a ${SEEDS}) su Lago, Passo Alpino e Isola dei Venti, con 2, 3 e 4 giocatori.

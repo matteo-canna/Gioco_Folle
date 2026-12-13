@@ -8,6 +8,11 @@ import { describeStep } from '../src/engine/beats';
 import { runLab } from '../scripts/lib/laboratorio';
 
 describe('invarianti del ciclo 3', () => {
+  it('uno scambio che completa un obiettivo segreto paga il premio senza anomalie', () => {
+    // alpi, 3 giocatori, seme 8: allo scambio del passo 78 chi riceve completa il suo obiettivo
+    const run = runLab({ seeds: 1, firstSeed: 8, cities: ['alpi'], players: [3], rules: { projects: true, chains: true, secretGoals: true, secretAuctions: true }, deep: true });
+    expect(run.anomalies).toEqual([]);
+  });
   it('laboratorio con i controlli profondi: nessuna anomalia', () => {
     const run = runLab({ seeds: 2, players: [3, 4], rules: { projects: true, chains: true, secretGoals: true, secretAuctions: true, maxRounds: 25 }, deep: true });
     expect(run.games.length).toBe(12);

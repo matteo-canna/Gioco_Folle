@@ -1,0 +1,26 @@
+{
+  "campaign": {
+    "version": 1,
+    "contentVersion": 1,
+    "stages": {
+      "lago-1": { "best": "oro", "optional": [true, true], "attempts": 1, "games": ["a1"] },
+      "lago-2": { "best": "argento", "optional": [true, false], "attempts": 1, "games": ["a2"] },
+      "lago-3a": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["a3"] },
+      "lago-3b": { "best": "none", "optional": [false, false], "attempts": 0, "games": [] },
+      "lago-4": { "best": "oro", "optional": [true, true], "attempts": 3, "games": ["a4", "a5", "a6"] },
+      "lago-5": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["a7"] },
+      "alpi-1": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["b1"] },
+      "alpi-2": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["b2"] },
+      "alpi-3b": { "best": "argento", "optional": [false, true], "attempts": 1, "games": ["b3"] },
+      "alpi-4": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["b4"] },
+      "alpi-5": { "best": "oro", "optional": [true, true], "attempts": 2, "games": ["b5", "b6"] },
+      "venti-1": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["c1"] },
+      "venti-2": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["c2"] },
+      "venti-3a": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["c3"] },
+      "venti-4": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["c4"] },
+      "venti-5": { "best": "argento", "optional": [true, false], "attempts": 4, "games": ["c5", "c6", "c7", "c8"] }
+    }
+  },
+  "specs": { "version": 1, "games": {}, "archived": { "d1": { "built": 120, "groups": 14, "trades": 9, "games": 40, "wins": 13 } }, "source": "d1", "rewards": ["spec-costruttore-1"] },
+  "challenges": { "version": 1, "attempts": [], "best": {} }
+}

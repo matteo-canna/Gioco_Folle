@@ -43,6 +43,8 @@ export const PROTECTED_KEYS: readonly string[] = [
   CYCLE2_KEYS.campaign,
   CYCLE2_KEYS.specs,
   CYCLE2_KEYS.challenges,
+  // ciclo 3: ripresa della partita interrotta (resume.ts)
+  'sdrogopoli-ripresa',
 ];
 
 export const isProtected = (key: string): boolean => PROTECTED_KEYS.includes(key);

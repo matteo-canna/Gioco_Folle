@@ -4,8 +4,8 @@
 // Dopo ogni mossa si controllano le invarianti (src/analysis/invariants.ts); una mossa rifiutata
 // dal motore o un'invariante violata diventano un'anomalia con seme e sequenza minima di mosse.
 import { boardChoice, cards } from '../../src/data';
-import { applyAction, BOT_STYLES, chooseBotAction, createGame, RuleError, type Action, type BotLevel, type BotProfile, type GameContext, type GameRules, type GameState } from '../../src/engine';
-import { checkInvariants, invariantBase, transferIsConserved } from '../../src/analysis/invariants';
+import { actingPlayer, applyAction, BOT_STYLES, chooseBotAction, createGame, RuleError, type Action, type BotLevel, type BotProfile, type GameContext, type GameRules, type GameState } from '../../src/engine';
+import { checkBeats, checkInvariants, checkPrivateView, invariantBase, transferIsConserved } from '../../src/analysis/invariants';
 import '../../src/engine/cityRules'; // regole della campagna (nel gioco: ensureCityRules)
 
 export const LAB_CITIES = ['lago', 'alpi', 'venti'] as const;
@@ -19,7 +19,7 @@ export interface Anomaly {
   seed: number;
   city: string;
   players: number;
-  kind: 'mossa-rifiutata' | 'invariante' | 'pagamento' | 'blocco';
+  kind: 'mossa-rifiutata' | 'invariante' | 'pagamento' | 'blocco' | 'battute' | 'vista-privata';
   detail: string;
   // mosse dall'inizio fino a quella che ha causato il problema (riproducibile con lo stesso seme)
   step: number;
@@ -54,6 +54,8 @@ export interface LabConfig {
   rules?: Partial<GameRules>;
   // profili per posto: di base livelli e caratteri a rotazione dal seme
   profilesFor?: (seed: number, players: number) => BotProfile[];
+  // ciclo 3: controlla anche battute (describeStep) e vista privata di chi muove a ogni mossa (più lento)
+  deep?: boolean;
 }
 
 export function rotatingProfiles(seed: number, players: number): BotProfile[] {
@@ -64,7 +66,7 @@ export function rotatingProfiles(seed: number, players: number): BotProfile[] {
   });
 }
 
-export function playLabGame(seed: number, city: string, players: number, rules: Partial<GameRules>, profiles: BotProfile[], anomalies: Anomaly[]): GameResult {
+export function playLabGame(seed: number, city: string, players: number, rules: Partial<GameRules>, profiles: BotProfile[], anomalies: Anomaly[], deep = false): GameResult {
   const ctx: GameContext = { board: boardChoice(city).data, cards };
   const t0 = performance.now();
   let s: GameState = createGame(profiles.map((bot, i) => ({ name: `C${i + 1}`, isBot: true, bot })), ctx, { maxRounds: null, ...rules }, seed);
@@ -102,6 +104,12 @@ export function playLabGame(seed: number, city: string, players: number, rules: 
     if (!transferIsConserved(s, next, action, ctx)) report('pagamento', `scambio che cambia i soldi in gioco al passo ${history.length}`);
     const bad = checkInvariants(next, ctx, base);
     if (bad.length) report('invariante', bad.slice(0, 2).join('; '));
+    if (deep) {
+      const beats = checkBeats(s, next, action, ctx, history.length);
+      if (beats.length) report('battute', beats.slice(0, 2).join('; '));
+      const priv = checkPrivateView(next, ctx, actingPlayer(next));
+      if (priv.length) report('vista-privata', priv.slice(0, 2).join('; '));
+    }
     s = next;
   }
   if (history.length >= LAB_MAX_ACTIONS) report('blocco', `oltre ${LAB_MAX_ACTIONS} mosse`);
@@ -142,7 +150,7 @@ export function runLab(cfg: LabConfig, progress?: (done: number, total: number) 
       for (let i = 0; i < cfg.seeds; i++) {
         const seed = first + i;
         const profiles = (cfg.profilesFor ?? rotatingProfiles)(seed, n);
-        games.push(playLabGame(seed, city, n, cfg.rules ?? {}, profiles, anomalies));
+        games.push(playLabGame(seed, city, n, cfg.rules ?? {}, profiles, anomalies, cfg.deep));
         progress?.(games.length, total);
       }
   return { games, anomalies };

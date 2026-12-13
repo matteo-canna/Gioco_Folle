@@ -29,7 +29,9 @@
     "build:desktop": "tsc --noEmit && vite build --mode desktop --base ./ --outDir dist-desktop",
     "mac": "tauri dev",
     "build:mac": "tauri build",
-    "prestazioni:telefono": "vite-node scripts/prestazioni-telefono.ts --"
+    "prestazioni:telefono": "vite-node scripts/prestazioni-telefono.ts --",
+    "primo-posto": "vite-node scripts/primo-posto.ts --",
+    "stati": "vite-node scripts/stati.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

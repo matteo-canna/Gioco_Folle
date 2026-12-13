@@ -1,6 +1,11 @@
 // Invarianti della partita (C17): cose che devono valere dopo ogni mossa, qualunque sia la mossa.
 // Puro: le usano il laboratorio di simulazione (scripts/laboratorio.ts) e le prove.
-import { actingPlayer, HOTEL, interestOn, type Action, type GameContext, type GameState } from '../engine';
+import { actingPlayer, HOTEL, interestOn, SECRET_GOAL_BONUS, type Action, type GameContext, type GameState } from '../engine';
+import { beatsMoments, beatsMoney, describeStep } from '../engine/beats';
+import { bigMoments, moneyChanges } from '../engine/moments';
+import { privateView } from '../net/privateView';
+import { leaksSecrets, publicSnapshot } from '../net/continuity';
+import type { Beat, PrivateSeatView } from '../contracts/cycle3';
 
 export interface InvariantBase {
   // carte di ogni mazzo all'inizio (mazzo + carte esci gratis in mano)
@@ -78,5 +83,51 @@ export function transferIsConserved(prev: GameState, next: GameState, action: Ac
   if (action.type !== 'acceptTrade' || !prev.trade) return true;
   const t = prev.trade;
   const interest = interestOn(prev, ctx, [...t.give.spaces, ...t.get.spaces]);
-  return moneyInPlay(prev) - interest === moneyInPlay(next);
+  // un obiettivo segreto completato con lo scambio (uno scambio, stazioni, quartiere...) paga il premio dalla banca
+  const goals = (next.secretGoals ?? []).filter((g, i) => g.doneRound !== undefined && prev.secretGoals?.[i]?.doneRound === undefined).length;
+  return moneyInPlay(prev) - interest + goals * SECRET_GOAL_BONUS === moneyInPlay(next);
+}
+
+// ---------- ciclo 3 (L13): battute, motore in background, vista privata ----------
+
+
+// Le battute di una mossa tornano con lo stato: soldi per posto e piatto, nessun pagamento senza
+// motivo, ogni casella che cambia padrone ha la sua battuta, momenti forti come gli avvisi, id unici.
+export function checkBeats(prev: GameState, next: GameState, action: Action, ctx: GameContext, step = 1, beats?: readonly Beat[]): string[] {
+  const out: string[] = [];
+  const b = beats ?? describeStep(prev, next, action, ctx, { step });
+  if (JSON.stringify(beatsMoney(b, next.players.length)) !== JSON.stringify(moneyChanges(prev, next))) out.push('battute: soldi diversi dallo stato');
+  const pot = b.reduce((s, x) => s + (x.type === 'payment' && x.amount ? (x.to === 'pot' ? x.amount : 0) - (x.from === 'pot' ? x.amount : 0) : 0), 0);
+  if (pot !== (next.pot ?? 0) - (prev.pot ?? 0)) out.push('battute: piatto diverso dallo stato');
+  if (b.some((x) => x.type === 'payment' && x.reason === 'other')) out.push('battute: pagamento senza motivo');
+  for (const id of Object.keys({ ...prev.ownership, ...next.ownership })) {
+    if (prev.ownership[id]?.owner === next.ownership[id]?.owner || next.ownership[id] === undefined) continue;
+    if (!b.some((x) => (x.type === 'buy' || x.type === 'auctionEnd' || x.type === 'transfer') && x.spaces.includes(id))) out.push(`battute: ${id} cambia padrone senza battuta`);
+  }
+  if (JSON.stringify(beatsMoments(b)) !== JSON.stringify(bigMoments(prev, next, ctx))) out.push('battute: momenti forti diversi dagli avvisi');
+  if (new Set(b.map((x) => x.id)).size !== b.length) out.push('battute: id ripetuti');
+  return out;
+}
+
+// La vista privata di un posto dice il vero (soldi, caselle, obiettivo proprio) e lo stato visto
+// da quel posto non contiene segreti degli altri.
+export function checkPrivateView(state: GameState, ctx: GameContext, seat: number, view: PrivateSeatView = privateView(state, ctx, seat, 0)): string[] {
+  const out: string[] = [];
+  const p = state.players[seat];
+  if (view.seat !== seat) out.push('vista privata: posto sbagliato');
+  if (view.money !== p.money) out.push('vista privata: soldi diversi');
+  const owned = Object.entries(state.ownership).filter(([, o]) => o.owner === seat).map(([id]) => id).sort();
+  if (JSON.stringify(view.properties.map((x) => x.id).sort()) !== JSON.stringify(owned)) out.push('vista privata: caselle diverse');
+  const goal = state.secretGoals?.[seat];
+  if ((goal?.id ?? null) !== (view.secretGoal?.id ?? null)) out.push('vista privata: obiettivo segreto diverso');
+  const bid = state.auction?.sealedBids?.[seat];
+  if ((typeof bid === 'number' && bid > 0 ? bid : null) !== view.sealedBid) out.push('vista privata: offerta chiusa diversa');
+  const leaks = leaksSecrets(state, publicSnapshot(state, seat), seat);
+  if (leaks.length) out.push(`stato del posto ${seat}: segreti visibili (${leaks.join(', ')})`);
+  return out;
+}
+
+// Il motore in background risponde come quello sulla pagina (stesso JSON).
+export function checkWorkerResult(task: string, direct: unknown, worker: unknown): string[] {
+  return JSON.stringify(direct) === JSON.stringify(worker) ? [] : [`motore in background: ${task} diverso dal calcolo sulla pagina`];
 }

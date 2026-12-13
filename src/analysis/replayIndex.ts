@@ -28,7 +28,8 @@ export interface TurningFilter {
   types?: TurningPoint['reason']['code'][];
 }
 
-interface Prepared {
+// Lavoro già fatto per un indice (il motore in background lo prepara e lo spedisce alla pagina).
+export interface Prepared {
   checkpoints: Map<number, GameState>;
   rows: Row[];
   read: number;
@@ -75,6 +76,11 @@ function drain(it: Generator<void, Prepared, void>): Prepared {
     const r = it.next();
     if (r.done) return r.value;
   }
+}
+
+// Prepara l'indice senza costruirlo (per il motore in background, ciclo 3): stesso lavoro del costruttore.
+export function prepareReplay(file: { initial: GameState; actions: readonly Action[] }, ctx: GameContext, every = CHECKPOINT_EVERY): Prepared {
+  return drain(walkReplay(file, { board: ctx.board, cards: ctx.cards }, Math.max(1, Math.floor(every))));
 }
 
 export class ReplayIndex {

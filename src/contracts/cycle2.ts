@@ -357,6 +357,8 @@ export interface ChoiceComparison {
   choices: ChoiceEstimate[];
   // indice della scelta migliore, null se la differenza sta dentro l'incertezza
   best: number | null;
+  // vantaggio minimo garantito (al 90%) della migliore sulle altre, a campioni appaiati
+  edge?: number;
 }
 
 export interface ExerciseDef {
@@ -364,6 +366,8 @@ export interface ExerciseDef {
   boardId: CityId;
   // stato di partenza (come una tappa) e mosse da rigiocare prima della domanda
   setup: StageSetup;
+  // casella su cui deve arrivare il primo lancio del posto 0 (la posizione di partenza si calcola dal seme)
+  landOn?: string;
   players: number;
   moves: Action[];
   // scelte legali da confrontare (almeno due)

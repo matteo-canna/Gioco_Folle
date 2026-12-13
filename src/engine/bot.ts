@@ -32,7 +32,7 @@ export const BOT_STYLES: { id: BotStyle; label: string; text: string }[] = [
 
 export const DEFAULT_BOT: BotProfile = { level: 'normale', style: 'equilibrato' };
 
-interface Knobs {
+export interface Knobs {
   reserve: number;
   buildReserve: number;
   // probabilità di una scelta sbagliata (comprare, costruire)
@@ -638,7 +638,7 @@ function chooseTradeResponse(state: GameState, ctx: GameContext): Action {
 //  2. squadre: regala al compagno la via che gli chiude un quartiere, a prezzo di costo;
 //  3. compra l'ultima via che gli manca (dal compagno a un prezzo d'amico);
 //  4. mercante: se i soldi non bastano offre una via sparsa più la differenza.
-function tradeCandidates(state: GameState, ctx: GameContext, k: Knobs): Omit<TradeOffer, 'from'>[] {
+export function tradeCandidates(state: GameState, ctx: GameContext, k: Knobs): Omit<TradeOffer, 'from'>[] {
   const me = state.current;
   const player = state.players[me];
   const money = player.money;

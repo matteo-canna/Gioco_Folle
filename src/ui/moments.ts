@@ -108,6 +108,8 @@ export function showNotices(lines: Message[], durationFactor = 1): void {
       }
       el.append(document.createTextNode(text(m)));
     } else el.textContent = text(m);
+    // le frasi del cronista hanno un aspetto loro
+    if (String(m.k).startsWith('cron.')) el.classList.add('cronista');
     box.append(el);
     setTimeout(() => el.remove(), NOTICE_MS / Math.max(durationFactor, 0.5));
   }

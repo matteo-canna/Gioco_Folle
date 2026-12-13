@@ -32,9 +32,13 @@ export interface Settings {
   background: BackgroundId;
   // avvisi di pericolo durante la partita (un avversario sta per chiudere un quartiere, affitti alti)
   alerts: 'on' | 'off';
+  // simboli sui quartieri, per chi non distingue bene i colori
+  symbols: 'on' | 'off';
+  // il cronista commenta i momenti importanti
+  commentator: 'on' | 'off';
 }
 
-export const DEFAULT_SETTINGS: Settings = { lang: 'auto', quality: 'auto', text: 'normale', motion: 'sistema', sfxVolume: 100, musicVolume: 100, background: DEFAULT_BACKGROUND, alerts: 'on' };
+export const DEFAULT_SETTINGS: Settings = { lang: 'auto', quality: 'auto', text: 'normale', motion: 'sistema', sfxVolume: 100, musicVolume: 100, background: DEFAULT_BACKGROUND, alerts: 'on', symbols: 'off', commentator: 'on' };
 
 function volume(v: unknown, fallback: number): number {
   const n = Math.round(Number(v));
@@ -54,6 +58,8 @@ export function parseSettings(raw: string | null): Settings {
       musicVolume: volume(o.musicVolume, DEFAULT_SETTINGS.musicVolume),
       background: BACKGROUNDS.find((b) => b === o.background) ?? DEFAULT_BACKGROUND,
       alerts: o.alerts === 'off' ? 'off' : 'on',
+      symbols: o.symbols === 'on' ? 'on' : 'off',
+      commentator: o.commentator === 'off' ? 'off' : 'on',
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -77,6 +83,7 @@ export function applySettings(s: Settings): void {
   const root = document.documentElement;
   root.dataset.text = s.text;
   root.dataset.motion = s.motion;
+  root.dataset.symbols = s.symbols;
   setLang(resolveLang(s.lang));
 }
 
@@ -97,6 +104,10 @@ function dialogHtml(s: Settings): string {
         <p class="hint">${t('settings.motionHint')}</p></fieldset>
       <fieldset><legend>${t('settings.alerts')}</legend>${radios('alerts', [{ id: 'on', label: t('settings.alerts.on') }, { id: 'off', label: t('settings.alerts.off') }], s.alerts)}
         <p class="hint">${t('settings.alertsHint')}</p></fieldset>
+      <fieldset><legend>${t('settings.commentator')}</legend>${radios('commentator', [{ id: 'on', label: t('settings.commentator.on') }, { id: 'off', label: t('settings.commentator.off') }], s.commentator)}
+        <p class="hint">${t('settings.commentatorHint')}</p></fieldset>
+      <fieldset><legend>${t('settings.colorblind')}</legend>${radios('symbols', [{ id: 'on', label: t('settings.colorblind.on') }, { id: 'off', label: t('settings.colorblind.off') }], s.symbols)}
+        <p class="hint">${t('settings.colorblindHint')}</p></fieldset>
       <fieldset><legend>${t('settings.background')}</legend>${radios('background', BACKGROUNDS.map((b) => ({ id: b, label: t(`settings.background.${b}` as MsgKey) })), s.background)}</fieldset>
       <fieldset><legend>${t('settings.quality')}</legend>${radios(
         'quality',

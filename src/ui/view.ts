@@ -3,7 +3,7 @@ import { toolIcon } from './mapTools';
 // Funzioni di rendering: trasformano lo stato del motore in HTML.
 import { board, cards, currentBoard } from '../data';
 import { boardArt } from './boardArt';
-import { actingPlayer, findCard, gameCards, BOT_LEVELS, MAX_COUNTERS, tradeCompletions, BOT_STYLES, canTakeLoan, completeGroups, computeRent, debtOptions, heroBuildCost, heroBuyPrice, heroForPlayer, heroJailFine, landmarkPrice, liquidationValue, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, loanDebtFor, MIN_BID, minRaise, netWorth, ownsWholeGroup, sharePrice, sharesOf, transferInterest, unmortgageCost, FOUNTAIN_FACTOR, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type BotProfile, type GameState, type LandmarkId, type Space, type TradeSide } from '../engine';
+import { actingPlayer, findCard, gameCards, BOT_LEVELS, MAX_COUNTERS, tradeCompletions, tradeVerdict, BANKER_TIP, BOT_STYLES, canTakeLoan, completeGroups, computeRent, debtOptions, heroBuildCost, heroBuyPrice, heroForPlayer, heroJailFine, landmarkPrice, liquidationValue, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, loanDebtFor, MIN_BID, minRaise, netWorth, ownsWholeGroup, sharePrice, sharesOf, transferInterest, unmortgageCost, FOUNTAIN_FACTOR, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type BotProfile, type GameState, type LandmarkId, type Space, type TradeSide } from '../engine';
 import { appearanceOf, characterImg, inkOn, playerColor, playerMarks } from './characters';
 import { deckName, cardOption, cardText, spaceName, t, text, tn, type MsgKey } from '../i18n';
 
@@ -84,6 +84,17 @@ export function groupColor(space: Space): string | null {
   return board.groups.find((g) => g.id === space.group)?.color ?? null;
 }
 
+// Un simbolo per quartiere, per chi non distingue bene i colori: si vede solo con l'impostazione
+// "Simboli sui quartieri" (attributo data-symbols della pagina, letto dal CSS).
+export const GROUP_SYMBOLS = ['●', '▲', '■', '◆', '★', '✚', '♥', '♣', '⬟', '✦', '☾', '♠'] as const;
+export function groupSymbol(groupId: string): string {
+  const i = board.groups.findIndex((g) => g.id === groupId);
+  return i < 0 ? '' : GROUP_SYMBOLS[i % GROUP_SYMBOLS.length];
+}
+function symbolHtml(space: Space): string {
+  return space.type === 'property' ? `<span class="gsym" aria-hidden="true">${groupSymbol(space.group)}</span>` : '';
+}
+
 // Case e palazzo come piccoli segni dentro la fascia colorata, come sul tabellone vero.
 function housePips(houses: number): string {
   if (houses <= 0) return '';
@@ -145,7 +156,7 @@ export function renderBoard(state: GameState, selected: string | null): string {
     return `
       <button class="space ${state.event && space.type === 'property' && space.group === state.event.group ? 'district-event' : ''} ${state.auction?.spaceId === space.id ? 'under-auction' : ''} ${side(i)} t-${space.type} ${own ? 'owned' : ''} ${selected === space.id ? 'selected' : ''} ${own?.mortgaged ? 'mortgaged' : ''}"
         style="grid-row:${row};grid-column:${col}${own ? `;--own:${ownColor}` : ''}" data-space="${space.id}" tabindex="${space.id === stop ? 0 : -1}" aria-label="${escapeHtml(label)}">
-        ${color ? `<span class="band" style="background:${color}">${housePips(own?.houses ?? 0)}${space.type === 'property' && state.landmarks?.[space.group] ? `<span class="lm" title="${t(`landmarkName.${state.landmarks[space.group].id}` as MsgKey)}">${LANDMARK_ICONS[state.landmarks[space.group].id]}</span>` : ''}</span>` : ''}
+        ${color ? `<span class="band" style="background:${color}">${symbolHtml(space)}${housePips(own?.houses ?? 0)}${space.type === 'property' && state.landmarks?.[space.group] ? `<span class="lm" title="${t(`landmarkName.${state.landmarks[space.group].id}` as MsgKey)}">${LANDMARK_ICONS[state.landmarks[space.group].id]}</span>` : ''}</span>` : ''}
         ${owner}
         ${icon}
         <span class="name">${escapeHtml(spaceName(space.id))}</span>
@@ -297,7 +308,7 @@ export function renderSpaceDetails(state: GameState, spaceId: string): string {
 
   return `
     <div class="details">
-      <h3>${groupColor(space) ? `<span class="dot" style="background:${groupColor(space)}"></span>` : ''}${escapeHtml(spaceName(space.id))}</h3>
+      <h3>${groupColor(space) ? `<span class="dot" style="background:${groupColor(space)}"></span>${symbolHtml(space)}` : ''}${escapeHtml(spaceName(space.id))}</h3>
       ${lines.join('')}
       ${buttons.length ? `<div class="actions">${buttons.join('')}</div>` : ''}
     </div>`;
@@ -314,7 +325,7 @@ export function renderPlayers(state: GameState): string {
           const o = state.ownership[s.id];
           const c = groupColor(s) ?? '#8a948d';
           const label = `${spaceName(s.id)}${o.mortgaged ? ` (${t('space.mortgaged')})` : ''}${o.houses ? `, ${housesText(o.houses)}` : ''}`;
-          return `<button class="chip ${o.mortgaged ? 'mortgaged' : ''}" data-space="${s.id}" style="--g:${c}" aria-label="${escapeHtml(label)}">${escapeHtml(spaceName(s.id))}${o.houses ? ` <span class="chip-houses">${o.houses === 5 ? toolIcon('cube') : toolIcon('cube') + o.houses}</span>` : ''}</button>`;
+          return `<button class="chip ${o.mortgaged ? 'mortgaged' : ''}" data-space="${s.id}" style="--g:${c}" aria-label="${escapeHtml(label)}">${symbolHtml(s)}${escapeHtml(spaceName(s.id))}${o.houses ? ` <span class="chip-houses">${o.houses === 5 ? toolIcon('cube') : toolIcon('cube') + o.houses}</span>` : ''}</button>`;
         })
         .join('');
       const active = p.id === state.current && state.phase !== 'gameOver';
@@ -326,6 +337,7 @@ export function renderPlayers(state: GameState): string {
             <strong>${p.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(p.name)}</strong>
             ${active ? `<span class="badge">${t('player.onTurn')}</span>` : ''}
             ${p.team !== undefined ? `<span class="badge team">${t('team.label', { n: p.team + 1 })}</span>` : ''}
+            ${state.banker === p.id && state.rules?.bankerRole ? `<span class="badge banker" title="${escapeHtml(t('banker.hint', { amount: money(BANKER_TIP) }))}">${t('banker.badge')}</span>` : ''}
             ${(p.loan ?? 0) > 0 ? `<span class="badge loan">${t('loan.badge', { amount: money(p.loan!) })}</span>` : ''}
             <span class="money ${p.money < 0 ? 'negative' : ''}" title="${t('player.cash')}">${money(p.money)}</span>
           </div>
@@ -336,6 +348,7 @@ export function renderPlayers(state: GameState): string {
           </div>
           ${state.rules?.heroes && !p.bankrupt ? `<div class="hero-note">${toolIcon('trophy')} ${escapeHtml(t(`hero.${heroForPlayer(p).id}` as MsgKey))}</div>` : ''}
           ${p.jailCards.length ? `<div class="status">${toolIcon('card')} ${tn('player.jailCards', p.jailCards.length)}</div>` : ''}
+          ${state.secretGoals?.[p.id]?.doneRound !== undefined ? `<div class="status secret-done">🎯 ${escapeHtml(t('secret.badge', { goal: t(`goal.${state.secretGoals[p.id].id}` as MsgKey) }))}</div>` : ''}
           ${owned ? `<div class="chips">${owned}</div>` : ''}
         </div>`;
     })
@@ -574,13 +587,30 @@ export interface TradeDraft {
 // Chi completa quale quartiere se lo scambio va in porto: la cosa da guardare prima di accettare.
 export function tradeSummaryHtml(state: GameState, offer: { from: number; to: number; give: TradeSide; get: TradeSide }): string {
   const done = tradeCompletions(state, { board, cards }, offer);
-  if (!done.length) return `<p class="trade-note">${t('trade.noCompletion')}</p>`;
+  if (!done.length) return `<p class="trade-note">${t('trade.noCompletion')}</p>${tradeVerdictHtml(state, offer)}`;
   return done
     .map((d) => {
       const g = board.groups.find((x) => x.id === d.group)!;
       return `<p class="trade-note complete" style="--g:${g.color}">${t('trade.completes', { name: `<strong>${escapeHtml(state.players[d.player].name)}</strong>`, group: `<strong>${escapeHtml(g.name)}</strong>` })}</p>`;
     })
-    .join('');
+    .join('') + tradeVerdictHtml(state, offer);
+}
+
+// Parere del banchiere (o del banchiere di turno, se c'è) su uno scambio tra persone:
+// guarda se chi lo riceve, ragionando bene, lo accetterebbe.
+export function tradeVerdictHtml(state: GameState, offer: { from: number; to: number; give: TradeSide; get: TradeSide }): string {
+  const empty = (x: TradeSide) => !x.money && !x.spaces.length && !(x.jailCards ?? 0) && !(x.shares?.length ?? 0);
+  if (empty(offer.give) && empty(offer.get)) return '';
+  if (state.players[offer.to]?.isBot) return '';
+  let verdict: 'fair' | 'unfair';
+  try {
+    verdict = tradeVerdict(state, { board, cards }, offer);
+  } catch {
+    return '';
+  }
+  const banker = state.rules?.bankerRole && state.banker != null ? state.players[state.banker] : null;
+  const who = banker ? `${escapeHtml(banker.name)} (${t('banker.badge')})` : t('fair.banker');
+  return `<p class="trade-verdict ${verdict}">⚖️ <strong>${who}</strong>: ${t(verdict === 'fair' ? 'fair.fair' : 'fair.unfair', { name: escapeHtml(state.players[offer.to].name) })}</p>`;
 }
 
 function tradeableSpaces(state: GameState, owner: number): string[] {
@@ -606,7 +636,7 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
         const sp = board.spaces.find((s) => s.id === id)!;
         const c = groupColor(sp) ?? '#999';
         return `<label class="pick"><input type="checkbox" data-trade="${side}-space" value="${id}" ${chosen.includes(id) ? 'checked' : ''}>
-          <span class="dot" style="background:${c}"></span>${escapeHtml(spaceName(sp.id))}${state.ownership[id].mortgaged ? ` (${t('space.mortgaged')})` : ''}</label>`;
+          <span class="dot" style="background:${c}"></span>${symbolHtml(sp)}${escapeHtml(spaceName(sp.id))}${state.ownership[id].mortgaged ? ` (${t('space.mortgaged')})` : ''}</label>`;
       })
       .join('');
   };
@@ -657,6 +687,7 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
         ${extras(other.id, 'get')}
       </fieldset>
     </div>
+    ${d.counter ? '' : `<button type="button" class="link fair-trade" data-action="fairTrade">${t('fair.button')}</button>`}
     <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>
     <div class="actions">
       <button class="primary" type="submit">${d.counter ? t('btn.sendCounter') : t('btn.propose')}</button>

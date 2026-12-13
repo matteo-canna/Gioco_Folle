@@ -76,12 +76,14 @@ describe('versioni del salvataggio', () => {
 });
 
 describe('annulla', () => {
-  it('si annullano acquisti e case, mai lanci, aste o scambi', () => {
+  it('si annullano acquisti, case, rinunce e fine turno, mai lanci, aste o scambi', () => {
     expect(isUndoable({ type: 'buy' })).toBe(true);
     expect(isUndoable({ type: 'build', spaceId: 'x' })).toBe(true);
     expect(isUndoable({ type: 'roll' })).toBe(false);
     expect(isUndoable({ type: 'bid', amount: 10 })).toBe(false);
-    expect(isUndoable({ type: 'endTurn' })).toBe(false);
+    // passare il turno o rinunciare si annulla finché il prossimo non ha giocato
+    expect(isUndoable({ type: 'endTurn' })).toBe(true);
+    expect(isUndoable({ type: 'decline' })).toBe(true);
     expect(isUndoable({ type: 'acceptTrade' })).toBe(false);
   });
 });

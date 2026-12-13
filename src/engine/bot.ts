@@ -820,3 +820,29 @@ export function chooseBotAction(state: GameState, ctx: GameContext): Action {
       throw new Error('La partita è finita');
   }
 }
+
+// ---------- scambio giusto suggerito dal banchiere ----------
+
+// Il banchiere (un computer difficile ed equilibrato) cerca per `from` uno scambio utile che
+// l'altro, se ragionasse come lui, accetterebbe: la prima proposta che passa il suo giudizio.
+// Restituisce null se adesso non vede scambi sensati.
+export function fairTrade(state: GameState, ctx: GameContext, from: number, profile: BotProfile = { level: 'difficile', style: 'equilibrato' }): Omit<TradeOffer, 'from'> | null {
+  const base = structuredClone(state);
+  base.current = from;
+  base.trade = null;
+  base.players[from] = { ...base.players[from], bot: profile };
+  for (const offer of tradeCandidates(base, ctx, botKnobs(profile))) {
+    if (recentlyRejected(state, from, offer)) continue;
+    if (tradeVerdict(state, ctx, { ...offer, from }, profile) === 'fair') return offer;
+  }
+  return null;
+}
+
+// Parere del banchiere su uno scambio: "fair" se chi lo riceve, ragionando come il banchiere,
+// lo accetterebbe; altrimenti "unfair".
+export function tradeVerdict(state: GameState, ctx: GameContext, offer: TradeOffer, profile: BotProfile = { level: 'difficile', style: 'equilibrato' }): 'fair' | 'unfair' {
+  const s = structuredClone(state);
+  s.trade = { ...offer, give: { ...offer.give, spaces: [...offer.give.spaces] }, get: { ...offer.get, spaces: [...offer.get.spaces] }, counters: MAX_COUNTERS };
+  s.players[offer.to] = { ...s.players[offer.to], bot: profile };
+  return chooseTradeResponse(s, ctx).type === 'acceptTrade' ? 'fair' : 'unfair';
+}

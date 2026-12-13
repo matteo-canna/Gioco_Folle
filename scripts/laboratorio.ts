@@ -1,7 +1,7 @@
 // Laboratorio di simulazione (C16) e confronto computer con e senza piani (C6).
 // Separato dalla suite veloce: si lancia a mano.
 //
-// Uso: npm run laboratorio -- [--semi 100] [--piani 30] [--riferimento docs/laboratorio-ciclo-2.json] [--uscita docs/laboratorio-ciclo-2]
+// Uso: npm run laboratorio -- [--semi 100] [--piani 30] [--profondi 10] [--riferimento docs/laboratorio-ciclo-2.json] [--uscita docs/laboratorio-ciclo-2]
 //   --semi N         semi per città e numero di giocatori (3 città × 3 numeri × N; 100 = 900 partite)
 //                    giocate due volte: regole classiche e regole della campagna (progetti + catene)
 //   --piani N        semi per città nel confronto con e senza piani (coppie di partite)
@@ -17,6 +17,8 @@ const arg = (name: string, fallback: string) => {
 };
 const SEEDS = Number(arg('semi', '100'));
 const PLAN_SEEDS = Number(arg('piani', '30'));
+// ciclo 3: partite con i controlli profondi (battute e vista privata a ogni mossa), per città e giocatori
+const DEEP_SEEDS = Number(arg('profondi', '10'));
 const REF = arg('riferimento', '');
 const OUT = arg('uscita', 'docs/laboratorio-ciclo-2');
 
@@ -27,6 +29,7 @@ const tick = (label: string) => (done: number, total: number) => {
 const classic = runLab({ seeds: SEEDS }, tick('classica'));
 const campaign = runLab({ seeds: SEEDS, rules: { projects: true, chains: true } }, tick('campagna'));
 const plans = comparePlans(PLAN_SEEDS);
+const deep = runLab({ seeds: DEEP_SEEDS, rules: { projects: true, chains: true, secretGoals: true, secretAuctions: true }, deep: true }, tick('controlli profondi'));
 const totalMs = performance.now() - t0;
 
 const sClassic = summarize(classic);
@@ -133,8 +136,19 @@ ${plans.games} coppie di partite (${PLAN_SEEDS} semi per città), 4 computer nor
 campagna attive: due con piani e due senza, a posti alternati. Il riferimento sono le stesse partite con tutti senza piani.
 
 ${planTable(plans)}
+
+## Controlli profondi del ciclo 3: battute e vista privata
+
+${deep.games.length} partite (${DEEP_SEEDS} semi per città e numero di giocatori) con progetti, catene, obiettivi segreti e aste
+segrete: a ogni mossa si controlla che le battute di \`describeStep\` tornino con lo stato (soldi, piatto, passaggi di
+proprietà, momenti forti, id) e che la vista privata di chi muove dica il vero senza segreti degli altri
+(\`checkBeats\`, \`checkPrivateView\` in \`src/analysis/invariants.ts\`). Mosse controllate: ${deep.games.reduce((a, g) => a + g.actions, 0)}.
+
+Anomalie:
+
+${anomalies(deep)}
 `;
 
 writeFileSync(`${OUT}.md`, md);
-writeFileSync(`${OUT}.json`, JSON.stringify({ seeds: SEEDS, planSeeds: PLAN_SEEDS, classic: sClassic, campaign: sCampaign, plans, anomalies: { classic: classic.anomalies, campaign: campaign.anomalies } }, null, 1));
+writeFileSync(`${OUT}.json`, JSON.stringify({ seeds: SEEDS, planSeeds: PLAN_SEEDS, classic: sClassic, campaign: sCampaign, plans, deep: { games: deep.games.length, actions: deep.games.reduce((a, g) => a + g.actions, 0), anomalies: deep.anomalies }, anomalies: { classic: classic.anomalies, campaign: campaign.anomalies } }, null, 1));
 console.log(md);

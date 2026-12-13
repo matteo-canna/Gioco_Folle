@@ -107,11 +107,16 @@ oltre 50 ms (PerformanceObserver \`longtask\`); "parte sincrona" è il tempo pi�
 mossa (applyAction + battute + ritmo). Senza Worker la previsione e l'indice del replay si calcolano nella pagina
 (l'indice a pezzi da 8 ms).
 
-| CPU | Motore | Modo | Mosse | Blocchi > 50 ms | Blocco più lungo | Parte sincrona max | Mossa del computer p50 / p95 | describeStep p50 / p95 | Apertura replay |
-|---|---|---|---|---|---|---|---|---|---|
+| CPU | Motore | Modo | Mosse | Blocchi > 50 ms | Blocco più lungo | Parte sincrona max | Mossa del computer p50 / p95 | describeStep p50 / p95 | Previsione p50 / p95 | Salvataggio p50 / p95 | Apertura replay |
+|---|---|---|---|---|---|---|---|---|---|---|---|
 ${turns
-  .map(({ rate, worker, r }) => `| ÷${rate} | ${worker ? 'Worker' : 'pagina'} | ${r.mode} | ${r.steps} | ${r.longTasks.length} | ${r.longTasks.length ? f(Math.max(...r.longTasks)) : '—'} | ${f(r.maxSyncMs)} | ${f(quantile(r.botRoundTrip, 0.5))} / ${f(quantile(r.botRoundTrip, 0.95))} | ${f(quantile(r.describe, 0.5))} / ${f(quantile(r.describe, 0.95))} | ${r.replayOpenMs.map(f).join(', ')} |`)
+  .map(({ rate, worker, r }) => `| ÷${rate} | ${worker ? 'Worker' : 'pagina'} | ${r.mode} | ${r.steps} | ${r.longTasks.length} | ${r.longTasks.length ? f(Math.max(...r.longTasks)) : '—'} | ${f(r.maxSyncMs)} | ${f(quantile(r.botRoundTrip, 0.5))} / ${f(quantile(r.botRoundTrip, 0.95))} | ${f(quantile(r.describe, 0.5))} / ${f(quantile(r.describe, 0.95))} | ${f(quantile(r.forecastMs, 0.5))} / ${f(quantile(r.forecastMs, 0.95))} | ${f(quantile(r.saveMs, 0.5))} / ${f(quantile(r.saveMs, 0.95))} | ${r.replayOpenMs.map(f).join(', ')} |`)
   .join('\n')}
+
+Campioni per riga: mossa del computer e describeStep una volta per mossa; previsione (attesa per intero, 200
+simulazioni) e salvataggio per la ripresa (\`ResumeWriter\`: testo del record + \`localStorage\` con copia
+precedente) una volta ogni 10 mosse; replay una volta per partita. Con il motore in background la previsione non
+occupa la pagina (il tempo è l'attesa del risultato); nella pagina blocca per tutta la sua durata.
 `;
 writeFileSync(OUT, md);
 console.log(md);

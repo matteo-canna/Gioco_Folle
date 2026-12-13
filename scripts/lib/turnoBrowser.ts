@@ -8,6 +8,7 @@ import { applyAction, createGame, type Action, type GameContext, type GameState 
 import { describeStep } from '../../src/engine/beats';
 import { paceStep } from '../../src/engine/pace';
 import { createEngineClient } from '../../src/analysis/engineClient';
+import { localRecord, ResumeWriter } from '../../src/progression/resume';
 import '../../src/engine/cityRules';
 
 export interface TurnResult {
@@ -18,6 +19,9 @@ export interface TurnResult {
   botRoundTrip: number[];
   describe: number[];
   replayOpenMs: number[];
+  // ciclo 3 (L13): previsione attesa per intero (ogni 10 mosse) e salvataggio per la ripresa
+  forecastMs: number[];
+  saveMs: number[];
 }
 
 async function turno(useWorker: boolean, seeds: number, maxSteps: number): Promise<TurnResult> {
@@ -31,6 +35,10 @@ async function turno(useWorker: boolean, seeds: number, maxSteps: number): Promi
   const botRoundTrip: number[] = [];
   const describe: number[] = [];
   const replayOpenMs: number[] = [];
+  const forecastMs: number[] = [];
+  const saveMs: number[] = [];
+  // salvataggio come la pagina: una scrittura ogni 10 mosse si misura per intero (testo + archivio)
+  const writer = new ResumeWriter(localStorage, { minGapMs: 0 });
   for (const city of ['lago', 'alpi', 'venti']) {
     const ctx: GameContext = { board: boardChoice(city).data, cards };
     for (let seed = 1; seed <= seeds; seed++) {
@@ -53,6 +61,14 @@ async function turno(useWorker: boolean, seeds: number, maxSteps: number): Promi
         actions.push(a);
         s = next;
         steps++;
+        if (actions.length % 10 === 0) {
+          const t4 = performance.now();
+          writer.push(localRecord('local', city, initial, actions, s, 0));
+          saveMs.push(performance.now() - t4);
+          const t5 = performance.now();
+          await engine.forecast(s, ctx, 0, {}, { key: 'previsione-misura' }).catch(() => null);
+          forecastMs.push(performance.now() - t5);
+        }
         // un fotogramma: la pagina disegna
         await new Promise((ok) => requestAnimationFrame(() => ok(null)));
       }
@@ -64,7 +80,8 @@ async function turno(useWorker: boolean, seeds: number, maxSteps: number): Promi
   await new Promise((ok) => setTimeout(ok, 100));
   obs.disconnect();
   engine.dispose();
-  return { mode, steps, longTasks, maxSyncMs, botRoundTrip, describe, replayOpenMs };
+  writer.clear();
+  return { mode, steps, longTasks, maxSyncMs, botRoundTrip, describe, replayOpenMs, forecastMs, saveMs };
 }
 
 (globalThis as unknown as { __turno: typeof turno }).__turno = turno;

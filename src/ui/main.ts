@@ -1076,7 +1076,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         ${mode === '3d' ? `<button class="leave-film" data-action="cinema">${toolIcon('backward')} ${t('tools.return')}</button>` : ''}
       </div>
       <aside class="side" aria-label="${t('side.label')}">
-        <button class="drawer-close" data-action="drawer">✕ ${t('btn.close')}</button>
+        <button class="drawer-close" data-action="drawer">${toolIcon('close')} ${t('btn.close')}</button>
         <div class="view-buttons in-drawer"></div>
         <div class="hud"></div>
         <div class="players-list"></div>

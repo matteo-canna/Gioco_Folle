@@ -228,7 +228,7 @@ function myRulesHtml(): string {
   return loadMyRules()
     .map(
       (r, i) => `<label class="preset mine"><input type="radio" name="preset" value="mine:${i}"><span><strong>${escapeHtml(r.name)}</strong></span>
-        <button type="button" class="link mine-delete" data-myrules-delete="${i}" aria-label="${escapeHtml(t('myrules.delete', { name: r.name }))}">✕</button></label>`,
+        <button type="button" class="link mine-delete" data-myrules-delete="${i}" aria-label="${escapeHtml(t('myrules.delete', { name: r.name }))}">${toolIcon('close')}</button></label>`,
     )
     .join('');
 }
@@ -513,8 +513,8 @@ export function renderSetup(
               <label class="check"><input type="checkbox" name="secretGoals"> ${t('rules.secretGoals', { amount: `${money} ${SECRET_GOAL_BONUS}` })}</label>
               </fieldset>
               <fieldset class="rules-group"><legend>${t('rulesGroup.deals')}</legend><p class="hint">${t('rulesGroup.dealsHint')}</p>
-              <label class="check" data-city-rule><input type="checkbox" name="projects"> ${t('town.projects')}</label>
-              <label class="check" data-city-rule><input type="checkbox" name="chains"> ${t('town.chains')}</label>
+              <label class="check" data-city-rule><input type="checkbox" name="projects"> ${toolIcon('project')} ${t('town.projects')}</label>
+              <label class="check" data-city-rule><input type="checkbox" name="chains"> ${toolIcon('chain')} ${t('town.chains')}</label>
               <label class="check"><input type="checkbox" name="shares"> ${toolIcon('chart')} ${t('rules.shares', { n: SHARES_PER_GROUP, pct: Math.round(SHARE_CUT * 100) })}</label>
               <label class="check"><input type="checkbox" name="landmarks"> ${toolIcon('vault')} ${t('rules.landmarks')}</label>
               <label class="check"><input type="checkbox" name="fastAuctions"> ${toolIcon('istantanea')} ${t('rules.fastAuctions')}</label>

@@ -262,7 +262,7 @@ export function renderSpaceCard(state: GameState, spaceId: string): string {
   const space = board.spaces.find((s) => s.id === spaceId);
   if (!space) return '';
   return `<div class="space-card" role="dialog" aria-label="${escapeHtml(spaceName(space.id))}">
-    <button class="card-close" data-action="closeCard" aria-label="${t('card.close')}">✕</button>
+    <button class="card-close" data-action="closeCard" aria-label="${t('card.close')}">${toolIcon('close')}</button>
     ${postcard(space.type === 'card' ? space.deck : space.type,groupColor(space))}
     ${renderSpaceDetails(state, spaceId)}
   </div>`;
@@ -777,7 +777,7 @@ export function renderOverviewModal(state: GameState): string {
     <div class="info-modal" role="dialog" aria-modal="true" aria-label="${t('overview.title')}" data-modal-box>
       <div class="info-modal-head">
         <h3>${toolIcon('chart')} ${t('overview.title')}</h3>
-        <button type="button" class="card-close" data-action="closeModal" aria-label="${t('btn.close')}">✕</button>
+        <button type="button" class="card-close" data-action="closeModal" aria-label="${t('btn.close')}">${toolIcon('close')}</button>
       </div>
       <div class="overview-wrap">
         <table class="overview-table">
@@ -814,7 +814,7 @@ export function renderShortcutsModal(): string {
     <div class="info-modal shortcuts-modal" role="dialog" aria-modal="true" aria-label="${t('shortcuts.title')}" data-modal-box>
       <div class="info-modal-head">
         <h3>⌨️ ${t('shortcuts.title')}</h3>
-        <button type="button" class="card-close" data-action="closeModal" aria-label="${t('btn.close')}">✕</button>
+        <button type="button" class="card-close" data-action="closeModal" aria-label="${t('btn.close')}">${toolIcon('close')}</button>
       </div>
       <ul class="shortcuts-list">
         ${rows.map(([key, msg]) => `<li><kbd>${key}</kbd><span>${t(msg)}</span></li>`).join('')}

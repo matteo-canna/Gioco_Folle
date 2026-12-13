@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campionario • Gioco Folle!</title>
+  <link rel="stylesheet" href="./src/ui/style.css">
+  <style>
+    @font-face { font-family: Fraunces; src: url('./fonts/fraunces.woff2'); font-weight: 100 900 }
+    @font-face { font-family: 'Plus Jakarta Sans'; src: url('./fonts/plus-jakarta-sans.woff2'); font-weight: 200 800 }
+    main { max-width: 64rem; margin: auto; padding: var(--gap-l) }
+    section { padding: var(--gap-xl); border-radius: var(--radius-l); background: var(--panel); margin-block: var(--gap-l) }
+    h1,h2 { font-family: var(--font-title) }
+    ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(6rem,1fr)); gap: var(--gap-m) }
+    li { display: grid; justify-items: center; gap: var(--gap-xs); font-size: .875rem }
+    .actions { justify-content: start }
+  </style>
+</head>
+<body>
+  <main><h1>Gioco Folle! · Campionario</h1></main>
+  <script type="module">
+    import {paths, toolIcon} from './src/ui/mapTools.ts';
+    for (const paper of [false,true]) {
+      document.querySelector('main').insertAdjacentHTML('beforeend', `
+        <section class="${paper ? 'paper-surface' : ''}">
+          <h2>${paper ? 'Carta' : 'Feltro'}</h2>
+          <div class="actions">
+            <button class="primary">Compra · 240 €</button>
+            <button>Passa</button>
+            <button class="danger">Abbandona</button>
+            <button disabled>Costruisci</button>
+            <label><input type="checkbox" checked> Progetti cittadini</label>
+          </div>
+          <ul>${Object.keys(paths).map(key=>'<li>'+toolIcon(key)+key+'</li>').join('')}</ul>
+        </section>`);
+    }
+  </script>
+</body>
+</html>

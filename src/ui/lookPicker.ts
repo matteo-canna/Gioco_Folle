@@ -1,3 +1,4 @@
+import { toolIcon } from './mapTools';
 // Scelta della pedina nella schermata iniziale: una finestra (dialog) che si apre sopra la pagina,
 // con la figurina grande, le 20 pedine illustrate come tessere da toccare e il colore.
 // In alto si passa da un giocatore all'altro senza chiudere.
@@ -62,7 +63,7 @@ export function pickerDialogHtml(): string {
       <div class="look-editor">
         <header class="look-head">
           <h2 id="look-title">${t('look.title')}</h2>
-          <button type="button" class="look-close" data-look-close aria-label="${t('look.close')}">✕</button>
+          <button type="button" class="look-close" data-look-close aria-label="${t('look.close')}">${toolIcon('close')}</button>
           <div class="look-seats" role="group" aria-label="${t('look.seats')}"></div>
         </header>
         <div class="look-body">

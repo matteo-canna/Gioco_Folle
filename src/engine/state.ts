@@ -4,6 +4,8 @@ import type { BoardData, CardsData, DeckId } from './types';
 import { deckCards, gameCards } from './cards';
 import { rngStep, type Rng } from './dice';
 import type { Message } from '../i18n';
+import type { ChainsState, ProjectState } from '../contracts/cycle2';
+import { initProjects } from './projects';
 
 export type LogLine = string | Message;
 
@@ -114,6 +116,10 @@ export interface GameRules {
   // banchiere di turno: il primo che fallisce resta in gioco come banchiere e a ogni giro dà
   // BANKER_TIP a chi è più indietro (regola facoltativa)
   bankerRole?: boolean;
+  // progetti cittadini (campagna, C3): contributi a tre fasi con benefici solo con questa regola
+  projects?: boolean;
+  // catene di conseguenze (campagna, C4): scelte con effetti ritardati da carte ed eventi
+  chains?: boolean;
 }
 
 // Mancia del banchiere di turno, a ogni giro, a chi ha il patrimonio più basso.
@@ -347,6 +353,10 @@ export interface GameState {
   secretGoals?: SecretGoal[];
   // banchiere di turno: il primo giocatore fallito (regola facoltativa)
   banker?: number | null;
+  // progetti cittadini (solo con rules.projects)
+  projects?: Record<string, ProjectState>;
+  // catene di conseguenze (solo con rules.chains)
+  chains?: ChainsState;
 }
 
 // Numeri raccolti durante la partita per il riepilogo finale.
@@ -489,6 +499,8 @@ export function createGame(players: (string | PlayerSetup)[], gameCtx: GameConte
     rngState: holder.rngState,
   };
   if (fullRules.quickStart) dealProperties(state, ctx);
+  if (fullRules.projects) state.projects = initProjects(ctx);
+  if (fullRules.chains) state.chains = { pending: [], scheduled: [], resolved: [] };
   state.rngState = holder.rngState;
   // le carte obiettivo dipendono solo dal seme: non toccano dadi e mazzi
   if (fullRules.secretGoals) state.secretGoals = dealSecretGoals(state.players.length, ctx, holder.seed ?? 0);

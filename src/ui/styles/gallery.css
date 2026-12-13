@@ -210,3 +210,18 @@ dialog.atlas, dialog.gallery {
   .game2d .board .space .name { margin-block: auto; }
   .game2d .board .space.corner .name { margin: 0; }
 }
+.game2d .stage > .board { touch-action: none; user-select: none; }
+.game2d .paper-reset:not([hidden]) {
+  position: absolute;
+  z-index: 8;
+  right: var(--gap-s);
+  top: var(--gap-s);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-s);
+}

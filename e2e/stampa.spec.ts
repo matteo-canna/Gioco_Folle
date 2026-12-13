@@ -34,3 +34,33 @@ for (const locale of ['it-IT', 'en-US', 'es-ES']) {
     }
   });
 }
+
+test('zoom 2D con due dita, trascinamento e ritorno alla vista intera', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await apri(page, { 'sdrogopoli-vista': '2d' });
+  await nuovaPartita(page);
+  const board = page.locator('.game2d .stage > .board');
+  const box = (await board.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...offsets: number[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: offsets.map((dx, id) => ({ id, x: x + dx, y })) });
+  await touch('touchStart', -40, 40);
+  await touch('touchMove', -80, 80);
+  await touch('touchEnd');
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeGreaterThan(box.width * 1.8);
+  const left = (await board.boundingBox())!.x;
+  await touch('touchStart', 0);
+  await touch('touchMove', 60);
+  await touch('touchEnd');
+  await expect.poll(async () => (await board.boundingBox())!.x).toBeGreaterThan(left + 30);
+  await expect(page.locator('.space-card')).toHaveCount(0);
+  await page.locator('.paper-reset').click();
+  await expect(board).toHaveCSS('transform', 'none');
+  await page.keyboard.press('+');
+  await expect(page.locator('.paper-reset')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('0');
+  await expect(board).toHaveCSS('transform', 'none');
+});

@@ -1,3 +1,4 @@
+import { PaperView } from './paperView';
 import { ReplayIndex } from '../analysis/replayIndex';
 import { specGameFrom,recordSpecGame } from '../progression/specializations';
 import { tradeVerdict } from '../engine';
@@ -68,6 +69,7 @@ const ctx: GameContext = { board, cards };
 function useBoard(id: string | undefined | null): void {
   ctx.board = setBoard(id);
 }
+const paperView = new PaperView();
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
 type ViewMode = '3d' | '2d';
@@ -476,6 +478,7 @@ function myTurn(s: GameState): boolean {
 // ---------- schermata iniziale ----------
 
 function showSetup(): void {
+  paperView.reset();
   clearMoveEffects();
   destroy3d();
   const s = session.state;
@@ -1026,7 +1029,8 @@ app.addEventListener('keydown', (e) => {
     if (!nextBtn) return;
     space.tabIndex = -1;
     nextBtn.tabIndex = 0;
-    nextBtn.focus();
+    nextBtn.focus({ preventScroll: true });
+    paperView.reveal(nextBtn);
     return;
   }
   if (board3d?.cinema) return;
@@ -1163,11 +1167,13 @@ function render2d(s: GameState): void {
     renderBoardBox(s, selected),
     '2d',
   );
+  paperView.mount(app.querySelector<HTMLElement>('.stage > .board')!);
   fillPanels(s);
 }
 
 let loading3d = false;
 function render3d(s: GameState): void {
+  paperView.reset();
   // la scena 3D si crea una sola volta: ridisegniamo solo i pannelli HTML
   if (!board3d) {
     if (!app.querySelector('.game3d .board3d')) app.innerHTML = gameShell(`<div class="board3d" tabindex="0" role="region" aria-label="${t('board3d.label')}"><p class="loading-3d">${t('board3d.loading')}</p></div>`, '3d');

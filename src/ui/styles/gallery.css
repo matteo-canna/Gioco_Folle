@@ -147,3 +147,40 @@ dialog.atlas, dialog.gallery {
 .replay-dialog output{overflow-wrap:anywhere}
 .game .city-tasks summary:focus-visible,.game .finance summary:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
 [data-city-rule][hidden]{display:none}
+
+/* In orizzontale il lato corto serve al tabellone. La barra scorre separatamente. */
+@media (min-width: 600px) and (max-width: 900px) and (max-height: 480px) and (orientation: landscape) {
+  .game:is(.game2d,.game3d):not(.cinema) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(248px, 39vw, 350px);
+    grid-template-rows: minmax(0, 1fr);
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .game:is(.game2d,.game3d) .stage {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .game:is(.game2d,.game3d) .action-bar {
+    grid-area: 1 / 2;
+    display: flex;
+    align-items: stretch;
+    margin: 0;
+    max-height: none;
+    min-width: 0;
+    border-radius: var(--radius);
+    padding: var(--gap-s);
+    overscroll-behavior: contain;
+  }
+  .game:is(.game2d,.game3d) .bar-head { flex-wrap: wrap; }
+  .game.game3d .view-buttons.overlay {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    top: 50%;
+    left: var(--gap-xs);
+    transform: translateY(-50%);
+    max-height: calc(100% - var(--gap-s));
+    overflow-y: auto;
+    gap: 0;
+  }
+  .game.game3d .view-buttons.overlay button { flex: 0 0 44px; }
+}

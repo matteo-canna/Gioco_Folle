@@ -166,3 +166,17 @@ export function parseChallenges(raw: unknown): ChallengeProgress {
 export function finalWorth(state: GameState, ctx: GameContext): number {
   return state.players[0].bankrupt ? 0 : netWorth(state, ctx, 0);
 }
+
+// Unione di due storici (profilo importato): prove in unione per partita (gameKey), record migliore.
+// Idempotente: reimportare lo stesso file non aggiunge niente.
+export function mergeChallenges(a: ChallengeProgress, b: ChallengeProgress): ChallengeProgress {
+  const out = structuredClone(a);
+  const known = new Set(out.attempts.map((x) => x.gameKey));
+  const extra = b.attempts.filter((x) => !known.has(x.gameKey));
+  out.attempts = [...out.attempts, ...extra].sort((x, y) => x.date.localeCompare(y.date)).slice(-MAX_ATTEMPTS);
+  for (const [k, v] of Object.entries(b.best)) {
+    const mine = out.best[k];
+    if (!mine || v.score > mine.score) out.best[k] = { ...v };
+  }
+  return out;
+}

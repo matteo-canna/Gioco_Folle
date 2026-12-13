@@ -116,13 +116,22 @@ export function woodTex(tone: 'walnut' | 'teak' = 'walnut'): THREE.CanvasTexture
   return makeTex(`wood-${tone}`, 256, (ctx, s) => {
     ctx.fillStyle = tone === 'teak' ? '#b8834b' : '#5a361e';
     ctx.fillRect(0, 0, s, s);
-    for (let y = 0; y < s; y += 2) {
-      const n = Math.sin(y * 0.18) * 14 + Math.cos(y * 0.43) * 8;
-      ctx.fillStyle = tone === 'teak'
-        ? `rgba(${90 + n}, ${55 + n * 0.6}, 25, 0.28)`
-        : `rgba(${45 + n}, ${22 + n * 0.5}, 10, 0.35)`;
-      ctx.fillRect(0, y, s, 2);
+    // Vene periodiche sui due assi per evitare giunte visibili lungo la cornice.
+    const pixels = ctx.getImageData(0, 0, s, s);
+    const tau = 2 * Math.PI / s;
+    for (let x = 0; x < s; x++) {
+      const bend = .19 * Math.sin(x * tau) + .05 * Math.sin(x * tau * 3);
+      for (let y = 0; y < s; y++) {
+        const v = y * tau;
+        const grain = v + bend * Math.sin(v * 2) + .04 * Math.cos(3 * v + x * tau);
+        const light = 12 * Math.sin(7 * grain) + 6 * Math.sin(26 * grain + bend) - 9 * Math.pow(Math.cos(43 * grain), 8);
+        const k = (y * s + x) * 4;
+        pixels.data[k] += light;
+        pixels.data[k + 1] += light * .69;
+        pixels.data[k + 2] += light * .42;
+      }
     }
+    ctx.putImageData(pixels, 0, 0);
     if (tone === 'teak') {
       ctx.fillStyle = '#2d1c10';
       for (let x = 0; x < s; x += 32) ctx.fillRect(x, 0, 3, s);

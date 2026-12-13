@@ -162,6 +162,24 @@ function drawVectorIcon(ctx: CanvasRenderingContext2D, type: Space['type'], cx: 
   ctx.restore();
 }
 
+// Una matrice di fibre per tutte le tessere, senza immagini o texture GPU aggiuntive.
+let paper: HTMLCanvasElement | undefined;
+function printStock(ctx: CanvasRenderingContext2D) {
+  if (!paper) {
+    paper = document.createElement('canvas');
+    paper.width = paper.height = 128;
+    const ink = paper.getContext('2d')!;
+    let seed = 71;
+    const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+    for (let i = 0; i < 1800; i++) {
+      ink.fillStyle = i % 2 ? '#71381813' : '#ffffff66';
+      ink.fillRect(random() * 128, random() * 128, 1 + random() * 4, .8);
+    }
+  }
+  ctx.fillStyle = ctx.createPattern(paper, 'repeat')!;
+  ctx.fillRect(0, 0, 512, 512);
+}
+
 export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
   const size = 512;
   const c = document.createElement('canvas');
@@ -177,6 +195,7 @@ export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE
     grad.addColorStop(1, '#edd9ae');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
+    printStock(ctx);
     ctx.strokeStyle = '#92643b';
     ctx.lineWidth = 6;
     ctx.beginPath();
@@ -249,7 +268,7 @@ export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE
       ctx.roundRect(99, 388, 314, 84, 36);
       ctx.fill();
       ctx.fillStyle = '#fff0bd';
-      ctx.font = '800 56px system-ui, sans-serif';
+      ctx.font = '800 56px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillText(footer, 256, 430, 286);
     }
   }

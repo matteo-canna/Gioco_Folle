@@ -100,6 +100,9 @@ export default defineConfig({
   // Percorso base per GitHub Pages (https://matteo-canna.github.io/sdrogopoli/)
   base: '/sdrogopoli/',
   plugins: [offline()],
+  // motore in background (src/analysis/engineWorker.ts): modulo ES, così può caricare a parte le
+  // regole della città come la pagina
+  worker: { format: 'es' },
   // momento della build: si mostra accanto alla versione, così si vede subito se il sito è aggiornato
   define: {
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),

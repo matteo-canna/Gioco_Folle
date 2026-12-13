@@ -9,6 +9,7 @@
 import type { GameState } from '../engine';
 import type { NetAck, NetResendRequest } from '../contracts/cycle2';
 import { CONTENT_VERSION } from '../contracts/cycle2';
+import type { SiteVersion, VersionVerdict } from '../contracts/cycle3';
 
 // Dopo quanto un dispositivo che non ha confermato l'ultimo stato lo riceve di nuovo.
 export const RESEND_MS = 2_500;
@@ -126,3 +127,16 @@ export function versionCheck(host: VersionInfo, guest: VersionInfo): 'ok' | 'pro
 }
 
 export const LOCAL_VERSION: VersionInfo = { v: 2, content: CONTENT_VERSION };
+
+// Ciclo 3 (L10): chi ha il sito vecchio? Protocollo e contenuti più bassi = versione più vecchia;
+// a parità, il momento della build (se tutti e due lo mandano) non impedisce di giocare.
+// 'incompatible': uno è più nuovo nel protocollo e l'altro nei contenuti (non dovrebbe succedere).
+export function compareVersions(host: SiteVersion, guest: SiteVersion): VersionVerdict {
+  const dp = Math.sign(host.protocol - guest.protocol);
+  const dc = Number.isFinite(host.content) && Number.isFinite(guest.content) ? Math.sign(host.content - guest.content) : 0;
+  if (!Number.isFinite(dp)) return 'incompatible';
+  if (dp === 0 && dc === 0) return 'same';
+  if (dp >= 0 && dc >= 0) return 'guestOld';
+  if (dp <= 0 && dc <= 0) return 'hostOld';
+  return 'incompatible';
+}

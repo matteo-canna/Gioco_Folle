@@ -7,7 +7,7 @@
 // ricaricare la partita ricalcola contributi, fasi e dividendi rigiocando il registro, quindi non
 // ci sono addebiti o premi doppi. Nessun numero casuale.
 import type { ProjectDef, ProjectState } from '../contracts/cycle2';
-import type { GameContext, GameState } from './state';
+import type { GameContext, GameRules, GameState } from './state';
 
 export type { ProjectDef, ProjectState };
 
@@ -203,4 +203,15 @@ export function resetProjectTurn(state: GameState): void {
 // Vista per l'interfaccia (stessi campi richiesti dal contratto).
 export function projectView(state: GameState): ProjectState[] {
   return PROJECTS.filter((d) => state.projects?.[d.id]).map((d) => structuredClone(state.projects![d.id]));
+}
+
+// Ciclo 3 (L11): con i progetti il vantaggio di chi gioca per primo è più grande (a 4 giocatori il posto 0
+// vince il 28% delle partite invece del 25%). Raddoppiare il bonus di posto (Ƒ30 → Ƒ60 in più per ogni
+// posto dopo il primo) lo riporta come nella classica senza cambiare durata, fallimenti e versamenti
+// (misure in docs/bilanciamento-ciclo-3.md). Da usare nella preparazione al posto del bonus di sempre:
+//   seatBonus: bonusOn ? seatBonusFor(rules, SEAT_BONUS) : 0
+// Senza progetti restituisce `base` com'è: la partita classica non cambia.
+export const CITY_SEAT_BONUS_FACTOR = 2;
+export function seatBonusFor(rules: Partial<Pick<GameRules, 'projects'>>, base: number): number {
+  return rules.projects ? base * CITY_SEAT_BONUS_FACTOR : base;
 }

@@ -4,22 +4,13 @@ import { seal } from './mapTools';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
 // quelle in fondo mettono gli avvisi nella pagina.
-import { HOTEL, ownsWholeGroup, type GameContext, type GameState, type LogLine } from '../engine';
+import type { GameState, LogLine } from '../engine';
 import { t, text, type Message, type MsgKey } from '../i18n';
 import { motionReduced } from './motion';
 
-export interface MoneyChange {
-  seat: number;
-  delta: number;
-}
-
-// Di quanto sono cambiati i soldi di ciascuno.
-export function moneyChanges(prev: GameState, next: GameState): MoneyChange[] {
-  return next.players.flatMap((p, i) => {
-    const before = prev.players[i]?.money;
-    return before === undefined || before === p.money ? [] : [{ seat: i, delta: p.money - before }];
-  });
-}
+// Parte pura (anche per le battute della mossa, src/engine/beats.ts).
+export { moneyChanges, bigMoments, type MoneyChange, type Moment } from '../engine/moments';
+import type { MoneyChange, Moment } from '../engine/moments';
 
 // Righe del registro che spiegano un movimento di soldi (o una carta pescata, che lo dice da sé).
 const MONEY_KEYS = new Set<MsgKey>([
@@ -43,32 +34,6 @@ function freshLines(prev: GameState, next: GameState): LogLine[] {
 // Le frasi degli avvisi brevi: chi paga o incassa quanto, e perché.
 export function moneyNotices(prev: GameState, next: GameState): Message[] {
   return freshLines(prev, next).filter((l): l is Message => typeof l === 'object' && !!l && MONEY_KEYS.has(l.k));
-}
-
-export interface Moment {
-  icon: string;
-  msg: Message;
-  seat: number;
-}
-
-// I momenti da festeggiare (o da compatire): quartiere completato, palazzo, bancarotta.
-export function bigMoments(prev: GameState, next: GameState, ctx: GameContext): Moment[] {
-  const out: Moment[] = [];
-  for (const g of ctx.board.groups) {
-    for (const p of next.players) {
-      if (p.bankrupt || !ownsWholeGroup(next, ctx, p.id, g.id) || ownsWholeGroup(prev, ctx, p.id, g.id)) continue;
-      out.push({ icon: '🏘️', seat: p.id, msg: { k: 'moment.group', p: { name: p.name, group: g.id } } });
-    }
-  }
-  for (const [id, own] of Object.entries(next.ownership)) {
-    if (own.houses === HOTEL && (prev.ownership[id]?.houses ?? 0) < HOTEL) {
-      out.push({ icon: '🏢', seat: own.owner, msg: { k: 'moment.hotel', p: { name: next.players[own.owner].name, space: id } } });
-    }
-  }
-  for (const p of next.players) {
-    if (p.bankrupt && !prev.players[p.id]?.bankrupt) out.push({ icon: '💥', seat: p.id, msg: { k: 'moment.bankrupt', p: { name: p.name } } });
-  }
-  return out;
 }
 
 // ——— nella pagina ———

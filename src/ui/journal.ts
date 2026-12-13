@@ -1,3 +1,4 @@
+import { SPEC_NODES } from '../progression/specializations';
 import { CITY_IDS, SPEC_PATHS, type StageView, type StageGoal, type StageDef, type CampaignProgress, type SpecNodeView, type ChallengeAttempt, type ChoiceComparison, type Forecast, type TradeAlternative } from '../contracts/cycle2';
 import { boardTitle,t } from '../i18n';
 import { boardArt } from './boardArt';
@@ -51,9 +52,13 @@ export function alternatives(options:TradeAlternative[],names:string[],from:numb
 
 export function specializationTree(nodes:SpecNodeView[]){
   return `<div class="city-pages">${SPEC_PATHS.map(path=>`<article><h3>${t(`book.${path}`)}</h3>
-    ${nodes.filter(n=>n.path===path).map(n=>`<div class="tier ${n.state}"><b>${n.tier} · ${esc(n.reward)}</b>
-    <progress max="${n.target}" value="${n.value}" aria-label="${esc(n.reward)}"></progress>
-    <small>${n.value}/${n.target}${n.requires.length?' · '+t('book.requires')+' '+n.requires.map(esc).join(', '):''}</small></div>`).join('')}</article>`).join('')}</div>`;
+    ${nodes.filter(n=>n.path===path).map(n=>{
+      const metric=SPEC_NODES.find(d=>d.id===n.id)?.metric??'games';
+      const title=t(('spec.'+metric) as import('../i18n').MsgKey);
+      return `<div class="tier ${n.state}"><b>${n.state==='done'?'★':'◇'} ${n.tier} · ${title}</b>
+      <progress max="${n.target}" value="${Math.min(n.target,n.value)}" aria-label="${title}"></progress>
+      <small>${n.value}/${n.target}${n.requires.length?' · '+t('book.requires')+' '+t(`book.${path}`)+' '+(n.tier-1):''}</small></div>`;
+    }).join('')}</article>`).join('')}</div>`;
 }
 
 export function archive(attempts:ChallengeAttempt[]){

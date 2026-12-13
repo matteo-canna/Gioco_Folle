@@ -1,4 +1,6 @@
 import { ReplayIndex } from '../analysis/replayIndex';
+import { specGameFrom,recordSpecGame } from '../progression/specializations';
+import { tradeVerdict } from '../engine';
 import { forecast } from '../analysis/forecast';
 import { tradeAlternatives, isAlternativeStale } from '../analysis/tradeOptions';
 import { outlook, alternatives } from './journal';
@@ -1263,12 +1265,33 @@ function checkGoals(state: GameState): void {
   const seats = mySeats(state);
   // alla prima partita finita il padrone del dispositivo è chi gioca al primo posto da persona
   if (!online && seats.length && ownerName() === null) setOwnerName(state.players[seats[0]].name);
+  const file=session.toFile();
+  const frames=file && file.state===state ? replayStates(file,ctx):[];
+  const bonuses=state.players.map(()=>({auctionsWon:0,fairTrades:0}));
+  for(let i=1;i<frames.length;i++){
+    const prev=frames[i-1],next=frames[i],auction=prev.auction;
+    if(auction && next.auction?.spaceId!==auction.spaceId){
+      const owner=next.ownership[auction.spaceId]?.owner;
+      if(owner!=null && auction.highestBidder===owner)bonuses[owner].auctionsWon++;
+    }
+    const trade=prev.trade;
+    if(trade && file?.actions[i-1]?.type==='acceptTrade' && tradeVerdict(prev,ctx,trade)==='fair'){
+      bonuses[trade.from].fairTrades++;
+      bonuses[trade.to].fairTrades++;
+    }
+  }
   for (const seat of seats) {
     // online il posto è sempre di chi ha il dispositivo; in casa ogni amico ha il suo profilo
     const who = state.players[seat].name;
     const progress = online ? loadProgress() : loadProgressFor(who);
     const base = { state, ctx, seat, stats: state.stats?.[seat] ?? emptyStats(), online: !!online };
     const profile = updateProfile(progress.profile, base, presetId, currentBoard());
+    const earned=recordSpecGame(profile.specs,careerGameKey(state,seat),specGameFrom({...base,...bonuses[seat]}));
+    profile.specs=earned.specs;
+    for(const reward of earned.rewards){
+      const [,path,tier]=reward.split('-');
+      newGoals.push({icon:'★',title:who,prize:t(('book.'+path) as MsgKey)+' '+tier});
+    }
     const last=profile.career?.last;
     if(last && last.key===careerGameKey(state,seat) && !progress.profile.career?.recorded.includes(last.key)){
       newGoals.push({icon:'★',title:state.players[seat].name,prize:`+${last.gain.xp} XP · ${t('career.level')} ${last.gain.levelAfter}`});
@@ -1431,12 +1454,12 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   if (prev.phase !== 'gameOver' && state.phase === 'gameOver') {
     saveLeaderboard(addResult(loadLeaderboard(), state, ctx));
     // campionato tra amici: solo le partite sullo stesso dispositivo con almeno due persone
-    if (!online && dailyDay === null) {
+    if (!online && dailyDay === null && !journey.isChallenge) {
       const res = recordLeagueGame(loadLeague(), state, ctx);
       if (res) saveLeague(res.league);
       leagueResult = res ? { state, res } : null;
     }
-    checkGoals(state);
+    if(!journey.isChallenge)checkGoals(state);
     if (activeTournament && !activeTournament.completed) {
       activeTournament = recordTournamentStage(activeTournament, state, ctx);
       saveTournament(activeTournament);

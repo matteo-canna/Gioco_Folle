@@ -109,7 +109,7 @@ export function replay(initial: GameState, actions: Action[], ctx: GameContext):
 // Azioni che una persona può annullare: non estraggono numeri a caso e non coinvolgono
 // altri giocatori. Non si torna mai prima di un lancio dei dadi. Passare il turno o rinunciare
 // all'acquisto si annulla finché il prossimo non ha giocato (le mosse del computer svuotano la pila).
-const UNDOABLE = new Set<Action['type']>(['buy', 'decline', 'endTurn', 'build', 'sell', 'mortgage', 'unmortgage', 'payJailFine', 'useJailCard', 'buyShare', 'sellShare', 'buildLandmark', 'sellLandmark']);
+const UNDOABLE = new Set<Action['type']>(['buy', 'decline', 'endTurn', 'build', 'sell', 'mortgage', 'unmortgage', 'payJailFine', 'useJailCard', 'buyShare', 'sellShare', 'buildLandmark', 'sellLandmark', 'contributeProject', 'chooseChain']);
 export function isUndoable(action: Action): boolean {
   return UNDOABLE.has(action.type);
 }

@@ -6,104 +6,7 @@ import { moodFor, nextInterval, sceneFor, spatialParams, SCENES, SPATIAL_MIN_GAI
 import { moodForState, sceneKeyFor } from '../src/ui/sounds';
 import { newGame } from './helpers';
 
-// ---------- finto contesto audio ----------
-class FakeParam {
-  value = 0;
-  setValueAtTime(v: number) {
-    this.value = v;
-    return this;
-  }
-  exponentialRampToValueAtTime(v: number) {
-    this.value = v;
-    return this;
-  }
-  setTargetAtTime(v: number) {
-    this.value = v;
-    return this;
-  }
-  cancelScheduledValues() {
-    return this;
-  }
-}
-
-class FakeContext {
-  currentTime = 0;
-  sampleRate = 8000;
-  state: 'running' | 'suspended' = 'running';
-  live = new Set<FakeNode>();
-  created = 0;
-  suspends = 0;
-  resumes = 0;
-  destination = new FakeNode(this, false);
-  suspend() {
-    this.suspends++;
-    this.state = 'suspended';
-    return Promise.resolve();
-  }
-  resume() {
-    this.resumes++;
-    this.state = 'running';
-    return Promise.resolve();
-  }
-  createGain() {
-    return Object.assign(new FakeNode(this), { gain: new FakeParam() });
-  }
-  createStereoPanner() {
-    return Object.assign(new FakeNode(this), { pan: new FakeParam() });
-  }
-  createBiquadFilter() {
-    return Object.assign(new FakeNode(this), { type: 'lowpass', frequency: new FakeParam(), Q: new FakeParam() });
-  }
-  createOscillator() {
-    return Object.assign(new FakeSource(this), { type: 'sine', frequency: new FakeParam() });
-  }
-  createBufferSource() {
-    return Object.assign(new FakeSource(this), { buffer: null as unknown, loop: false });
-  }
-  createBuffer(_c: number, length: number) {
-    const data = new Float32Array(length);
-    return { getChannelData: () => data };
-  }
-}
-
-class FakeNode {
-  constructor(
-    readonly ctx: FakeContext,
-    count = true,
-  ) {
-    if (count) {
-      ctx.created++;
-      ctx.live.add(this);
-    }
-  }
-  connect<T>(n: T): T {
-    return n;
-  }
-  disconnect() {
-    this.ctx.live.delete(this);
-  }
-}
-
-class FakeSource extends FakeNode {
-  onended: (() => void) | null = null;
-  stopAt = Infinity;
-  start() {}
-  stop(at = 0) {
-    this.stopAt = at;
-  }
-}
-
-// fa finire i suoni il cui tempo è passato (come farebbe il browser)
-function finishSounds(ctx: FakeContext) {
-  for (const n of [...ctx.live]) if (n instanceof FakeSource && n.stopAt <= ctx.currentTime) n.onended?.();
-}
-
-function engine() {
-  const ctx = new FakeContext();
-  let r = 0;
-  const e = new AudioEngine({ createContext: () => ctx as unknown as AudioContext, random: () => ((r = (r * 9301 + 49297) % 233280) / 233280) });
-  return { e, ctx };
-}
+import { engine, finishSounds } from './fakeAudio';
 
 // ---------- dati ----------
 describe('paesaggi sonori e musica', () => {
@@ -150,12 +53,14 @@ describe('ciclo di vita dell\'audio', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('niente suoni prima del primo tocco; la mappa scelta prima parte allo sblocco', () => {
+  it('niente suoni prima del primo tocco; la mappa scelta prima parte allo sblocco', async () => {
     const { e, ctx } = engine();
     e.setScene('venezia');
     e.play('coin');
     expect(ctx.created).toBe(0);
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     expect(e.currentScene).toBe('venezia');
     expect(e.musicPlaying).toBe(true);
     expect(e.liveNodes).toBeGreaterThan(0);
@@ -175,9 +80,11 @@ describe('ciclo di vita dell\'audio', () => {
     expect(e.liveNodes).toBe(0);
   });
 
-  it('cambiando mappa o partita non restano suoni sovrapposti né nodi abbandonati', () => {
+  it('cambiando mappa o partita non restano suoni sovrapposti né nodi abbandonati', async () => {
     const { e, ctx } = engine();
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     e.setScene('riviera');
     for (let i = 0; i < 120; i++) {
       ctx.currentTime += 0.25;
@@ -206,9 +113,11 @@ describe('ciclo di vita dell\'audio', () => {
     expect(e.currentScene).toBe('base');
   });
 
-  it('atmosfere con dissolvenza: il bus vecchio si stacca dopo la sfumatura', () => {
+  it('atmosfere con dissolvenza: il bus vecchio si stacca dopo la sfumatura', async () => {
     const { e } = engine();
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     e.setMood('auction');
     e.setMood('tension');
     expect(e.currentMood).toBe('tension');
@@ -220,9 +129,11 @@ describe('ciclo di vita dell\'audio', () => {
     expect(e.currentMood).toBe('explore');
   });
 
-  it('musica spenta: niente paesaggio; un solo sequencer anche sbloccando più volte', () => {
+  it('musica spenta: niente paesaggio; un solo sequencer anche sbloccando più volte', async () => {
     const { e } = engine();
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     e.unlock();
     e.unlock();
     const timers = vi.getTimerCount();
@@ -238,9 +149,11 @@ describe('ciclo di vita dell\'audio', () => {
     expect(e.liveNodes).toBeGreaterThan(0);
   });
 
-  it('effetti spenti: nessun nodo; effetti con posizione si staccano dopo il suono', () => {
+  it('effetti spenti: nessun nodo; effetti con posizione si staccano dopo il suono', async () => {
     const { e, ctx } = engine();
     e.unlock();
+    // paesaggi, lettore e mix arrivano un attimo dopo lo sblocco (pezzo caricato a parte)
+    await e.ready();
     e.setMusic(false);
     e.setSfx(false);
     const before = ctx.created;

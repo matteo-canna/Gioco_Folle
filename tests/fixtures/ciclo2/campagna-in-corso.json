@@ -1,0 +1,24 @@
+{
+  "campaign": {
+    "version": 1,
+    "contentVersion": 1,
+    "stages": {
+      "lago-1": { "best": "oro", "optional": [true, true], "attempts": 2, "games": ["11:3:14:420:0:0", "11:3:13:401:1:0"], "bestRounds": 13 },
+      "lago-2": { "best": "bronzo", "optional": [false, false], "attempts": 1, "games": ["12:3:15:466:0:0"], "bestRounds": 15 },
+      "lago-3a": { "best": "none", "optional": [false, true], "attempts": 1, "games": ["13:3:12:388:1:0"] }
+    },
+    "current": { "stageId": "lago-3a" }
+  },
+  "specs": {
+    "version": 1,
+    "games": { "11:3:14:420:0:0": { "built": 6, "groups": 1, "games": 1, "wins": 1 } },
+    "archived": {},
+    "source": "d11:3:14:420:0:0",
+    "rewards": []
+  },
+  "challenges": {
+    "version": 1,
+    "attempts": [{ "challengeId": "2026-13-05", "equivalence": "2026-13-05@1", "score": 2410, "rounds": 12, "date": "2026-12-13", "rewarded": true, "gameKey": "77:1:12:300:0:0" }],
+    "best": { "2026-13-05@1": { "score": 2410, "rounds": 12, "date": "2026-12-13" } }
+  }
+}

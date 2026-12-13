@@ -1,0 +1,72 @@
+[
+ {
+  "id": "lago-4-11",
+  "actions": 546,
+  "rounds": 41,
+  "winner": 1,
+  "hash": "6620ea69"
+ },
+ {
+  "id": "lago-3-23",
+  "actions": 268,
+  "rounds": 20,
+  "winner": 0,
+  "hash": "f5ca0abb"
+ },
+ {
+  "id": "lago-2-37",
+  "actions": 286,
+  "rounds": 39,
+  "winner": 0,
+  "hash": "a1f5901c"
+ },
+ {
+  "id": "alpi-4-11",
+  "actions": 532,
+  "rounds": 38,
+  "winner": 1,
+  "hash": "afeaa4ce"
+ },
+ {
+  "id": "alpi-3-23",
+  "actions": 269,
+  "rounds": 20,
+  "winner": 0,
+  "hash": "e27e2927"
+ },
+ {
+  "id": "alpi-2-37",
+  "actions": 262,
+  "rounds": 32,
+  "winner": 1,
+  "hash": "4dc0a42d"
+ },
+ {
+  "id": "venti-4-11",
+  "actions": 582,
+  "rounds": 46,
+  "winner": 1,
+  "hash": "65088daa"
+ },
+ {
+  "id": "venti-3-23",
+  "actions": 266,
+  "rounds": 20,
+  "winner": 0,
+  "hash": "ba754931"
+ },
+ {
+  "id": "venti-2-37",
+  "actions": 537,
+  "rounds": 76,
+  "winner": 1,
+  "hash": "8a4681b0"
+ },
+ {
+  "id": "citta-4-5",
+  "actions": 559,
+  "rounds": 48,
+  "winner": 1,
+  "hash": "497bfeb5"
+ }
+]

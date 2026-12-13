@@ -8,6 +8,7 @@ import type { BotLevel, BotProfile, BotStyle, GameContext, GameState, Player, Tr
 import { SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId } from './state';
 import type { PropertySpace, Space } from './types';
 import { cardValue, findCard, gameCards } from './cards';
+import { cityRules } from './cityHooks';
 
 // Soldi che il computer normale cerca di tenere da parte per pagare affitti e tasse.
 const RESERVE = 150;
@@ -31,7 +32,7 @@ export const BOT_STYLES: { id: BotStyle; label: string; text: string }[] = [
 
 export const DEFAULT_BOT: BotProfile = { level: 'normale', style: 'equilibrato' };
 
-interface Knobs {
+export interface Knobs {
   reserve: number;
   buildReserve: number;
   // probabilità di una scelta sbagliata (comprare, costruire)
@@ -637,7 +638,7 @@ function chooseTradeResponse(state: GameState, ctx: GameContext): Action {
 //  2. squadre: regala al compagno la via che gli chiude un quartiere, a prezzo di costo;
 //  3. compra l'ultima via che gli manca (dal compagno a un prezzo d'amico);
 //  4. mercante: se i soldi non bastano offre una via sparsa più la differenza.
-function tradeCandidates(state: GameState, ctx: GameContext, k: Knobs): Omit<TradeOffer, 'from'>[] {
+export function tradeCandidates(state: GameState, ctx: GameContext, k: Knobs): Omit<TradeOffer, 'from'>[] {
   const me = state.current;
   const player = state.players[me];
   const money = player.money;
@@ -754,6 +755,11 @@ export function chooseBotAction(state: GameState, ctx: GameContext): Action {
       return chooseAuctionAction(state, ctx, actor);
     case 'roll':
       if (me.money < 0) return raiseMoney(state, ctx) ?? { type: 'bankrupt' };
+      // campagna: le catene in sospeso si scelgono subito (solo con le regole della campagna)
+      if (state.chains?.pending.some((p) => p.player === actor)) {
+        const plan = cityRules()?.plan(state, ctx);
+        if (plan) return plan;
+      }
       if (me.inJail && me.jailCards.length) return { type: 'useJailCard' };
       // all'inizio conviene uscire subito per comprare; più avanti meglio restare dentro
       if (k.payJail && me.inJail && me.money >= heroJailFine(state, actor) + k.reserve * 2 && Object.keys(state.ownership).length < 20) return { type: 'payJailFine' };
@@ -814,6 +820,7 @@ export function chooseBotAction(state: GameState, ctx: GameContext): Action {
         tryBuild(state, ctx, k) ??
         tryMortgageToBuild(state, ctx, k) ??
         tryBuyShare(state, ctx, k) ??
+        (state.rules?.projects || state.rules?.chains ? (cityRules()?.plan(state, ctx) ?? null) : null) ??
         { type: 'endTurn' }
       );
     default:

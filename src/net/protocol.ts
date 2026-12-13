@@ -2,6 +2,7 @@
 // partita vera: gli altri mandano solo le loro mosse e ricevono lo stato aggiornato.
 import type { Action, Appearance, GameState } from '../engine';
 import type { MsgKey, Params } from '../i18n';
+import type { NetAck, NetResendRequest } from '../contracts/cycle2';
 
 // 2: registro e motivi dei rifiuti come frasi da tradurre (chiave e valori)
 export const PROTOCOL_VERSION = 2;
@@ -21,13 +22,18 @@ export interface Member {
 // Da un ospite all'oste.
 export type ToHost =
   // "key" resta uguale se la pagina si ricarica: serve a riprendere il proprio posto
-  | { t: 'hello'; v: number; name: string; look: Appearance | null; key?: string }
+  // content: versione di mappe e carte (dal ciclo 2; assente nelle versioni prima)
+  | { t: 'hello'; v: number; name: string; look: Appearance | null; key?: string; content?: number }
   | { t: 'ready'; ready: boolean; name: string; look: Appearance | null }
   | { t: 'action'; action: Action; seq: number }
   // reazione o frase pronta (solo l'id, vedi chat.ts)
   | { t: 'say'; id: string }
   // risposta di un ospite alla proposta di rivincita a fine partita
-  | { t: 'rematchReply'; accept: boolean };
+  | { t: 'rematchReply'; accept: boolean }
+  // conferma di uno stato ricevuto ("seq" = n dello stato) e richiesta di rimandarlo (continuity.ts).
+  // Le versioni prima del ciclo 2 non li mandano e ignorano quelli che ricevono.
+  | NetAck
+  | NetResendRequest;
 
 // Dall'oste agli ospiti.
 export type ToGuest =

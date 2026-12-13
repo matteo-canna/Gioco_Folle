@@ -2,7 +2,7 @@
 import { actingPlayer, completeGroups, type Action, type BoardData, type GameState } from '../engine';
 import { board, cards } from '../data';
 import type { Sfx } from './audio';
-import { moodFor, sceneFor, type Mood } from './audioScenes';
+import { moodFor, sceneKeyFor, type Mood } from './audioKeys';
 
 export function soundFor(prev: GameState, next: GameState, action: Action, boardData: BoardData = board): Sfx | null {
   // le frasi nuove del registro (le partite vecchie hanno righe di testo, le nuove una chiave)
@@ -55,6 +55,4 @@ export function moodForState(state: GameState): Mood {
 }
 
 // Chiave del paesaggio sonoro per un tabellone (o chiave audio): da passare a audio.setScene.
-export function sceneKeyFor(boardId: string | null | undefined): string {
-  return sceneFor(boardId).key;
-}
+export { sceneKeyFor };

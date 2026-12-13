@@ -4,6 +4,8 @@ import type { BoardData, CardsData, DeckId } from './types';
 import { deckCards, gameCards } from './cards';
 import { rngStep, type Rng } from './dice';
 import type { Message } from '../i18n';
+import type { ChainsState, ProjectState } from '../contracts/cycle2';
+import { cityRules, usesCityRules } from './cityHooks';
 
 export type LogLine = string | Message;
 
@@ -35,6 +37,9 @@ export type BotStyle = 'equilibrato' | 'costruttore' | 'collezionista' | 'pruden
 export interface BotProfile {
   level: BotLevel;
   style: BotStyle;
+  // piani per progetti e catene (ciclo 2): false = sceglie sempre la via semplice e non finanzia
+  // progetti. Serve solo ai confronti del laboratorio; assente = piani attivi.
+  plans?: boolean;
 }
 
 // Aspetto del personaggio-pedina. Il motore non lo usa nelle regole.
@@ -114,6 +119,10 @@ export interface GameRules {
   // banchiere di turno: il primo che fallisce resta in gioco come banchiere e a ogni giro dà
   // BANKER_TIP a chi è più indietro (regola facoltativa)
   bankerRole?: boolean;
+  // progetti cittadini (campagna, C3): contributi a tre fasi con benefici solo con questa regola
+  projects?: boolean;
+  // catene di conseguenze (campagna, C4): scelte con effetti ritardati da carte ed eventi
+  chains?: boolean;
 }
 
 // Mancia del banchiere di turno, a ogni giro, a chi ha il patrimonio più basso.
@@ -347,6 +356,10 @@ export interface GameState {
   secretGoals?: SecretGoal[];
   // banchiere di turno: il primo giocatore fallito (regola facoltativa)
   banker?: number | null;
+  // progetti cittadini (solo con rules.projects)
+  projects?: Record<string, ProjectState>;
+  // catene di conseguenze (solo con rules.chains)
+  chains?: ChainsState;
 }
 
 // Numeri raccolti durante la partita per il riepilogo finale.
@@ -489,6 +502,11 @@ export function createGame(players: (string | PlayerSetup)[], gameCtx: GameConte
     rngState: holder.rngState,
   };
   if (fullRules.quickStart) dealProperties(state, ctx);
+  if (usesCityRules(fullRules)) {
+    const city = cityRules();
+    if (!city) throw new Error('ensureCityRules'); // regole della campagna non ancora caricate
+    city.init(state, ctx);
+  }
   state.rngState = holder.rngState;
   // le carte obiettivo dipendono solo dal seme: non toccano dadi e mazzi
   if (fullRules.secretGoals) state.secretGoals = dealSecretGoals(state.players.length, ctx, holder.seed ?? 0);

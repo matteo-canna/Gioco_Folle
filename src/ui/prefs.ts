@@ -6,6 +6,7 @@ import { sortLeaderboard, type LeaderEntry } from './summary';
 import { ACHIEVEMENTS, emptyProfile, MAX_HISTORY, unlockedTitles, type MatchHistoryEntry, type Profile } from './achievements';
 import { parseCareer } from '../progression/career';
 import { parseStyle } from '../progression/playStyle';
+import { isProtected, readText, safeRemove, safeWrite } from '../progression/safeStore';
 
 // Le chiavi tengono il prefisso del vecchio nome ("sdrogopoli-"): cambiarle farebbe perdere
 // partite e preferenze già salvate.
@@ -33,9 +34,12 @@ export const KEYS = {
   owner: 'sdrogopoli-proprietario',
 } as const;
 
+// Le chiavi importanti (profilo, amici, partita, campionato, regole salvate, campagna...) passano
+// da safeStore: copia precedente in "<chiave>~prec", niente testo rotto al posto di quello buono,
+// lettura della copia precedente se la principale è rovinata. Le altre chiavi come sempre.
 export function readPref(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return isProtected(key) ? readText(localStorage, key) : localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -43,7 +47,8 @@ export function readPref(key: string): string | null {
 
 export function writePref(key: string, value: string): void {
   try {
-    localStorage.setItem(key, value);
+    if (isProtected(key)) safeWrite(localStorage, key, value);
+    else localStorage.setItem(key, value);
   } catch {
     /* ignora */
   }
@@ -51,7 +56,8 @@ export function writePref(key: string, value: string): void {
 
 export function removePref(key: string): void {
   try {
-    localStorage.removeItem(key);
+    if (isProtected(key)) safeRemove(localStorage, key);
+    else localStorage.removeItem(key);
   } catch {
     /* ignora */
   }

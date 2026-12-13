@@ -3,8 +3,19 @@
 // In più: paesaggio sonoro per mappa (setScene), musica che cambia con la partita (setMood) e
 // posizione stereo e distanza facoltative degli effetti (play con il secondo argomento).
 // Senza Web Audio (o in un test) tutto diventa silenzioso e il gioco funziona lo stesso.
-import { AmbientPlayer } from './ambient';
-import { MOOD_FADE, MOOD_STYLES, sceneFor, spatialParams, type Mood, type SceneConfig, type SpatialInput } from './audioScenes';
+// Paesaggi (audioScenes.ts), lettore dei paesaggi (ambient.ts) e mix (audioMix.ts) si caricano al
+// primo tocco (ready): prima di quel momento il browser non suonerebbe comunque nulla.
+import type { AmbientPlayer } from './ambient';
+import type { SceneConfig, SpatialInput } from './audioScenes';
+import type { BurstGate, VoiceLimiter } from './audioMix';
+import { sceneKeyFor, type Mood } from './audioKeys';
+import { DEFAULT_ENVIRONMENT, type AudioEnvironment, type MusicState } from '../contracts/cycle2';
+
+interface AudioLib {
+  scenes: typeof import('./audioScenes');
+  ambient: typeof import('./ambient');
+  mix: typeof import('./audioMix');
+}
 
 type Sfx =
   | 'dice'
@@ -67,7 +78,9 @@ export class AudioEngine {
   private fadingBuses = new Set<GainNode>();
   private ambientGain: GainNode | null = null;
   private ambient: AmbientPlayer | null = null;
-  private scene: SceneConfig = sceneFor(null);
+  // mappa scelta (id del tabellone o chiave audio) e il suo paesaggio, quando i dati sono arrivati
+  private sceneId: string | null = null;
+  private scene: SceneConfig | null = null;
   private mood: Mood = 'explore';
   // effetti con posizione: nodi da staccare a fine suono
   private spatialNodes = new Set<AudioNode>();
@@ -83,6 +96,15 @@ export class AudioEngine {
   // volumi da 0 a 1 (impostazioni): 1 è il livello di sempre
   private sfxLevel = 1;
   private musicLevel = 1;
+  // C14-C15: ambiente della scena, stato musicale in attesa del prossimo battere, voci e raffiche
+  private env: AudioEnvironment = { ...DEFAULT_ENVIRONMENT };
+  private music: MusicState = 'esplorazione';
+  private pendingMood: Mood | null = null;
+  private lib: AudioLib | null = null;
+  private libLoad: Promise<void> | null = null;
+  private voices: VoiceLimiter | null = null;
+  private gate: BurstGate | null = null;
+  private pace: [number, boolean] = [1, false];
 
   constructor(deps: AudioDeps = {}) {
     this.random = deps.random ?? Math.random;
@@ -161,6 +183,7 @@ export class AudioEngine {
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = this.random() * 2 - 1;
     }
+    void this.ready();
     // su iPhone il contesto può restare 'interrupted' dopo una chiamata o un'altra app
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
     if (this.musicOn) {
@@ -210,9 +233,9 @@ export class AudioEngine {
   // borgo, natale…). Un id sconosciuto usa il suono di base. Si può chiamare prima del primo tocco:
   // parte appena l'audio è sbloccato. Richiamarla con la stessa mappa non riavvia nulla.
   setScene(id: string | null | undefined): void {
-    const next = sceneFor(id);
-    if (next.key === this.scene.key && (this.ambient?.running || !this.ctx)) return;
-    this.scene = next;
+    if (sceneKeyFor(id) === this.currentScene && (this.ambient?.running || !this.ctx)) return;
+    this.sceneId = id ?? null;
+    this.scene = this.lib ? this.lib.scenes.sceneFor(id) : null;
     this.stopAmbient();
     if (this.musicOn) this.startAmbient();
   }
@@ -221,7 +244,10 @@ export class AudioEngine {
   // Gli effetti e la musica restano disponibili; nessun nodo resta attaccato.
   stopScene(): void {
     this.stopAmbient();
-    this.scene = sceneFor(null);
+    this.sceneId = null;
+    this.scene = this.lib ? this.lib.scenes.sceneFor(null) : null;
+    this.pendingMood = null;
+    this.music = 'esplorazione';
     this.setMood('explore');
   }
 
@@ -229,7 +255,8 @@ export class AudioEngine {
   setMood(mood: Mood): void {
     if (mood === this.mood) return;
     this.mood = mood;
-    if (!this.ctx || !this.musicGain || !this.musicTimer) return;
+    if (!this.ctx || !this.musicGain || !this.musicTimer || !this.lib) return;
+    const { MOOD_FADE, MOOD_STYLES } = this.lib.scenes;
     const now = this.ctx.currentTime;
     const old = this.moodBus;
     if (old) {
@@ -251,8 +278,74 @@ export class AudioEngine {
     this.moodBus.connect(this.musicGain);
   }
 
+  // Stato della musica (audioMix.musicStateFor): il cambio avviene all'inizio della prossima
+  // battuta, mai a metà. Senza musica in corso vale subito.
+  setMusicState(state: MusicState): void {
+    this.music = state;
+    // prima che il mix arrivi si ricorda soltanto lo stato: ready() lo applica
+    if (!this.lib) return;
+    const mood = this.lib.mix.MUSIC_MOOD[state];
+    if (!this.musicTimer) {
+      this.pendingMood = null;
+      this.setMood(mood);
+      return;
+    }
+    this.pendingMood = mood === this.mood ? null : mood;
+  }
+
+  get musicState(): MusicState {
+    return this.music;
+  }
+
+  // Ambiente della scena (vento, pioggia, ora del giorno, telecamera): regola i tre piani del
+  // paesaggio sonoro delle tre città. Si può chiamare spesso: valori uguali non cambiano nulla.
+  setEnvironment(env: Partial<AudioEnvironment>): void {
+    const next = { ...this.env, ...env };
+    const same = (Object.keys(next) as (keyof AudioEnvironment)[]).every((k) => next[k] === this.env[k]);
+    this.env = next;
+    if (!same) this.applyMix();
+  }
+
+  get environment(): AudioEnvironment {
+    return { ...this.env };
+  }
+
+  // Velocità di gioco (fattore di SPEEDS in prefs.ts) e replay: a velocità alte gli effetti uguali
+  // ravvicinati si saltano (BurstGate).
+  setPace(speedFactor: number, replay = false): void {
+    this.pace = [speedFactor, replay];
+    if (this.lib) this.gate = this.lib.mix.BurstGate.forPace(speedFactor, replay);
+  }
+
+  get activeVoices(): number {
+    return this.voices?.active ?? 0;
+  }
+
+  // Carica il mix (piani della città, limite di voci, raffiche). Lo fa già unlock(); le prove lo aspettano.
+  // Carica paesaggi, lettore e mix (lo fa già unlock; le prove lo aspettano). Arrivati i dati,
+  // se l'audio è sbloccato e la musica accesa partono musica e paesaggio.
+  ready(): Promise<void> {
+    this.libLoad ??= Promise.all([import('./audioScenes'), import('./ambient'), import('./audioMix')]).then(([scenes, ambient, mix]) => {
+      this.lib = { scenes, ambient, mix };
+      this.scene = scenes.sceneFor(this.sceneId);
+      this.voices = new mix.VoiceLimiter();
+      this.gate = mix.BurstGate.forPace(...this.pace);
+      this.setMood(mix.MUSIC_MOOD[this.music]);
+      if (this.ctx && this.musicOn) {
+        this.startMusic();
+        this.startAmbient();
+      }
+    });
+    return this.libLoad;
+  }
+
+  private applyMix(glide = 0.8): void {
+    const city = this.lib?.mix.cityOfScene(this.currentScene);
+    if (this.lib && city && this.ambient?.running) this.ambient.setMix(this.lib.mix.mixFor(city, this.env), glide);
+  }
+
   get currentScene(): string {
-    return this.scene.key;
+    return sceneKeyFor(this.sceneId);
   }
 
   get currentMood(): Mood {
@@ -265,9 +358,10 @@ export class AudioEngine {
   }
 
   private startAmbient(): void {
-    if (!this.ctx || !this.ambientGain || !this.noise || this.ambient?.running) return;
-    this.ambient = new AmbientPlayer(this.ctx, this.ambientGain, this.noise, this.scene, this.random);
+    if (!this.ctx || !this.ambientGain || !this.noise || this.ambient?.running || !this.lib || !this.scene) return;
+    this.ambient = new this.lib.ambient.AmbientPlayer(this.ctx, this.ambientGain, this.noise, this.scene, this.random);
     this.ambient.start();
+    this.applyMix(0.05);
   }
 
   private stopAmbient(): void {
@@ -310,8 +404,8 @@ export class AudioEngine {
 
   // Uscita per un effetto con posizione: panoramica stereo e volume secondo la distanza.
   private spatialOut(where: SpatialInput | undefined): AudioNode | undefined {
-    if (!where || !this.ctx) return undefined;
-    const { pan, gain } = spatialParams(where);
+    if (!where || !this.ctx || !this.lib) return undefined;
+    const { pan, gain } = this.lib.scenes.spatialParams(where);
     if (pan === 0 && gain === 1) return undefined;
     const g = this.ctx.createGain();
     g.gain.value = gain;
@@ -341,6 +435,10 @@ export class AudioEngine {
   play(sfx: Sfx, where?: SpatialInput): void {
     if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime + 0.01;
+    // raffiche (velocità alte, replay) e limite di voci: i suoni meno importanti cedono il posto
+    if (this.gate && !this.gate.allow(sfx, t)) return;
+    if (this.voices && this.lib && this.voices.admit(t, this.lib.mix.SFX_DURATION[sfx] ?? 0.5, this.lib.mix.SFX_PRIORITY[sfx] ?? 1) === null) return;
+    this.duck(sfx, t);
     const out = this.spatialOut(where);
     const tone = (freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.3, slideTo?: number) => this.tone(freq, start, dur, type, vol, slideTo, out);
     const burst = (start: number, dur: number, freq: number, vol = 0.25) => this.burst(start, dur, freq, vol, out);
@@ -439,6 +537,18 @@ export class AudioEngine {
     }
   }
 
+  // Musica e ambiente si abbassano per un attimo sotto i suoni importanti.
+  private duck(sfx: Sfx, t: number): void {
+    const d = this.lib?.mix.duckFor(sfx);
+    if (!d || !this.musicGain || !this.ambientGain) return;
+    const music = this.musicTimer ? this.musicVolume() : 0.0001;
+    for (const [g, vol] of [[this.musicGain, music], [this.ambientGain, this.ambientVolume()]] as const) {
+      if (vol <= 0.0001) continue;
+      g.gain.setTargetAtTime(Math.max(vol * d.factor, 0.0001), t, 0.03);
+      g.gain.setTargetAtTime(vol, t + d.seconds, 0.25);
+    }
+  }
+
   // ---------- musica ----------
   // Un piccolo brano originale: accordi morbidi e un arpeggio leggero, in loop.
 
@@ -461,7 +571,8 @@ export class AudioEngine {
   private static readonly VICTORY = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]];
 
   private startMusic(): void {
-    if (!this.ctx || this.musicTimer) return;
+    if (!this.ctx || this.musicTimer || !this.lib) return;
+    const { MOOD_STYLES } = this.lib.scenes;
     this.musicGain!.gain.cancelScheduledValues(this.ctx.currentTime);
     this.musicGain!.gain.setValueAtTime(this.musicVolume(), this.ctx.currentTime);
     // un solo bus attivo: niente tracce sovrapposte
@@ -489,14 +600,21 @@ export class AudioEngine {
 
   private schedule(): void {
     const ctx = this.ctx!;
+    if (!this.lib || !this.scene) return;
     const bus = this.moodBus ?? this.musicGain!;
-    const style = MOOD_STYLES[this.mood];
+    const style = this.lib.scenes.MOOD_STYLES[this.mood];
     const { transpose, bpm, wave } = this.scene.music;
     const eighth = 60 / (bpm * style.tempo) / 2;
     const chords = style.minor ? AudioEngine.TENSION : this.mood === 'victory' ? AudioEngine.VICTORY : AudioEngine.CHORDS;
     while (this.nextBeat < ctx.currentTime + 0.3) {
       const bar = Math.floor(this.beat / 8) % chords.length;
       const step = this.beat % 8;
+      // cambio di stato musicale in attesa: parte sul primo ottavo della battuta
+      if (step === 0 && this.pendingMood) {
+        const m = this.pendingMood;
+        this.pendingMood = null;
+        this.setMood(m);
+      }
       const chord = chords[bar].map((n) => n + transpose);
       const t = this.nextBeat;
       if (step === 0) {

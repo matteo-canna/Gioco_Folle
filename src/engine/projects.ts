@@ -79,8 +79,7 @@ export function fairShareLeft(state: GameState, ctx: GameContext, projectId: str
   const p = state.projects?.[projectId];
   if (!def || !p || p.completed) return Infinity;
   const [round, seat] = p.opened ?? [1, 0];
-  const span = Math.max(1, Math.floor(state.rules?.projectFairRounds ?? 1));
-  const fresh = (state.round >= round && state.round < round + span) || (state.round === round + span && state.current < seat);
+  const fresh = state.round === round || (state.round === round + 1 && state.current < seat);
   if (!fresh) return Infinity;
   const share = Math.ceil(p.target / Math.max(1, eligiblePlayers(state, ctx, def)));
   return Math.max(0, share - (p.stageSpent?.[player] ?? 0));
@@ -178,17 +177,11 @@ export function splitDividend(state: GameState, p: ProjectState, amount: number)
   return out;
 }
 
-// La banca paga i dividendi in questo giro? (regola projectDividendFrom, assente = sempre)
-export function dividendsOpen(state: Pick<GameState, 'round' | 'rules'>): boolean {
-  const from = state.rules?.projectDividendFrom;
-  return !from || state.round >= from;
-}
-
 // Inizio di un nuovo giro: la banca paga i dividendi dei progetti. Ordine fisso: progetti nell'ordine
 // di PROJECTS. Restituisce il totale pagato per giocatore (per le prove).
 export function payProjectDividends(state: GameState): Record<number, number> {
   const paid: Record<number, number> = {};
-  if (!state.projects || !state.rules?.projects || !dividendsOpen(state)) return paid;
+  if (!state.projects || !state.rules?.projects) return paid;
   for (const def of PROJECTS) {
     const p = state.projects[def.id];
     if (!p) continue;

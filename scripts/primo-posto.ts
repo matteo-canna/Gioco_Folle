@@ -6,6 +6,8 @@
 //   --varianti     sottoinsieme delle varianti qui sotto (per farle girare in parallelo)
 //   --uscita       file JSON con i riassunti (per unire più giri)
 // Stampa una tabella in Markdown. Risultati e scelte: docs/bilanciamento-ciclo-3.md.
+// Le varianti scartate (dividendi dal giro 3, parte equa per 2 giri e combinazioni) si rifanno dal commit
+// 0be5769, che ha ancora le regole projectDividendFrom e projectFairRounds.
 import { writeFileSync } from 'node:fs';
 import type { GameRules } from '../src/engine';
 import { runLab, summarize } from './lib/laboratorio';
@@ -22,10 +24,6 @@ export const VARIANTS: Record<string, { label: string; rules: Partial<GameRules>
   campagna: { label: 'Campagna (progetti + catene, parte equa)', rules: CITY },
   bonus45: { label: 'Campagna + bonus di posto 45 per posto', rules: { ...CITY, seatBonus: 45 } },
   bonus60: { label: 'Campagna + bonus di posto doppio (60 per posto)', rules: { ...CITY, seatBonus: 60 } },
-  bonus60dividendi3: { label: 'Campagna + bonus 60 + dividendi dal giro 3', rules: { ...CITY, seatBonus: 60, projectDividendFrom: 3 } },
-  dividendi3: { label: 'Campagna + dividendi dal giro 3', rules: { ...CITY, projectDividendFrom: 3 } },
-  equa2: { label: 'Campagna + parte equa per 2 giri', rules: { ...CITY, projectFairRounds: 2 } },
-  dividendi3equa2: { label: 'Campagna + dividendi dal giro 3 + parte equa per 2 giri', rules: { ...CITY, projectDividendFrom: 3, projectFairRounds: 2 } },
 };
 
 const SEEDS = Number(arg('semi', '400'));

@@ -96,3 +96,16 @@ body:has(.game) {
   .game3d .turn .portrait-img {filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white)}
   .game3d .turn .pop-call {font-size:1.45rem}
 }
+.game3d .hud .actions button:not(.primary,.danger),
+.game3d .view-buttons.overlay button[data-action=camera] {
+  background:var(--paper);color:var(--plum);
+}
+.game3d .hud .actions button:not(.primary,.danger):not(:disabled):hover,
+.game3d .view-buttons.overlay button[data-action=camera]:hover {background:var(--mint)}
+.game3d .news {background:#53243e}
+.game3d .side .report-link,.game3d .side > .link {background:var(--plum);color:var(--paper)}
+@media(min-width:901px){
+  .game .hud .turn:has(.pop-main) .pop-main {order:-1}
+  .game .hud .turn:has(.pop-main) > :is(.portrait,.pop-speaker,.turn-stats) {order:-2}
+  .game .hud .turn .pop-speaker > span:last-child {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

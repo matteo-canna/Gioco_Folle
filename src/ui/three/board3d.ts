@@ -25,7 +25,7 @@ import { City, makeHotel, makeHouse, skyAt, SKY_STEPS, type SkyMode } from './ci
 import { BurstFX } from './effects';
 import { getStudioEnvMap } from './materials';
 import { motionReduced } from '../motion';
-import { spaceName, t, tn } from '../../i18n';
+import { getLang, spaceName, t, tn } from '../../i18n';
 import { deviceInfo, FrameWatch, QUALITY_SETTINGS, resolveQuality, type Quality, type QualityLevel } from '../quality';
 
 export class Board3D {
@@ -110,6 +110,8 @@ export class Board3D {
   private skyMoving = false;
   private busy = false;
   private dice!: Dice3D;
+  private rollBurst = document.createElement('span');
+  private rollCaption = '';
   // velocità delle animazioni: 1 normale, 2 doppia; Infinity = istantanea (niente animazioni)
   speed = 1;
   // qualità grafica: la scelta delle impostazioni e il gradino che si sta usando
@@ -223,7 +225,9 @@ export class Board3D {
     this.resetBtn.addEventListener('click', () => this.resetView());
     this.eventFlag.hidden = true;
     this.eventFlag.setAttribute('aria-hidden','true');
-    container.append(this.tag, this.resetBtn, this.eventFlag);
+    this.rollBurst.className = 'roll-burst';
+    this.rollBurst.setAttribute('aria-hidden', 'true');
+    container.append(this.tag, this.resetBtn, this.eventFlag, this.rollBurst);
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
     this.loop();
   }
@@ -277,12 +281,18 @@ export class Board3D {
     const at = token ? token.position.clone().setY(0) : new THREE.Vector3();
     const fast = this.reduceMotion || !Number.isFinite(this.speed);
     this.shot = null;
+    this.rollBurst.getAnimations().forEach(a => a.cancel());
+    const double = values[0] === values[1];
+    const shout = double ? {it: 'Doppio!', en: 'Doubles!', es: '¡Dobles!'}[getLang()] : 'Bam!';
+    this.rollCaption = fast ? '' : shout + ' ' + (values[0] + values[1]);
     this.dice.roll(values, at, this.clock.elapsedTime + (fast ? 2 : DICE_SECONDS / this.speed + 2.2));
     if (fast) this.dice.finish();
   }
 
   // Salta le animazioni in corso: dadi fermi sul risultato e pedine già arrivate.
   skip(): void {
+    this.rollCaption = '';
+    this.rollBurst.getAnimations().forEach(a => a.cancel());
     this.shot = null;
     this.popAnims.forEach(a => a.obj.scale.setScalar(1));
     this.popAnims.length = 0;
@@ -652,6 +662,18 @@ export class Board3D {
     if (still && (this.dice.rolling || this.tokens.some(t => t.queue.length))) this.skip();
     this.dice.update(dt, this.speed, still, this.clock.elapsedTime);
     const diceRolling = this.dice.rolling;
+    if (!diceRolling && this.rollCaption) {
+      if (!still && !this.cinema) {
+        this.rollBurst.textContent = this.rollCaption;
+        this.rollBurst.animate([
+          { opacity: 0, transform: 'scale(.5) rotate(-12deg)' },
+          { opacity: 1, transform: 'scale(1.12) rotate(-4deg)', offset: .19 },
+          { opacity: 1, transform: 'scale(1) rotate(-6deg)', offset: .7 },
+          { opacity: 0, transform: 'translateY(-22px) rotate(-6deg)' },
+        ], { duration: Math.min(960, 1200 / this.speed), easing: 'ease-out' });
+      }
+      this.rollCaption = '';
+    }
     const turnK = 1 - Math.exp(-dt * 10);
     // le reazioni partono quando tutti sono fermi (chi incassa aspetta che arrivi chi paga)
     const allStill = !diceRolling && !this.tokens.some((t) => t.queue.length);
@@ -770,7 +792,7 @@ export class Board3D {
     if (this.shot && (this.shot.progress += playDt / this.shot.duration) >= 1) this.shot = null;
     const closeDice = diceRolling && !!follow && !this.rig.moved;
     const target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
-    this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined);
+    this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined, moving && !diceRolling);
     // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
     // basta ripresentare la scena quando cambia qualcosa.
     if(!still || this.dirty || this.skyMoving || moving || !this.rig.settled || !this.dice.visibleUntil){
@@ -856,7 +878,7 @@ export class Board3D {
       return el && getComputedStyle(el).position === 'fixed' ? el.offsetWidth + gap : 0;
     };
     const desktop = window.matchMedia('(min-width: 901px)').matches;
-    this.rig.resize(w, h, desktop ? width('.players-list') : 0, desktop ? width('.side') : 0, desktop ? 76 : 0, desktop ? 0 : 68);
+    this.rig.resize(w, h, desktop ? width('.players-list') : 0, desktop ? width('.side') : 0, 0, desktop ? 76 : 68);
   }
 
   // ---------- gesti: tocco, trascinamento, pizzico, rotella ----------
@@ -1040,6 +1062,7 @@ export class Board3D {
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.eventFlag.remove();
+    this.rollBurst.remove();
     this.projects.dispose();
     this.shops.dispose();
     this.fair.dispose();

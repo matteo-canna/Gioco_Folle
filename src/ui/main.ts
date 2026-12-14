@@ -718,6 +718,18 @@ function guestWallet(s: GameState) {
   </details>`;
 }
 
+// Il fumetto è decorativo. Le informazioni del turno restano nel testo accessibile.
+function turnCall(s: GameState): string {
+  const calls = {
+    it: ['Si parte!', 'Bis!', 'Affare in vista!', 'Chi offre di più?', 'Che giro!', 'Via coi dadi!', 'In pista!'],
+    en: ["Let's go!", 'Encore!', 'Deal time!', 'Any bids?', 'What a ride!', 'Roll away!', 'Game on!'],
+    es: ['¡Vamos!', '¡Otra vez!', '¡Qué oferta!', '¿Quién da más?', '¡Qué vuelta!', '¡A tirar!', '¡En marcha!'],
+  };
+  const n = s.phase === 'auction' ? 3 : s.phase === 'buy' ? 2 : s.phase === 'endTurn' ? 4 :
+    s.phase === 'roll' ? (s.extraRoll ? 1 : s.round % 2 ? 0 : 5) : 6;
+  return (calls[getLang()] ?? calls.it)[n];
+}
+
 function turnHtml(s: GameState): string {
   const id = s.phase === 'gameOver' && s.winner !== null ? s.winner : actingPlayer(s);
   const p = s.players[id];
@@ -725,7 +737,7 @@ function turnHtml(s: GameState): string {
   return `
     <div class="turn" style="--c:${playerColor(p)}">
       ${playerBadge(s, id)}
-      <span>${s.phase === 'gameOver' ? `<strong>${t('game.over')}</strong>` : t('turn.of', { name: `<strong>${p.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(p.name)}</strong>` })}</span>
+      <span class="pop-speaker">${s.phase !== 'gameOver' && !s.trade && !tradeDraft ? `<span aria-hidden="true" class="pop-call">${turnCall(s)}</span>` : ''}<span>${s.phase === 'gameOver' ? `<strong>${t('game.over')}</strong>` : t('turn.of', { name: `<strong>${p.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(p.name)}</strong>` })}</span></span>
       ${activeTournament ? `<span class="pill">${toolIcon('trophy')} ${t('tournament.stage', { stage: Math.min(activeTournament.stage + 1, activeTournament.boards.length), total: activeTournament.boards.length, board: boardTitle(currentBoard()) })}</span>` : ''}
       ${s.rules?.demo ? `<span class="pill demo" title="${t('game.demoTitle')}">Demo</span>` : ''}
       <span class="turn-stats"><span>${s.rules?.maxRounds
@@ -1171,6 +1183,19 @@ function fillPanels(s: GameState): void {
   app.querySelector('.action-bar')!.innerHTML = phone
     ? `<div class="bar-head">${turnHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}${guestWallet(s)}`
     : '';
+  // Sposta il pulsante esistente, mantenendo delega, focus e scorciatoie.
+  // Le decisioni con più alternative restano insieme nel pannello.
+  if (!phone) {
+    const turn = game.querySelector<HTMLElement>('.hud > .turn')!;
+    const primary = game.querySelector('.hud > .actions > .primary:is([data-action=roll],[data-action=endTurn])');
+    if (primary && !s.trade && !s.players[s.current].inJail) {
+      const slot = document.createElement('div');
+      slot.className = 'actions pop-main';
+      slot.dataset.skip = t('board3d.skip');
+      slot.append(primary);
+      turn.append(slot);
+    }
+  }
   game.classList.toggle('compact-players',compact);
   app.querySelector('.players-list')!.innerHTML = `<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s, forecastSeat(s));
   for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = panel.open || openPanels.has(panel.dataset.panel!);

@@ -141,7 +141,7 @@ function createSharedDiceAssets(): DiceAssets {
   return {
     bodyGeo: new RoundedBoxGeometry(0.35, 0.35, 0.35, 4, 0.056),
     bodyMat: new THREE.MeshPhysicalMaterial({
-      color: 0xfbf5e6,
+      color: 0xfff7ed,
       roughness: 0.16,
       metalness: 0.02,
       clearcoat: 0.92,
@@ -151,13 +151,13 @@ function createSharedDiceAssets(): DiceAssets {
     aceGeo: new THREE.CylinderGeometry(0.038, 0.035, 0.01, 20),
     aceRingGeo: new THREE.TorusGeometry(0.044, 0.0055, 8, 24),
     pipMat: new THREE.MeshPhysicalMaterial({
-      color: 0x191716,
+      color: 0x381429,
       roughness: 0.14,
       metalness: 0.05,
       clearcoat: 0.85,
     }),
     aceMat: new THREE.MeshPhysicalMaterial({
-      color: 0xb91c1c,
+      color: 0xe52b1d,
       roughness: 0.12,
       metalness: 0.08,
       clearcoat: 1.0,

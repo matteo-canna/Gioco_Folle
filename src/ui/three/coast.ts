@@ -17,7 +17,7 @@ export class Coast {
     this.uniforms.halfSpan.value = span / 2;
     this.uniforms.deep.value.setHex(boardId === 'alpi' ? 0x153654 : 0x083b53);
     this.uniforms.shelf.value.setHex(boardId === 'alpi' ? 0x6da8bc : boardId === 'venti' ? 0x23d6b3 : 0x209caa);
-    this.uniforms.cloth.value.setHex(boardId === 'alpi' ? 0x20354b : boardId === 'venti' ? 0x0c4948 : 0x163c2f);
+    this.uniforms.cloth.value.setHex(boardId === 'alpi' ? 0xbc2443 : boardId === 'venti' ? 0xf14728 : 0xe12c22);
     this.uniforms.wind.value = boardId === 'venti' ? 1.3 : boardId === 'alpi' ? .76 : .48;
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShaderMaterial({
       uniforms: this.uniforms,
@@ -47,7 +47,10 @@ export class Coast {
             // Le fibre restano ferme quando il vento muove il diorama.
             vec2 nap = textureGrad(waves, p * .72, dx * .72, dy * .72).xy - .5;
             float shade = 1. - .46 * smoothstep(1., 8., d);
-            sea = cloth * shade * (1. + .17 * nap.x + .12 * nap.y);
+            // Retino del tavolo, attenuato in lontananza per evitare sfarfallii.
+            float grid = length(fract(p * 4.) - .5);
+            float dotInk = (1. - smoothstep(.08,.15,grid)) * (1. - smoothstep(.016,.06,aa));
+            sea = cloth * shade * (1. + .12 * nap.x + .09 * nap.y - .22 * dotInk);
           } else {
             vec2 w = textureGrad(waves, p * .16 + vec2(.015, -.018) * t, dx * .16, dy * .16).xy - .5;
             vec2 b = textureGrad(waves, p * vec2(.39,.63) - t * .019 + .07*w, dx * vec2(.39,.63), dy * vec2(.39,.63)).xy - .5;

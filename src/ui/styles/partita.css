@@ -80,3 +80,19 @@ body:has(.game) {
   .game .pop-call {font-size:.91rem;padding:3px 8px}
   .game .pop-speaker {gap:1px}
 }
+.game3d .roll-burst {
+  position:absolute;top:19%;left:var(--center-x,50%);translate:-50% 0;opacity:0;
+  white-space:nowrap;pointer-events:none;color:var(--paper);font:400 clamp(32px,4vw,70px)/1.2 var(--font-title);
+  -webkit-text-stroke:.13em var(--plum);paint-order:stroke;text-shadow:0 .09em var(--plum),.06em .14em #ec3824;
+}
+.game3d .district-flag {background:var(--plum);color:var(--paper);font-family:var(--font-title)}
+.game3d .view3d-reset {background:var(--paper);color:var(--plum);border-color:var(--plum)}
+.game3d .stage {background:var(--plum)}
+.game .players-list .fold-players {background:var(--paper);color:var(--plum)}
+.game .pop-main[data-skip]::after {display:none}
+.game .side > .saved,.game .side > a,.game .side > .slots-box {background:#381429ed;color:var(--paper);border-radius:14px;padding:7px}
+@media(min-width:901px){
+  .game3d .hud .turn {background:radial-gradient(#fff1 1.5px, transparent 2px) 0 0/12px 12px,var(--plum)}
+  .game3d .turn .portrait-img {filter:drop-shadow(2px 0 white) drop-shadow(-2px 0 white)}
+  .game3d .turn .pop-call {font-size:1.45rem}
+}

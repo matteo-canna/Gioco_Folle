@@ -14,14 +14,14 @@ function engraving(): THREE.CanvasTexture {
   c.height = 144;
   const ctx = c.getContext('2d')!;
   const gold = ctx.createLinearGradient(0, 0, 0, c.height);
-  gold.addColorStop(0, '#bd833e');
-  gold.addColorStop(0.42, '#fff0af');
-  gold.addColorStop(1, '#cd9340');
+  gold.addColorStop(0, '#ffb8a8');
+  gold.addColorStop(0.42, '#fffaf0');
+  gold.addColorStop(1, '#ffcfbc');
   ctx.fillStyle = ctx.strokeStyle = gold;
   ctx.lineWidth = 3;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = 'bold 52px Georgia, serif';
+  ctx.font = '52px Titan, sans-serif';
   ctx.fillText(boardTitle(currentBoard(), board).toUpperCase(), 1024, 74, 746);
   for (let side = 0; side < 2; side++) {
     ctx.save();
@@ -61,9 +61,9 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const g = boardSide();
   const id = currentBoard();
   const coast = new Coast(scene, g + 2.04, id);
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffca65, metalness: 0.56, roughness: 0.29, emissive: 0x59320a });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffdebc, metalness: 0.32, roughness: 0.29, emissive: 0x59320a });
   const enamel = new THREE.MeshStandardMaterial({
-    color: id === 'alpi' ? 0x223555 : id === 'venti' ? 0x105469 : 0x103e42,
+    color: id === 'alpi' ? 0x98203c : id === 'venti' ? 0xe73a20 : 0xc9221c,
     roughness: 0.42, metalness: 0.22,
   });
   const layer = (span: number, y: number, h: number, mat: THREE.Material) => {

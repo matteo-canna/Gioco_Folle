@@ -67,10 +67,10 @@ body:has(.game) {
   .game .turn .turn-stats {width:auto;display:grid;gap:2px;padding:0;border:0}
   .game .hud .turn .pop-main {width:clamp(190px,21vw,265px);margin:0}
   .game .hud .pop-main button.primary {font-size:1.32rem}
-  .game.game2d .stage {padding-bottom:calc(var(--dock) + 10px);padding-top:76px}
+  .game.game2d .stage {height:calc(100dvh - var(--dock));bottom:auto}
   .game.game3d:not(.cinema) .stage {height:calc(100dvh - var(--dock));bottom:auto}
-  .game .stage .view-buttons.overlay {top:9px;bottom:auto;max-width:calc(100vw - var(--panel-w) - var(--left-w,0px) - 48px)}
-  .game .stage .space-card {bottom:12px}
+  .game3d .stage .view-buttons.overlay {top:9px;bottom:auto;max-width:calc(100vw - var(--panel-w) - var(--left-w,0px) - 48px)}
+  .game3d .stage .space-card {bottom:12px}
   .game .stage .view3d-reset {bottom:12px}
 }
 @media(max-width:900px){

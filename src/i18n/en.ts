@@ -1351,7 +1351,7 @@ export const en: Record<MsgKey, string> = {
   'say.scambio': 'Shall we trade?',
   'say.veloce': 'Come on, your turn!',
   'say.gg': 'Good game!',
-  'splash.sub': 'The game of the city for sale',
+  'splash.sub': 'Get those dice rolling!',
   'splash.loading': 'Loading the game…',
   'splash.bar': 'Loading',
   // ---- board editor ----

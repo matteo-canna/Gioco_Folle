@@ -1,7 +1,7 @@
 # App per Mac di Gioco Folle! (Tauri 2): una finestra che mostra il gioco web costruito in dist-desktop/.
 [package]
 name = "gioco-folle"
-version = "0.2.0"
+version = "0.2.1"
 description = "Gioco Folle! per Mac"
 license = "MIT"
 edition = "2021"

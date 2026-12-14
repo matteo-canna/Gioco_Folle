@@ -77,3 +77,19 @@ Le schermate di asta, scambio aperto, Caserma, otto giocatori, fine per giri, ca
 - Build web e desktop completate. Peso iniziale gzip 210287 byte su 220000. Vite segnala blocchi JavaScript oltre 500 kB. Le immagini in docs sono escluse dalla build.
 - Il controllo GitHub di 804e3be ha superato 836 test unitari e 80 prove browser. Le due prove online fallite sono state corrette in 9069524. Per il risultato aggiornato consultare i controlli della PR #105.
 - Restano da verificare la versione nativa avviata su Mac, il collegamento fisico fra telefoni, la fluidità a 60/30 FPS e la revisione completa di tutte le modalità.
+
+## Aggiornamento del 14 dicembre
+
+Queste modifiche seguono la prima matrice. La galleria del 13 dicembre documenta il passaggio precedente.
+
+| Area | Implementazione aggiunta | Verifica |
+|---|---|---|
+| G6b e G7 | Ritratti di turno, Caserma, eliminazione e vittoria. Reazioni del busto all'atterraggio, sguardo e contrappeso. Sigilli delle battute in entrambe le viste | personaggi.spec.ts, partita.spec.ts, cerimonia.spec.ts |
+| G10 e G11 | Conseguenze ordinate per giro, opzioni con importi separati e spiegazione dei piani effettivamente seguiti dal computer per progetti e catene | interfaccia.spec.ts, stati.spec.ts |
+| G12 e G13 | Percorso SVG generato dai collegamenti delle tappe, avversari e tre percorsi con suggerimento basato sullo stile. Confronto delle scelte in un worker | ciclo2.spec.ts, cerimonia.spec.ts |
+| G14 | Filtri per tipo e giocatore, confronto fra due mosse e andamento di cassa e patrimonio | traguardi.spec.ts |
+| G15 | Riepilogo personale per gli ospiti su telefono, podio illustrato e premi in sequenza | telefoni.spec.ts, cerimonia.spec.ts |
+| G16 e G17 | Misure di geometrie, texture e chiamate di disegno nelle tre città. Con renderer in pausa si richiede un fotogramma tramite ridimensionamento | memoria3d.spec.ts, accessibilita.spec.ts |
+| G18 e G19 | Revisione dei flussi di premiazione, allenamento e replay. Le prove precedenti restano consultabili sopra | Controlli della PR #105 |
+
+Il test di durata apre dieci partite e torna alla configurazione dopo ciascuna. Le partite giocate fino alla fine sono quelle indicate nel collaudo del 13 dicembre. Le misure del renderer descrivono le risorse della scena, senza stimare i byte di memoria della GPU. Restano da certificare le prestazioni su dispositivi fisici, la lettura assistita e il confronto visivo completo di ogni finestra.

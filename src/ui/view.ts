@@ -17,7 +17,7 @@ export function playerBadge(state: GameState, playerId: number, cls = 'token big
   const p = state.players[playerId];
   const c = playerColor(p);
   const mark = playerMarks(state.players)[playerId];
-  if (cls === 'token big') return `<span class="token big portrait" style="background:${c};color:${inkOn(c)}" aria-hidden="true">${characterImg(appearanceOf(p).character, 'portrait-img')}<small>${escapeHtml(mark)}</small></span>`;
+  if (cls === 'token big') return `<span class="token big portrait" data-pose="${state.winner===playerId?'winner':p.bankrupt?'out':p.inJail?'jail':state.current===playerId?'active':'rest'}"  style="background:${c};color:${inkOn(c)}" aria-hidden="true">${characterImg(appearanceOf(p).character, 'portrait-img')}<small>${escapeHtml(mark)}</small></span>`;
   return `<span class="${cls} mark" style="background:${c};color:${inkOn(c)}" aria-hidden="true">${escapeHtml(mark)}</span>`;
 }
 

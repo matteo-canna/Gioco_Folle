@@ -315,3 +315,78 @@ dialog.atlas, dialog.gallery {
   .game .turn-stats { gap: var(--gap-xs); }
 }
 .turn-stats > span:last-child { display: inline-flex; gap: .35em; flex-wrap: wrap; }
+
+/* Ritratti e premiazione */
+.game .portrait[data-pose=active] { outline:2px solid var(--gold-bright); outline-offset:2px }
+.portrait[data-pose=out] .portrait-img { filter:grayscale(1); opacity:.72 }
+.portrait[data-pose=jail]::after {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  background:repeating-linear-gradient(90deg,transparent 0 7px,#0b171999 7px 9px);
+}
+.portrait[data-pose=winner] { outline:3px double var(--gold-bright); outline-offset:3px }
+.final-podium { display:flex; align-items:end; justify-content:center; padding:24px 4px 0; gap:4px;
+  background:radial-gradient(ellipse at bottom,#bc954b55,transparent 76%) }
+.final-podium>div { display:grid; justify-items:center; gap:7px; width:31%; min-width:0 }
+.final-podium>div:nth-child(2) { order:-1 }
+.final-podium b { max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.final-podium .token.portrait { width:42px; height:42px; border-radius:50%; position:relative }
+.final-podium>div:first-child .token.portrait { width:52px; height:52px }
+.final-podium>div>span:last-child { display:grid; place-items:center; width:100%; height:33px;
+  border-radius:7px 7px 0 0; color:#fff6de; background:linear-gradient(#385447,#152820);
+  border-top:4px solid var(--seat); font:700 1.2rem var(--font-display,serif) }
+.final-podium>div:first-child>span:last-child { height:54px; color:#ffe29b }
+.final-podium>div:nth-child(3)>span:last-child { height:25px }
+.beat-ribbon { pointer-events:none; position:fixed; z-index:50; top:23%; left:50%; transform:translateX(-50%); display:flex; gap:6px }
+.beat-mark { display:grid; place-items:center; width:52px; height:52px; border-radius:50%;
+  color:#ffe69d; background:#153e34; border:4px double #e4bb68; box-shadow:0 6px 12px #0005 }
+.beat-mark svg { width:30px; height:30px }
+.plan-note { padding:9px 13px; border-radius:14px 14px 14px 3px; background:#173d35; color:#fff5da;
+  border:1px solid #af975b; font-size:.92em; line-height:1.45 }
+.plan-note svg { color:#f8cc77; vertical-align:middle }
+.branch h3 { padding:12px; margin:0; background:#0f302e }
+.branch h3 svg { vertical-align:middle }
+.branch h3 small { display:block; margin-top:6px; color:#ffde91 }
+.city-pages .branch.recommended { border-color:#ffce72 }
+.branch .tier { position:relative; margin:0 10px 0 22px; padding-inline-start:18px }
+.branch .tier::before,.city-pages .journey-stage summary b::before {
+  content:""; position:absolute; inset-inline-start:-7px; top:17px; width:10px; height:10px;
+  background:#eac16e; border:1px solid #17332e; border-radius:50%; box-shadow:0 0 0 2px #eac16e }
+.branch .tier.done::before { background:#66daba; box-shadow:0 0 0 2px #66daba }
+.branch .tier.locked::before { background:#50676e; box-shadow:0 0 0 2px #9fb3bb }
+.city-pages .journey-stage summary b { position:relative }
+.city-pages .journey-stage summary b::before { inset:-12px auto auto 13px; width:2px; height:10px; border:none; box-shadow:none }
+.city-pages .journey-stage.locked summary b::before { background:#799796 }
+[data-exercise][aria-busy=true] button { cursor:progress; opacity:.72 }
+[data-exercise] section progress { display:block; width:100%; accent-color:var(--gold) }
+.replay-dialog .replay-bar { gap:8px; padding:10px; border:1px solid var(--line); border-radius:14px }
+.replay-dialog .replay-bar button { min-height:44px }
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-motion=ridotto],[data-pace=istantanea]) :is(.final-podium>div,.summary .awards li) {
+    animation-name:prize-entry; animation-duration:var(--prize-time,.36s); animation-timing-function:ease-out; animation-fill-mode:backwards;
+  }
+  .summary .awards li:nth-child(2) { animation-delay:.14s }
+  .summary .awards li:nth-child(3) { animation-delay:.28s }
+  .final-podium>div:first-child { animation-delay:.16s }
+}
+@keyframes prize-entry { from { opacity:0; transform:translateY(12px) } }
+.city-pages .stage-route { width:100%; display:block; margin-top:6px; background:#0a201dd6; border-radius:12px }
+.city-pages .journey-stage.completed summary b { background:#7ce6bc; box-shadow:0 0 0 3px #7ce6bc38 }
+.replay-trend:not(:empty) { display:grid; gap:4px; background:#102c2b; color:#fff9eb; padding:12px; border-radius:12px }
+.replay-trend svg { width:100%; max-height:130px }
+.replay-trend span { color:#74e6d0; font-variant-numeric:tabular-nums }
+.replay-trend span:last-child { color:#f8d781 }
+.chapters select { max-width:100%; min-width:0 }
+.guest-wallet { border-inline-start:4px solid var(--seat); border-radius:10px; padding-inline:10px; background:var(--panel) }
+.guest-wallet summary { line-height:1.4; padding-block:12px; font-weight:700; cursor:pointer }
+.guest-wallet span { display:block; padding:6px; border-top:1px solid var(--line) }
+.setup .look-tile[aria-checked=true] .tile-img { filter:drop-shadow(0 3px 4px #07191580) drop-shadow(0 0 5px #ffd57970) }
+.setup .look-tile:focus-visible { outline:3px solid var(--gold-bright); outline-offset:2px }
+.look-preview .look-plinth { box-shadow:inset 0 2px 0 #fff8, 0 4px 0 #7b4928, 0 9px 10px #0005 }
+html[data-pace=veloce] { --prize-time:.18s }
+html[data-pace=lenta] { --prize-time:.52s }
+.city-tasks .chain-date { border-inline-start:2px solid var(--gold); padding:6px; margin-block:4px }
+.city-tasks .chain-date b { display:block }
+.city-tasks button[data-action=chainPick] { display:grid; gap:4px; width:100%; margin-block:8px;
+  padding:10px; text-align:start; white-space:normal; font-variant-numeric:tabular-nums }
+.city-tasks [data-option=a] { border-inline-start:4px solid #6abfb6 }
+.city-tasks [data-option=b] { border-inline-start:4px solid #d5ab56 }

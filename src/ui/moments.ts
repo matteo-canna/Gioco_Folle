@@ -1,6 +1,6 @@
 import { postcard } from './cardArt';
 import { board } from '../data';
-import { seal } from './mapTools';
+import { seal, toolIcon } from './mapTools';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
 // quelle in fondo mettono gli avvisi nella pagina.
@@ -116,7 +116,7 @@ export function clearMoveEffects(){
   queue.length=0;
   if(pumping!==null)clearTimeout(pumping);
   pumping=null;
-  document.querySelectorAll('.air-coin,.money-delta,#avvisi > *,#momento > *').forEach(el=>{
+  document.querySelectorAll('.beat-mark,.air-coin,.money-delta,#avvisi > *,#momento > *').forEach(el=>{
     el.getAnimations().forEach(a=>a.cancel());
     el.remove();
   });
@@ -191,4 +191,38 @@ export function animateMoney(root: ParentNode, changes: MoneyChange[], format: (
 
 export function momentText(m: Moment): string {
   return t(m.msg.k, m.msg.p);
+}
+
+// Ricevuta della mossa condivisa dalle due viste. Nessun timer sopravvive al salto.
+export function showBeatSeals(script: import('../contracts/cycle3').StepPace) {
+  const box = layer('beat-ribbon', 'beat-ribbon');
+  box.replaceChildren();
+  const reduced = motionReduced();
+  const icons = {
+    buy: 'tax', auctionEnd: 'auction', build: 'house', card: 'card', jail: 'lock',
+    bankrupt: 'mortgage', project: 'trophy', move: 'flag', chain: 'calendar',
+  } as const;
+  let delay = 0;
+  for (const { beat, skipped, ms } of script.beats) {
+    if (skipped || !ms || !Object.hasOwn(icons,beat.type)) continue;
+    if (beat.type === 'move' && !beat.passGo) continue;
+    if (beat.type === 'project' && beat.project?.kind !== 'phase') continue;
+    const mark = document.createElement('span');
+    mark.className = 'beat-mark';
+    mark.dataset.beat = beat.type;
+    mark.innerHTML = toolIcon(icons[beat.type as keyof typeof icons]);
+    box.append(mark);
+    const start = beat.type==='card' ? 'perspective(220px) rotateY(90deg)'
+      : beat.type==='auctionEnd' ? 'rotate(-65deg) translateY(-12px)'
+      : beat.type==='build' ? 'translateY(18px) scaleY(.3)'
+      : beat.type==='jail' ? 'translateY(-28px)' : 'scale(1.6) rotate(-12deg)';
+    const effect = mark.animate([
+      {opacity:0,transform:reduced?'none':start},
+      {opacity:1,transform:'none',offset:.27},
+      {opacity:1,transform:'none',offset:.72},
+      {opacity:0,transform:reduced?'none':'translateY(-9px)'},
+    ],{duration:reduced?150:Math.min(1100,ms*3),delay,fill:'both',easing:'ease-out'});
+    effect.onfinish=()=>mark.remove();
+    delay+=reduced?0:Math.min(110,ms/2);
+  }
 }

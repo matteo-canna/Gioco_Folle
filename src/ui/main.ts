@@ -15,7 +15,7 @@ import { toolIcon } from './mapTools';
 // e "Annulla" (session.ts), turni del computer (bots.ts), suoni (sounds.ts), preferenze (prefs.ts).
 import './style.css';
 import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard } from '../data';
-import { actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
+import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
 import { escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
 import type { CameraMode } from './three/camera';
@@ -50,7 +50,7 @@ import { turnServers } from '../net/turn';
 import { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
 import { changesBetween, studio } from './studio';
-import { clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
+import { showBeatSeals, clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
@@ -706,6 +706,18 @@ function sprintLabel(face: SprintFace): string {
 }
 
 // Riga del turno: chi gioca, giro, montepremi e ultimo lancio.
+function guestWallet(s: GameState) {
+  const seat = mySeat();
+  if (online?.role !== 'guest' || seat === null || s.phase === 'gameOver') return '';
+  const player = s.players[seat];
+  if (!player || player.bankrupt) return '';
+  const owned = Object.entries(s.ownership).filter(([,deed])=>deed?.owner===seat);
+  return `<details class="guest-wallet" style="--seat:${playerColor(player)}">
+    <summary>${escapeHtml(player.name)} · ${money(player.money)} · ${toolIcon('house')} ${owned.length}</summary>
+    ${owned.map(([id])=>`<span>${escapeHtml(spaceName(id))}</span>`).join('')}
+  </details>`;
+}
+
 function turnHtml(s: GameState): string {
   const id = s.phase === 'gameOver' && s.winner !== null ? s.winner : actingPlayer(s);
   const p = s.players[id];
@@ -738,6 +750,7 @@ function controlsHtml(s: GameState): string {
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
     ${!tradeDraft && !waiting && !s.trade && !botToPlay() ? journey.controls(s) : ''}
+    ${!tradeDraft && s.phase!=='gameOver' ? planNotes.get(s)??'' : ''}
     ${waiting ? '' : helpHtml(s)}
     ${saysHtml()}
     ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
@@ -804,6 +817,21 @@ function buildLessons(s: GameState): string {
 // Avvisi di pericolo e consiglio del banchiere per chi gioca su questo schermo (mai per i computer).
 // Il consiglio si chiede con un tocco (o col tasto C) e vale solo per la mossa di adesso.
 let adviceAt: number | null = null;
+const planNotes = new WeakMap<GameState, string>();
+function explainPlan(prev: GameState, next: GameState, action: Action) {
+  const seat = actingPlayer(prev);
+  const p = prev.players[seat];
+  if (!p?.isBot || p.bot?.plans === false) return;
+  const previous = planNotes.get(prev);
+  if (previous && (prev.round === next.round || !next.players[next.current]?.isBot)) planNotes.set(next,previous);
+  if (action.type !== 'contributeProject' && action.type !== 'chooseChain') return;
+  const plan = botPlans(prev,ctx,seat).find(({action:a}) =>
+    action.type === 'chooseChain'
+      ? a?.type === action.type && a.chainId === action.chainId && a.option === action.option
+      : a?.type === action.type && a.projectId === action.projectId && a.amount === action.amount);
+  const reason = ['phaseCloses','chainValue','rentBonus','dividend','reserveLow'].find(r=>plan?.reasons.includes(r));
+  if (reason) planNotes.set(next, `<aside class="plan-note">${toolIcon('bot')} <strong>${escapeHtml(p.name)}</strong> · ${t(('plan.'+reason) as MsgKey)}</aside>`);
+}
 function eventNo(s: GameState): number {
   return s.eventCount ?? s.log.length;
 }
@@ -1141,7 +1169,7 @@ function fillPanels(s: GameState): void {
   game.classList.toggle('busy', animating);
   app.querySelector('.hud')!.innerHTML = phone ? infoHtml(s) : turnHtml(s) + controlsHtml(s) + infoHtml(s);
   app.querySelector('.action-bar')!.innerHTML = phone
-    ? `<div class="bar-head">${turnHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}`
+    ? `<div class="bar-head">${turnHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}${guestWallet(s)}`
     : '';
   game.classList.toggle('compact-players',compact);
   app.querySelector('.players-list')!.innerHTML = `<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s, forecastSeat(s));
@@ -1418,7 +1446,7 @@ function openReplay(startAt?: number): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   if(frames.length>1){
     const replayContext={board:ctx.board,cards:ctx.cards};
-    studio(dialog,replay,frames,moments,()=>clearTimeout(timer),async()=>(await ReplayIndex.build(file,replayContext)).chapters());
+    studio(dialog,replay,frames,moments,ctx,()=>clearTimeout(timer),async()=>(await ReplayIndex.build(file,replayContext)).chapters());
   }
   if (cuts.length) {
     const clips = document.createElement('button');
@@ -1457,6 +1485,7 @@ function openReplay(startAt?: number): void {
   dialog.addEventListener('close', () => {
     clearTimeout(timer);
     audio.setPace(speed.factor);
+    document.documentElement.dataset.pace = speed.id;
     replay?.stop();
     replay = null;
     dialog.remove();
@@ -1476,6 +1505,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   const changes = moneyChanges(prev, state);
   const lines=changesBetween(prev,state);
   if(lines.length)latest={state,lines};
+  explainPlan(prev,state,action);
   const notices = moneyNotices(prev, state);
   if(prev.phase!=='auction' && state.phase!=='auction' && Number.isFinite(speed.factor)){
     const lines=['groupCompleted','rivalry','protectsCash','buildPlan','tradeProposed','counterOffer'];
@@ -1499,6 +1529,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
       return;
     }
     if (script) {
+      showBeatSeals(script);
       for (const { beat, skipped } of script.beats) {
         if (skipped) continue;
         if (beat.type !== 'payment' || typeof beat.from !== 'number' || typeof beat.to !== 'number' || !beat.amount) continue;
@@ -1842,6 +1873,7 @@ app.addEventListener('click', (e) => {
       speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
       writePref(KEYS.speed, speed.id);
       audio.setPace(speed.factor);
+      document.documentElement.dataset.pace = speed.id;
       if (board3d) board3d.speed = speed.factor;
       if (!Number.isFinite(speed.factor)) {
         finishMove = null;
@@ -2103,6 +2135,7 @@ catch { startSettings.lang='it'; }
 if(usesCityRules(session.state?.rules))await ensureCityRules();
 applySettings(startSettings);
 audio.setPace(speed.factor);
+document.documentElement.dataset.pace = speed.id;
 translateSplash();
 if (!DESKTOP) setupOffline();
 setupDesktopLinks();

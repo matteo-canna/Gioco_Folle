@@ -2,7 +2,8 @@ import { styleCard } from './styleCard';
 import { ensureCityRules } from '../engine';
 import { travelBook } from './campaignView';
 import { specializationTree } from './journal';
-import { specViews } from '../progression/specializations';
+import { playStyle } from '../progression/playStyle';
+import { specViews, suggestedPath } from '../progression/specializations';
 import { careerPanel } from './careerPanel';
 import { toolIcon } from './mapTools';
 // Schermata iniziale: chi gioca, personaggi, regole della casa e classifica tra amici.
@@ -306,7 +307,7 @@ export function renderGoals(who = ''): string {
       <h4>${t('profile.title')} · ${have.size}/${ACHIEVEMENTS.length}</h4>
       ${picker}
       ${careerPanel(p.profile.career)}
-      <details class="travel"><summary>${t('spec.title')}</summary>${specializationTree(specViews(p.profile.specs))}</details>
+      <details class="travel"><summary>${t('spec.title')}</summary>${specializationTree(specViews(p.profile.specs), suggestedPath(playStyle(p.profile.style)))}</details>
       ${styleCard(p.profile.style, p.profile.career, board.currency.symbol)}
       <button type="button" data-cup>${toolIcon('trophy')} ${t('tools.preview')}</button>
       <progress class="trophy-progress"  aria-label="${t('profile.title')}" max="${ACHIEVEMENTS.length}" value="${have.size}"></progress>

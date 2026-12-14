@@ -138,17 +138,19 @@ export class StageSession {
     if(s.phase==='gameOver'||(!def&&!s.rules?.projects&&!s.rules?.chains))return '';
     const seat=def?0:s.current;
     const choices=chainChoices(s,this.ctx,seat);
-    const scheduled=s.chains?.scheduled.filter(c=>c.player===seat)??[];
+    const scheduled=s.chains?.scheduled.filter(c=>c.player===seat).sort((a,b)=>a.dueRound-b.dueRound)??[];
     const title=this.day?t('spec.calendar')+' · '+this.day.date:def?t(('chapter.'+def.id) as MsgKey):t('town.title');
     const eventTitle=(id:string)=>findChain(id)?t(('event2.'+id) as MsgKey):t('book.chain');
     return `<details class="city-tasks" data-panel="stage-${def?.id??'city'}" ${choices.length?'open':''}>
       <summary>${title}${def?' · '+objective(def.main):''} ${choices.length?'◆':''}</summary>
       ${def?.optional.map(g=>`<small>◇ ${objective(g)}</small>`).join('')??''}
-      ${scheduled.map(c=>`<small>${eventTitle(c.chainId)} · ${t('round.n',{n:c.dueRound})} · ${money(c.amount)}${c.ifOwnsGroupStreet?' · '+esc(t('town.condition',{group:groupName(c.ifOwnsGroupStreet)})):''}</small>`).join('')}
+      ${scheduled.map(c=>`<small class="chain-date"><b>${t('round.n',{n:c.dueRound})}</b> ${eventTitle(c.chainId)} · ${money(c.amount)}${c.ifOwnsGroupStreet?' · '+esc(t('town.condition',{group:groupName(c.ifOwnsGroupStreet)})):''}</small>`).join('')}
       ${choices.map(c=>{
         const conditional=findChain(c.chainId)?.options.find(o=>o.id===c.option)?.later.ifOwnsGroupStreet;
         return `<button type="button" data-action="chainPick" data-chain="${esc(c.chainId)}" data-option="${c.option}" ${c.legal?'':'disabled'}>
-        ${eventTitle(c.chainId)} · ${c.option.toUpperCase()} · ${money(c.now)} → ${money(c.later)} · ${t('round.n',{n:s.round+c.delay})}
+        <strong>${c.option.toUpperCase()} · ${eventTitle(c.chainId)}</strong>
+        <span>${t('round.n',{n:s.round})} · ${money(c.now)}</span>
+        <span>${t('round.n',{n:s.round+c.delay})} · ${money(c.later)}</span>
         ${conditional?' · '+esc(t('town.condition',{group:groupName(conditional)})):''}
         <small>${t('town.cost')} ${money(c.maxCost)}${c.fallback?' · '+t('town.auto'):''}</small></button>`;
       }).join('')}

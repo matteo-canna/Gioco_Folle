@@ -1,3 +1,4 @@
+import { createEngineClient } from '../analysis/engineClient';
 import { EXERCISES, exerciseStart, hintFor, compareChoices, gradeExercise } from '../analysis/training';
 import { boardChoice,cards } from '../data';
 import { boardTitle,t,spaceName } from '../i18n';
@@ -38,9 +39,9 @@ export function practice(){
       <section aria-live="polite"></section></div></details>`}).join('')}</details>`;
 }
 
-export function tryChoice(button:HTMLElement){
+export async function tryChoice(button:HTMLElement){
   const box=button.closest<HTMLElement>('[data-exercise]');
-  if(!box)return;
+  if(!box || box.getAttribute('aria-busy')==='true')return;
   const {state,ctx,def,labels}=exercise(Number(box.dataset.exercise));
   const used=Number(box.dataset.hints??0);
   if(button.hasAttribute('data-practice-hint')){
@@ -55,7 +56,21 @@ export function tryChoice(button:HTMLElement){
     if(count===3)button.setAttribute('disabled','');
     return;
   }
-  const result=compareChoices(state,ctx,def.choices,{samples:12,horizonRounds:3});
+  const status=box.querySelector('section')!;
+  status.innerHTML=`<progress></progress> ${t('spec.thinking')}`;
+  box.setAttribute('aria-busy','true');
+  const options={samples:12,horizonRounds:3};
+  const client=createEngineClient();
+  let result;
+  try {
+    result=await client.compareChoices(state,ctx,def.choices,options);
+  } catch {
+    result=compareChoices(state,ctx,def.choices,options);
+  } finally {
+    client.dispose();
+    box.removeAttribute('aria-busy');
+  }
+  if(!box.isConnected)return;
   const choice=Number(button.dataset.attempt);
   const attempt=gradeExercise(def,result,choice,box.dataset.retry?2:1,used);
   const retry=!attempt.correct&&!box.dataset.retry;

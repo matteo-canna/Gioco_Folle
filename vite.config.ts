@@ -59,6 +59,7 @@ function offline(): Plugin {
         '',
         '-'.repeat(60),
         '',
+        readFileSync('docs/fonts/titan-one.txt', 'utf8').trim(),
         ...['fraunces', 'plus-jakarta-sans', 'jetbrains-mono'].flatMap((font) => [
           font + ' (Fontsource Variable Latin), SIL Open Font License 1.1',
           readFileSync('docs/fonts/' + font + '.txt', 'utf8').trim(),

@@ -55,230 +55,49 @@
         line-gap-override: 0%;
       }
       body { font-variant-numeric: tabular-nums; }
+      @font-face { font-family: Titan; src:url("./src/assets/TitanOne.ttf"); font-display:swap }
       #splash {
-        --bg: #0f1b15;
-        --ink: #faf6eb;
-        --muted: #cfd6cc;
-        --gold: #e8c36b;
-        --gold-deep: #b88a32;
-        --emerald: #44b57e;
-        --track: rgba(255, 250, 238, 0.16);
-        position: fixed;
-        inset: 0;
-        z-index: 100;
-        display: grid;
-        place-items: center;
-        padding: clamp(16px, 4vw, 32px);
-        overflow: hidden;
-        background: radial-gradient(ellipse at 50% 35%, #1d3629 0%, #0d1712 72%);
-        color: var(--ink);
-        text-align: center;
-        font-family: 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
-        transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s;
+        position:fixed; inset:0; z-index:100; display:grid; align-items:center;
+        background:#ec3522; color:#fff9ed; font-family:'Plus Jakarta Sans',sans-serif;
+        transition:opacity .4s; overflow:auto;
       }
-      #splash.hide {
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
+      #splash.hide { opacity:0; pointer-events:none }
+      .splash-backdrop { position:absolute; inset:0 }
+      .splash-bg-img { width:65%; height:100%; margin-left:35%; object-fit:cover }
+      .splash-scrim { position:absolute; inset:0; background:linear-gradient(90deg,#d32419 30%,transparent 56%) }
+      .splash-box { position:relative; margin:5vw; width:36%; text-align:center }
+      .splash-title,.splash-sub { font-family:Titan,sans-serif; font-weight:400 }
+      .splash-title { font-size:clamp(54px,8.5vw,150px); line-height:.92; margin:0; transform:rotate(-6deg);
+        text-shadow:0 .065em #461127; -webkit-text-stroke:.035em #461127; paint-order:stroke fill }
+      .splash-title span { display:block; color:#91ffe0 }
+      .splash-sub { margin:2em 0 1.4em; font-size:clamp(17px,2vw,30px) }
+      .splash-progress-head { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:14px }
+      .splash-bar { border:3px solid #401327; background:#651934; height:21px; border-radius:20px; overflow:hidden }
+      .splash-bar span { display:block; height:100%; background:repeating-linear-gradient(115deg,#89ffdf 0 14px,#54ebc2 14px 23px); transition:width .25s }
+      .splash-tip { font-size:14px; min-height:3em; transition:opacity .25s }
+      .splash-tip.fading { opacity:0 }
+      @media(prefers-reduced-motion:no-preference) {
+        .splash-title span { animation:splash-pop .52s cubic-bezier(.15,.83,.3,1.36) both }
+        @keyframes splash-pop { from {opacity:0;transform:translateY(15px) rotate(7deg) scale(.7)} }
       }
-      .splash-backdrop {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        overflow: hidden;
-      }
-      .splash-bg-img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center 45%;
-        opacity: 0.62;
-        transform: scale(1.06);
-        animation: splash-pan 18s ease-in-out infinite alternate;
-        filter: saturate(1.08) contrast(1.04);
-      }
-      @keyframes splash-pan {
-        0% { transform: scale(1.04) translate3d(0, 0, 0); }
-        100% { transform: scale(1.11) translate3d(0, -1.2%, 0); }
-      }
-      .splash-scrim {
-        position: absolute;
-        inset: 0;
-        background:
-          radial-gradient(ellipse 75% 65% at 50% 48%, rgba(12, 23, 17, 0.48) 0%, rgba(9, 16, 12, 0.84) 78%, rgba(6, 11, 8, 0.94) 100%),
-          linear-gradient(180deg, rgba(8, 15, 11, 0.55) 0%, rgba(10, 18, 14, 0.25) 45%, rgba(7, 13, 10, 0.9) 100%);
-      }
-      .splash-box {
-        position: relative;
-        z-index: 1;
-        width: min(100%, 490px);
-        padding: clamp(24px, 5vw, 38px) clamp(20px, 5vw, 34px);
-        border-radius: 18px;
-        background: linear-gradient(180deg, rgba(16, 29, 22, 0.86) 0%, rgba(11, 20, 15, 0.92) 100%);
-        border: 1px solid rgba(232, 195, 107, 0.34);
-        box-shadow:
-          0 28px 64px rgba(0, 0, 0, 0.58),
-          inset 0 1px 0 rgba(255, 245, 214, 0.16),
-          inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-      }
-      .splash-crest {
-        width: 68px;
-        height: 68px;
-        margin: 0 auto 12px;
-        display: grid;
-        place-items: center;
-        border-radius: 16px;
-        background: linear-gradient(145deg, rgba(232, 195, 107, 0.18), rgba(68, 181, 126, 0.12));
-        border: 1px solid rgba(232, 195, 107, 0.48);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 250, 232, 0.25);
-      }
-      .splash-crest svg {
-        width: 42px;
-        height: 42px;
-        display: block;
-      }
-      .splash-houses {
-        display: flex;
-        justify-content: center;
-        align-items: flex-end;
-        gap: 5px;
-        height: 22px;
-        margin-bottom: 12px;
-      }
-      .splash-houses span {
-        width: 14px;
-        border-radius: 2px 2px 1px 1px;
-        animation: splash-grow 1.7s ease-in-out infinite;
-        transform-origin: bottom;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      }
-      .splash-houses span:nth-child(1) { height: 11px; background: #6c7b8f; animation-delay: 0s; }
-      .splash-houses span:nth-child(2) { height: 15px; background: #b86f40; animation-delay: 0.08s; }
-      .splash-houses span:nth-child(3) { height: 13px; background: #1ea3a3; animation-delay: 0.16s; }
-      .splash-houses span:nth-child(4) { height: 19px; background: #4d74e0; animation-delay: 0.24s; }
-      .splash-houses span:nth-child(5) { height: 16px; background: #c39ee6; animation-delay: 0.32s; }
-      .splash-houses span:nth-child(6) { height: 21px; background: #f29677; animation-delay: 0.4s; }
-      .splash-houses span:nth-child(7) { height: 15px; background: #e8be4a; animation-delay: 0.48s; }
-      .splash-houses span:nth-child(8) { height: 22px; background: #75d9b8; animation-delay: 0.56s; }
-      @keyframes splash-grow {
-        0%, 100% { transform: scaleY(0.58); opacity: 0.8; }
-        50% { transform: scaleY(1); opacity: 1; }
-      }
-      .splash-title {
-        font-family: 'Fraunces', Georgia, serif;
-        font-weight: 900;
-        font-size: clamp(2.35rem, 8vw, 3.35rem);
-        letter-spacing: -0.02em;
-        margin: 0 0 6px;
-        line-height: 1.02;
-        background: linear-gradient(180deg, #fffdf4 0%, #f1d997 65%, #d6a94e 100%);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-        filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.42));
-      }
-      .splash-sub {
-        margin: 0 0 24px;
-        color: var(--muted);
-        font-size: 0.98rem;
-        font-weight: 500;
-        letter-spacing: 0.01em;
-      }
-      .splash-progress-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 12px;
-        margin-bottom: 8px;
-        font-size: 0.85rem;
-      }
-      .splash-status {
-        margin: 0;
-        color: #e6ece6;
-        font-weight: 600;
-        min-height: 1.3em;
-        text-align: left;
-      }
-      .splash-pct {
-        font-family: 'JetBrains Mono', ui-monospace, monospace;
-        font-size: 0.82rem;
-        font-weight: 700;
-        color: var(--gold);
-        font-variant-numeric: tabular-nums;
-      }
-      .splash-bar {
-        height: 8px;
-        border-radius: 4px;
-        background: var(--track);
-        overflow: hidden;
-        position: relative;
-        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
-      }
-      .splash-bar span {
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 35%;
-        border-radius: 4px;
-        background: linear-gradient(90deg, var(--emerald) 0%, var(--gold) 100%);
-        box-shadow: 0 0 14px rgba(232, 195, 107, 0.55);
-        animation: splash-slide 1.25s ease-in-out infinite;
-      }
-      #splash.determinate .splash-bar span {
-        animation: none;
-        transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      @keyframes splash-slide {
-        0% { left: -35%; }
-        100% { left: 100%; }
-      }
-      .splash-tip {
-        margin: 22px auto 0;
-        padding: 12px 14px;
-        border-radius: 10px;
-        background: rgba(255, 250, 236, 0.06);
-        border: 1px solid rgba(232, 195, 107, 0.18);
-        color: #ebe6d8;
-        font-size: 0.88rem;
-        line-height: 1.5;
-        min-height: 3.2em;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: opacity 0.25s ease;
-      }
-      .splash-tip.fading {
-        opacity: 0.2;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .splash-bg-img, .splash-houses span, .splash-bar span { animation: none; }
-        .splash-bg-img { transform: none; }
-        .splash-bar span { width: 100%; opacity: 0.55; }
+      @media(max-width:740px) and (orientation:portrait) {
+        .splash-bg-img { width:100%; margin:0; height:52% }
+        .splash-scrim { background:linear-gradient(transparent 32%,#c7231b 51%) }
+        .splash-box { width:auto; margin:40vh 7vw 0 }
+        .splash-title { font-size:15vw }
+        .splash-sub { margin:1.2em 0 0 }
       }
     </style>
   </head>
   <body>
     <div id="splash" role="status" aria-live="polite" aria-busy="true">
       <div class="splash-backdrop" aria-hidden="true">
-        <img class="splash-bg-img" src="./src/assets/images/splash_hero_diorama_1797003038653.jpg" alt="" decoding="async" fetchpriority="high" />
+        <img class="splash-bg-img" src="./src/assets/images/rosso.jpg" alt="" decoding="async" fetchpriority="high" />
         <div class="splash-scrim"></div>
       </div>
       <div class="splash-box">
-        <div class="splash-crest" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M6 39H42" stroke="#E8C36B" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M11 39V22L18 16L25 22V39" stroke="#FAF6EB" stroke-width="2" stroke-linejoin="round" fill="rgba(232,195,107,0.14)"/>
-            <path d="M23 39V14L31 8L39 14V39" stroke="#E8C36B" stroke-width="2.2" stroke-linejoin="round" fill="rgba(68,181,126,0.18)"/>
-            <rect x="28" y="16" width="6" height="5" rx="1" fill="#E8C36B"/>
-            <rect x="28" y="25" width="6" height="5" rx="1" fill="#FAF6EB" opacity="0.85"/>
-            <rect x="15" y="25" width="5" height="5" rx="1" fill="#FAF6EB" opacity="0.85"/>
-            <circle cx="31" cy="5.5" r="2" fill="#E8C36B"/>
-          </svg>
-        </div>
-        <div class="splash-houses" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <h1 class="splash-title">Gioco Folle!</h1>
-        <p class="splash-sub">Il gioco della città da comprare</p>
+        <h1 class="splash-title">Gioco <span>Folle!</span></h1>
+        <p class="splash-sub">Scaldiamo i dadi!</p>
         <div class="splash-progress-head">
           <p class="splash-status">Carico il gioco…</p>
           <span class="splash-pct" aria-hidden="true">0%</span>

@@ -1340,7 +1340,7 @@ export const es: Record<MsgKey, string> = {
   'say.scambio': '¿Hacemos un intercambio?',
   'say.veloce': '¡Vamos, te toca!',
   'say.gg': '¡Buena partida!',
-  'splash.sub': 'El juego de comprar la ciudad',
+  'splash.sub': '¡A calentar los dados!',
   'splash.loading': 'Cargando el juego…',
   'splash.bar': 'Cargando',
 

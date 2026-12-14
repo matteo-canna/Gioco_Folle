@@ -1341,7 +1341,7 @@ export const it = {
   'say.scambio': 'Facciamo uno scambio?',
   'say.veloce': 'Dai, tocca a te!',
   'say.gg': 'Bella partita!',
-  'splash.sub': 'Il gioco della città da comprare',
+  'splash.sub': 'Scaldiamo i dadi!',
   'splash.loading': 'Carico il gioco…',
   'splash.bar': 'Caricamento',
   // ---- editor di tabelloni ----

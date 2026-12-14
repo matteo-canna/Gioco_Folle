@@ -413,6 +413,12 @@ export function renderSetup(
       </section>` : ''}
       <form id="setup-form" class="setup-form" ${resume ? 'hidden' : ''}>
         <div class="setup-steps">
+          <nav class="step-links" aria-label="${t('setup.gameType')}">
+            <button type="button" data-jump="who-title">${toolIcon('pawn')} ${t('setup.whoPlays')}</button>
+            <button type="button" data-jump="board-title">${toolIcon('overview')} ${t('setup.board')}</button>
+            <button type="button" data-jump="type-title">${toolIcon('dice')} ${t('setup.gameType')}</button>
+            <button type="button" data-jump="rules-title">${toolIcon('settings')} ${t('rules.title')}</button>
+          </nav>
           <section class="card step" aria-labelledby="who-title">
             <div class="form-head">
               <h2 id="who-title"><span class="step-n" aria-hidden="true">1</span>${t('setup.whoPlays')}</h2>
@@ -470,7 +476,7 @@ export function renderSetup(
               </div>
             </fieldset>
             <details class="house-rules">
-              <summary>${toolIcon('settings')} ${t('rules.title')}</summary>
+              <summary id="rules-title">${toolIcon('settings')} ${t('rules.title')}</summary>
               <div class="rules-grid">
               <fieldset class="rules-group"><legend>${t('rulesGroup.money')}</legend><p class="hint">${t('rulesGroup.moneyHint')}</p>
               <label>${t('rules.money')}
@@ -565,9 +571,9 @@ export function renderSetup(
           <div class="modes-grid">
             ${online ? onlineHtml() : ''}
             <div id="daily-slot">${renderDaily()}</div>
-            ${extraModes ? renderScenariosCard() : ''}
             ${extraModes ? `<div id="tournament-slot">${renderTournamentCard()}</div>` : ''}
             ${slots ? `<section class="card saved-games" aria-labelledby="slots-title">${slotsHtml(slots.list)}</section>` : ''}
+            ${extraModes ? renderScenariosCard() : ''}
           </div>
         </div>
         <div class="about tab-panel" role="tabpanel" id="panel-friends" aria-labelledby="tab-friends" ${setupTab === 'friends' ? '' : 'hidden'}>
@@ -611,6 +617,15 @@ export function renderSetup(
     }
     for (const panel of tabs.querySelectorAll<HTMLElement>('[role=tabpanel]')) panel.hidden = panel.id !== `panel-${id}`;
   };
+  document.querySelector('.step-links')!.addEventListener('click', event => {
+    const id = (event.target as Element).closest<HTMLElement>('[data-jump]')?.dataset.jump;
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    if (target.parentElement instanceof HTMLDetailsElement) target.parentElement.open = true;
+    if (target.tagName === 'H2') target.tabIndex = -1;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  });
   // Un solo percorso per ciascuna azione, anche dopo aver ripreso una partita.
   document.querySelector('.cover-nav')!.addEventListener('click', (event) => {
     const key = (event.target as Element).closest<HTMLElement>('[data-cover]')?.dataset.cover;

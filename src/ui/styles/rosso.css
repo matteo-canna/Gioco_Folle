@@ -4,15 +4,16 @@
     linear-gradient(145deg,#ff5338,#df281f 58%,#b51d29);
 }
 .bg-tavolo > * { opacity:.15 }
-main.setup {
+main.setup, body:has(main.setup) dialog {
   --bg:#fff5ee; --bg-deep:#ffe6db; --panel:#fffaf4; --space:#fff0eb;
   --ink:#351427; --muted:#694254; --line:#dfb7b2; --line-strong:#956877;
   --accent:#bf2017; --accent-hover:#991d1c; --accent-soft:#ffddd3; --on-accent:white;
   --gold:#a51b26; --gold-bright:#a11926; --info:#773171; --danger:#ac1626;
   --font-title:Titan,var(--font); --focus:0 0 0 3px white,0 0 0 6px #461127;
   --shadow:0 5px #65172c; --shadow-s:0 3px #65172c;
-  color:var(--ink); color-scheme:light; margin-top:16px;
+  color:var(--ink); color-scheme:light;
 }
+main.setup { margin-top:16px }
 .setup .brand-hero {
   isolation:isolate; border:3px solid #401327; box-shadow:0 6px #60172c;
   background:#ce261a; padding:22px 4%; border-radius:26px;

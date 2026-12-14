@@ -9,12 +9,16 @@ export class Coast {
     halfSpan: { value: 0 },
     deep: { value: new THREE.Color() },
     shelf: { value: new THREE.Color() },
+    cloth: { value: new THREE.Color() },
+    wind: { value: 1 },
   };
 
   constructor(scene: THREE.Scene, span: number, boardId: string) {
     this.uniforms.halfSpan.value = span / 2;
     this.uniforms.deep.value.setHex(boardId === 'alpi' ? 0x153654 : 0x083b53);
     this.uniforms.shelf.value.setHex(boardId === 'alpi' ? 0x6da8bc : boardId === 'venti' ? 0x23d6b3 : 0x209caa);
+    this.uniforms.cloth.value.setHex(boardId === 'alpi' ? 0x20354b : boardId === 'venti' ? 0x0c4948 : 0x163c2f);
+    this.uniforms.wind.value = boardId === 'venti' ? 1.3 : boardId === 'alpi' ? .76 : .48;
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: `
@@ -27,23 +31,43 @@ export class Coast {
       fragmentShader: `
         uniform sampler2D waves;
         uniform float time, night, halfSpan;
-        uniform vec3 deep, shelf;
+        uniform vec3 deep, shelf, cloth;
+        uniform float wind;
         varying vec2 uvSea;
         void main() {
           vec2 p = uvSea;
-          vec2 w = texture2D(waves, p * .16 + vec2(.015, -.018) * time).xy - .5;
-          vec2 b = texture2D(waves, p * vec2(.39,.63) - time * .019 + .07*w).xy - .5;
+          // Un solo piano per il bacino, il filetto di ottone e il feltro.
           vec2 q = abs(p) - halfSpan + .22;
           float d = length(max(q,0.)) + min(max(q.x,q.y),0.) - .22;
-          float swell = w.x + b.y;
-          float depth = smoothstep(.1, 4.8, d + swell * 1.1);
-          vec3 sea = mix(shelf, deep, .2 + .8 * depth);
-          float contour = d + .09 * swell + .018 * sin(time*2. + p.x*5.);
-          float foam = 1. - smoothstep(.015,.06,abs(contour-.12));
-          float surf = 1. - smoothstep(.005,.03,abs(contour-.24-.035*sin(time*2.)));
-          sea *= (.8 + .46*swell) * smoothstep(-.08,.64,d);
-          sea += vec3(.32,.68,.78) * (foam*.58 + surf*.33) * (.54 + b.x);
-          sea += vec3(.76,.97,1.) * smoothstep(.43,.64,w.y + b.x) * (.8-.65*depth);
+          float aa = max(fwidth(d), .002);
+          float t = time * wind;
+          vec3 sea;
+          vec2 dx = dFdx(p), dy = dFdy(p);
+          if (d > .84) {
+            // Le fibre restano ferme quando il vento muove il diorama.
+            vec2 nap = textureGrad(waves, p * .72, dx * .72, dy * .72).xy - .5;
+            float shade = 1. - .46 * smoothstep(1., 8., d);
+            sea = cloth * shade * (1. + .17 * nap.x + .12 * nap.y);
+          } else {
+            vec2 w = textureGrad(waves, p * .16 + vec2(.015, -.018) * t, dx * .16, dy * .16).xy - .5;
+            vec2 b = textureGrad(waves, p * vec2(.39,.63) - t * .019 + .07*w, dx * vec2(.39,.63), dy * vec2(.39,.63)).xy - .5;
+            float swell = w.x + b.y;
+            float depth = smoothstep(.1, 4.8, d + swell * 1.1);
+            sea = mix(shelf, deep, .2 + .8 * depth);
+            float contour = d + .09 * swell + .018 * sin(t*2. + p.x*5.);
+            float foam = 1. - smoothstep(.015,.06,abs(contour-.12));
+            float surf = 1. - smoothstep(.005,.03,abs(contour-.24-.035*sin(t*2.)));
+            sea *= (.8 + .46*swell) * smoothstep(-.08,.64,d);
+            sea += vec3(.32,.68,.78) * (foam*.58 + surf*.33) * (.54 + b.x);
+            sea += vec3(.76,.97,1.) * smoothstep(.43,.64,w.y + b.x) * (.8-.65*depth);
+            sea *= 1. - .8 * smoothstep(.5,.84,d);
+          }
+          // Il bordo è filtrato in funzione dello zoom, anche a incidenza radente.
+          float rim = 1. - smoothstep(.035, .035 + aa, abs(d - .84));
+          float rule = 1. - smoothstep(0., aa + .012, abs(d - .98));
+          vec3 brass = mix(vec3(.26,.115,.033), vec3(.93,.68,.28),
+            smoothstep(.8, .88, d) * (.8 + .2 * sin(p.x + p.y)));
+          sea = mix(sea, brass, max(rim, rule * .7) * min(1., .09 / aa));
           sea *= mix(vec3(1.), vec3(.12,.19,.36), night);
           gl_FragColor = vec4(sea,1.);
           #include <colorspace_fragment>

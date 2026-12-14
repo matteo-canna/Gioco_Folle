@@ -1,8 +1,8 @@
-// Memoria del 3D: tanti passaggi tra 2D e 3D e tre partite di fila senza perdere la grafica.
+// Memoria del 3D: tanti passaggi tra 2D e 3D e dieci partite di fila senza perdere la grafica.
 import { expect, test } from '@playwright/test';
 import { apri, nuovaPartita } from './aiuti';
 
-test('10 passaggi 2D/3D e 3 partite senza contesti WebGL persi', async ({ page }) => {
+test('10 passaggi 2D/3D e 10 partite su tre mappe senza contesti WebGL persi', async ({ page }) => {
   const avvisi: string[] = [];
   page.on('console', (m) => {
     const t = m.text();
@@ -11,9 +11,17 @@ test('10 passaggi 2D/3D e 3 partite senza contesti WebGL persi', async ({ page }
   });
   page.on('pageerror', (e) => avvisi.push(e.message));
   await apri(page, { 'sdrogopoli-vista': '3d', 'sdrogopoli-velocita': 'istantanea' });
-  for (let partita = 0; partita < 3; partita++) {
+  for (let partita = 0; partita < 10; partita++) {
+    const city=['lago','alpi','venti'][partita%3];
+    await page.locator(`input[name=board][value=${city}]`).check();
     await nuovaPartita(page);
     await expect(page.locator('.board3d canvas')).toBeVisible();
+    const scene=page.locator('.board3d');
+    await scene.evaluate(el=>el.setAttribute('data-measure',''));
+    // A velocità istantanea il renderer può essere già inattivo. Il resize richiede un nuovo frame.
+    await page.setViewportSize({width:1281 + partita%2,height:800});
+    await expect.poll(()=>scene.getAttribute('data-measure'),{timeout:30000}).toMatch(/"calls":/);
+    console.log('Risorse 3D',city,partita+1,await scene.getAttribute('data-measure'));
     if (partita === 0) {
       for (let i = 0; i < 10; i++) {
         await page.click('[data-action=toggleView]');

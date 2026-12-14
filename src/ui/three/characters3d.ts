@@ -135,14 +135,19 @@ class Figure implements Piece {
     const mix = (a: number, b: number) => a + (b - a) * k;
     this.landing = Math.min(1, this.landing + dt / 0.32);
     const weight = still ? 0 : Math.sin(this.landing * Math.PI * 2) * (1 - this.landing);
+    // Le mani seguono la torsione, i piedi restano sulla base durante la pausa.
+    const gaze = !still && pose === 'idle' ? Math.sin(t*tempo*1.35) ** 7 : 0;
+    const settle = still ? 0 : weight;
+    chest.scale.y = mix(chest.scale.y, 1 - .085*settle + (happy && !still ? .035*bob : 0));
+    chest.scale.x = mix(chest.scale.x, 1 + .045*settle);
     const lift = happy ? Math.abs(Math.sin(t * tempo * 5)) * (pose === 'cheer' ? 0.37 : 0.15) : 0;
     root.position.y = mix(root.position.y, 0.68 + lift - weight * 0.17 - (seated ? 0.26 : 0));
     root.rotation.z = mix(root.rotation.z, pose === 'hit' ? Math.sin(t * 36) * 0.31 : happy ? wave * 0.13 : stride * 0.06);
     chest.rotation.x = mix(chest.rotation.x, hurt ? 0.36 : pose === 'build' ? 0.25 + 0.18 * wave : speed * 0.009 + weight * 0.28);
-    chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07);
+    chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07 + gaze * .09);
     chest.position.y = 0.23 + bob * 0.017;
     head.rotation.x = mix(head.rotation.x, hurt ? 0.3 : happy || surprised ? -0.46 : -0.31 + 0.04 * bob);
-    head.rotation.y = mix(head.rotation.y, speed ? stride*.07 : bob * 0.2);
+    head.rotation.y = mix(head.rotation.y, speed ? stride*.07 : happy || surprised ? 0 : bob*.08 + gaze*.25);
     const cloth=still ? 1 : 1-Math.exp(-dt*8);
     const {fabric,scarf}=this.model;
     fabric.rotation.x += (.024*speed+.09*wave+.15*weight-fabric.rotation.x)*cloth;

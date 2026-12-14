@@ -30,7 +30,7 @@ function offline(): Plugin {
       Object.values(bundle).forEach((c) => c.type === 'chunk' && c.isEntry && visit(c.fileName));
       // Tutti i pacchetti di lingua, le regole e gli esercizi restano disponibili offline.
       for(const c of Object.values(bundle)){
-        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/cityRules\.ts|ui\/practice\.ts)$/.test(id)))visit(c.fileName);
+        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/(cityRules|beats|pace)\.ts|analysis\/forecast\.ts|ui\/practice\.ts)$/.test(id)))visit(c.fileName);
       }
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))
@@ -59,6 +59,11 @@ function offline(): Plugin {
         '',
         '-'.repeat(60),
         '',
+        ...['fraunces', 'plus-jakarta-sans', 'jetbrains-mono'].flatMap((font) => [
+          font + ' (Fontsource Variable Latin), SIL Open Font License 1.1',
+          readFileSync('docs/fonts/' + font + '.txt', 'utf8').trim(),
+          '',
+        ]),
         'three.js (motore 3D), licenza MIT:',
         '',
         readFileSync('node_modules/three/LICENSE', 'utf8').trim(),

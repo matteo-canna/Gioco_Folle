@@ -42,6 +42,8 @@ test('con due persone sullo stesso telefono si passa il dispositivo', async ({ p
   await page.fill('input[name=p1]', 'Bruno');
   await page.selectOption('select[name=t1]', 'human');
   await nuovaPartita(page);
+  await expect(page.locator('[data-outlook]')).toHaveCount(1);
+  await expect(page.locator('[data-outlook]')).toHaveAttribute('data-outlook', '0');
   const passa = page.locator('.handoff');
   await expect
     .poll(
@@ -54,7 +56,41 @@ test('con due persone sullo stesso telefono si passa il dispositivo', async ({ p
     )
     .toBe(true);
   await expect(passa).toContainText('Bruno');
+  await expect(page.locator('[data-outlook]')).toHaveCount(0);
   await passa.locator('[data-action=handoff]').click();
   await expect(passa).toHaveCount(0);
+  await expect(page.locator('[data-outlook]')).toHaveAttribute('data-outlook', '1');
   expect((await stato(page)).phase).not.toBe('gameOver');
+});
+
+test('in due si può scegliere Classica senza che torni Rapida', async ({ page }) => {
+  await apri(page, { 'sdrogopoli-vista': '2d' });
+  await page.check('[name=preset][value=classica]');
+  await expect(page.locator('[name=quick]')).not.toBeChecked();
+  await page.fill('input[name=p0]', 'Ada');
+  await expect(page.locator('[name=preset][value=classica]')).toBeChecked();
+  await nuovaPartita(page);
+  await expect(page.locator('.board .owned')).toHaveCount(0);
+});
+
+test('il contributo selezionato finanzia il progetto e aggiorna la previsione', async ({ page }) => {
+  await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-tabellone': 'lago' });
+  await page.click('.house-rules > summary');
+  await page.check('[name=projects]');
+  await nuovaPartita(page);
+  await page.click('.finance summary');
+  await expect(page.locator('.outlook svg')).toHaveCount(2);
+  await page.click('.city-tasks > summary');
+  const work = page.locator('.city-work:has([data-funding])').first();
+  await expect(work.locator('.project-steps li')).toHaveCount(3);
+  const slider = work.locator('[data-funding]');
+  await slider.press('ArrowRight');
+  const amount = Number(await slider.inputValue());
+  await expect(work.locator('output')).toContainText(String(amount));
+  const balance = async () => page.evaluate(() =>
+    JSON.parse(localStorage.getItem('sdrogopoli-partita')!).state.players[0].money as number);
+  const before = await balance();
+  await work.locator('[data-action=fund]').click();
+  await expect.poll(balance).toBe(before - amount);
+  await expect(page.locator('.outlook svg')).toHaveCount(2);
 });

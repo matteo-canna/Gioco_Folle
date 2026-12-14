@@ -37,6 +37,8 @@ for(const width of [360,1280])for(const id of ['lago','alpi','venti'])for(const 
     await info.attach('fotogrammi',{body:JSON.stringify(metrics),contentType:'application/json'});
     if(width===360){
       await page.setViewportSize({width:800,height:360});
+      // Evita che le azioni comprimano la mappa in una striscia alta appena 120 px.
+      await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeGreaterThan(290);
       await action.click({trial:true});
       await expect(action).toBeInViewport({ratio:0.9});
     }

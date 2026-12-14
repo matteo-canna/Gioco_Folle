@@ -18,8 +18,21 @@
 /* case e palazzo dentro la fascia colorata */
 .band { display: flex; align-items: center; justify-content: center; }
 .pips { display: flex; gap: 2px; height: 100%; align-items: center; }
-.pips i { display: block; height: 70%; min-height: 5px; aspect-ratio: 1; background: #1e9e4a; border: 1px solid #fff; border-radius: 2px; }
-.pips i.hotel { aspect-ratio: 2.2; background: #d6332a; }
+.pips { filter: var(--building-shadow); }
+.pips i {
+  display: block;
+  height: 85%;
+  min-height: 6px;
+  aspect-ratio: 1;
+  background: linear-gradient(var(--roof) 48%, var(--wall) 48%);
+  clip-path: polygon(0 44%,50% 0,100% 44%,92% 44%,92% 100%,8% 100%,8% 44%);
+}
+.pips i.hotel {
+  aspect-ratio: 2;
+  background: linear-gradient(var(--hotel-roof) 35%, transparent 35%),
+    repeating-linear-gradient(90deg, var(--hotel-wall) 0 20%, var(--paper) 20% 28%);
+  clip-path: polygon(0 35%,15% 0,85% 0,100% 35%,95% 35%,95% 100%,5% 100%,5% 35%);
+}
 .band:has(.pips) { min-height: 8px; }
 
 /* pedine: dischi grandi con la sigla; chi è di turno ha un anello che pulsa */

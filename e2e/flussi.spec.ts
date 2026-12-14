@@ -64,10 +64,12 @@ test.describe('flussi di gioco nel browser', () => {
     const soldiPrima = prima.players[acquirente].money;
     const proprietaPrima = Object.keys(prima.ownership);
 
+    const preview = await page.locator('.payment-preview b').innerText();
     // Compra la casella su cui è arrivato
     await page.getByRole('button', { name: /^Compra / }).click();
 
     const dopoAcquisto = await leggiStato(page);
+    expect(preview).toContain(String(dopoAcquisto.players[acquirente].money));
     const nuove = Object.keys(dopoAcquisto.ownership).filter((id) => !proprietaPrima.includes(id));
     expect(nuove).toHaveLength(1);
     const spaceId = nuove[0];
@@ -153,6 +155,7 @@ test.describe('flussi di gioco nel browser', () => {
 
     // Il primo offerente fa un'offerta, il secondo passa
     await page.getByRole('button', { name: /^Offri / }).first().click();
+    await expect(page.locator('.auction .bid-scale b')).toHaveCount(2);
     await page.getByRole('button', { name: 'Passa', exact: true }).click();
 
     const dopoAsta = await leggiStato(page);

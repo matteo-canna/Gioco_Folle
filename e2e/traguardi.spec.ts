@@ -49,6 +49,14 @@ test('i traguardi si sbloccano a fine partita e restano', async ({ page }, info)
     await page.click('[data-resume]',{timeout:10000});
     await page.click('[data-action=replay]',{timeout:10000});
     await finestra.locator('.chapters summary').click({timeout:10000});
+    if (i===0) {
+      const tools=finestra.locator('.chapters');
+      await expect(tools.locator('.replay-trend polyline')).toHaveCount(2);
+      await tools.locator('select').nth(3).selectOption({index:1});
+      await expect(tools.locator('.replay-trend')).toContainText('Patrimonio');
+      await tools.locator('select').nth(2).selectOption({index:1});
+      await expect(tools.locator('.replay-trend')).toContainText('Contanti');
+    }
     await finestra.locator('.chapters div button:not([data-side])').first().click({timeout:10000});
     await finestra.locator('[data-replay=close]').click();
     await expect(finestra).toHaveCount(0);

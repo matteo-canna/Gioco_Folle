@@ -4,7 +4,7 @@ import { toolIcon } from './mapTools';
 import { emptyStats, netWorth, type GameContext, type GameState, type PlayerStats } from '../engine';
 import { board } from '../data';
 import { playerColor } from './characters';
-import { escapeHtml as esc } from './view';
+import { escapeHtml as esc, playerBadge } from './view';
 import { t, tn } from '../i18n';
 
 // il simbolo si legge al momento: cambia col tabellone
@@ -191,6 +191,10 @@ export function renderSummary(
   const showRematch = extra?.canRematch !== false;
   return `<section class="summary">
       <h4>${t('summary.title')} · ${tn('summary.rounds', state.round)}</h4>
+      <div class="final-podium" aria-hidden="true">${order.slice(0,3).map((id,i)=>{
+        const p=state.players[id];
+        return `<div style="--seat:${playerColor(p)}">${playerBadge(state,id)}<b>${esc(p.name)}</b><span>${medals[i]}</span></div>`;
+      }).join('')}</div>
       <ol class="standings">${rows}</ol>
       ${chartSvg(state)}
       ${prizes ? `<h4>${t('summary.awards')}</h4><ul class="awards">${prizes}</ul>` : ''}

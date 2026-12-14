@@ -29,3 +29,28 @@
 .district-name { font-weight: 700; font-size: 0.9em; }
 .district-price { font-size: 0.78em; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 380px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .districts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Accessi alla preparazione, senza un secondo menu a tutto schermo. */
+.cover-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--gap-s);
+  margin-block: var(--gap-m);
+}
+.setup .cover-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-xs);
+  padding: var(--gap-s);
+  font-size: .875rem;
+  line-height: 1.25;
+  min-height: 52px;
+  overflow-wrap: anywhere;
+}
+.cover-nav button:not(.primary) svg { color: var(--gold); }
+.setup .cover-nav [data-cover="phone"] { display: none; }
+body:has([data-phone-show]) .setup .cover-nav [data-cover="phone"] { display: flex; }
+.setup .cover-nav button:focus-visible { box-shadow: var(--focus); }
+.setup :is(#who-title,#online-title,section.travel h2,.goals > summary) { scroll-margin-block-start: var(--gap-xl); }

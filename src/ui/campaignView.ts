@@ -4,14 +4,14 @@ import type {ChallengeDef} from '../contracts/cycle2';
 import { archive } from './journal';
 import { boardTitle,getLang,t,groupName,type MsgKey } from '../i18n';
 import { type GameContext,type GameState,readSave } from '../engine';
-import { contributionLimit,contributionMin,findProject } from '../engine/projects';
+import { contributionLimit,contributionMin,findProject,fairShareLeft,projectView } from '../engine/projects';
 import { chainChoices,findChain } from '../engine/chains';
 import { createStageGame,findStage,STAGES,stageViews,recordStage,emptyCampaign,setCurrentStage,evaluateStage } from '../progression/campaign';
 import { careerGameKey } from '../progression/career';
 import type { StageDef } from '../contracts/cycle2';
 import { readPref,writePref } from './prefs';
 import { journal,objective } from './journal';
-import { projectLabel,visibleProjects } from './projectArt';
+import { projectLabel } from './projectArt';
 import { boardArt } from './boardArt';
 import type { GameSession } from './session';
 import { escapeHtml as esc,money } from './view';
@@ -138,29 +138,53 @@ export class StageSession {
     if(s.phase==='gameOver'||(!def&&!s.rules?.projects&&!s.rules?.chains))return '';
     const seat=def?0:s.current;
     const choices=chainChoices(s,this.ctx,seat);
-    const scheduled=s.chains?.scheduled.filter(c=>c.player===seat)??[];
+    const scheduled=s.chains?.scheduled.filter(c=>c.player===seat).sort((a,b)=>a.dueRound-b.dueRound)??[];
     const title=this.day?t('spec.calendar')+' · '+this.day.date:def?t(('chapter.'+def.id) as MsgKey):t('town.title');
     const eventTitle=(id:string)=>findChain(id)?t(('event2.'+id) as MsgKey):t('book.chain');
     return `<details class="city-tasks" data-panel="stage-${def?.id??'city'}" ${choices.length?'open':''}>
       <summary>${title}${def?' · '+objective(def.main):''} ${choices.length?'◆':''}</summary>
       ${def?.optional.map(g=>`<small>◇ ${objective(g)}</small>`).join('')??''}
-      ${scheduled.map(c=>`<small>${eventTitle(c.chainId)} · ${t('round.n',{n:c.dueRound})} · ${money(c.amount)}${c.ifOwnsGroupStreet?' · '+esc(t('town.condition',{group:groupName(c.ifOwnsGroupStreet)})):''}</small>`).join('')}
+      ${scheduled.map(c=>`<small class="chain-date"><b>${t('round.n',{n:c.dueRound})}</b> ${eventTitle(c.chainId)} · ${money(c.amount)}${c.ifOwnsGroupStreet?' · '+esc(t('town.condition',{group:groupName(c.ifOwnsGroupStreet)})):''}</small>`).join('')}
       ${choices.map(c=>{
         const conditional=findChain(c.chainId)?.options.find(o=>o.id===c.option)?.later.ifOwnsGroupStreet;
         return `<button type="button" data-action="chainPick" data-chain="${esc(c.chainId)}" data-option="${c.option}" ${c.legal?'':'disabled'}>
-        ${eventTitle(c.chainId)} · ${c.option.toUpperCase()} · ${money(c.now)} → ${money(c.later)} · ${t('round.n',{n:s.round+c.delay})}
+        <strong>${c.option.toUpperCase()} · ${eventTitle(c.chainId)}</strong>
+        <span>${t('round.n',{n:s.round})} · ${money(c.now)}</span>
+        <span>${t('round.n',{n:s.round+c.delay})} · ${money(c.later)}</span>
         ${conditional?' · '+esc(t('town.condition',{group:groupName(conditional)})):''}
         <small>${t('town.cost')} ${money(c.maxCost)}${c.fallback?' · '+t('town.auto'):''}</small></button>`;
       }).join('')}
-      ${visibleProjects(s).map(p=>{
-        const limit=contributionLimit(s,this.ctx,p.id,seat);
-        const min=contributionMin(s,p.id,this.ctx);
-        const benefit=findProject(p.id)?.phases[Math.min(p.stage,2)].benefit;
-        return `<div class="city-work"><strong>${projectLabel(p.id)} · ${p.stage}/3</strong>
-          <progress aria-label="${projectLabel(p.id)}" value="${p.completed?1:p.progress}" max="${p.completed?1:p.target}"></progress>
-          <small>${money(p.progress)} / ${money(p.target)} · ${benefit?.kind==='dividend'?money(benefit.amount):'+'+(benefit?.percent??0)+'%'}</small>
-          ${limit>0?`<label>${t('book.invest')} <input type="number" min="${min}" max="${limit}" value="${limit}" step="1"></label>
-          <button type="button" data-action="fund" data-project="${p.id}">${t('book.invest')}</button>`:''}</div>`;
+      ${projectView(s).map(p => {
+        const def = findProject(p.id);
+        if (!def) return '';
+        const limit = contributionLimit(s, this.ctx, p.id, seat);
+        const min = contributionMin(s, p.id, this.ctx);
+        const fair = fairShareLeft(s, this.ctx, p.id, seat);
+        const name = projectLabel(p.id);
+        return `<section class="city-work">
+          <strong>${name} · ${p.completed ? t('ledger.complete') : t('ledger.stage')+' '+(p.stage + 1)+'/3'}</strong>
+          <ol class="project-steps">${def.phases.map(({benefit}, i) => {
+            const status = i < p.stage ? 'done' : i === p.stage ? 'active' : 'next';
+            const reward = benefit.kind === 'dividend' ? money(benefit.amount)
+              : esc(groupName(benefit.group))+' +'+benefit.percent+'%';
+            return `<li class="${status}" ${status === 'active' ? 'aria-current="step"' : ''}>
+              <svg viewBox="0 0 42 32" aria-hidden="true">
+                <path d="M2 28H40M5 24H37M9 24V18H33V24" fill="none" stroke="currentColor" stroke-width="2"/>
+                ${i >= 1 ? '<path d="M10 18V10H32V18M16 10V18M26 10V18" fill="none" stroke="currentColor" stroke-width="2"/>' : ''}
+                ${i === 2 ? '<path d="M4 10L21 1L38 10Z" fill="currentColor"/>' : ''}
+              </svg>
+              <span>${t('ledger.stage')} ${i + 1} · ${t(`ledger.${status}`)}</span>
+              <b>${reward}</b>
+            </li>`;
+          }).join('')}</ol>
+          ${p.completed ? '' : `<progress aria-label="${name}" value="${p.progress}" max="${p.target}"></progress>
+            <small>${t('ledger.raised')} · ${money(p.progress)} / ${money(p.target)}</small>
+            ${Number.isFinite(fair) ? `<small>${t('ledger.share')} · ${money(fair)}</small>` : ''}`}
+          ${limit > 0 ? `<label>${t('ledger.amount')} · <output>${money(min)}</output>
+            <input data-funding type="range" min="${min}" max="${limit}" value="${min}" step="1"
+              aria-label="${t('ledger.amount')} · ${name}" aria-valuetext="${money(min)}"></label>
+            <button type="button" data-action="fund" data-project="${p.id}">${t('book.invest')}</button>` : ''}
+        </section>`;
       }).join('')}</details>`;
   }
 }

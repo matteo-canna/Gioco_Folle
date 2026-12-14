@@ -475,7 +475,8 @@ body:has(.game) { background: #0c2619; background-image: var(--tbl-felt); backgr
 /* ---------- tabellone più grande sul computer: pannelli che si stringono ---------- */
 @media (min-width: 901px) {
   .game2d { --panel-w: clamp(280px, 22vw, 340px); --gap: 12px; }
-  .game2d .stage { padding-top: 10px; padding-bottom: 10px; }
+  /* Lascia libera la fila dei prezzi sopra i comandi del tavolo. */
+  .game2d .stage { padding-top: 10px; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .game2d .board { width: calc(min(100cqw, 100cqh) - 4px); height: calc(min(100cqw, 100cqh) - 4px); }
 }
 @media (min-width: 1280px) {

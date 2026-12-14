@@ -1,4 +1,17 @@
-const paths = {
+export const paths = {
+  close: 'M5 5l14 14M19 5L5 19',
+  back: 'M21 12H3l7-7M3 12l7 7',
+  phone: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2z M10 5h4M11 19h2',
+  replay: 'M3 10a9 9 0 1 1 1 7 M3 4v6h6 M10 8l6 4-6 4z',
+  help: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20 M9 9a3 3 0 1 1 4 3l-1 2M12 17h.1',
+  collection: 'M8 3h12v16H8z M5 6H3v16h13 M11 7h6M11 11h4',
+  career: 'M3 20h18V5h-6v5H9v5H3z M3 9l6-6M4 3h5v5',
+  house: 'M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7',
+  hotel: 'M3 21h18M5 21V3h14v18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-6h4v6',
+  mortgage: 'M4 4h16v16H4z M8 16l8-8M8 8h.1M16 16h.1',
+  auction: 'M3 21h10M6 17h5M7 7l5-5 6 6-5 5z M10 10l-7 7M15 11l6 6',
+  project: 'M3 21h18M6 21V3l14 5H3M16 8v5l-2 2h4l-2-2M9 8v13',
+  chain: 'M9 15l6-6M10 7l3-3a5 5 0 0 1 7 7l-3 3M14 17l-3 3a5 5 0 0 1-7-7l3-3',
   cinema: 'M3 8h18v12H3z M3 8L2 4l18-3 1 4z M6 4l3 3 M12 3l3 3 M10 11l5 3-5 3z',
   pencil: 'M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4',
   bin: 'M4 6h16M9 3h6M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
@@ -41,4 +54,13 @@ const paths = {
 
 export function toolIcon(name: keyof typeof paths): string {
   return `<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
+}
+
+// Il testo accanto al sigillo comunica l'esito anche senza il disegno.
+export function seal(name: 'house' | 'auction' | 'mortgage' | 'trophy' | 'hotel' | 'overview'): string {
+  return `<svg class="event-seal" aria-hidden="true" viewBox="0 0 40 40" width="32" height="32">
+    <circle cx="20" cy="20" r="19" fill="var(--wood)" stroke="var(--gold)"/>
+    <circle cx="20" cy="20" r="16" stroke="var(--gold)" stroke-dasharray="1 2.35" fill="none"/>
+    <path d="${paths[name]}" transform="translate(8 8)" fill="none" stroke="var(--gold-bright)" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
 }

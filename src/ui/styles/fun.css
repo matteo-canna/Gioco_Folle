@@ -274,14 +274,6 @@
 .more-modes { animation-delay: 0.16s; }
 .about { animation-delay: 0.22s; }
 @keyframes deal-card { from { opacity: 0; transform: translateY(22px); } }
-.modes-grid .card:nth-child(1), .modes-grid > :nth-child(1) .card { border-top: 5px solid var(--game-coral); }
-.modes-grid > :nth-child(2) .daily-card, .modes-grid > .daily-card {
-  border-top: 5px solid var(--game-gold);
-  background: linear-gradient(180deg, #13251c 0%, #0f1e17 100%);
-  border-color: rgba(230, 190, 96, 0.32);
-}
-.modes-grid .saved-games { border-top: 5px solid var(--game-lilac); }
-
 /* ---------- posti dei giocatori ---------- */
 .setup-row {
   animation: pop-in 0.4s var(--bounce) both;
@@ -320,13 +312,8 @@
   box-shadow: 0 0 0 1.5px var(--gold), 0 8px 18px rgba(0, 0, 0, 0.32);
 }
 
-/* ---------- pulsante principale: smeraldo dorato da collezione ---------- */
 .setup button.primary {
-  position: relative; overflow: hidden; border-radius: 10px;
-  color: #081c12; font-weight: 800;
-  border: 1.5px solid #f5d887;
-  background: linear-gradient(180deg, #f3d47d 0%, #daa63e 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(112, 74, 10, 0.42), 0 8px 20px rgba(0, 0, 0, 0.4);
+  position:relative;overflow:hidden;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s;
 }
 .setup button.primary:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.06); }
@@ -362,11 +349,6 @@
 .summary-seat:hover .avatar { transform: scale(1.08); }
 
 .look-dialog { border-radius: 16px; }
-.look-head {
-  border-top: 6px solid transparent;
-  background: var(--groups-strip, linear-gradient(90deg, var(--game-blue), var(--game-teal), var(--game-gold), var(--game-coral), var(--game-crimson))) top / 100% 6px no-repeat border-box, #102018;
-  border-bottom-color: rgba(230, 190, 96, 0.25);
-}
 .look-head h2 { font-family: var(--font-title); }
 .credits { color: var(--muted); }
 .credits a { color: var(--gold-bright); }

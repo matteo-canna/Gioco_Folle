@@ -121,3 +121,9 @@ body:has(main.setup) .settings-dialog form[method=dialog] {bottom:0;text-align:r
 }
 .setup .scenario-list {grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:760px){.setup .scenario-list {grid-template-columns:minmax(0,1fr)}}
+.setup .badge-demo {color:white}
+.setup #goals-slot {grid-column:1/-1}
+.setup .goal-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}
+.setup .goal {opacity:1;padding:12px;line-height:1.45}
+.setup .goal.done {background:#d0f9eb}
+.setup .model-options button[aria-pressed=true] {background:#91f5d6;color:var(--ink);border-color:#27725d}

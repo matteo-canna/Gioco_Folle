@@ -1,0 +1,129 @@
+/* Pre-partita: stessi colori nei pannelli incorporati e nelle finestre aperte da body. */
+body:has(main.setup) {background:#bb211f}
+main.setup, body:has(main.setup) dialog {accent-color:var(--accent);overflow-wrap:anywhere}
+.setup :is(.setup-steps,.setup-tabs,.modes-grid,.friends-grid,.rules-grid,.seat-list,.city-pages)>* {min-width:0}
+.setup :is(.step h2,.house-rules,.house-rules summary,.tabs,.tab-panel h2) {scroll-margin-top:24px}
+.setup .step-links,.setup .setup-tabs .tabs {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+  padding:6px;border-radius:17px;background:#ffe5da;border:2px solid #49172d;
+}
+.setup .step-links button,.setup .setup-tabs .tabs button {
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;
+  white-space:normal;font:800 .91rem/1.3 var(--font);padding:9px 5px;
+  background:transparent;color:var(--ink);box-shadow:none;border:0;border-radius:11px;min-height:44px;
+}
+.setup .step-links svg {flex:none;color:var(--accent)}
+.setup .step-links button:hover,.setup .tabs button:hover {background:#fffaf4}
+.setup .setup-tabs .tabs {grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 18px;border:0;overflow:visible}
+.setup .setup-tabs .tabs button[aria-selected=true] {background:#ae211d;color:white;box-shadow:0 3px #66162e}
+.setup .setup-summary {gap:12px}
+.setup .summary-lines div {gap:12px;align-items:baseline}
+.setup .summary-lines dd {text-align:right}
+.setup .step .rules-grid {gap:16px}
+.setup .rules-group {padding:14px;background:var(--panel);border-radius:16px}
+.setup .rules-group legend {color:#991d1c;font-size:1.04rem}
+.setup .rules-group label.check {
+  padding:12px 6px 12px 34px;border-top:1px solid #ecd2cd;line-height:1.48;
+  margin:0;min-height:46px;cursor:pointer;
+}
+.setup .rules-group label.check>input[type=checkbox] {top:11px;left:5px;accent-color:var(--accent)}
+.setup .rules-group label.check:has(input:checked) {background:#ffe5db;border-radius:10px}
+.setup :is(.house-rules,.travel,.goals)>summary {padding:12px 8px;cursor:pointer}
+.setup .preset-text {line-height:1.55}
+.setup .preset:not(.board-card) {min-height:46px}
+.setup .board-card:has(input:checked) {border-color:var(--accent);box-shadow:0 3px var(--accent)}
+.setup .board-card .board-art-check {background:var(--accent);color:white}
+.setup .modes-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;align-items:stretch}
+.setup .modes-grid :is(.daily-card,.card),.setup .travel,.setup .setup-info>.card {
+  margin:0;padding:clamp(14px,1.6vw,22px);background:var(--panel);color:var(--ink);
+  border:1.5px solid #cc9793;border-radius:18px;box-shadow:0 3px #eac7bc;text-align:left;
+}
+.setup .modes-grid>.scenarios-card {grid-column:1/-1}
+.setup .scenario-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.setup .scenario-item {padding:14px;line-height:1.45;flex-wrap:wrap}
+.setup .scenario-item>:first-child {flex:1 1 155px}
+.setup .scenario-item button {flex:1 1 100px;min-height:44px}
+.setup :is(.modes-grid,.setup-info,.travel) h2 {font:400 1.18rem/1.25 var(--font-title);color:var(--ink);margin:0 0 10px}
+.setup .modes-grid p,.setup .setup-info p {line-height:1.5}
+.setup .modes-grid button.primary {padding:12px 14px;min-height:46px;font-size:1rem}
+.setup #tournament-slot {display:grid}
+.setup .travel {margin-bottom:18px;background:#fff0e8}
+.setup .city-pages article {background:var(--panel);color:var(--ink);border-color:#d6aaa6}
+.setup .city-pages header {color:white}
+.setup .city-pages header h3 {color:white;font-family:var(--font-title);font-weight:400}
+.setup .city-pages header small {background:#41172bd9;border-radius:8px;align-self:start;padding:4px 8px}
+.setup .journey-stage summary {border-top:1px solid #efd6cf;line-height:1.35}
+.setup .journey-stage summary b {background:#88f5d2;color:var(--ink)}
+.setup .journey-stage.locked summary b {background:#ecd5cb}
+.setup .journey-stage[open],.setup .journey-stage summary:hover {background:#ffdfd3}
+.setup .journey-stage .medal {color:#8f1a22}
+.setup .travel .tier {border-color:var(--accent);border-radius:8px}
+.setup .travel .tier.done {background:#cdf9e8;color:var(--ink)}
+.setup .credits {background:var(--panel);color:var(--muted);padding:14px;border:2px solid var(--ink);border-radius:18px;margin-block:20px}
+.setup .credits :is(p,a,button.link) {color:var(--ink)}
+body:has(main.setup) dialog {
+  background:var(--panel);border:2px solid #44132a;border-radius:22px;box-shadow:0 6px #46112b,0 24px 64px #38142855;
+}
+body:has(main.setup) dialog::backdrop {background:#300e23a6}
+body:has(main.setup) dialog :is(h2,h3,legend) {color:var(--ink)}
+body:has(main.setup) dialog :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea,.welcome-buttons button) {
+  background:white;color:var(--ink);border:1px solid #966675;min-width:0;max-width:100%;
+}
+body:has(main.setup) dialog button.primary {
+  background:#82f6d0;color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px var(--ink);border-radius:14px;
+  font:400 1.06rem/1.3 var(--font-title);min-height:46px;padding:10px 20px;
+}
+body:has(main.setup) dialog :is(.link,.hint) {color:var(--muted)}
+.welcome-dialog .welcome-steps span {background:#f4cfc5}
+.welcome-dialog .welcome-steps span.on {background:var(--accent)}
+.welcome-dialog :is(.welcome-board,.welcome-choice span) {border-color:#d9aaa5;background:var(--space);color:var(--ink)}
+.welcome-dialog :is(.welcome-board:has(input:checked),.welcome-choice input:checked+span) {color:var(--ink);background:#ffddce;border-color:var(--accent)}
+body:has(main.setup) .settings-dialog {width:min(850px,95vw);max-width:95vw;max-height:90dvh;padding:0 20px 4px;scroll-padding-block:78px}
+body:has(main.setup) .settings-dialog form[data-settings] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:14px}
+body:has(main.setup) .settings-dialog form[data-settings] fieldset {margin:0;background:#fff1e9;padding:12px;border-radius:15px;align-content:start}
+body:has(main.setup) .settings-dialog form[data-settings] .check {background:white;color:var(--ink);border-radius:10px;min-height:42px;padding:8px;cursor:pointer}
+body:has(main.setup) .settings-dialog form[data-settings] .check:has(input:checked) {background:#cdffed;box-shadow:inset 0 0 0 1px #307c69}
+body:has(main.setup) .settings-dialog input {accent-color:var(--accent);min-width:0}
+body:has(main.setup) .settings-dialog :is(h2,form[method=dialog]) {position:sticky;z-index:2;background:var(--panel);margin:0;padding:16px 0}
+body:has(main.setup) .settings-dialog h2 {top:0}
+body:has(main.setup) .settings-dialog form[method=dialog] {bottom:0;text-align:right}
+@media(min-width:901px){
+  .setup .setup-summary {max-height:calc(100dvh - 34px);overflow:auto;scrollbar-width:thin}
+  .setup .setup-summary button[type=submit] {position:sticky;bottom:0}
+  .setup .modes-grid .card:only-child {height:100%}
+}
+@media(max-width:700px){
+  .setup .step-links {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .setup .setup-tabs .tabs {grid-template-columns:1fr;gap:2px}
+  .setup .setup-tabs .tabs button {justify-content:start;padding-inline:12px}
+  .setup .cover-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .setup .cover-nav button {flex-direction:row;gap:6px}
+  .setup .setup-tabs {padding:10px}
+  .setup .city-pages {grid-template-columns:minmax(0,1fr)}
+  .setup .setup-summary {margin:0;bottom:4px}
+  .setup :is(.setup-row,.board-card,.preset,.rules-group,.scenario-item) {scroll-margin-bottom:155px}
+  .setup .boards .preset-list {grid-template-columns:minmax(0,1fr)}
+  .setup .board-card-inner {display:grid;grid-template-columns:32% minmax(0,1fr);align-items:center}
+  .setup .board-art {height:100%;min-height:100px;aspect-ratio:auto}
+  .setup .board-copy {padding:10px}
+  .setup .rules-group {padding:10px}
+  .setup .setup-tabs .setup-info {text-align:left}
+  body:has(main.setup) .settings-dialog form[method=dialog] button {width:100%}
+}
+.setup .look-head {background:var(--panel);border-top:5px solid var(--accent)}
+.setup .look-stage {background:var(--space);color:var(--ink)}
+.setup .look-caption {color:var(--ink)}
+.setup .look-preview canvas {background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--c) 32%,white),#ffe8df)}
+.setup .look-preview {box-shadow:inset 0 0 0 1px var(--line)}
+.setup .travel :is(summary,button):focus-visible,.setup .step-links button:focus-visible,
+.welcome-dialog .welcome-choice input:focus-visible+span,.welcome-dialog .welcome-board:has(input:focus-visible) {
+  outline:3px solid #992128;outline-offset:2px;
+}
+.setup .scenario-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.setup .scenario-list {grid-template-columns:minmax(0,1fr)}}
+.setup .badge-demo {color:white}
+.setup #goals-slot {grid-column:1/-1}
+.setup .goal-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}
+.setup .goal {opacity:1;padding:12px;line-height:1.45}
+.setup .goal.done {background:#d0f9eb}
+.setup .model-options button[aria-pressed=true] {background:#91f5d6;color:var(--ink);border-color:#27725d}

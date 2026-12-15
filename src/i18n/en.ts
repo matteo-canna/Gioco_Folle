@@ -1595,6 +1595,7 @@ export const en: Record<MsgKey, string> = {
   'phone.private.advice': 'The banker\'s advice',
   'phone.private.bid': 'Your sealed bid: Ƒ{amount}',
   'screen.hiddenOnPhone': 'On {name}\'s phone',
+  'transfer.confirm': 'Confirm',
   'transfer.title': 'Move your profile to another device',
   'transfer.scan': 'Scan the code with the other device',
   'transfer.waiting': 'Waiting for the other device…',

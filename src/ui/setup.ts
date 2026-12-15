@@ -314,6 +314,7 @@ export function renderGoals(who = ''): string {
       <ul class="profile-stats">${stats}</ul>
       ${friend ? `<p class="hint">${t('profile.friendHint')}</p>` : `<div class="profile-buttons">
         <button type="button" data-profile-export>${t('profile.export')}</button>
+        ${DESKTOP ? '' : `<button type="button" data-profile-transfer>${toolIcon('phone')} ${t('transfer.title')}</button>`}
         <label class="file-label">${t('profile.import')}<input type="file" accept="${PROFILE_EXT},${OLD_PROFILE_EXT},application/json" data-profile-import hidden></label>
       </div>
       <p class="hint">${t('profile.hint')}</p>`}
@@ -730,6 +731,8 @@ export function renderSetup(
   });
   goalsBox.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('[data-profile-export]')) downloadProfile(loadProgress());
+    // ciclo 3 (L9): il profilo passa a un altro dispositivo con il QR (modulo caricato a parte)
+    if ((e.target as HTMLElement).closest('[data-profile-transfer]')) void import('./transferView').then((m) => m.openSendDialog());
   });
   document.querySelector('[data-credits]')!.addEventListener('click', () => document.querySelector<HTMLDialogElement>('.credits-dialog')!.showModal());
   document.querySelector('[data-settings]')!.addEventListener('click', () =>

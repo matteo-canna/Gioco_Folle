@@ -1597,6 +1597,7 @@ export const es: Record<MsgKey, string> = {
   'phone.private.advice': 'El consejo del banquero',
   'phone.private.bid': 'Tu oferta cerrada: Ƒ{amount}',
   'screen.hiddenOnPhone': 'En el teléfono de {name}',
+  'transfer.confirm': 'Confirmar',
   'transfer.title': 'Lleva tu perfil a otro dispositivo',
   'transfer.scan': 'Escanea el código con el otro dispositivo',
   'transfer.waiting': 'Esperando al otro dispositivo…',

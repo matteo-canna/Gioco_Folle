@@ -40,6 +40,13 @@
   background: var(--panel); color: var(--ink); box-shadow: var(--shadow); text-align: left;
 }
 .credits-dialog::backdrop, .settings-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+/* ciclo 3 (L9): profilo su un altro dispositivo */
+.transfer-qr { width: min(240px, 70vw); margin: var(--gap-m) auto var(--gap-s); padding: var(--gap-s); background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow-s); }
+.transfer-qr svg { display: block; width: 100%; height: auto; }
+.transfer-status { min-height: 2.6em; margin: var(--gap-m) 0; font-weight: 600; }
+.transfer-buttons { display: flex; gap: var(--gap-s); justify-content: flex-end; flex-wrap: wrap; }
+.guest-private { display: flex; flex-wrap: wrap; gap: var(--gap-xs) var(--gap-s); margin: var(--gap-s) 0 0; padding-top: var(--gap-s); border-top: 1px solid var(--line); }
+.guest-private strong { flex-basis: 100%; color: var(--gold-bright); font-size: .82em; letter-spacing: .04em; text-transform: uppercase; }
 .credits-dialog h2 { margin: 0 0 8px; font-family: var(--font-title); color: var(--accent); }
 .credits-dialog h3 { margin: 16px 0 4px; font-size: 1em; }
 .credits-dialog ul { padding-left: 20px; margin: 4px 0; }

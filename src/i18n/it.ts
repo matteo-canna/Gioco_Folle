@@ -1586,6 +1586,7 @@ export const it = {
   'phone.private.advice': 'Il consiglio del banchiere',
   'phone.private.bid': 'La tua offerta chiusa: Ƒ{amount}',
   'screen.hiddenOnPhone': 'Sul telefono di {name}',
+  'transfer.confirm': 'Conferma',
   'transfer.title': 'Porta il profilo su un altro dispositivo',
   'transfer.scan': 'Inquadra il codice con l\'altro dispositivo',
   'transfer.waiting': 'In attesa dell\'altro dispositivo…',

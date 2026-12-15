@@ -2341,6 +2341,14 @@ if (boardLink) {
 // link di un tavolo (#tavolo=CODICE): si entra subito
 // (nella versione per Mac non c'è il gioco online)
 const linkCode = DESKTOP ? null : codeFromHash(location.hash);
+// ciclo 3 (L9): link "#trasferisci=<codice>" dal QR di un altro dispositivo: si riceve il profilo
+if (!DESKTOP && location.hash.startsWith('#trasferisci=')) {
+  void import('./transferView').then((m) => {
+    const code = m.transferFromHash();
+    history.replaceState(null, '', location.pathname + location.search);
+    if (code) void m.openReceiveDialog(code, () => { if (!session.state || resumeOffered) render(); });
+  });
+}
 const savedTable = readSession(HOST_TABLE);
 if (linkCode) void enterTable('guest', linkCode);
 else if (savedTable) {

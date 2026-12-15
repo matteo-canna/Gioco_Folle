@@ -30,7 +30,7 @@ import { backgroundHtml } from './setupBackground';
 import { audio } from './audio';
 import { clearTournament, loadTournament, tournamentStandings } from './tournament';
 import splashHeroArt from '../assets/images/rosso.jpg';
-import { BOARD_ART } from './boardArt';
+import { BOARD_THUMB } from './boardArt';
 
 // posti nella schermata iniziale: i primi 4 si vedono subito, gli altri con "Aggiungi giocatore"
 // (oltre l'8° solo nella modalità demo)
@@ -58,7 +58,7 @@ function boardListHtml(checked = currentBoard()): string {
     id: b.id,
     title: t(`board.${b.id}` as MsgKey),
     text: t(`boardText.${b.id}` as MsgKey),
-    art: BOARD_ART[b.id] ?? '',
+    art: BOARD_THUMB[b.id] ?? '',
   }));
   const mine = savedBoards().map((b) => ({
     id: b.id,

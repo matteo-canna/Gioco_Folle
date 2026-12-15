@@ -60,6 +60,6 @@ npm run build:mac   # crea .app e .dmg in src-tauri/target/release/bundle/
 - `src-tauri/`: l'app Tauri 2 (una finestra che mostra il gioco; i file del gioco sono dentro l'app).
 - `npm run build:desktop` costruisce il gioco in `dist-desktop/` con `--mode desktop`:
   `src/ui/platform.ts` (`DESKTOP`) toglie il gioco online, il service worker e manda i link esterni al browser.
-- `.github/workflows/mac.yml` costruisce l'app su un Mac di GitHub a ogni push su `main` e la pubblica nella release `mac-latest` (`GiocoFolle.dmg`, `GiocoFolle-mac.zip`, `versione.json`).
+- `.github/workflows/mac.yml` costruisce l'app su un Mac di GitHub a ogni push su `main` e la pubblica nella release `mac-latest` (`GiocoFolle.dmg`, `GiocoFolle-mac.zip`, `versione.json`). Il numero di versione (es. 0.2.120) cresce da solo a ogni unione su `main` ed è lo stesso del sito: lo calcola `scripts/versione.ts` e `scripts/scrivi-versione.ts` lo scrive nei file dell'app prima della build.
 - `src-tauri/src/update.rs` (controllo e installazione con `curl` e `ditto` di macOS) e `src/ui/desktopUpdate.ts` (pulsante e avviso, caricato solo nell'app).
 - Se GitHub non ha Mac liberi il run resta in coda e dopo circa 15 minuti viene annullato ("not acquired by Runner"): basta rilanciarlo.

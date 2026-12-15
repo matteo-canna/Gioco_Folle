@@ -15,7 +15,7 @@ import { toolIcon } from './mapTools';
 // e "Annulla" (session.ts), turni del computer (bots.ts), suoni (sounds.ts), preferenze (prefs.ts).
 import './style.css';
 import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard } from '../data';
-import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
+import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
 import { escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
 import type { CameraMode } from './three/camera';
@@ -27,7 +27,8 @@ import { tutorialTip } from './tutorial';
 import { addResult, extractHighlights, renderSummary } from './summary';
 import { achievementTitle, EXTRA_COLORS, newlyUnlocked, titleLabel, updateProfile } from './achievements';
 import { colorName, playerColor } from './characters';
-import { audio } from './audio';
+import { audio, type Sfx } from './audio';
+import type { StepPace } from '../contracts/cycle3';
 import { KEYS, SKY_LABELS, SPEEDS, loadLeaderboard, loadPreset, loadProgress, loadProgressFor, ownerName, setOwnerName, saveProgressFor, loadSky, loadSpeed, loadTutorial, readPref, saveLeaderboard, saveProgress, saveTutorial, writePref, type Speed } from './prefs';
 import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
@@ -151,7 +152,83 @@ function phoneTable(): typeof phones {
 
 // salva la partita in corso, tranne quelle online
 function persist(): void {
-  if (!online) {session.save(); if(journey.active)journey.persist();}
+  if (!online) {session.save(); if(journey.active)journey.persist(); rememberLocal();}
+}
+
+// ---------- ciclo 3 (L8): ripresa sicura ----------
+// Una copia della partita in corso nella chiave protetta di src/progression/resume.ts, scritta al
+// massimo ogni mezzo secondo e subito quando la scheda si chiude o il telefono si blocca. Serve
+// quando il salvataggio di sempre manca o è rovinato, e per riaprire il tavolo con i telefoni.
+type ResumeKit = typeof import('../progression/resume');
+let resumeKit: ResumeKit | null = null;
+let resumeWriter: InstanceType<ResumeKit['ResumeWriter']> | null = null;
+let resumeLoading: Promise<ResumeKit | null> | null = null;
+let quotaWarned = false;
+function localStore(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+function loadResumeKit(): Promise<ResumeKit | null> {
+  return (resumeLoading ??= import('../progression/resume').then((kit) => {
+    resumeKit = kit;
+    resumeWriter = new kit.ResumeWriter(localStore(), {
+      onWrite: (r) => {
+        if (r.code !== 'quota' || quotaWarned) return;
+        quotaWarned = true;
+        showNotices([{ k: 'resume.quota' }], 1);
+      },
+    });
+    kit.attachLifecycle(resumeWriter, window, document);
+    return kit;
+  }).catch(() => null));
+}
+function rememberLocal(): void {
+  const s = session.state;
+  if (!resumeKit || !resumeWriter) return;
+  // partita chiusa o finita: niente da riprendere
+  if (!s || !session.initial || s.phase === 'gameOver') return resumeWriter.clear();
+  const stage = journey.active;
+  resumeWriter.push(resumeKit.localRecord(stage ? 'campaign' : 'local', currentBoard(), session.initial, session.actions, s, Date.now(), stage ? { stageId: stage.id } : {}));
+}
+function rememberTable(snap: HostSnapshot): void {
+  if (!resumeKit || !resumeWriter || online?.role !== 'host') return;
+  if (snap.state.phase === 'gameOver') return resumeWriter.clear();
+  resumeWriter.push(resumeKit.tableRecord(online.room.phoneSeats ? 'phones' : 'online', online.code, snap, Date.now()));
+}
+function forgetResume(): void {
+  resumeWriter?.clear();
+}
+// All'avvio: se il salvataggio di sempre non c'è, si riprende dalla copia (o si riapre il tavolo).
+const TABLE_RESUME_MS = 30 * 60 * 1000;
+async function restoreFromResume(): Promise<void> {
+  const kit = await loadResumeKit();
+  if (!kit) return;
+  if (session.state || online) {
+    // la schermata "Continua" può dire subito a che punto è la partita
+    if (resumeOffered && !online) render();
+    return;
+  }
+  const r = kit.readResume(localStore(), ctx);
+  const rec = r.data;
+  if (!rec || rec.state.phase === 'gameOver') return;
+  if (rec.table) {
+    const snap = kit.tableSnapshot(rec);
+    if (!snap || DESKTOP || Date.now() - rec.savedAt > TABLE_RESUME_MS || !cleanCode(rec.table.code)) return;
+    if (usesCityRules(snap.state.rules)) await ensureCityRules();
+    void enterTable('host', rec.table.code, snap as HostSnapshot);
+    return;
+  }
+  if (rec.board) useBoard(rec.board);
+  if (usesCityRules(rec.state.rules)) await ensureCityRules();
+  if (session.state || online) return;
+  session.open({ version: SAVE_VERSION, initial: rec.initial, actions: rec.actions, state: rec.state, board: rec.board });
+  newsFrom = rec.state.eventCount ?? 0;
+  resumeOffered = true;
+  render();
+  if (r.code === 'recovered') showNotices([{ k: 'resume.recovered' }], 1);
 }
 
 function lobbyView(): LobbyView {
@@ -218,7 +295,10 @@ function onTableChange(prev: GameState | null, next: GameState, action: Action |
   // chi ha creato il tavolo tiene una copia nella scheda: ricaricando la pagina il tavolo riprende
   if (online?.role === 'host') {
     const snap = online.room.snapshot();
-    if (snap) writeSession(HOST_TABLE, JSON.stringify({ code: online.code, snap }));
+    if (snap) {
+      writeSession(HOST_TABLE, JSON.stringify({ code: online.code, snap }));
+      rememberTable(snap);
+    }
   }
   // partita appena iniziata (o appena raggiunta): si lascia la sala d'attesa
   if (lobbyShown) {
@@ -394,6 +474,9 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     };
     room.onRematch = () => render();
     room.onError = (reason) => {
+      // Ciclo 3 (L10): chiusura per versione diversa, con il consiglio giusto per chi deve ricaricare
+      if (room.closedVerdict === 'guestOld') reason = room.closed = t('net.oldVersion');
+      else if (room.closedVerdict === 'hostOld') reason = room.closed = t('net.hostOldVersion');
       if (room.closed) lobbyStatus = room.closed;
       if (session.state) error = reason;
       else lobbyStatus = reason;
@@ -414,6 +497,8 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     };
     room.onPresence = () => render();
     room.onSaid = showSaid;
+    room.onSlowDown = (ms) => slowDownNote(ms);
+    room.onPrivate = () => render();
     // se dopo un po' nessuno risponde, lo si dice
     setTimeout(() => {
       if (online?.room === room && !room.connected && !room.closed) {
@@ -426,6 +511,13 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
   render();
 }
 
+// Ciclo 3 (L10): troppe reazioni di fila, l'oste chiede di aspettare
+function slowDownNote(ms: number): void {
+  error = t('net.slowDown', { seconds: Math.max(1, Math.ceil(ms / 1000)) });
+  saysOpen = false;
+  render();
+}
+
 function leaveTable(): void {
   if (!online) return;
   bots.cancel();
@@ -434,6 +526,7 @@ function leaveTable(): void {
   online = null;
   phones?.forget();
   writeSession(HOST_TABLE, null);
+  forgetResume();
   lobbyShown = false;
   lobbyStatus = '';
   error = '';
@@ -582,7 +675,10 @@ function resumeSummary(s: GameState): string {
   const alive = s.players.filter((p) => !p.bankrupt);
   const who = s.players.map((p) => `${playerBadge(s, p.id, 'token')} ${escapeHtml(p.name)}`).join(' ');
   const round = s.rules?.maxRounds ? t('round.ofMax', { n: s.round, max: s.rules.maxRounds }) : t('round.n', { n: s.round });
-  const turn = s.phase === 'gameOver' ? t('game.over') : `${round} · ${t('turn.of', { name: escapeHtml(s.players[actingPlayer(s)].name) })}`;
+  const name = escapeHtml(s.players[actingPlayer(s)].name);
+  // ciclo 3 (L8): il punto esatto in cui si è fermata (asta, scambio, catena...)
+  const point = resumeKit ? t(`resume.point.${resumeKit.resumePoint(s, ctx)}` as MsgKey, { name }) : t('turn.of', { name });
+  const turn = s.phase === 'gameOver' ? t('game.over') : `${round} · ${point}`;
   return `<p class="resume-players">${who}</p><p class="resume-meta">${turn} · ${alive.length} in gioco</p>`;
 }
 
@@ -1163,6 +1259,7 @@ app.addEventListener('toggle', e => {
   if (!key || !panel.isConnected) return;
   if (panel.open) openPanels.add(key);
   else openPanels.delete(key);
+  audio.cue(panel.open ? 'panelOpen' : 'panelClose');
 }, true);
 let compact = readPref(KEYS.compact) === '1';
 
@@ -1527,6 +1624,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
   const script = Number.isFinite(speed.factor) ? stageMove(prev, state, action, ctx, speed.id) : undefined;
+  if (script) playBeats(script, state, online ? mySeat() : soleHuman(state));
   const changes = moneyChanges(prev, state);
   const lines=changesBetween(prev,state);
   if(lines.length)latest={state,lines};
@@ -1573,7 +1671,8 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
     else showResults();
   }, 0);
   if (action.type === 'roll') {
-    audio.play('dice');
+    // con le battute il suono dei dadi arriva da playBeats
+    if (!script) audio.play('dice');
     if (state.lastRoll) board3d?.showDice(state.lastRoll, prev.current);
   }
   // partita appena finita: il risultato entra nella classifica tra amici
@@ -1597,13 +1696,32 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   if (action.type === 'secretBid' || prev.phase !== state.phase) secretRevealedFor = null;
   const sfx = soundFor(prev, state, action);
   // il suono del lancio c'è già: dopo un attimo quello del risultato
-  if (sfx && sfx !== 'dice') setTimeout(() => audio.play(sfx,board3d?.sourceAt(state.players[prev.current].position)), action.type === 'roll' ? 450 / speed.factor : 0);
+  if (sfx && sfx !== 'dice' && (!script || SOLO_SFX.has(sfx))) setTimeout(() => audio.play(sfx,board3d?.sourceAt(state.players[prev.current].position)), action.type === 'roll' ? 450 / speed.factor : 0);
   // dopo il lancio, se la casella di arrivo si può comprare, compare la sua carta
   if (action.type === 'roll' && (mine || !online)) selected = state.phase === 'buy' ? board.spaces[state.players[state.current].position]?.id ?? null : null;
   if (action.type === 'buy' || action.type === 'decline') selected = null;
   if (action.type === 'endTurn' || action.type === 'bankrupt') {
     selected = null;
     tradeDraft = null;
+  }
+}
+
+// ---------- ciclo 3 (L5-L6): suoni e vibrazioni delle battute ----------
+// Con le battute ogni passo della mossa ha il suo suono (dadi, passi, monete, timbro, martelletto...)
+// all'istante deciso da paceStep. I suoni di sempre restano solo per ciò che le battute non dicono.
+const SOLO_SFX = new Set<Sfx>(['win', 'lastRound', 'groupComplete', 'wheel', 'event', 'secretBid', 'bigRent']);
+let haptics: import('./haptics').Haptics | null = null;
+void import('./haptics').then((m) => { haptics = m.sharedHaptics(); }).catch(() => undefined);
+function playBeats(script: StepPace, state: GameState, seat: number | null): void {
+  for (const { beat, at, skipped } of script.beats) {
+    if (skipped) continue;
+    setTimeout(() => {
+      // partita chiusa o cambiata nel frattempo: silenzio
+      if (!app.querySelector('.game') || session.state?.seed !== state.seed) return;
+      const space = beat.spaces[0] ? board.spaces.findIndex((x) => x.id === beat.spaces[0]) : -1;
+      audio.playBeat(beat, space >= 0 ? board3d?.sourceAt(space) : undefined);
+      haptics?.forBeat(beat, seat);
+    }, at);
   }
 }
 
@@ -1624,6 +1742,7 @@ app.addEventListener('click', (e) => {
   }
   // l'audio si può attivare solo dopo un gesto dell'utente
   audio.unlock();
+  if ((e.target as Element).closest('button.primary, .actions button')) audio.cue('tap');
   // la segnalazione si compila al momento del clic, con le ultime mosse
   const report = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-report]');
   if (report) {
@@ -1838,7 +1957,7 @@ app.addEventListener('click', (e) => {
     case 'say':
       if (!online) return;
       if (online.role === 'host') online.room.say(online.room.hostSeat, target.dataset.say);
-      else online.room.say(target.dataset.say ?? '');
+      else if (!online.room.say(target.dataset.say ?? '')) return slowDownNote(online.room.slowUntil - Date.now());
       saysOpen = false;
       return render();
     case 'counterTrade': {
@@ -2209,6 +2328,7 @@ window.addEventListener('hashchange', () => {
 });
 
 render();
+void (linkCode || savedTable ? loadResumeKit() : restoreFromResume());
 void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : []);
 }
 void boot();

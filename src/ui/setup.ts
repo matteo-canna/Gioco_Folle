@@ -9,7 +9,7 @@ import { toolIcon } from './mapTools';
 // Schermata iniziale: chi gioca, personaggi, regole della casa e classifica tra amici.
 import { BOARDS, DEFAULT_BOARD, board, currentBoard, setBoard } from '../data';
 import { savedBoards } from './boardStore';
-import { BANKER_TIP, EVENING_MINUTES, roundsForMinutes, SECRET_GOAL_BONUS, BOT_LEVELS, BOT_STYLES, PRESETS, SCENARIOS, SHARE_CUT, SHARES_PER_GROUP, WHEEL_EVERY, estimatedMinutes, type BotStyle, DEMO_MAX_PLAYERS, DEMO_ROUNDS, DEMO_SEAT_BONUS, MAX_PLAYERS, MIN_PLAYERS, QUICK_START_PROPERTIES, QUICK_START_TWO_PLAYERS, SEAT_BONUS, demoRules, type GameRules, type PlayerSetup } from '../engine';
+import { BANKER_TIP, EVENING_MINUTES, roundsForMinutes, SECRET_GOAL_BONUS, BOT_LEVELS, BOT_STYLES, PRESETS, SCENARIOS, SHARE_CUT, SHARES_PER_GROUP, WHEEL_EVERY, estimatedMinutes, type BotStyle, DEMO_MAX_PLAYERS, DEMO_ROUNDS, DEMO_SEAT_BONUS, MAX_PLAYERS, MIN_PLAYERS, QUICK_START_PROPERTIES, QUICK_START_TWO_PLAYERS, SEAT_BONUS, demoRules, seatBonusFor, type GameRules, type PlayerSetup } from '../engine';
 import { reportUrl } from './report';
 import { DESKTOP } from './platform';
 import { FILE_EXT, MAX_SLOTS, OLD_FILE_EXT, type Slot } from './slots';
@@ -491,7 +491,7 @@ export function renderSetup(
                   <option value="40">${t('rules.rounds', { n: 40 })}</option>
                 </select>
               </label>
-              <label class="check"><input type="checkbox" name="bonus" checked> ${t('rules.bonus', { amount: `${money} <span data-bonus-amount>${SEAT_BONUS}</span>` })}</label>
+              <label class="check"><input type="checkbox" name="bonus" checked> ${t('rules.bonus', { amount: `${money} <span data-bonus-amount>${SEAT_BONUS}</span>` })} <small class="hint" data-bonus-city hidden>${t('rules.seatBonusCity')}</small></label>
               <label class="check"><input type="checkbox" name="quick"> ${t('rules.quick', { n: QUICK_START_PROPERTIES, two: QUICK_START_TWO_PLAYERS, total: `<span data-board-props>${propertyCount()}</span>` })}</label>
               <label class="check"><input type="checkbox" name="pot"> ${t('rules.pot')}</label>
               </fieldset>
@@ -917,10 +917,17 @@ export function renderSetup(
     // tutti gli 8 posti in uso: si ricorda che la modalità demo ne aggiunge altri
     form.querySelector<HTMLElement>('[data-demo-hint]')!.hidden = !full || isDemo();
     form.querySelector('[data-seat-max]')!.textContent = String(max);
-    form.querySelector('[data-bonus-amount]')!.textContent = String(isDemo() ? DEMO_SEAT_BONUS : SEAT_BONUS);
+    syncBonus();
     syncQuick();
     syncSummary();
   };
+  // Ciclo 3 (L11): con i progetti il bonus di posto raddoppia (seatBonusFor), la classica non cambia
+  function syncBonus(): void {
+    const city = form.querySelector<HTMLInputElement>('input[name=projects]')?.checked && !isDemo();
+    form.querySelector('[data-bonus-amount]')!.textContent = String(isDemo() ? DEMO_SEAT_BONUS : seatBonusFor({ projects: !!city }, SEAT_BONUS));
+    form.querySelector<HTMLElement>('[data-bonus-city]')!.hidden = !city;
+  }
+  form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'projects') syncBonus(); });
   // In due si propone la partita rapida (finché la persona non sceglie da sé)
   const quick = form.querySelector<HTMLInputElement>('input[name=quick]')!;
   let quickTouched = false;
@@ -1192,7 +1199,7 @@ export function renderSetup(
         quickStart: data.get('quick') === 'on',
         sprintDie: data.get('sprint') === 'on',
         ...goalRules(String(data.get('goal') ?? '')),
-        seatBonus: data.get('bonus') === 'on' ? (demo ? DEMO_SEAT_BONUS : SEAT_BONUS) : 0,
+        seatBonus: data.get('bonus') === 'on' ? (demo ? DEMO_SEAT_BONUS : seatBonusFor({ projects }, SEAT_BONUS)) : 0,
       },
       tipsOn: data.get('tips') === 'on',
       boardId: String(data.get('board') ?? currentBoard()),

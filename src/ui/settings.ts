@@ -96,6 +96,22 @@ function radios(name: string, items: readonly { id: string; label: string }[], v
     .join('');
 }
 
+// Ciclo 3 (L6): vibrazioni, solo dove il dispositivo sa vibrare. La scelta la tiene src/ui/haptics.ts
+// (chiave sdrogopoli-vibrazioni, accese sui telefoni e spente sui computer finché non si sceglie).
+function hapticsHtml(): string {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return '';
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem('sdrogopoli-vibrazioni');
+  } catch {
+    /* archiviazione non disponibile */
+  }
+  const on = saved === null ? !!window.matchMedia?.('(pointer: coarse)').matches && window.matchMedia('(max-width: 1100px)').matches : saved === '1';
+  return `<fieldset><legend>${t('settings.haptics')}</legend>
+      <label class="check"><input type="checkbox" name="haptics" data-haptics ${on ? 'checked' : ''}> ${t('settings.haptics')}</label>
+      <p class="hint">${t('settings.hapticsHelp')}</p></fieldset>`;
+}
+
 function dialogHtml(s: Settings): string {
   const langs = [{ id: 'auto', label: t('settings.langAuto') }, ...LANGS];
   return `
@@ -109,6 +125,7 @@ function dialogHtml(s: Settings): string {
         <p class="hint">${t('settings.alertsHint')}</p></fieldset>
       <fieldset><legend>${t('settings.commentator')}</legend>${radios('commentator', [{ id: 'on', label: t('settings.commentator.on') }, { id: 'off', label: t('settings.commentator.off') }], s.commentator)}
         <p class="hint">${t('settings.commentatorHint')}</p></fieldset>
+      ${hapticsHtml()}
       <fieldset><legend>${t('settings.handoff')}</legend>${radios('handoff', [{ id: 'on', label: t('settings.commentator.on') }, { id: 'off', label: t('settings.commentator.off') }], s.handoff)}
         <p class="hint">${t('settings.handoffHint')}</p></fieldset>
       <fieldset><legend>${t('settings.colorblind')}</legend>${radios('symbols', [{ id: 'on', label: t('settings.colorblind.on') }, { id: 'off', label: t('settings.colorblind.off') }], s.symbols)}
@@ -145,6 +162,11 @@ export function openSettings(onChange: (s: Settings) => void): void {
     const form = dialog.querySelector<HTMLFormElement>('[data-settings]')!;
     const next = parseSettings(JSON.stringify(Object.fromEntries(new FormData(form))));
     const input = e.target as HTMLInputElement;
+    if (input.matches('[data-haptics]')) {
+      const on = input.checked;
+      void import('./haptics').then((m) => m.sharedHaptics().setEnabled(on));
+      return;
+    }
     if (input.type === 'range') input.nextElementSibling!.textContent = `${input.value}%`;
     const before = getLang();
     const seq=++revision;

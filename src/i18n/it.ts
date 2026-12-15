@@ -385,7 +385,7 @@ export const it = {
   'space.rentNow': 'Affitto attuale: {amount}',
   'group.wouldComplete': 'Comprandola completi il quartiere: affitto doppio e puoi costruire.',
   'group.completeOf': 'Quartiere completo di {name}: affitto doppio.',
-  'group.youHave': 'Hai {n} vie su {total} di questo quartiere.',
+  'group.youHave': 'Di questo quartiere ne hai {n} su {total}.',
   'card.close': 'Chiudi la carta',
   'card.choose': 'Scegli:',
   'settings.alerts': "Avvisi di pericolo",

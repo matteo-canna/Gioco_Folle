@@ -118,6 +118,9 @@ dialog.atlas, dialog.gallery {
  .city-tasks{max-height:36dvh;flex:0 1 auto;min-height:44px}
  .city-tasks:not([open]) summary{white-space:normal;line-height:1.2}
  .travel .city-pages{grid-template-columns:1fr}
+ /* diario e scenari si sfogliano di lato: la pagina iniziale non diventa lunghissima */
+ section.travel>.city-pages,.setup .scenarios-card .scenario-list{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:6px}
+ section.travel>.city-pages>article,.setup .scenarios-card .scenario-list>li{flex:0 0 86%;scroll-snap-align:start}
  .photo-tools{max-height:32dvh;overflow:auto}
 }
 /* La risoluzione del canvas non deve determinare l'altezza del tabellone
@@ -311,7 +314,7 @@ dialog.atlas, dialog.gallery {
   .game :is(.trade-cols,.offer-cols) { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 900px) {
-  .game .trade-foot { margin: 4px -10px 0; padding: 8px 10px; }
+  .game .trade-foot { margin: 4px -10px 0; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); bottom: calc(-1 * max(10px, env(safe-area-inset-bottom))); }
   .game .turn-stats { gap: var(--gap-xs); }
 }
 .turn-stats > span:last-child { display: inline-flex; gap: .35em; flex-wrap: wrap; }

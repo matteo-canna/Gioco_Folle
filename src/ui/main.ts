@@ -14,7 +14,7 @@ import { toolIcon, type ToolIconName } from './mapTools';
 import './style.css';
 import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard } from '../data';
 import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
-import { escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
+import { boardParts, escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
 import type { CameraMode } from './three/camera';
 import type { SkyMode } from './three/city';
@@ -1412,13 +1412,27 @@ function fillPanels(s: GameState): void {
   game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
 }
 
+// Nel 2D la pagina del tavolo resta la stessa tra una mossa e l'altra: si sostituiscono solo le caselle
+// cambiate e il centro del tabellone. Ridisegnare tutto a ogni mossa costava molto sui telefoni lenti.
+let last2d: { key: string; open: string; cells: string[]; center: string; board: HTMLElement } | null = null;
 function render2d(s: GameState): void {
   destroy3d();
-  app.innerHTML = gameShell(
-    renderBoardBox(s, selected),
-    '2d',
-  );
-  paperView.mount(app.querySelector<HTMLElement>('.stage > .board')!);
+  const parts = boardParts(s, selected);
+  const key = `${getLang()}|${online?.code ?? ''}|${!!phoneTable()}|${parts.open}`;
+  const old = last2d;
+  if (old && old.key === key && old.board.isConnected && app.querySelector('.game.game2d')) {
+    const tiles = old.board.children;
+    parts.cells.forEach((html, i) => {
+      if (html !== old.cells[i]) tiles[i]?.insertAdjacentHTML('afterend', html), tiles[i]?.remove();
+    });
+    if (parts.center !== old.center) old.board.querySelector(':scope > .center')!.outerHTML = parts.center;
+    last2d = { ...old, cells: parts.cells, center: parts.center };
+  } else {
+    app.innerHTML = gameShell(`${parts.open}${parts.cells.join('')}${parts.center}</div>`, '2d');
+    const board = app.querySelector<HTMLElement>('.stage > .board')!;
+    paperView.mount(board);
+    last2d = { key, ...parts, board };
+  }
   fillPanels(s);
 }
 

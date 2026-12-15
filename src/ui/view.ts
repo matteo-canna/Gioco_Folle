@@ -130,14 +130,27 @@ export function housesText(houses: number): string {
 // Tabellone e centro insieme, con le misure della griglia giuste per la sua lunghezza.
 // Sui tabelloni illustrati il centro è il disegno del tabellone (lago, valle alpina, isola).
 export function renderBoardBox(state: GameState, selected: string | null): string {
+  const b = boardParts(state, selected);
+  return `${b.open}${b.cells.join('')}${b.center}</div>`;
+}
+
+// Il tabellone in pezzi (apertura, una stringa per casella, centro): nel 2D si aggiornano solo i pezzi cambiati.
+export function boardParts(state: GameState, selected: string | null): { open: string; cells: string[]; center: string } {
   const art = boardArt(currentBoard());
   const artStyle = art ? `;--board-art:url('${art}')` : '';
-  return `<div class="board board-${currentBoard()}" style="${boardStyle()}">${renderBoard(state, selected)}<div class="center ${art ? 'has-art' : ''}" style="${centerStyle()}${artStyle}">${renderTable(state)}${projectArt(state)}</div></div>`;
+  return {
+    open: `<div class="board board-${currentBoard()}" style="${boardStyle()}">`,
+    cells: boardCells(state, selected),
+    center: `<div class="center ${art ? 'has-art' : ''}" style="${centerStyle()}${artStyle}">${renderTable(state)}${projectArt(state)}</div>`,
+  };
 }
 
 // Il tabellone è un solo punto di sosta per il tasto Tab: le frecce scorrono le caselle
 // (tabindex "mobile": vale 0 solo per la casella selezionata o, senza selezione, per quella di chi gioca).
 export function renderBoard(state: GameState, selected: string | null): string {
+  return boardCells(state, selected).join('');
+}
+function boardCells(state: GameState, selected: string | null): string[] {
   const stop = selected ?? board.spaces[state.players[state.current]?.position ?? 0]?.id;
   const marks = playerMarks(state.players);
   const cells = board.spaces.map((space, i) => {
@@ -169,7 +182,7 @@ export function renderBoard(state: GameState, selected: string | null): string {
         <span class="pawns ${here.length > 3 ? 'crowd' : ''}">${tokens}</span>
       </button>`;
   });
-  return cells.join('');
+  return cells;
 }
 
 // Evento del quartiere e andamento del mercato, quando le regole facoltative sono attive.

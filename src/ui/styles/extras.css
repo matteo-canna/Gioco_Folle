@@ -35,16 +35,19 @@
 
 /* ---------- crediti e licenze ---------- */
 .credits button.link { font-size: inherit; font-weight: inherit; padding: 0; color: inherit; box-shadow: none; min-height: 0; }
-.credits-dialog, .settings-dialog {
+.credits-dialog, .settings-dialog, .transfer-dialog {
   max-width: min(92vw, 520px); border: none; border-radius: var(--radius-l); padding: 20px 24px;
   background: var(--panel); color: var(--ink); box-shadow: var(--shadow); text-align: left;
 }
-.credits-dialog::backdrop, .settings-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.credits-dialog::backdrop, .settings-dialog::backdrop, .transfer-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 /* ciclo 3 (L9): profilo su un altro dispositivo */
 .transfer-qr { width: min(240px, 70vw); margin: var(--gap-m) auto var(--gap-s); padding: var(--gap-s); background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow-s); }
 .transfer-qr svg { display: block; width: 100%; height: auto; }
 .transfer-status { min-height: 2.6em; margin: var(--gap-m) 0; font-weight: 600; }
+.transfer-dialog { width: min(92vw, 420px); }
+.transfer-dialog h2 { margin: 0 0 8px; font-family: var(--font-title); display: flex; gap: var(--gap-s); align-items: center; font-size: 1.3rem; line-height: 1.2; }
 .transfer-buttons { display: flex; gap: var(--gap-s); justify-content: flex-end; flex-wrap: wrap; }
+.transfer-buttons button:not(.primary) { min-height: 46px; padding: 10px 18px; border-radius: 14px; border: 2px solid currentColor; background: transparent; color: inherit; font-weight: 600; }
 .guest-private { display: flex; flex-wrap: wrap; gap: var(--gap-xs) var(--gap-s); margin: var(--gap-s) 0 0; padding-top: var(--gap-s); border-top: 1px solid var(--line); }
 .guest-private strong { flex-basis: 100%; color: var(--gold-bright); font-size: .82em; letter-spacing: .04em; text-transform: uppercase; }
 .credits-dialog h2 { margin: 0 0 8px; font-family: var(--font-title); color: var(--accent); }

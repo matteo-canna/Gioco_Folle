@@ -222,6 +222,8 @@ async function restoreFromResume(): Promise<void> {
   if (usesCityRules(rec.state.rules)) await ensureCityRules();
   if (session.state || online) return;
   session.open({ version: SAVE_VERSION, initial: rec.initial, actions: rec.actions, state: rec.state, board: rec.board });
+  // il salvataggio di sempre torna subito al suo posto
+  session.save();
   newsFrom = rec.state.eventCount ?? 0;
   resumeOffered = true;
   render();

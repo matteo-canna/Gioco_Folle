@@ -61,18 +61,19 @@ interface Side {
   close(): void;
 }
 
-function openDialog(qr: string, side: Side, onDone: (applied: boolean) => void): void {
+function openDialog(qr: string, side: Side, onDone: (applied: boolean) => void, link = ''): void {
   document.querySelector('.transfer-dialog')?.remove();
   const dialog = document.createElement('dialog');
-  dialog.className = 'settings-dialog transfer-dialog';
+  dialog.className = 'transfer-dialog';
   dialog.setAttribute('aria-labelledby', 'transfer-title');
+  if (link) dialog.dataset.transferLink = link;
   dialog.innerHTML = `
     <h2 id="transfer-title">${toolIcon('phone')} ${t('transfer.title')}</h2>
-    ${qr ? `<div class="transfer-qr">${qr}</div><p class="hint">${t('transfer.scan')}</p>` : ''}
+    ${qr ? `<div class="transfer-qr" role="img" aria-label="${t('transfer.scan')}">${qr}</div><p class="hint">${t('transfer.scan')}</p>` : ''}
     <p class="transfer-status" role="status" aria-live="polite" data-transfer-status></p>
     <div class="transfer-buttons">
       <button type="button" class="primary" data-transfer-ok hidden>${t('transfer.confirm')}</button>
-      <button type="button" data-transfer-no>${t('btn.cancel')}</button>
+      <button type="button" data-transfer-no>${t('btn.close')}</button>
     </div>`;
   document.body.append(dialog);
   const line = dialog.querySelector<HTMLElement>('[data-transfer-status]')!;
@@ -84,7 +85,6 @@ function openDialog(qr: string, side: Side, onDone: (applied: boolean) => void):
     const done = FINAL.has(s.code);
     // si conferma una volta quando i due dispositivi si sono trovati, e di nuovo sull'anteprima
     ok.hidden = done || !(s.code === 'connected' || s.code === 'preview') || confirmedAt === s.code;
-    no.textContent = done ? t('btn.close') : t('btn.cancel');
     if (done) onDone(s.code === 'applied');
   };
   side.onStatus(show);
@@ -111,7 +111,8 @@ export async function openSendDialog(): Promise<void> {
   const base = DESKTOP ? PUBLIC_URL : `${location.origin}${location.pathname}${location.search}`;
   const transport = await openTransport(code);
   const sender = new ProfileSender(transport, JSON.stringify(bundleFile(myBundle())), { rules: loadMyRules() });
-  openDialog(renderSVG(transferLink(base, code), { border: 2, pixelSize: 6, ecc: 'M' }), sender, () => undefined);
+  const link = transferLink(base, code);
+  openDialog(renderSVG(link, { border: 2, pixelSize: 6, ecc: 'M' }), sender, () => undefined, link);
 }
 
 // Il codice del passaggio nell'indirizzo, se c'è.

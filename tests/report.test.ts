@@ -9,7 +9,7 @@ describe('Segnala un problema', () => {
     const state = createGame([{ name: 'Ada' }, { name: 'Bea' }], { board, cards });
     state.log.push('Ada compra Vicolo dei Gatti Neri.');
     const url = new URL(reportUrl(state, '2d', 'TestBrowser/1.0'));
-    expect(url.origin + url.pathname).toBe('https://github.com/matteo-canna/sdrogopoli/issues/new');
+    expect(url.origin + url.pathname).toBe('https://github.com/matteo-canna/Gioco_Folle/issues/new');
     const body = url.searchParams.get('body')!;
     expect(body).toContain('TestBrowser/1.0');
     expect(body).toContain('390×844, vista 2d');

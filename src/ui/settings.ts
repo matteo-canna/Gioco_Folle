@@ -4,6 +4,7 @@ import { toolIcon } from './mapTools';
 import { KEYS, readPref, writePref } from './prefs';
 import { loadLang, detectLang, getLang, LANGS, setLang, t, type Lang, type MsgKey } from '../i18n';
 import { QUALITIES, type Quality } from './quality';
+import { DESKTOP } from './platform';
 import { BACKGROUNDS, DEFAULT_BACKGROUND, type BackgroundId } from './setupBackground';
 export { motionReduced } from './motion';
 
@@ -141,6 +142,7 @@ function dialogHtml(s: Settings): string {
         <label class="range">${toolIcon('sound')} ${t('tools.sfxShort')} <input type="range" name="sfxVolume" min="0" max="100" step="5" value="${s.sfxVolume}"><output>${s.sfxVolume}%</output></label>
         <label class="range">${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
       </fieldset>
+      ${DESKTOP ? '<fieldset data-app-update></fieldset>' : ''}
     </form>
     <form method="dialog"><button class="primary">${t('btn.done')}</button></form>`;
 }
@@ -157,6 +159,12 @@ export function openSettings(onChange: (s: Settings) => void): void {
   dialog.setAttribute('aria-labelledby', 'settings-title');
   dialog.innerHTML = dialogHtml(loadSettings());
   document.body.append(dialog);
+  // solo nell'app per Mac: riquadro "Aggiorna l'app" (pezzo a parte)
+  const mountUpdate = () => {
+    const box = dialog.querySelector<HTMLElement>('[data-app-update]');
+    if (box) void import('./desktopUpdate').then((m) => m.mountUpdatePanel(box));
+  };
+  if (DESKTOP) mountUpdate();
   let revision=0;
   dialog.addEventListener('input', async (e) => {
     const form = dialog.querySelector<HTMLFormElement>('[data-settings]')!;
@@ -181,6 +189,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
     if (getLang() !== before) {
       // la finestra si riscrive nella lingua nuova, con il focus sulla stessa scelta
       dialog.innerHTML = dialogHtml(next);
+      if (DESKTOP) mountUpdate();
       dialog.querySelector<HTMLInputElement>(`input[name="lang"][value="${next.lang}"]`)?.focus();
       window.dispatchEvent(new Event(LANG_EVENT));
     }

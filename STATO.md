@@ -10,6 +10,7 @@ Prototipo giocabile nel browser, completamente gratuito (niente server, pubblici
 - Provato da Matteo il 15 dicembre: partita con **più telefoni veri** collegati con il QR, funziona tutto; **app per Mac** funziona correttamente.
 - Interfaccia da telefono sistemata (PR #111: pulsanti delle decisioni sempre visibili, testata del turno compatta, nomi delle caselle in sillabe).
 - Prossimo: il **giro finale di rifinitura grafica** di Codex (ciclo 4: rifiniture, regia degli eventi, finestra della carta, 20 pedine da vicino, stile senza valori sparsi), che parte da main dopo la PR #111.
+- **Account dei giocatori** (PR di Claude, 16 dic, in revisione): più account sullo stesso dispositivo, ognuno con personaggio, impostazioni, carriera, campagna e regole suoi, PIN facoltativo, "Chi gioca?" all'avvio quando gli account sono più di uno. Niente servizi esterni (scelta di Matteo). In attesa della sua risposta sulla copia cifrata dell'account sui relay Nostr pubblici, per ritrovarlo su un altro dispositivo. Dettagli in `docs/account.md`.
 - Ancora da verificare con persone e dispositivi veri: lettore di schermo, fotogrammi al secondo misurati su telefoni reali.
 
 ## Piano

@@ -8,6 +8,7 @@ import { parseSpecs } from '../progression/specializations';
 import { parseCareer } from '../progression/career';
 import { parseStyle } from '../progression/playStyle';
 import { isProtected, readText, safeRemove, safeWrite } from '../progression/safeStore';
+import { findByName, loadRegistry, readBundle, writeAccountKey } from '../progression/accounts';
 
 // Le chiavi tengono il prefisso del vecchio nome ("sdrogopoli-"): cambiarle farebbe perdere
 // partite e preferenze già salvate.
@@ -254,13 +255,41 @@ function saveFriends(f: Record<string, FriendProfile>): void {
 }
 
 // Il profilo di chi si chiama così: quello di sempre per il padrone, altrimenti quello dell'amico.
+// Chi ha un account su questo dispositivo (ma non è quello in uso) ritrova i traguardi nel suo account.
+function otherAccount(name: string): string | null {
+  try {
+    const r = loadRegistry(localStorage);
+    const a = r ? findByName(r, name) : undefined;
+    return a && r && a.id !== r.active ? a.id : null;
+  } catch {
+    return null;
+  }
+}
+
 export function loadProgressFor(name: string): Progress {
   if (isOwner(name)) return loadProgress();
+  const id = otherAccount(name);
+  if (id) {
+    try {
+      return parseProgress(readBundle(localStorage, id)?.[KEYS.profile] ?? null);
+    } catch {
+      return emptyProgress();
+    }
+  }
   return loadFriends()[nameKey(name)]?.progress ?? emptyProgress();
 }
 
 export function saveProgressFor(name: string, p: Progress, now = new Date()): void {
   if (isOwner(name)) return saveProgress(p);
+  const id = otherAccount(name);
+  if (id) {
+    try {
+      const r = loadRegistry(localStorage);
+      if (r && writeAccountKey(localStorage, r, id, KEYS.profile, JSON.stringify(p)) === 'ok') return;
+    } catch {
+      /* si salva tra gli amici */
+    }
+  }
   const friends = loadFriends();
   friends[nameKey(name)] = { name: name.trim(), last: now.toISOString(), progress: p };
   saveFriends(friends);

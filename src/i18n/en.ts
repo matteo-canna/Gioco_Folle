@@ -1613,4 +1613,8 @@ export const en: Record<MsgKey, string> = {
   'net.hostOldVersion': 'The table host has an older game: they need to reload',
   'net.slowDown': 'Easy on the reactions: try again in {seconds} seconds',
   'rules.seatBonusCity': 'With projects the seat bonus doubles',
+  'account.me': "My account",
+  'account.chip': "Account: {name}. Switch or create an account",
+  'account.switch': "Switch",
+  'account.add': "Accounts",
 };

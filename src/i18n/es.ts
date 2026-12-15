@@ -1615,4 +1615,8 @@ export const es: Record<MsgKey, string> = {
   'net.hostOldVersion': 'Quien creó la mesa tiene un juego más antiguo: debe recargar la página',
   'net.slowDown': 'Despacio con las reacciones: inténtalo en {seconds} segundos',
   'rules.seatBonusCity': 'Con los proyectos, el bono de posición se duplica',
+  'account.me': "Mi cuenta",
+  'account.chip': "Cuenta: {name}. Cambia o crea una cuenta",
+  'account.switch': "Cambiar",
+  'account.add': "Cuentas",
 };

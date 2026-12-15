@@ -1,0 +1,25 @@
+/* Finestra degli account (accountView.ts): si carica con la finestra, non all'avvio. */
+.account-dialog {
+  max-width: min(92vw, 520px); border: none; border-radius: var(--radius-l); padding: 20px 24px;
+  background: var(--panel); color: var(--ink); box-shadow: var(--shadow); text-align: left;
+}
+.account-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.account-dialog .transfer-buttons { display: flex; gap: var(--gap-s); justify-content: flex-end; flex-wrap: wrap; margin-top: var(--gap-s); }
+.account-dialog { width: min(92vw, 440px); }
+.account-dialog h2 { margin: 0 0 8px; font-family: var(--font-title); display: flex; gap: var(--gap-s); align-items: center; font-size: 1.3rem; }
+.account-list { list-style: none; margin: var(--gap-s) 0; padding: 0; display: grid; gap: var(--gap-xs); max-height: 50dvh; overflow: auto; }
+.account-row { width: 100%; display: flex; align-items: center; gap: var(--gap-s); min-height: 52px; padding: 6px 12px 6px 6px; border-radius: 14px; text-align: left; font-weight: 700; }
+.account-row.in-use { outline: 2px solid var(--gold); }
+.account-name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.account-lock svg { width: 18px; height: 18px; }
+.account-badge { font-weight: 600; opacity: .8; }
+.account-add { width: 100%; min-height: 46px; margin-bottom: var(--gap-s); }
+.account-manage { margin: var(--gap-s) 0; }
+.account-manage summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }
+.account-actions { display: flex; flex-wrap: wrap; gap: var(--gap-xs); }
+.account-actions button { min-height: 44px; }
+.account-dialog .danger { color: #b3261e; }
+.account-dialog .primary.danger { color: #fff; background: #b3261e; }
+.account-field { display: grid; gap: 4px; margin-block: var(--gap-s); font-weight: 600; }
+.account-field input { min-height: 44px; font-size: 1.1rem; }
+.account-error { color: #b3261e; font-weight: 700; margin: var(--gap-s) 0 0; }

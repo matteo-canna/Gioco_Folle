@@ -110,4 +110,4 @@ Verifica dei punti concordati: la logica del ciclo 3 che la guida chiedeva di co
 | G3 · Icone | Traguardi, velocità e cielo usano il set SVG; immagine dei risultati con medaglie disegnate | condivisione.test.ts |
 | Peso | Scambi, analisi della partita e studio del replay caricati quando servono: margine da 0,3 a 2,5 KB | npm run peso |
 
-Restano aperti, perché servono persone e dispositivi veri: lettura con lettore di schermo, zoom al 200% e 4K, fotogrammi al secondo su telefoni reali, prova con due telefoni fisici e app per Mac avviata, giro finale di rifinitura visiva.
+Prova con più telefoni fisici e app per Mac avviata: fatte da Matteo il 15 dicembre 2026, funzionano. Restano aperti, perché servono persone e dispositivi veri: lettura con lettore di schermo, zoom al 200% e 4K, fotogrammi al secondo su telefoni reali, giro finale di rifinitura visiva.

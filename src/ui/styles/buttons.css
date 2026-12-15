@@ -12,11 +12,11 @@
 .actions button:not(:disabled):active, .setup button:not(:disabled):active, .view-buttons button:active { transform: translateY(1px); }
 button.primary {
   background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, var(--black)), var(--shadow-s);
+  box-shadow: var(--art-primary-box-shadow);
 }
 .actions button.primary:not(:disabled):hover, .setup button.primary:not(:disabled):hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .actions button.primary:not(:disabled):active, .setup button.primary:not(:disabled):active {
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, var(--black)); transform: translateY(2px);
+  box-shadow: var(--art-actions-box-shadow); transform: translateY(2px);
 }
 button.danger { background: var(--danger); border-color: var(--danger); color: var(--on-danger); font-weight: 700; }
 .actions button.danger:not(:disabled):hover { background: color-mix(in srgb, var(--danger) 88%, var(--black)); }

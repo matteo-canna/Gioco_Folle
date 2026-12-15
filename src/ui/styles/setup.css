@@ -7,7 +7,7 @@
 .steps li { display: flex; gap: 12px; align-items: flex-start; }
 .step-icon {
   flex: 0 0 40px; height: 40px; display: grid; place-items: center; font-size: 1.3rem;
-  border-radius: 12px; background: var(--accent-soft);
+  border-radius: var(--art-game-corner-8); background: var(--accent-soft);
 }
 .steps strong { display: block; }
 .steps p { margin: 1px 0 0; color: var(--muted); font-size: 0.9em; line-height: 1.4; }

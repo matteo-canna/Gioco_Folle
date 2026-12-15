@@ -101,6 +101,18 @@ export default defineConfig({
   // Percorso base per GitHub Pages (https://matteo-canna.github.io/sdrogopoli/)
   base: '/sdrogopoli/',
   plugins: [offline()],
+  // Solo i valori invarianti vengono espansi. Le variabili dei temi restano dinamiche.
+  css: { postcss: { plugins: [{
+    postcssPlugin: 'costanti-grafiche',
+    OnceExit(root) {
+      const art = new Map<string,string>();
+      root.walkDecls(/^--art-/, d => { art.set(d.prop, d.value); d.remove(); });
+      if (!art.size) return;
+      root.walkDecls(d => {
+        d.value = d.value.replace(/var\((--art-[\w-]+)\)/g, (original, key) => art.get(key) ?? original);
+      });
+    },
+  }] } },
   // motore in background (src/analysis/engineWorker.ts): modulo ES, così può caricare a parte le
   // regole della città come la pagina
   worker: { format: 'es' },

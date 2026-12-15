@@ -2345,6 +2345,8 @@ audio.setPace(speed.factor);
 document.documentElement.dataset.pace = speed.id;
 translateSplash();
 if (!DESKTOP) setupOffline();
+// app per Mac: qualche secondo dopo l'avvio controlla se su GitHub c'è una versione più nuova
+if (DESKTOP) setTimeout(() => void import('./desktopUpdate').then((m) => m.announceUpdate()), 5000);
 setupDesktopLinks();
 
 // lingua cambiata nelle impostazioni: si ridisegna tutto (il 3D rifà le scritte delle caselle)

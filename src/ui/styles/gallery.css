@@ -311,7 +311,7 @@ dialog.atlas, dialog.gallery {
   .game :is(.trade-cols,.offer-cols) { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 900px) {
-  .game .trade-foot { position: static; }
+  .game .trade-foot { margin: 4px -10px 0; padding: 8px 10px; }
   .game .turn-stats { gap: var(--gap-xs); }
 }
 .turn-stats > span:last-child { display: inline-flex; gap: .35em; flex-wrap: wrap; }

@@ -887,7 +887,7 @@ function controlsHtml(s: GameState): string {
   const actor = actingPlayer(s);
   const actions = waiting
     ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `${t('online.watching')}` : phoneTable()?.waitText(`<strong>${escapeHtml(s.players[actor].name)}</strong>`) ?? t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}${seatNote(actor)}</p></div>`
-    : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
+    : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${buildOpen && kit ? kit.buildPanel(s, ctx, money) : renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online }) + (kit && !s.players[actor].isBot ? kit.buildButton(s, ctx) : '')}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
     ${!tradeDraft && !waiting && !s.trade && !botToPlay() ? journey.controls(s) : ''}
@@ -1143,6 +1143,42 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
 }
 
 function render(): void {
+  drawScreen();
+  kitSync();
+}
+
+// Comodità per il telefono (./mobileKit, scaricato alla prima partita): cantiere, tasto Indietro, schermo acceso.
+let kit: typeof import('./mobileKit') | null = null;
+let buildOpen = false;
+const overlayOpen = () => !!(activeModal || selected || buildOpen || tradeDraft || drawerOpen);
+function kitSync(): void {
+  const s = session.state;
+  const playing = !!s && !resumeOffered;
+  if (buildOpen && (!s || !kit || !['roll', 'endTurn'].includes(s.phase) || !!s.trade || botToPlay())) buildOpen = false;
+  if (playing && !kit) {
+    void import('./mobileKit').then((m) => {
+      kit = m;
+      m.installBack({
+        open: overlayOpen,
+        inGame: () => !!session.state && !resumeOffered,
+        closeTop() {
+          if (activeModal) activeModal = null;
+          else if (selected) selected = null;
+          else if (buildOpen) buildOpen = false;
+          else if (tradeDraft) tradeDraft = null;
+          else drawerOpen = false;
+          render();
+        },
+      });
+      render();
+    });
+    return;
+  }
+  kit?.syncBack();
+  kit?.keepAwake(playing && s.phase !== 'gameOver');
+}
+
+function drawScreen(): void {
   const s = session.state;
   if (!s || resumeOffered) audio.stopScene();
   else {
@@ -1817,6 +1853,19 @@ app.addEventListener('click', (e) => {
     case 'closeCard':
       selected = null;
       return render();
+    case 'openBuild':
+    case 'closeBuild':
+      buildOpen = action === 'openBuild';
+      selected = null;
+      error = '';
+      return render();
+    case 'buildGroup':
+      // una casa su ogni via del quartiere che ne ha meno: tante mosse "costruisci", una dopo l'altra
+      for (const spaceId of kit?.groupStep(state, ctx, target.dataset.group ?? '') ?? []) {
+        act({ type: 'build', spaceId });
+        if (error) break;
+      }
+      return;
     case 'openOverview':
       activeModal = activeModal === 'overview' ? null : 'overview';
       return render();

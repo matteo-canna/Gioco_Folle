@@ -755,8 +755,6 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
     ${d.counter ? `<p class="hint">${t('trade.counterHint')}</p>` : `<label class="row">${t('trade.with')}
       <select data-trade="to">${others.map((o) => `<option value="${o.id}" ${o.id === d.to ? 'selected' : ''}>${o.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(o.name)}</option>`).join('')}</select>
     </label>`}
-    <div class="draft-actions"><button type="button" data-action="saveDraft">${t('studio.draft')}</button>
-      <button type="button" data-action="restoreDraft">${t('studio.restore')}</button></div>
     <div class="trade-cols">
       <fieldset><legend>${t('trade.youGive')}</legend>
         ${list(me.id, 'give')}
@@ -772,9 +770,11 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
     ${d.counter ? '' : `<button type="button" class="link fair-trade" data-action="fairTrade">${t('fair.button')}</button>
       <button type="button" data-action="compareTrades">${t('studio.compare')}</button>
       <section data-options aria-live="polite"></section>`}
+    <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>
+    <div class="draft-actions"><button type="button" data-action="saveDraft">${t('studio.draft')}</button>
+      <button type="button" data-action="restoreDraft">${t('studio.restore')}</button></div>
     <div class="trade-foot">
       <p class="trade-recap" data-trade-recap aria-live="polite">${tradeRecapHtml(d)}</p>
-      <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>
       <div class="actions">
         <button class="primary" type="submit">${d.counter ? t('btn.sendCounter') : t('btn.propose')}</button>
         <button type="button" data-action="closeTrade">${t('btn.cancel')}</button>

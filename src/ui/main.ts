@@ -1,6 +1,5 @@
 import { prepareDirector, stageMove, paperHops } from './movePath';
 import { PaperView } from './paperView';
-import { ReplayIndex } from '../analysis/replayIndex';
 import { specGameFrom,recordSpecGame } from '../progression/specializations';
 import { tradeVerdict } from '../engine';
 import type { Forecast } from '../contracts/cycle2';
@@ -9,7 +8,7 @@ import { outlook, alternatives } from './journal';
 import { ensureCityRules,usesCityRules } from '../engine';
 import { StageSession } from './campaignView';
 import { expedition, readStyle } from './expedition';
-import { toolIcon } from './mapTools';
+import { toolIcon, type ToolIconName } from './mapTools';
 // Controller dell'interfaccia: collega i clic alle azioni del motore e ridisegna la pagina.
 // Le parti più grandi stanno in moduli separati: schermata iniziale (setup.ts), partita salvata
 // e "Annulla" (session.ts), turni del computer (bots.ts), suoni (sounds.ts), preferenze (prefs.ts).
@@ -547,15 +546,40 @@ window.addEventListener('pagehide', () => {
 });
 
 const bots = new BotScheduler(
-  () => !animating && botToPlay(),
+  () => !animating && !botThinking && botToPlay(),
   // con la velocità istantanea il computer gioca senza pause
   () => (session.state!.phase === 'roll' ? 900 : 650) / speed.factor,
   () => {
     // online il computer muove tramite il tavolo (anche per chi è scollegato o fuori tempo)
     if (online?.role === 'host') online.room.stepComputer();
-    else act(chooseBotAction(session.state!, ctx));
+    else botMove();
   },
 );
+
+// ---------- ciclo 3 (L4): motore in background ----------
+// Scelte dei computer, previsione e indice del replay si calcolano in un Web Worker (stesso
+// risultato, la pagina non si blocca). Senza Worker il client calcola qui, come prima.
+let engineLoad: Promise<import('../analysis/engineClient').EngineClient> | null = null;
+function engine() {
+  return (engineLoad ??= import('../analysis/engineClient').then((m) => m.createEngineClient()));
+}
+let botThinking = false;
+function botMove(): void {
+  const s = session.state!;
+  botThinking = true;
+  const done = (a: Action | null) => {
+    botThinking = false;
+    // nel frattempo la partita è cambiata (annulla, nuova partita): si ricomincia da capo
+    if (session.state !== s || online) return render();
+    act(a ?? chooseBotAction(s, ctx));
+  };
+  engine()
+    .then((e) => e.botAction(s, ctx, { key: 'mossa' }))
+    .then(done, (err: unknown) => {
+      if ((err as { code?: string })?.code === 'superseded') return;
+      done(null);
+    });
+}
 
 function botToPlay(): boolean {
   const s = session.state;
@@ -808,9 +832,18 @@ function guestWallet(s: GameState) {
   const player = s.players[seat];
   if (!player || player.bankrupt) return '';
   const owned = Object.entries(s.ownership).filter(([,deed])=>deed?.owner===seat);
+  // ciclo 3 (L7): quello che solo questo telefono sa (offerta chiusa, obiettivo, prestito, carte)
+  const priv = online.room.priv?.seat === seat ? online.room.priv : null;
+  const mine: string[] = [];
+  if (priv?.sealedBid != null) mine.push(t('phone.private.bid', { amount: priv.sealedBid }));
+  if (priv?.secretGoal && !priv.secretGoal.done) mine.push(`${t('phone.private.goal')}: ${escapeHtml(t(`goal.${priv.secretGoal.id}` as MsgKey))}`);
+  if (priv?.loan) mine.push(`${t('ledger.loan')} ${money(priv.loan)}`);
+  if (priv?.jailCards.length) mine.push(`${toolIcon('lock')} × ${priv.jailCards.length}`);
+  if (priv?.advice) mine.push(`${t('phone.private.advice')}: ${escapeHtml(text(priv.advice))}`);
   return `<details class="guest-wallet" style="--seat:${playerColor(player)}">
     <summary>${escapeHtml(player.name)} · ${money(player.money)} · ${toolIcon('house')} ${owned.length}</summary>
     ${owned.map(([id])=>`<span>${escapeHtml(spaceName(id))}</span>`).join('')}
+    ${mine.length ? `<p class="guest-private"><strong>${t('phone.private.title')}</strong> ${mine.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}
   </details>`;
 }
 
@@ -1463,7 +1496,7 @@ function mySeats(s: GameState): number[] {
 }
 
 // Traguardi appena raggiunti (si mostrano nel riepilogo) e profilo aggiornato.
-let newGoals: { icon: string; title: string; prize: string }[] = [];
+let newGoals: { icon: ToolIconName; title: string; prize: string }[] = [];
 function checkGoals(state: GameState): void {
   newGoals = [];
   const presetId = loadPreset();
@@ -1495,11 +1528,11 @@ function checkGoals(state: GameState): void {
     profile.specs=earned.specs;
     for(const reward of earned.rewards){
       const [,path,tier]=reward.split('-');
-      newGoals.push({icon:'★',title:who,prize:t(('book.'+path) as MsgKey)+' '+tier});
+      newGoals.push({icon:'career',title:who,prize:t(('book.'+path) as MsgKey)+' '+tier});
     }
     const last=profile.career?.last;
     if(last && last.key===careerGameKey(state,seat) && !progress.profile.career?.recorded.includes(last.key)){
-      newGoals.push({icon:'★',title:state.players[seat].name,prize:`+${last.gain.xp} XP · ${t('career.level')} ${last.gain.levelAfter}`});
+      newGoals.push({icon:'career',title:state.players[seat].name,prize:`+${last.gain.xp} XP · ${t('career.level')} ${last.gain.levelAfter}`});
     }
     const fresh = newlyUnlocked({ ...base, profile }, progress.unlocked);
     const next = { ...progress, profile, unlocked: [...progress.unlocked, ...fresh.map((a) => a.id)] };
@@ -1568,7 +1601,7 @@ function openReplay(startAt?: number): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   if(frames.length>1){
     const replayContext={board:ctx.board,cards:ctx.cards};
-    studio(dialog,replay,frames,moments,ctx,()=>clearTimeout(timer),async()=>(await ReplayIndex.build(file,replayContext)).chapters());
+    studio(dialog,replay,frames,moments,ctx,()=>clearTimeout(timer),async()=>(await (await engine()).replayIndex(file,replayContext)).chapters());
   }
   if (cuts.length) {
     const clips = document.createElement('button');
@@ -2355,16 +2388,19 @@ app.addEventListener('toggle', async event => {
   if (id !== forecastSeat(state)) return;
   slot.setAttribute('aria-busy', 'true');
   try {
-    const { forecast, isForecastStale } = await import('../analysis/forecast');
+    const { isForecastStale } = await import('../analysis/forecast');
     if (!slot.isConnected || !panel.open || session.state !== state || id !== forecastSeat(state)) return;
     let value = forecasts.get(id);
     if (!value || isForecastStale(value, state)) {
-      value = forecast(state, ctx, id);
+      // ciclo 3 (L4): la simulazione gira nel motore in background
+      value = await (await engine()).forecast(state, ctx, id, {}, { key: 'previsione' });
       forecasts.set(id, value);
+      if (!slot.isConnected || !panel.open || session.state !== state) return;
     }
     slot.innerHTML = outlook(value);
-  } catch {
-    slot.textContent = t('ledger.unavailable');
+  } catch (err) {
+    // una richiesta più nuova ha preso il posto di questa: risponde quella
+    if ((err as { code?: string })?.code !== 'superseded') slot.textContent = t('ledger.unavailable');
   } finally {
     slot.removeAttribute('aria-busy');
   }

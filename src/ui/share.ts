@@ -22,16 +22,18 @@ export interface ResultRow {
   bot: boolean;
 }
 
+const MEDALS = ['#e0b43c', '#c4c8cc', '#c98a4b'];
+const BOT_PATH = 'M3 7h18v13H3z M12 3v4M8 12v2M16 12v2M9 17h6';
+
 // Le righe dell'immagine: chi ha vinto, con che patrimonio, e chi è fallito e quando.
 export function resultRows(state: GameState, ctx: GameContext): ResultRow[] {
-  const medals = ['🥇', '🥈', '🥉'];
   return standings(state, ctx)
     .slice(0, 8)
     .map((id, rank) => {
       const p = state.players[id];
       const st = state.stats?.[id];
       return {
-        place: medals[rank] ?? `${rank + 1}°`,
+        place: `${rank + 1}°`,
         name: p.name,
         detail: p.bankrupt ? t('summary.bankruptAt', { n: st?.bankruptRound ?? '?' }) : t('summary.worth', { amount: `${board.currency.symbol} ${netWorth(state, ctx, id)}` }),
         color: playerColor(p),
@@ -82,11 +84,35 @@ export function drawResultCard(c: Ctx2D, state: GameState, ctx: GameContext): vo
     c.beginPath();
     c.arc(110, y + (h - 10) / 2, 22, 0, Math.PI * 2);
     c.fill();
+    // medaglia disegnata (oro, argento, bronzo) al posto delle emoji, uguale su ogni telefono
+    const mid = y + (h - 10) / 2;
+    if (i < 3) {
+      c.fillStyle = MEDALS[i];
+      c.beginPath();
+      c.arc(176, mid, 30, 0, Math.PI * 2);
+      c.fill();
+    }
     c.fillStyle = '#1f2421';
     c.font = 'bold 40px system-ui, sans-serif';
+    c.textAlign = i < 3 ? 'center' : 'left';
+    c.fillText(r.place, i < 3 ? 176 : 150, mid);
     c.textAlign = 'left';
-    c.fillText(r.place, 150, y + (h - 10) / 2);
-    c.fillText(`${r.bot ? '🤖 ' : ''}${r.name}`, 230, y + (h - 10) / 2);
+    let x = 230;
+    const pen = c as Partial<CanvasRenderingContext2D>;
+    if (r.bot && pen.save && pen.stroke && typeof Path2D !== 'undefined') {
+      // icona "computer" dello stesso set dell'interfaccia (mapTools.ts), tracciata sulla tela
+      const k = pen as CanvasRenderingContext2D;
+      k.save();
+      k.translate(x, mid - 18);
+      k.scale(1.5, 1.5);
+      k.strokeStyle = '#1f2421';
+      k.lineWidth = 2;
+      k.lineCap = k.lineJoin = 'round';
+      k.stroke(new Path2D(BOT_PATH));
+      k.restore();
+      x += 48;
+    }
+    c.fillText(r.name, x, mid);
     c.textAlign = 'right';
     c.font = '34px system-ui, sans-serif';
     c.fillText(r.detail, CARD_W - 80, y + (h - 10) / 2);

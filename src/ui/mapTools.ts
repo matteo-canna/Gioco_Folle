@@ -52,7 +52,8 @@ export const paths = {
   settings: 'M3 6h3 M10 6h11 M3 12h11 M18 12h3 M3 18h3 M10 18h11 M6 4h4v4H6z M14 10h4v4h-4z M6 16h4v4H6z',
 };
 
-export function toolIcon(name: keyof typeof paths): string {
+export type ToolIconName = keyof typeof paths;
+export function toolIcon(name: ToolIconName): string {
   return `<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
 }
 

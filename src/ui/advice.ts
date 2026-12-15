@@ -15,7 +15,7 @@ import {
   type GameState,
   type TradeSide,
 } from '../engine';
-import type { Message, MsgKey, Params } from '../i18n';
+import { t, type Message, type MsgKey, type Params } from '../i18n';
 
 // Quanti avvisi al massimo insieme: devono restare una riga o due, non un elenco.
 export const MAX_ALERTS = 2;
@@ -69,7 +69,7 @@ function asBanker(state: GameState, seat: number): GameState {
 function sideText(ctx: GameContext, side: TradeSide, none: string): string {
   const names = side.spaces.map((id) => ctx.board.spaces.find((s) => s.id === id)?.name ?? id);
   if (side.money) names.push(cash(ctx, side.money));
-  if (side.jailCards) names.push(`🗝 ×${side.jailCards}`);
+  if (side.jailCards) names.push(side.jailCards === 1 ? t('player.jailCards.one') : t('player.jailCards.other', { n: side.jailCards }));
   return names.length ? names.join(', ') : none;
 }
 

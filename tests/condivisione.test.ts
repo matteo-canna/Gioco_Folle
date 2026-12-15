@@ -20,9 +20,9 @@ describe('immagine dei risultati', () => {
   it('le righe dicono posizione, nome e come è finita', () => {
     const rows = resultRows(finita(), ctxWith());
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ place: '🥇', name: 'Anna' });
+    expect(rows[0]).toMatchObject({ place: '1°', name: 'Anna' });
     expect(rows[0].detail).toMatch(/patrimonio/i);
-    expect(rows[1]).toMatchObject({ place: '🥈', name: 'Bruno' });
+    expect(rows[1]).toMatchObject({ place: '2°', name: 'Bruno' });
     expect(rows[1].detail).toContain('7');
   });
 

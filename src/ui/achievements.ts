@@ -3,6 +3,7 @@
 // Tutto puro: il salvataggio lo fa prefs.ts, le prove stanno in tests/traguardi.test.ts.
 import { completeGroups, LANDMARK_IDS, netWorth, sameTeam, SHARES_PER_GROUP, type GameContext, type GameState, type PlayerStats } from '../engine';
 import { t, type MsgKey } from '../i18n';
+import type { ToolIconName } from './mapTools';
 import { recordCareerGame, type Career } from '../progression/career';
 import { recordStyle, type StyleTotals } from '../progression/playStyle';
 
@@ -82,7 +83,8 @@ export interface AchievementCtx {
 
 export interface Achievement {
   id: string;
-  icon: string;
+  // icona SVG del set di mapTools.ts (stessa griglia e stesso tratto di tutta l'interfaccia)
+  icon: ToolIconName;
   unlock: Unlock;
   done: (a: AchievementCtx) => boolean;
 }
@@ -92,46 +94,46 @@ const teamWon = (a: AchievementCtx) => !!a.state.rules.teams && a.state.winner !
 const worth = (a: AchievementCtx) => netWorth(a.state, a.ctx, a.seat);
 
 export const ACHIEVEMENTS: Achievement[] = [
-  { id: 'prima-partita', icon: '🎲', unlock: { kind: 'title', id: 'prima-partita' }, done: (a) => a.profile.games >= 1 },
-  { id: 'prima-vittoria', icon: '🏆', unlock: { kind: 'title', id: 'prima-vittoria' }, done: won },
-  { id: 'cinque-vittorie', icon: '🖐️', unlock: { kind: 'title', id: 'cinque-vittorie' }, done: (a) => a.profile.wins >= 5 },
-  { id: 'venti-vittorie', icon: '👑', unlock: { kind: 'color', id: 'oro' }, done: (a) => a.profile.wins >= 20 },
-  { id: 'dieci-partite', icon: '📅', unlock: { kind: 'title', id: 'dieci-partite' }, done: (a) => a.profile.games >= 10 },
-  { id: 'cinquanta-partite', icon: '🗓️', unlock: { kind: 'color', id: 'argento' }, done: (a) => a.profile.games >= 50 },
-  { id: 'milionario', icon: '💰', unlock: { kind: 'title', id: 'milionario' }, done: (a) => worth(a) >= 5000 },
-  { id: 'patrimonio-10k', icon: '🏦', unlock: { kind: 'color', id: 'rame' }, done: (a) => worth(a) >= 10000 },
-  { id: 'un-quartiere', icon: '🏘️', unlock: { kind: 'title', id: 'un-quartiere' }, done: (a) => completeGroups(a.state, a.ctx, a.seat) >= 1 },
-  { id: 'tre-quartieri', icon: '🏙️', unlock: { kind: 'title', id: 'tre-quartieri' }, done: (a) => completeGroups(a.state, a.ctx, a.seat) >= 3 },
-  { id: 'cinque-quartieri', icon: '🌆', unlock: { kind: 'color', id: 'smeraldo' }, done: (a) => completeGroups(a.state, a.ctx, a.seat) >= 5 },
-  { id: 'primo-palazzo', icon: '🏢', unlock: { kind: 'title', id: 'primo-palazzo' }, done: (a) => hotels(a) >= 1 },
-  { id: 'tre-palazzi', icon: '🏗️', unlock: { kind: 'title', id: 'tre-palazzi' }, done: (a) => hotels(a) >= 3 },
-  { id: 'venti-case', icon: '🏠', unlock: { kind: 'title', id: 'venti-case' }, done: (a) => a.stats.built >= 20 },
-  { id: 'cento-case', icon: '🧱', unlock: { kind: 'color', id: 'ametista' }, done: (a) => a.profile.built >= 100 },
-  { id: 'primo-scambio', icon: '🤝', unlock: { kind: 'title', id: 'primo-scambio' }, done: (a) => a.stats.trades >= 1 },
-  { id: 'dieci-scambi', icon: '📜', unlock: { kind: 'title', id: 'dieci-scambi' }, done: (a) => a.profile.trades >= 10 },
-  { id: 'affitti-2000', icon: '💵', unlock: { kind: 'title', id: 'affitti-2000' }, done: (a) => a.stats.rentReceived >= 2000 },
-  { id: 'affitti-20000', icon: '🤑', unlock: { kind: 'color', id: 'corallo' }, done: (a) => a.profile.rentReceived >= 20000 },
-  { id: 'senza-caserma', icon: '😇', unlock: { kind: 'title', id: 'senza-caserma' }, done: (a) => a.stats.jailVisits === 0 && a.state.round >= 10 },
-  { id: 'tre-volte-caserma', icon: '🚓', unlock: { kind: 'title', id: 'tre-volte-caserma' }, done: (a) => a.stats.jailVisits >= 3 },
-  { id: 'cinque-doppi', icon: '🎰', unlock: { kind: 'title', id: 'cinque-doppi' }, done: (a) => a.stats.doubles >= 5 },
-  { id: 'vittoria-veloce', icon: '⚡', unlock: { kind: 'title', id: 'vittoria-veloce' }, done: (a) => won(a) && a.state.round <= 15 },
-  { id: 'vittoria-lunga', icon: '🐢', unlock: { kind: 'title', id: 'vittoria-lunga' }, done: (a) => won(a) && a.state.round >= 40 },
-  { id: 'ultimo-in-piedi', icon: '🧍', unlock: { kind: 'title', id: 'ultimo-in-piedi' }, done: (a) => won(a) && a.state.players.filter((p) => p.bankrupt).length >= 3 },
-  { id: 'vittoria-obiettivo', icon: '🎯', unlock: { kind: 'title', id: 'vittoria-obiettivo' }, done: (a) => won(a) && !!a.state.winReason && a.state.winReason !== 'worth' },
-  { id: 'vittoria-online', icon: '🌐', unlock: { kind: 'title', id: 'vittoria-online' }, done: (a) => won(a) && a.online },
-  { id: 'vittoria-difficile', icon: '🤖', unlock: { kind: 'title', id: 'vittoria-difficile' }, done: (a) => won(a) && a.state.players.some((p) => p.bot?.level === 'difficile') },
-  { id: 'tavolo-pieno', icon: '👥', unlock: { kind: 'title', id: 'tavolo-pieno' }, done: (a) => won(a) && a.state.players.length >= 6 },
-  { id: 'tre-tipi', icon: '🎁', unlock: { kind: 'title', id: 'tre-tipi' }, done: (a) => Object.values(a.profile.winsByPreset).filter((n) => n > 0).length >= 3 },
-  { id: 'vittoria-squadra', icon: '🤜', unlock: { kind: 'title', id: 'vittoria-squadra' }, done: teamWon },
-  { id: 'vittoria-valle', icon: '🏔️', unlock: { kind: 'title', id: 'vittoria-valle' }, done: (a) => won(a) && ['al-partenza', 'v-partenza'].includes(a.ctx.board.spaces[0]?.id ?? '') },
-  { id: 'tre-quote', icon: '📈', unlock: { kind: 'title', id: 'tre-quote' }, done: (a) => Object.values(a.state.shares ?? {}).some((holders) => holders.filter((h) => h === a.seat).length >= SHARES_PER_GROUP) },
-  { id: 'dividendi-500', icon: '💹', unlock: { kind: 'title', id: 'dividendi-500' }, done: (a) => (a.stats.dividends ?? 0) >= 500 },
-  { id: 'tre-edifici', icon: '🏛️', unlock: { kind: 'color', id: 'zaffiro' }, done: (a) => LANDMARK_IDS.every((id) => Object.values(a.state.landmarks ?? {}).some((l) => l.owner === a.seat && l.id === id)) },
-  { id: 'vittoria-festa', icon: '🎪', unlock: { kind: 'title', id: 'vittoria-festa' }, done: (a) => won(a) && !!a.state.rules.events && !!a.state.rules.wheel },
-  { id: 'partita-online', icon: '📡', unlock: { kind: 'title', id: 'partita-online' }, done: (a) => a.online },
-  { id: 'senza-case', icon: '⛺', unlock: { kind: 'title', id: 'senza-case' }, done: (a) => won(a) && a.stats.built === 0 },
-  { id: 'poche-vie', icon: '🎒', unlock: { kind: 'title', id: 'poche-vie' }, done: (a) => won(a) && Object.values(a.state.ownership).filter((o) => o.owner === a.seat).length < 3 },
-  { id: 'grande-rimonta', icon: '🔥', unlock: { kind: 'color', id: 'rubino' }, done: (a) => won(a) && (a.state.history ?? []).some((row) => (row[a.seat] ?? Infinity) <= 500) },
+  { id: 'prima-partita', icon: 'dice', unlock: { kind: 'title', id: 'prima-partita' }, done: (a) => a.profile.games >= 1 },
+  { id: 'prima-vittoria', icon: 'trophy', unlock: { kind: 'title', id: 'prima-vittoria' }, done: won },
+  { id: 'cinque-vittorie', icon: 'pawn', unlock: { kind: 'title', id: 'cinque-vittorie' }, done: (a) => a.profile.wins >= 5 },
+  { id: 'venti-vittorie', icon: 'trophy', unlock: { kind: 'color', id: 'oro' }, done: (a) => a.profile.wins >= 20 },
+  { id: 'dieci-partite', icon: 'calendar', unlock: { kind: 'title', id: 'dieci-partite' }, done: (a) => a.profile.games >= 10 },
+  { id: 'cinquanta-partite', icon: 'calendar', unlock: { kind: 'color', id: 'argento' }, done: (a) => a.profile.games >= 50 },
+  { id: 'milionario', icon: 'vault', unlock: { kind: 'title', id: 'milionario' }, done: (a) => worth(a) >= 5000 },
+  { id: 'patrimonio-10k', icon: 'vault', unlock: { kind: 'color', id: 'rame' }, done: (a) => worth(a) >= 10000 },
+  { id: 'un-quartiere', icon: 'house', unlock: { kind: 'title', id: 'un-quartiere' }, done: (a) => completeGroups(a.state, a.ctx, a.seat) >= 1 },
+  { id: 'tre-quartieri', icon: 'hotel', unlock: { kind: 'title', id: 'tre-quartieri' }, done: (a) => completeGroups(a.state, a.ctx, a.seat) >= 3 },
+  { id: 'cinque-quartieri', icon: 'night', unlock: { kind: 'color', id: 'smeraldo' }, done: (a) => completeGroups(a.state, a.ctx, a.seat) >= 5 },
+  { id: 'primo-palazzo', icon: 'hotel', unlock: { kind: 'title', id: 'primo-palazzo' }, done: (a) => hotels(a) >= 1 },
+  { id: 'tre-palazzi', icon: 'project', unlock: { kind: 'title', id: 'tre-palazzi' }, done: (a) => hotels(a) >= 3 },
+  { id: 'venti-case', icon: 'house', unlock: { kind: 'title', id: 'venti-case' }, done: (a) => a.stats.built >= 20 },
+  { id: 'cento-case', icon: 'cube', unlock: { kind: 'color', id: 'ametista' }, done: (a) => a.profile.built >= 100 },
+  { id: 'primo-scambio', icon: 'trade', unlock: { kind: 'title', id: 'primo-scambio' }, done: (a) => a.stats.trades >= 1 },
+  { id: 'dieci-scambi', icon: 'card', unlock: { kind: 'title', id: 'dieci-scambi' }, done: (a) => a.profile.trades >= 10 },
+  { id: 'affitti-2000', icon: 'tax', unlock: { kind: 'title', id: 'affitti-2000' }, done: (a) => a.stats.rentReceived >= 2000 },
+  { id: 'affitti-20000', icon: 'vault', unlock: { kind: 'color', id: 'corallo' }, done: (a) => a.profile.rentReceived >= 20000 },
+  { id: 'senza-caserma', icon: 'help', unlock: { kind: 'title', id: 'senza-caserma' }, done: (a) => a.stats.jailVisits === 0 && a.state.round >= 10 },
+  { id: 'tre-volte-caserma', icon: 'lock', unlock: { kind: 'title', id: 'tre-volte-caserma' }, done: (a) => a.stats.jailVisits >= 3 },
+  { id: 'cinque-doppi', icon: 'cycle', unlock: { kind: 'title', id: 'cinque-doppi' }, done: (a) => a.stats.doubles >= 5 },
+  { id: 'vittoria-veloce', icon: 'istantanea', unlock: { kind: 'title', id: 'vittoria-veloce' }, done: (a) => won(a) && a.state.round <= 15 },
+  { id: 'vittoria-lunga', icon: 'lenta', unlock: { kind: 'title', id: 'vittoria-lunga' }, done: (a) => won(a) && a.state.round >= 40 },
+  { id: 'ultimo-in-piedi', icon: 'pawn', unlock: { kind: 'title', id: 'ultimo-in-piedi' }, done: (a) => won(a) && a.state.players.filter((p) => p.bankrupt).length >= 3 },
+  { id: 'vittoria-obiettivo', icon: 'follow', unlock: { kind: 'title', id: 'vittoria-obiettivo' }, done: (a) => won(a) && !!a.state.winReason && a.state.winReason !== 'worth' },
+  { id: 'vittoria-online', icon: 'overview', unlock: { kind: 'title', id: 'vittoria-online' }, done: (a) => won(a) && a.online },
+  { id: 'vittoria-difficile', icon: 'bot', unlock: { kind: 'title', id: 'vittoria-difficile' }, done: (a) => won(a) && a.state.players.some((p) => p.bot?.level === 'difficile') },
+  { id: 'tavolo-pieno', icon: 'seat', unlock: { kind: 'title', id: 'tavolo-pieno' }, done: (a) => won(a) && a.state.players.length >= 6 },
+  { id: 'tre-tipi', icon: 'collection', unlock: { kind: 'title', id: 'tre-tipi' }, done: (a) => Object.values(a.profile.winsByPreset).filter((n) => n > 0).length >= 3 },
+  { id: 'vittoria-squadra', icon: 'auction', unlock: { kind: 'title', id: 'vittoria-squadra' }, done: teamWon },
+  { id: 'vittoria-valle', icon: 'flag', unlock: { kind: 'title', id: 'vittoria-valle' }, done: (a) => won(a) && ['al-partenza', 'v-partenza'].includes(a.ctx.board.spaces[0]?.id ?? '') },
+  { id: 'tre-quote', icon: 'chart', unlock: { kind: 'title', id: 'tre-quote' }, done: (a) => Object.values(a.state.shares ?? {}).some((holders) => holders.filter((h) => h === a.seat).length >= SHARES_PER_GROUP) },
+  { id: 'dividendi-500', icon: 'chart', unlock: { kind: 'title', id: 'dividendi-500' }, done: (a) => (a.stats.dividends ?? 0) >= 500 },
+  { id: 'tre-edifici', icon: 'vault', unlock: { kind: 'color', id: 'zaffiro' }, done: (a) => LANDMARK_IDS.every((id) => Object.values(a.state.landmarks ?? {}).some((l) => l.owner === a.seat && l.id === id)) },
+  { id: 'vittoria-festa', icon: 'flag', unlock: { kind: 'title', id: 'vittoria-festa' }, done: (a) => won(a) && !!a.state.rules.events && !!a.state.rules.wheel },
+  { id: 'partita-online', icon: 'phone', unlock: { kind: 'title', id: 'partita-online' }, done: (a) => a.online },
+  { id: 'senza-case', icon: 'flag', unlock: { kind: 'title', id: 'senza-case' }, done: (a) => won(a) && a.stats.built === 0 },
+  { id: 'poche-vie', icon: 'collection', unlock: { kind: 'title', id: 'poche-vie' }, done: (a) => won(a) && Object.values(a.state.ownership).filter((o) => o.owner === a.seat).length < 3 },
+  { id: 'grande-rimonta', icon: 'istantanea', unlock: { kind: 'color', id: 'rubino' }, done: (a) => won(a) && (a.state.history ?? []).some((row) => (row[a.seat] ?? Infinity) <= 500) },
 ];
 
 function hotels(a: AchievementCtx): number {

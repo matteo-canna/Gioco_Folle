@@ -1,4 +1,4 @@
-import { toolIcon } from './mapTools';
+import { toolIcon, type ToolIconName } from './mapTools';
 // Riepilogo di fine partita (classifica, premi, grafico) e classifica tra amici salvata nel browser.
 // Le funzioni che calcolano non usano il DOM, così si possono provare con i test.
 import { emptyStats, netWorth, type GameContext, type GameState, type PlayerStats } from '../engine';
@@ -171,7 +171,7 @@ export function renderChronicle(state: GameState, ctx: GameContext, boardName?: 
 export function renderSummary(
   state: GameState,
   ctx: GameContext,
-  extra?: { titles?: Record<number, string>; unlocked?: { icon: string; title: string; prize: string }[]; canReplay?: boolean; canRematch?: boolean; boardName?: string; canLessons?: boolean; canMoments?: boolean },
+  extra?: { titles?: Record<number, string>; unlocked?: { icon: ToolIconName; title: string; prize: string }[]; canReplay?: boolean; canRematch?: boolean; boardName?: string; canLessons?: boolean; canMoments?: boolean },
 ): string {
   // medaglie per i primi tre, poi la posizione (fino all'8°)
   const medals = ['1°', '2°', '3°'];
@@ -202,7 +202,7 @@ export function renderSummary(
       ${
         extra?.unlocked?.length
           ? `<h4>${toolIcon('trophy')} ${t(extra.unlocked.length === 1 ? 'goals.new' : 'goals.newMany')}</h4><ul class="awards new-goals">${extra.unlocked
-              .map((u) => `<li><span class="award-emoji">${toolIcon('trophy')}</span><div><strong>${esc(u.title)}</strong><br><small>${esc(u.prize)}</small></div></li>`)
+              .map((u) => `<li><span class="award-emoji">${toolIcon(u.icon)}</span><div><strong>${esc(u.title)}</strong><br><small>${esc(u.prize)}</small></div></li>`)
               .join('')}</ul>`
           : ''
       }

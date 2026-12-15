@@ -6,6 +6,7 @@ import { checkPin, createAccount, ensureAccounts, makePin, removeAccount, rename
 import { t } from '../i18n';
 import { at, type AccountText } from '../i18n/accountTexts';
 import { characterDef, characterImg, defaultAppearance } from './characters';
+import { setupLooks } from './lookPicker';
 import { toolIcon } from './mapTools';
 import { KEYS, loadFriends, nameKey, ownerName } from './prefs';
 import { escapeHtml } from './view';
@@ -45,7 +46,7 @@ function avatar(r: AccountRegistry, a: AccountInfo): string {
 }
 
 // l'account senza nome in uso si chiama come il proprietario, se c'è (prima partita finita)
-const label = (a: AccountInfo, r?: AccountRegistry): string => (!a.auto ? a.name : (r && a.id === r.active && ownerName()) || t('account.me'));
+const label = (a: AccountInfo, r?: AccountRegistry): string => (!a.auto ? a.name : (r && a.id === r.active && ownerName()) || at('me'));
 
 function reload(): void {
   try {
@@ -277,4 +278,24 @@ export function askWhoPlays(): void {
     else openAccounts(true);
   };
   wait();
+}
+
+// Pulsante dell'account sotto il titolo della schermata iniziale (setup.ts lascia il posto vuoto).
+let askedWho = false;
+export function mountAccountBar(): void {
+  const bar = document.querySelector<HTMLElement>('[data-account-bar]');
+  if (!bar) return;
+  const r = loadRegistry(store());
+  const a = r ? activeAccount(r) : null;
+  const look = setupLooks[0];
+  const name = a && !a.auto ? a.name : (ownerName() ?? at('me'));
+  bar.innerHTML = `<button type="button" class="account-chip" aria-haspopup="dialog" aria-label="${escapeHtml(at('chip', { name }))}">
+    <span class="account-face" style="--c:${escapeHtml(look.color)}" aria-hidden="true">${characterImg(characterDef(look.character).id)}</span>
+    <span class="account-chip-name">${escapeHtml(name)}</span><small>${at(r && r.accounts.length > 1 ? 'switch' : 'add')}</small></button>`;
+  bar.querySelector('button')!.addEventListener('click', () => openAccounts());
+  // all'avvio, se sul dispositivo giocano più persone: "Chi gioca?" (una volta per scheda)
+  if (!askedWho) {
+    askedWho = true;
+    askWhoPlays();
+  }
 }

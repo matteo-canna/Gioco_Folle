@@ -16,7 +16,7 @@ import { toolIcon, type ToolIconName } from './mapTools';
 import './style.css';
 import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard } from '../data';
 import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
-import { escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
+import { boardParts, escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
 import type { CameraMode } from './three/camera';
 import type { SkyMode } from './three/city';
@@ -889,7 +889,7 @@ function controlsHtml(s: GameState): string {
   const actor = actingPlayer(s);
   const actions = waiting
     ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `${t('online.watching')}` : phoneTable()?.waitText(`<strong>${escapeHtml(s.players[actor].name)}</strong>`) ?? t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}${seatNote(actor)}</p></div>`
-    : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
+    : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${buildOpen && kit ? kit.buildPanel(s, ctx, money) : renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online }) + (kit && !s.players[actor].isBot ? kit.buildButton(s, ctx) : '')}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
     ${!tradeDraft && !waiting && !s.trade && !botToPlay() ? journey.controls(s) : ''}
@@ -1145,6 +1145,42 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
 }
 
 function render(): void {
+  drawScreen();
+  kitSync();
+}
+
+// Comodità per il telefono (./mobileKit, scaricato alla prima partita): cantiere, tasto Indietro, schermo acceso.
+let kit: typeof import('./mobileKit') | null = null;
+let buildOpen = false;
+const overlayOpen = () => !!(activeModal || selected || buildOpen || tradeDraft || drawerOpen);
+function kitSync(): void {
+  const s = session.state;
+  const playing = !!s && !resumeOffered;
+  if (buildOpen && (!s || !kit || !['roll', 'endTurn'].includes(s.phase) || !!s.trade || botToPlay())) buildOpen = false;
+  if (playing && !kit) {
+    void import('./mobileKit').then((m) => {
+      kit = m;
+      m.installBack({
+        open: overlayOpen,
+        inGame: () => !!session.state && !resumeOffered,
+        closeTop() {
+          if (activeModal) activeModal = null;
+          else if (selected) selected = null;
+          else if (buildOpen) buildOpen = false;
+          else if (tradeDraft) tradeDraft = null;
+          else drawerOpen = false;
+          render();
+        },
+      });
+      render();
+    });
+    return;
+  }
+  kit?.syncBack();
+  kit?.keepAwake(playing && s.phase !== 'gameOver');
+}
+
+function drawScreen(): void {
   const s = session.state;
   if (!s || resumeOffered) audio.stopScene();
   else {
@@ -1378,13 +1414,27 @@ function fillPanels(s: GameState): void {
   game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
 }
 
+// Nel 2D la pagina del tavolo resta la stessa tra una mossa e l'altra: si sostituiscono solo le caselle
+// cambiate e il centro del tabellone. Ridisegnare tutto a ogni mossa costava molto sui telefoni lenti.
+let last2d: { key: string; open: string; cells: string[]; center: string; board: HTMLElement } | null = null;
 function render2d(s: GameState): void {
   destroy3d();
-  app.innerHTML = gameShell(
-    renderBoardBox(s, selected),
-    '2d',
-  );
-  paperView.mount(app.querySelector<HTMLElement>('.stage > .board')!);
+  const parts = boardParts(s, selected);
+  const key = `${getLang()}|${online?.code ?? ''}|${!!phoneTable()}|${parts.open}`;
+  const old = last2d;
+  if (old && old.key === key && old.board.isConnected && app.querySelector('.game.game2d')) {
+    const tiles = old.board.children;
+    parts.cells.forEach((html, i) => {
+      if (html !== old.cells[i]) tiles[i]?.insertAdjacentHTML('afterend', html), tiles[i]?.remove();
+    });
+    if (parts.center !== old.center) old.board.querySelector(':scope > .center')!.outerHTML = parts.center;
+    last2d = { ...old, cells: parts.cells, center: parts.center };
+  } else {
+    app.innerHTML = gameShell(`${parts.open}${parts.cells.join('')}${parts.center}</div>`, '2d');
+    const board = app.querySelector<HTMLElement>('.stage > .board')!;
+    paperView.mount(board);
+    last2d = { key, ...parts, board };
+  }
   fillPanels(s);
 }
 
@@ -1819,6 +1869,19 @@ app.addEventListener('click', (e) => {
     case 'closeCard':
       selected = null;
       return render();
+    case 'openBuild':
+    case 'closeBuild':
+      buildOpen = action === 'openBuild';
+      selected = null;
+      error = '';
+      return render();
+    case 'buildGroup':
+      // una casa su ogni via del quartiere che ne ha meno: tante mosse "costruisci", una dopo l'altra
+      for (const spaceId of kit?.groupStep(state, ctx, target.dataset.group ?? '') ?? []) {
+        act({ type: 'build', spaceId });
+        if (error) break;
+      }
+      return;
     case 'openOverview':
       activeModal = activeModal === 'overview' ? null : 'overview';
       return render();

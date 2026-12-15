@@ -70,3 +70,33 @@ test('sul telefono il consiglio del banchiere è un pulsante in alto e si apre',
   await icona.click();
   await expect(page.locator('.action-bar .advice')).toBeVisible();
 });
+
+// Cantiere: con un quartiere completo il pulsante "Costruisci" è nel pannello del turno e una casa
+// su tutte le vie del quartiere costa un tocco. Il tasto Indietro chiude il cantiere, poi avvisa.
+test('costruire dal pannello del turno e tasto Indietro', async ({ page }) => {
+  const prefs = { 'sdrogopoli-vista': '2d', 'sdrogopoli-tutorial': '{"on":false}', 'sdrogopoli-velocita': 'istantanea' };
+  await loadFixture(page, 'costruzione', { prefs });
+  const apriCantiere = page.locator('.action-bar [data-action=openBuild]');
+  await expect(apriCantiere).toBeInViewport({ ratio: 1 });
+  await apriCantiere.click();
+  const fatto = page.locator('.action-bar [data-action=closeBuild]');
+  await expect(fatto).toBeInViewport({ ratio: 1 });
+  const case_ = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('sdrogopoli-partita')!).state.ownership as Record<string, { houses: number }>).reduce((n, o) => n + o.houses, 0));
+  const prima = await case_();
+  await page.locator('.build-sheet [data-action=buildGroup]').first().click();
+  await expect.poll(case_).toBeGreaterThan(prima + 1);
+  // Indietro chiude il cantiere senza lasciare la partita
+  await page.goBack();
+  await expect(page.locator('.build-sheet')).toHaveCount(0);
+  await expect(page.locator('.game')).toBeVisible();
+  // a finestre chiuse il primo Indietro avvisa soltanto
+  await page.goBack();
+  await expect(page.locator('#back-toast')).toContainText('Indietro');
+  await expect(page.locator('.game')).toBeVisible();
+});
+
+test('nello scambio il pulsante per proporre resta sullo schermo', async ({ page }) => {
+  await loadFixture(page, 'costruzione', { prefs: { 'sdrogopoli-vista': '2d', 'sdrogopoli-tutorial': '{"on":false}' } });
+  await page.locator('.action-bar [data-action=openTrade]').click();
+  await expect(page.locator('#trade-form button[type=submit]')).toBeInViewport({ ratio: 1 });
+});

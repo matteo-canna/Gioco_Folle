@@ -31,7 +31,6 @@ import { audio } from './audio';
 import { clearTournament, loadTournament, tournamentStandings } from './tournament';
 import splashHeroArt from '../assets/images/rosso.jpg';
 import { BOARD_THUMB } from './boardArt';
-import { activeAccount, loadRegistry } from '../progression/accounts';
 
 // posti nella schermata iniziale: i primi 4 si vedono subito, gli altri con "Aggiungi giocatore"
 // (oltre l'8° solo nella modalità demo)
@@ -370,28 +369,6 @@ const SETUP_TABS = ['modes', 'friends', 'about'] as const;
 type SetupTab = (typeof SETUP_TABS)[number];
 let setupTab: SetupTab = 'modes';
 
-// ---------- account (src/progression/accounts.ts, finestra in accountView.ts) ----------
-let askedWho = false;
-
-function accountList() {
-  try {
-    return loadRegistry(localStorage);
-  } catch {
-    return null;
-  }
-}
-
-// Chi sta usando il gioco: pedina e nome, si tocca per cambiare account o crearne uno.
-function accountBarHtml(): string {
-  const r = accountList();
-  const a = r ? activeAccount(r) : null;
-  const look = setupLooks[0];
-  const name = a && !a.auto ? a.name : (ownerName() ?? t('account.me'));
-  return `<div class="account-bar"><button type="button" class="account-chip" data-account-open aria-haspopup="dialog" aria-label="${escapeHtml(t('account.chip', { name }))}">
-    <span class="account-face" style="--c:${look.color}" aria-hidden="true">${characterImg(characterDef(look.character).id)}</span>
-    <span class="account-chip-name">${escapeHtml(name)}</span><small>${t(r && r.accounts.length > 1 ? 'account.switch' : 'account.add')}</small></button></div>`;
-}
-
 export function renderSetup(
   app: HTMLElement,
   tipsOn: boolean,
@@ -419,7 +396,7 @@ export function renderSetup(
           <p class="tagline">${t(DESKTOP ? 'setup.taglineDesktop' : 'setup.tagline', { min: MIN_PLAYERS, max: MAX_PLAYERS })}</p>
         </div>
       </header>
-      ${accountBarHtml()}
+      <div class="account-bar" data-account-bar style="min-height:44px"></div>
       <nav class="cover-nav" aria-label="Gioco Folle!">
         <button type="button" class="primary" data-cover="play">${toolIcon('dice')}${t('cover.play')}</button>
         <button type="button" data-cover="phone">${toolIcon('phone')}${t('cover.phone')}</button>
@@ -651,12 +628,8 @@ export function renderSetup(
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'start'});
   });
-  document.querySelector('[data-account-open]')?.addEventListener('click', () => void import('./accountView').then((m) => m.openAccounts()));
-  // all'avvio, se sul dispositivo giocano più persone: "Chi gioca?" (una volta per scheda)
-  if (!askedWho) {
-    askedWho = true;
-    if ((accountList()?.accounts.length ?? 0) > 1) void import('./accountView').then((m) => m.askWhoPlays());
-  }
+  // pulsante dell'account e "Chi gioca?" (accountView.ts, caricato a parte)
+  void import('./accountView').then((m) => m.mountAccountBar());
   // Un solo percorso per ciascuna azione, anche dopo aver ripreso una partita.
   document.querySelector('.cover-nav')!.addEventListener('click', (event) => {
     const key = (event.target as Element).closest<HTMLElement>('[data-cover]')?.dataset.cover;

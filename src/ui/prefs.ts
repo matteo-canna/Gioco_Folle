@@ -8,7 +8,6 @@ import { parseSpecs } from '../progression/specializations';
 import { parseCareer } from '../progression/career';
 import { parseStyle } from '../progression/playStyle';
 import { isProtected, readText, safeRemove, safeWrite } from '../progression/safeStore';
-import { findByName, loadRegistry, readBundle, writeAccountKey } from '../progression/accounts';
 
 // Le chiavi tengono il prefisso del vecchio nome ("sdrogopoli-"): cambiarle farebbe perdere
 // partite e preferenze già salvate.
@@ -255,15 +254,27 @@ function saveFriends(f: Record<string, FriendProfile>): void {
 }
 
 // Il profilo di chi si chiama così: quello di sempre per il padrone, altrimenti quello dell'amico.
-// Chi ha un account su questo dispositivo (ma non è quello in uso) ritrova i traguardi nel suo account.
+// Chi ha un account su questo dispositivo (ma non è quello in uso) ritrova i traguardi nel suo
+// account (src/progression/accounts.ts: elenco in "sdrogopoli-account", dati degli account non in uso in
+// "sdrogopoli-account-dati:<id>"). Scritto qui in breve per non caricare accounts.ts all'avvio.
 function otherAccount(name: string): string | null {
   try {
-    const r = loadRegistry(localStorage);
-    const a = r ? findByName(r, name) : undefined;
-    return a && r && a.id !== r.active ? a.id : null;
+    const r = JSON.parse(localStorage.getItem('sdrogopoli-account') ?? 'null') as { active?: string; accounts?: { id: string; name: string }[] } | null;
+    const a = r?.accounts?.find((x) => typeof x?.name === 'string' && nameKey(x.name) === nameKey(name));
+    return a && a.id !== r!.active ? a.id : null;
   } catch {
     return null;
   }
+}
+
+function accountBundle(id: string): { version?: number; data: Record<string, string> } {
+  try {
+    const b = JSON.parse(localStorage.getItem('sdrogopoli-account-dati:' + id) ?? 'null');
+    if (b && b.data && typeof b.data === 'object') return b;
+  } catch {
+    /* pacchetto rovinato */
+  }
+  return { version: 1, data: {} };
 }
 
 export function loadProgressFor(name: string): Progress {
@@ -271,7 +282,7 @@ export function loadProgressFor(name: string): Progress {
   const id = otherAccount(name);
   if (id) {
     try {
-      return parseProgress(readBundle(localStorage, id)?.[KEYS.profile] ?? null);
+      return parseProgress(accountBundle(id).data[KEYS.profile] ?? null);
     } catch {
       return emptyProgress();
     }
@@ -284,8 +295,10 @@ export function saveProgressFor(name: string, p: Progress, now = new Date()): vo
   const id = otherAccount(name);
   if (id) {
     try {
-      const r = loadRegistry(localStorage);
-      if (r && writeAccountKey(localStorage, r, id, KEYS.profile, JSON.stringify(p)) === 'ok') return;
+      const b = accountBundle(id);
+      b.data[KEYS.profile] = JSON.stringify(p);
+      localStorage.setItem('sdrogopoli-account-dati:' + id, JSON.stringify(b));
+      return;
     } catch {
       /* si salva tra gli amici */
     }

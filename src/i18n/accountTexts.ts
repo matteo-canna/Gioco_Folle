@@ -1,8 +1,12 @@
 // Frasi della finestra degli account (accountView.ts), in tutte le lingue: si caricano con la
-// finestra e non pesano sull'avvio. Le poche frasi del pulsante dell'account stanno in it/en/es.ts.
+// finestra e non pesano sull'avvio.
 import { getLang, type Params } from './index';
 
 const TEXTS = {
+  'me': ["Il mio account", "My account", "Mi cuenta"],
+  'chip': ["Account: {name}. Cambia o crea un account", "Account: {name}. Switch or create an account", "Cuenta: {name}. Cambia o crea una cuenta"],
+  'switch': ["Cambia", "Switch", "Cambiar"],
+  'add': ["Account", "Accounts", "Cuentas"],
   'title': ["Account", "Accounts", "Cuentas"],
   'who': ["Chi gioca?", "Who's playing?", "¿Quién juega?"],
   'hint': ["Ognuno ha il suo personaggio, le sue impostazioni e la sua carriera, su questo dispositivo.", "Everyone has their own character, settings and career on this device.", "Cada uno tiene su personaje, sus ajustes y su carrera en este dispositivo."],

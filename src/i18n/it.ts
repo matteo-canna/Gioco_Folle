@@ -385,7 +385,7 @@ export const it = {
   'space.rentNow': 'Affitto attuale: {amount}',
   'group.wouldComplete': 'Comprandola completi il quartiere: affitto doppio e puoi costruire.',
   'group.completeOf': 'Quartiere completo di {name}: affitto doppio.',
-  'group.youHave': 'Hai {n} vie su {total} di questo quartiere.',
+  'group.youHave': 'Di questo quartiere ne hai {n} su {total}.',
   'card.close': 'Chiudi la carta',
   'card.choose': 'Scegli:',
   'settings.alerts': "Avvisi di pericolo",
@@ -1604,10 +1604,6 @@ export const it = {
   'net.hostOldVersion': 'Chi ha creato il tavolo ha un gioco più vecchio: deve ricaricare la pagina',
   'net.slowDown': 'Piano con le reazioni: riprova fra {seconds} secondi',
   'rules.seatBonusCity': 'Con i progetti il bonus di posto raddoppia',
-  'account.me': "Il mio account",
-  'account.chip': "Account: {name}. Cambia o crea un account",
-  'account.switch': "Cambia",
-  'account.add': "Account",
 } as const;
 
 export type MsgKey = keyof typeof it;

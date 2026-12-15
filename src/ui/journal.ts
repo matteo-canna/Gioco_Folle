@@ -2,7 +2,7 @@ import { SPEC_NODES } from '../progression/specializations';
 import { seal } from './mapTools';
 import { CITY_IDS, SPEC_PATHS, type StageView, type StageGoal, type StageDef, type CampaignProgress, type SpecNodeView, type ChallengeAttempt, type ChoiceComparison, type Forecast, type TradeAlternative } from '../contracts/cycle2';
 import { boardTitle,t } from '../i18n';
-import { boardArt } from './boardArt';
+import { boardThumb } from './boardArt';
 import { projectLabel } from './projectArt';
 import { botLabel, escapeHtml as esc, money } from './view';
 
@@ -34,7 +34,7 @@ export function journal(defs:readonly StageDef[],views:StageView[],progress:Camp
   return `<section class="travel"><h2>${t('book.title')}</h2><div class="city-pages">${CITY_IDS.map((id,i)=>{
     const stages=defs.filter(d=>d.chapter===id);
     const completed=stages.filter(d=>views.find(v=>v.id===d.id)?.state==='completed').length;
-    return `<article><header style="background-image:linear-gradient(transparent,#071f2bea),url(${boardArt(id)})">
+    return `<article><header style="background-image:linear-gradient(transparent,#071f2bea),url(${boardThumb(id)})">
       <small>0${i+1} · ${completed}/${stages.length}</small><h3>${esc(boardTitle(id))}</h3>${routeMap(stages,views,progress.current?.stageId)}</header>
       ${stages.map(d=>{
         const v=views.find(x=>x.id===d.id);

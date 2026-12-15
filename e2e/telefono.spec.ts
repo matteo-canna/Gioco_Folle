@@ -1,6 +1,7 @@
 // Sul telefono: il pulsante principale si vede tutto e i controlli sono alti almeno 44 px.
 import { expect, test } from '@playwright/test';
 import { apri, nuovaPartita } from './aiuti';
+import { loadFixture } from './stati';
 
 for (const vista of ['2d', '3d']) {
   test(`controlli comodi da toccare, vista ${vista}`, async ({ page }) => {
@@ -44,4 +45,28 @@ test('la scelta della pedina si apre sopra la pagina ed è comoda da toccare', a
   // il posto mostra la pedina nuova e il focus torna lì
   await expect(page.locator('[data-look="0"] img')).toHaveAttribute('src', /pedine\/giardiniere\.webp$/);
   await expect(page.locator('[data-look="0"]')).toBeFocused();
+});
+
+// Nelle decisioni (asta, scambio, carta, debito) i pulsanti restano sullo schermo: scorre solo il riquadro
+// dei dettagli, e il tabellone non si riduce a una striscia.
+for (const nome of ['asta', 'scambio-aperto', 'carta', 'debito']) {
+  test(`decisione "${nome}": pulsanti visibili senza scorrere`, async ({ page }) => {
+    await loadFixture(page, nome, { prefs: { 'sdrogopoli-vista': '2d', 'sdrogopoli-tutorial': '{"on":false}' } });
+    const pass = page.locator('.handoff [data-action=handoff]');
+    if (await pass.isVisible().catch(() => false)) await pass.click();
+    const pulsanti = page.locator('.action-bar .actions > button');
+    await expect(pulsanti.first()).toBeVisible();
+    for (const b of await pulsanti.all()) await expect(b).toBeInViewport({ ratio: 1 });
+    const lato = await page.locator('.stage > .board').evaluate((el) => el.getBoundingClientRect().width);
+    expect(lato).toBeGreaterThan(250);
+  });
+}
+
+test('sul telefono il consiglio del banchiere è un pulsante in alto e si apre', async ({ page }) => {
+  await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-velocita': 'istantanea' });
+  await nuovaPartita(page);
+  const icona = page.locator('.bar-head [data-action=advice]');
+  await expect(icona).toBeVisible();
+  await icona.click();
+  await expect(page.locator('.action-bar .advice')).toBeVisible();
 });

@@ -982,10 +982,21 @@ function explainPlan(prev: GameState, next: GameState, action: Action) {
 function eventNo(s: GameState): number {
   return s.eventCount ?? s.log.length;
 }
-function helpHtml(s: GameState): string {
-  if (s.phase === 'gameOver' || tradeDraft || !myTurn(s) || botToPlay()) return '';
+// Posto della persona che può chiedere aiuto adesso (null se non tocca a una persona).
+function helpSeat(s: GameState): number | null {
+  if (s.phase === 'gameOver' || tradeDraft || !myTurn(s) || botToPlay()) return null;
   const seat = actingPlayer(s);
-  if (!s.players[seat] || s.players[seat].isBot) return '';
+  return !s.players[seat] || s.players[seat].isBot ? null : seat;
+}
+// Sul telefono il consiglio del banchiere è un'icona in alto accanto a "Giocatori":
+// la riga in fondo rubava spazio al tabellone.
+function adviceIconHtml(s: GameState): string {
+  if (helpSeat(s) === null || adviceAt === eventNo(s)) return '';
+  return `<button type="button" class="drawer-btn advice-icon" data-action="advice" aria-keyshortcuts="C" aria-label="${t('advice.button')}" title="${t('advice.button')}">${toolIcon('help')}</button>`;
+}
+function helpHtml(s: GameState): string {
+  const seat = helpSeat(s);
+  if (seat === null) return '';
   const alerts = loadSettings().alerts === 'on' ? dangerAlerts(s, ctx, seat) : [];
   const advice = adviceAt === eventNo(s) ? bankerAdvice(s, ctx, t('advice.nothing')) : null;
   const alertsHtml = alerts.length
@@ -998,7 +1009,7 @@ function helpHtml(s: GameState): string {
         ${advice.why.map((w) => `<p class="advice-why">${escapeHtml(text(w))}</p>`).join('')}
         <div class="advice-buttons"><button type="button" class="primary" data-action="adviceDo">${t('advice.do')}</button><button type="button" class="link" data-action="adviceHide">${t('advice.hide')}</button></div>
       </div>`
-    : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">${toolIcon('help')} ${t('advice.button')}</button>`;
+    : phoneQuery.matches ? '' : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">${toolIcon('help')} ${t('advice.button')}</button>`;
   return `<div class="table-help">${alertsHtml}${adviceHtml}${secretGoalHtml(s, seat)}</div>`;
 }
 
@@ -1317,7 +1328,7 @@ function fillPanels(s: GameState): void {
   game.classList.toggle('busy', animating);
   app.querySelector('.hud')!.innerHTML = phone ? infoHtml(s) : turnHtml(s) + controlsHtml(s) + infoHtml(s);
   app.querySelector('.action-bar')!.innerHTML = phone
-    ? `<div class="bar-head">${turnHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}${guestWallet(s)}`
+    ? `<div class="bar-head">${turnHtml(s)}${adviceIconHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}${guestWallet(s)}`
     : '';
   // Sposta il pulsante esistente, mantenendo delega, focus e scorciatoie.
   // Le decisioni con più alternative restano insieme nel pannello.

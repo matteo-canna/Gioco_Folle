@@ -7,7 +7,7 @@ describe('versione per Mac', () => {
   });
 
   it('riconosce i link da aprire nel browser di sistema', () => {
-    expect(isExternalLink('https://github.com/matteo-canna/sdrogopoli/issues/new')).toBe(true);
+    expect(isExternalLink('https://github.com/matteo-canna/Gioco_Folle/issues/new')).toBe(true);
     expect(isExternalLink('http://example.com')).toBe(true);
     expect(isExternalLink('tauri://localhost/licenze.txt')).toBe(false);
     expect(isExternalLink('#tavolo=ABC234')).toBe(false);

@@ -98,8 +98,8 @@ function offline(): Plugin {
 }
 
 export default defineConfig({
-  // Percorso base per GitHub Pages (https://matteo-canna.github.io/sdrogopoli/)
-  base: '/sdrogopoli/',
+  // Percorso base per GitHub Pages (https://matteo-canna.github.io/Gioco_Folle/)
+  base: '/Gioco_Folle/',
   plugins: [offline()],
   // motore in background (src/analysis/engineWorker.ts): modulo ES, così può caricare a parte le
   // regole della città come la pagina

@@ -18,7 +18,7 @@ import { escapeHtml } from './view';
 import { getLang, type Lang } from '../i18n';
 
 // L'app per Mac non ha un indirizzo che il telefono possa aprire: il QR porta al sito pubblico.
-export const PUBLIC_URL = 'https://matteo-canna.github.io/sdrogopoli/';
+export const PUBLIC_URL = 'https://matteo-canna.github.io/Gioco_Folle/';
 // Il QR si mostra da solo dopo la prima volta che lo si è aperto (prima di collegarsi alla rete si chiede).
 const PREF = 'sdrogopoli-telefoni';
 

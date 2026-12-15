@@ -4,7 +4,7 @@ import { logToText } from './logText';
 import type { GameState } from '../engine';
 import { getLang, t } from '../i18n';
 
-const ISSUES = 'https://github.com/matteo-canna/sdrogopoli/issues/new';
+const ISSUES = 'https://github.com/matteo-canna/Gioco_Folle/issues/new';
 const REPORT_LOG_LINES = 30;
 
 export function reportUrl(state: GameState | null, view: string, ua = navigator.userAgent): string {

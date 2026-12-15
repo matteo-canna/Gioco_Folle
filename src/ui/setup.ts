@@ -602,7 +602,7 @@ export function renderSetup(
           <li><strong>${t('credits.graphicsTitle')}</strong>: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, ${t('credits.mit')}</li>
           <li><strong>${t('credits.onlineTitle')}</strong>: <a href="https://github.com/dmotz/trystero" target="_blank" rel="noopener">Trystero</a>, ${t('credits.mit')} ${t('credits.online')}</li>
         </ul>
-        <p><a href="${import.meta.env.BASE_URL}licenze.txt" target="_blank" rel="noopener">${t('credits.licenses')}</a> · <a href="https://github.com/matteo-canna/sdrogopoli" target="_blank" rel="noopener">${t('credits.source')}</a></p>
+        <p><a href="${import.meta.env.BASE_URL}licenze.txt" target="_blank" rel="noopener">${t('credits.licenses')}</a> · <a href="https://github.com/matteo-canna/Gioco_Folle" target="_blank" rel="noopener">${t('credits.source')}</a></p>
         <form method="dialog"><button class="primary">${t('btn.close')}</button></form>
       </dialog>
       ${pickerDialogHtml()}

@@ -1,4 +1,4 @@
-import { prepareDirector, stageMove, paperHops } from './movePath';
+import { prepareDirector, present, stopStage, stageMove, paperHops } from './movePath';
 import { PaperView } from './paperView';
 import { specGameFrom,recordSpecGame } from '../progression/specializations';
 import { tradeVerdict } from '../engine';
@@ -48,7 +48,7 @@ import { turnServers } from '../net/turn';
 import { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
 import { changesBetween } from './ledgerLines';
-import { showBeatSeals, clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
+import { clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
@@ -599,7 +599,7 @@ function myTurn(s: GameState): boolean {
 function showSetup(): void {
   forecasts.clear();
   paperView.reset();
-  clearMoveEffects();
+  stopStage(); clearMoveEffects();
   destroy3d();
   const s = session.state;
   const resume = s && resumeOffered
@@ -1665,6 +1665,7 @@ function openReplayWith({ studio, analyzeStates }: StudioKit, startAt?: number):
 function afterMove(prev: GameState, state: GameState, action: Action, mine: boolean): void {
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
+  stopStage();
   const script = Number.isFinite(speed.factor) ? stageMove(prev, state, action, ctx, speed.id) : undefined;
   if (script) playBeats(script, state, online ? mySeat() : soleHuman(state));
   const changes = moneyChanges(prev, state);
@@ -1694,7 +1695,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
       return;
     }
     if (script) {
-      showBeatSeals(script);
+
       for (const { beat, skipped } of script.beats) {
         if (skipped) continue;
         if (beat.type !== 'payment' || typeof beat.from !== 'number' || typeof beat.to !== 'number' || !beat.amount) continue;
@@ -1708,6 +1709,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   };
   setTimeout(() => {
     if(session.state!==state)return;
+    if (script) present(script,state);
     if (viewMode === '2d') paperHops(app, prev, state, speed.factor);
     if (board3d?.isBusy) finishMove = showResults;
     else showResults();
@@ -1768,6 +1770,7 @@ function playBeats(script: StepPace, state: GameState, seat: number | null): voi
 }
 
 // Un solo gestore di clic per tutta la pagina.
+document.addEventListener('pointerdown',stopStage,{passive:true});
 app.addEventListener('click', (e) => {
   if ((e.target as Element).closest('.game.busy .actions[data-skip]')) {
     board3d?.skip();
@@ -2074,7 +2077,7 @@ app.addEventListener('click', (e) => {
       if (!Number.isFinite(speed.factor)) {
         finishMove = null;
         board3d?.skip();
-        clearMoveEffects();
+        stopStage(); clearMoveEffects();
       }
       return render();
     case 'atlas': {
@@ -2136,7 +2139,7 @@ app.addEventListener('click', (e) => {
       if (online || !session.undo()) return;
       latest=null;
       savedDraft=null;
-      clearMoveEffects();
+      stopStage(); clearMoveEffects();
       finishMove=null;
       board3d?.skip();
       error = '';

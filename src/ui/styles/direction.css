@@ -1,0 +1,8 @@
+#beat-ribbon {width:min(90vw,28rem);flex-direction:column;align-items:center;gap:var(--gap-xs)}
+#beat-ribbon .beat-mark {
+  display:flex;align-items:center;gap:var(--gap-s);font-weight:800;font-variant-numeric:tabular-nums;
+  min-height:44px;width:fit-content;height:auto;max-width:100%;padding:var(--gap-s) var(--gap-m);
+  overflow-wrap:anywhere;border-radius:var(--radius-l);background:var(--paper);color:var(--print);
+  border:2px solid var(--wood);box-shadow:var(--shadow-s)
+}
+#beat-ribbon svg {flex:none;width:24px;height:24px}

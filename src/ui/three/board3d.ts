@@ -1,4 +1,4 @@
-import { route, travelMs } from '../movePath';
+import { major, route, travelMs } from '../movePath';
 import { Projects3D } from './projects3d';
 import { visibleProjects } from '../projectArt';
 import { sites } from '../projectArt';
@@ -94,7 +94,9 @@ export class Board3D {
   onEnvironment?: (env:import('../../contracts/cycle2').AudioEnvironment)=>void;
   private nextMix=0;
   private lastDecision=-Infinity;
+  private majorCue = false;
   private frameShot(kind: Shot['kind'], subject: THREE.Object3D | null, duration: number) {
+    if (!this.majorCue && kind !== 'intro' && kind !== 'victory') return;
     if (this.cameraMode !== 'follow' || this.reduceMotion || this.rig.moved || !Number.isFinite(this.speed)) return;
     this.shot = { kind, subject, duration, progress: 0 };
   }
@@ -321,6 +323,7 @@ export class Board3D {
   // ---------- aggiornamento dallo stato del motore ----------
 
   update(state: GameState, selected: string | null): void {
+    this.majorCue = major(state);
     this.wake();
     // crea le pedine alla prima chiamata (o se cambia la partita)
     const key = JSON.stringify(state.players.map((p) => appearanceOf(p)));

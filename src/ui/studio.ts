@@ -1,24 +1,12 @@
-import { t,spaceName } from '../i18n';
+import { t } from '../i18n';
 import { netWorth, type GameContext, type GameState } from '../engine';
 import type { KeyMoment } from '../analysis/match';
 import { escapeHtml, money } from './view';
 import type { Replay } from './replay';
 
-export function changesBetween(a:GameState,b:GameState){
-  const rows:string[]=[];
-  for(const p of b.players){
-    const old=a.players[p.id].money;
-    if(p.money!==old)rows.push(`${p.name} · ${money(old)} → ${money(p.money)}`);
-  }
-  for(const id of new Set([...Object.keys(a.ownership),...Object.keys(b.ownership)])){
-    const before=a.ownership[id]?.owner,after=b.ownership[id]?.owner;
-    if(before!==after)rows.push(`${spaceName(id)} · ${a.players[before]?.name??'—'} → ${b.players[after]?.name??'—'}`);
-  }
-  const bid=b.auction;
-  if(bid && !bid.secret && bid.highestBidder!=null && a.auction?.highestBid!==bid.highestBid)
-    rows.push(`${b.players[bid.highestBidder].name} · ${spaceName(bid.spaceId)} · ${money(bid.highestBid)}`);
-  return rows;
-}
+// changesBetween sta in ledgerLines.ts: serve a ogni mossa, mentre questo modulo si carica col replay.
+export { changesBetween } from './ledgerLines';
+import { changesBetween } from './ledgerLines';
 
 export function studio(dialog:HTMLElement, replay:Replay, frames:GameState[], moments:KeyMoment[], ctx:GameContext, stop:()=>void, chapters:()=>Promise<import('../contracts/cycle2').ReplayChapter[]>){
   const panel=document.createElement('details');

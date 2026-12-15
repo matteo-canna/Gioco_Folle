@@ -66,10 +66,10 @@ export function removePref(key: string): void {
 
 // velocità di gioco: moltiplica animazioni e pause del computer
 export const SPEEDS = [
-  { id: 'lenta', icon: '🐢', label: 'Lenta', factor: 0.6 },
-  { id: 'normale', icon: '▶️', label: 'Normale', factor: 1 },
-  { id: 'veloce', icon: '⏩', label: 'Veloce', factor: 2 },
-  { id: 'istantanea', icon: '⚡', label: 'Istantanea', factor: Infinity },
+  { id: 'lenta', icon: 'lenta', label: 'Lenta', factor: 0.6 },
+  { id: 'normale', icon: 'normale', label: 'Normale', factor: 1 },
+  { id: 'veloce', icon: 'veloce', label: 'Veloce', factor: 2 },
+  { id: 'istantanea', icon: 'istantanea', label: 'Istantanea', factor: Infinity },
 ] as const;
 export type Speed = (typeof SPEEDS)[number];
 
@@ -78,9 +78,9 @@ export function loadSpeed(): Speed {
 }
 
 export const SKY_LABELS: Record<SkyMode, [string, MsgKey]> = {
-  cycle: ['🌗', 'sky.cycle'],
-  day: ['☀️', 'sky.day'],
-  night: ['🌙', 'sky.night'],
+  cycle: ['cycle', 'sky.cycle'],
+  day: ['day', 'sky.day'],
+  night: ['night', 'sky.night'],
 };
 
 export function loadSky(): SkyMode {

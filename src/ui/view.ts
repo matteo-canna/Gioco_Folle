@@ -202,7 +202,7 @@ function groupNote(state: GameState, group: string, spaceId: string): string {
   const streets = board.spaces.filter((sp) => sp.type === 'property' && sp.group === group);
   const mine = streets.filter((sp) => state.ownership[sp.id]?.owner === me).length;
   const own = state.ownership[spaceId];
-  if (!own && mine === streets.length - 1) return `<p class="group-note good">⭐ ${t('group.wouldComplete')}</p>`;
+  if (!own && mine === streets.length - 1) return `<p class="group-note good">${toolIcon('trophy')} ${t('group.wouldComplete')}</p>`;
   if (own && own.owner !== me && streets.every((sp) => state.ownership[sp.id]?.owner === own.owner)) {
     return `<p class="group-note">${t('group.completeOf', { name: escapeHtml(state.players[own.owner].name) })}</p>`;
   }

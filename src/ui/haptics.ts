@@ -154,3 +154,10 @@ export function hapticForBeat(beat: Beat, mySeat: number | null): HapticEvent | 
       return null;
   }
 }
+
+// Un solo interruttore per tutta la pagina: la partita e la finestra delle impostazioni usano lo
+// stesso oggetto (il modulo si carica una volta sola con import()).
+let shared: Haptics | null = null;
+export function sharedHaptics(): Haptics {
+  return (shared ??= new Haptics());
+}

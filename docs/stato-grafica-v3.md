@@ -93,3 +93,21 @@ Queste modifiche seguono la prima matrice. La galleria del 13 dicembre documenta
 | G18 e G19 | Revisione dei flussi di premiazione, allenamento e replay. Le prove precedenti restano consultabili sopra | Controlli della PR #105 |
 
 Il test di durata apre dieci partite e torna alla configurazione dopo ciascuna. Le partite giocate fino alla fine sono quelle indicate nel collaudo del 13 dicembre. Le misure del renderer descrivono le risorse della scena, senza stimare i byte di memoria della GPU. Restano da certificare le prestazioni su dispositivi fisici, la lettura assistita e il confronto visivo completo di ogni finestra.
+
+## Aggiornamento del 15 dicembre (Claude)
+
+Verifica dei punti concordati: la logica del ciclo 3 che la guida chiedeva di collegare è ora nel gioco.
+
+| Area | Cosa cambia | Verifica |
+|---|---|---|
+| L4 · Motore in background | Computer, previsione, alternative di scambio e indice del replay passano da `engineClient` | Tutte le prove nel browser |
+| L5 e L6 · Suoni e vibrazioni | Suoni delle battute agli istanti di `paceStep`, tocco e pannelli; vibrazioni con impostazione solo dove il dispositivo vibra | Prove unitarie di suoni e vibrazioni |
+| L7 · Vista privata | Riepilogo personale del telefono con offerta chiusa, obiettivo, prestito e carte | telefoni.spec.ts |
+| L8 · Ripresa | Copia protetta, punto esatto nella schermata "Continua", tavolo con i telefoni riaperto entro 30 minuti | ciclo3.spec.ts |
+| L9 · Profilo con QR | Pulsante nel profilo e link `#trasferisci=` con doppia conferma e anteprima | ciclo3.spec.ts |
+| L10 · Rete | Avvisi di versione diversa e di troppe reazioni | online.spec.ts |
+| L11 · Primo posto | Bonus di posto raddoppiato con i progetti, con la nota nella preparazione | impronte invariate |
+| G3 · Icone | Traguardi, velocità e cielo usano il set SVG; immagine dei risultati con medaglie disegnate | condivisione.test.ts |
+| Peso | Scambi, analisi della partita e studio del replay caricati quando servono: margine da 0,3 a 2,5 KB | npm run peso |
+
+Restano aperti, perché servono persone e dispositivi veri: lettura con lettore di schermo, zoom al 200% e 4K, fotogrammi al secondo su telefoni reali, prova con due telefoni fisici e app per Mac avviata, giro finale di rifinitura visiva.

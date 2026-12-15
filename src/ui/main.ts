@@ -3,7 +3,6 @@ import { PaperView } from './paperView';
 import { specGameFrom,recordSpecGame } from '../progression/specializations';
 import { tradeVerdict } from '../engine';
 import type { Forecast } from '../contracts/cycle2';
-import { tradeAlternatives, isAlternativeStale } from '../analysis/tradeOptions';
 import { outlook, alternatives } from './journal';
 import { ensureCityRules,usesCityRules } from '../engine';
 import { StageSession } from './campaignView';
@@ -33,7 +32,6 @@ import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
 import { explainBotAction,reactionReasons,fairTrade,teamName,SECRET_GOAL_BONUS } from '../engine';
 import { careerGameKey } from '../progression/career';
-import { analyzeStates,analyzeMatch } from '../analysis/match';
 import { musicStateFor } from './audioMix';
 import { soundFor } from './sounds';
 import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
@@ -49,7 +47,7 @@ import { QUICK_SAYS, sayText } from '../net/chat';
 import { turnServers } from '../net/turn';
 import { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
-import { changesBetween, studio } from './studio';
+import { changesBetween } from './ledgerLines';
 import { showBeatSeals, clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
@@ -930,7 +928,13 @@ function keyMomentsHtml(s: GameState): string {
     }
   </section>`;
 }
-function buildKeyMoments(): KeyMoment[] {
+// Analisi della partita e studio del replay: si scaricano la prima volta che servono.
+type StudioKit = { studio: typeof import('./studio').studio; analyzeStates: typeof import('../analysis/match').analyzeStates; analyzeMatch: typeof import('../analysis/match').analyzeMatch };
+let studioKit: Promise<StudioKit> | null = null;
+function loadStudio(): Promise<StudioKit> {
+  return (studioKit ??= Promise.all([import('./studio'), import('../analysis/match')]).then(([s, m]) => ({ studio: s.studio, analyzeStates: m.analyzeStates, analyzeMatch: m.analyzeMatch })));
+}
+function buildKeyMoments({ analyzeStates }: StudioKit): KeyMoment[] {
   const file = session.toFile();
   if (!file) return [];
   return analyzeStates(replayStates(file, ctx), file.actions, ctx, { maxMoments: KEY_MOMENTS }).moments;
@@ -1563,6 +1567,9 @@ let replay: Replay | null = null;
 
 // Finestra con il tabellone 2D che rigioca la partita dal primo lancio.
 function openReplay(startAt?: number): void {
+  void loadStudio().then((kit) => openReplayWith(kit, startAt));
+}
+function openReplayWith({ studio, analyzeStates }: StudioKit, startAt?: number): void {
   const file = session.toFile();
   if (!file) return;
   document.querySelector('.replay-dialog')?.remove();
@@ -1816,9 +1823,12 @@ app.addEventListener('click', (e) => {
       finalHidden = null;
       return render();
     case 'keyMoments':
-      keyMoments = { state, list: buildKeyMoments() };
-      render();
-      app.querySelector('.key-moments')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      void loadStudio().then((kit) => {
+        if (session.state !== state) return;
+        keyMoments = { state, list: buildKeyMoments(kit) };
+        render();
+        app.querySelector('.key-moments')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
       return;
     case 'watchMoment':
       openReplay(Number(target.dataset.move));
@@ -1834,18 +1844,25 @@ app.addEventListener('click', (e) => {
     case 'compareTrades':
     case 'useAlternative': {
       if(!tradeDraft || tradeDraft.counter || state.trade)return;
-      const options=tradeAlternatives(state,ctx,state.current,{to:tradeDraft.to,max:3});
-      if(action==='compareTrades'){
-        const panel=target.parentElement?.querySelector('[data-options]');
-        if(panel)panel.innerHTML=alternatives(options,state.players.map(p=>p.name),state.current)||t('fair.none');
-        return;
-      }
-      const option=options[Number(target.dataset.optionTrade)];
-      if(!option || isAlternativeStale(option,state,state.current))return;
-      const {to,give,get}=structuredClone(option.offer);
-      tradeDraft={to,give,get};
-      error='';
-      return render();
+      // ciclo 3 (L4): le alternative si calcolano nel motore in background (e il codice arriva solo ora)
+      const draft=tradeDraft;
+      const index=Number(target.dataset.optionTrade);
+      void Promise.all([engine(),import('../analysis/tradeOptions')]).then(async([e,{isAlternativeStale}])=>{
+        const options=await e.tradeAlternatives(state,ctx,state.current,{to:draft.to,max:3},{key:'scambio'});
+        if(session.state!==state || tradeDraft!==draft)return;
+        if(action==='compareTrades'){
+          const panel=target.isConnected?target.parentElement?.querySelector('[data-options]'):null;
+          if(panel)panel.innerHTML=alternatives(options,state.players.map(p=>p.name),state.current)||t('fair.none');
+          return;
+        }
+        const option=options[index];
+        if(!option || isAlternativeStale(option,state,state.current))return;
+        const {to,give,get}=structuredClone(option.offer);
+        tradeDraft={to,give,get};
+        error='';
+        render();
+      }).catch(()=>undefined);
+      return;
     }
     case 'fairTrade': {
       const offer = fairTrade(state, ctx, state.current);
@@ -2060,7 +2077,7 @@ app.addEventListener('click', (e) => {
       return render();
     case 'atlas': {
       const file=session.toFile();
-      openAtlas(state,selectSpace,file ? analyzeMatch(file,ctx).series : []);
+      void loadStudio().then(({ analyzeMatch }) => openAtlas(state,selectSpace,file ? analyzeMatch(file,ctx).series : []));
       return;
     }
     case 'cinema': {

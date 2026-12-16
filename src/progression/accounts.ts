@@ -43,10 +43,19 @@ export interface AccountPin {
   hash: string;
 }
 
+export interface AccountCloud {
+  code: string;
+  synced: number;
+  hash: string;
+}
+
 export interface AccountInfo {
   id: string;
   name: string;
   pin?: AccountPin;
+  // copia in rete (src/net/cloudSave.ts): codice segreto, momento (ms) dell'ultima copia conosciuta,
+  // impronta dei dati di quella copia (per sapere se sul dispositivo è cambiato qualcosa da allora)
+  cloud?: AccountCloud;
   // true per il primo account creato da solo, finché nessuno gli dà un nome (o finisce una partita)
   auto?: boolean;
   // ISO: quando è stato creato e quando è stato usato l'ultima volta

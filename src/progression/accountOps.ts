@@ -15,6 +15,7 @@ import {
   activeAccount,
   ACCOUNTS_KEY,
   ACCOUNTS_VERSION,
+  type AccountCloud,
   type AccountCode,
   type AccountInfo,
   type AccountPin,
@@ -144,7 +145,7 @@ function checkName(r: AccountRegistry, name: string, except?: string): AccountCo
 
 // Crea un account e lo mette in uso (parte con le preferenze predefinite). "seed" sono preferenze
 // iniziali, per esempio i traguardi che l'amico con lo stesso nome aveva già sul dispositivo.
-export function createAccount(store: StorageLike, name: string, opts: { pin?: AccountPin; seed?: Record<string, string>; now?: Date; id?: string } = {}): AccountResult {
+export function createAccount(store: StorageLike, name: string, opts: { pin?: AccountPin; cloud?: AccountCloud; seed?: Record<string, string>; now?: Date; id?: string } = {}): AccountResult {
   const r = loadRegistry(store);
   if (!r) return { code: 'unavailable' };
   if (r.accounts.length >= MAX_ACCOUNTS) return { code: 'full' };
@@ -152,7 +153,7 @@ export function createAccount(store: StorageLike, name: string, opts: { pin?: Ac
   if (bad) return { code: bad };
   const iso = (opts.now ?? new Date()).toISOString();
   const id = opts.id ?? newAccountId();
-  const info: AccountInfo = { id, name: cleanName(name), ...(opts.pin ? { pin: opts.pin } : {}), created: iso, used: iso };
+  const info: AccountInfo = { id, name: cleanName(name), ...(opts.pin ? { pin: opts.pin } : {}), ...(opts.cloud ? { cloud: opts.cloud } : {}), created: iso, used: iso };
   try {
     if (opts.seed && Object.keys(opts.seed).length) writeBundle(store, id, Object.fromEntries(Object.entries(opts.seed).filter(([k]) => MOVED_KEYS.includes(k))));
     writeRegistry(store, { ...r, accounts: [...r.accounts, info] });
@@ -256,4 +257,20 @@ export async function makePin(pin: string): Promise<AccountPin> {
 export async function checkPin(info: AccountInfo, pin: string): Promise<boolean> {
   if (!info.pin) return true;
   return (await digest(info.pin.salt, pin)) === info.pin.hash;
+}
+
+// ---------- copia in rete ----------
+
+// Accende, aggiorna o spegne (null) la copia in rete di un account.
+export function setAccountCloud(store: StorageLike, id: string, cloud: AccountCloud | null): AccountResult {
+  const r = loadRegistry(store);
+  if (!r) return { code: 'unavailable' };
+  if (!r.accounts.some((a) => a.id === id)) return { code: 'unknown' };
+  const next = { ...r, accounts: r.accounts.map((a) => (a.id === id ? { ...a, cloud: cloud ?? undefined } : a)) };
+  try {
+    writeRegistry(store, next);
+  } catch (e) {
+    return { code: codeOf(e) };
+  }
+  return { code: 'ok', registry: next };
 }

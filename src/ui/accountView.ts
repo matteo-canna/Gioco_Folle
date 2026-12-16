@@ -1,8 +1,8 @@
 // Finestra degli account (src/progression/accounts.ts): chi gioca su questo dispositivo, con il suo
 // personaggio, le sue impostazioni e la sua carriera. Si scarica solo quando serve (import() da setup.ts).
 // Dopo un cambio di account la pagina si ricarica: tutti i moduli rileggono le preferenze di chi è entrato.
-import { activeAccount, findByName, loadRegistry, MAX_ACCOUNTS, MAX_NAME, readBundle, snapshot, type AccountCode, type AccountInfo, type AccountRegistry } from '../progression/accounts';
-import { checkPin, createAccount, ensureAccounts, makePin, removeAccount, renameAccount, setAccountPin, switchAccount, validPin } from '../progression/accountOps';
+import { activeAccount, cleanName, findByName, loadRegistry, MAX_ACCOUNTS, MAX_NAME, readBundle, snapshot, type AccountCode, type AccountInfo, type AccountRegistry } from '../progression/accounts';
+import { checkPin, createAccount, ensureAccounts, makePin, removeAccount, renameAccount, setAccountCloud, setAccountPin, switchAccount, validPin } from '../progression/accountOps';
 import { t } from '../i18n';
 import { at, type AccountText } from '../i18n/accountTexts';
 import { characterDef, characterImg, defaultAppearance } from './characters';
@@ -21,7 +21,9 @@ type Step =
   | { kind: 'new' }
   | { kind: 'rename' }
   | { kind: 'newPin' }
-  | { kind: 'delete'; id: string };
+  | { kind: 'delete'; id: string }
+  | { kind: 'code'; code: string; name: string; then: 'reload' | 'list' }
+  | { kind: 'login' };
 
 function store(): Storage {
   return window.localStorage;
@@ -95,11 +97,13 @@ export function openAccounts(startup = false): void {
       body = `<p class="hint">${at('hint')}</p>
         <ul class="account-list">${rows}</ul>
         ${r.accounts.length < MAX_ACCOUNTS ? `<button type="button" class="account-add" data-account-new>${toolIcon('plus')} ${at('new')}</button>` : ''}
+        ${r.accounts.length < MAX_ACCOUNTS ? `<button type="button" class="account-add" data-account-login>${toolIcon('phone')} ${at('login')}</button>` : ''}
         ${startup ? '' : `<details class="account-manage"><summary>${escapeHtml(at('manage', { name: label(me, r) }))}</summary>
           <div class="account-actions">
             <button type="button" data-account-rename>${toolIcon('pencil')} ${at('rename')}</button>
             <button type="button" data-account-pin>${toolIcon('lock')} ${at(me.pin ? 'changePin' : 'setPin')}</button>
             ${me.pin ? `<button type="button" data-account-nopin>${at('removePin')}</button>` : ''}
+            ${me.cloud ? `<button type="button" data-account-cloud-show>${at('cloudShow')}</button><button type="button" data-account-cloud-stop>${at('cloudStop')}</button>` : `<button type="button" data-account-cloud-start>${at('cloudStart')}</button>`}
             ${r.accounts.length > 1 ? `<button type="button" class="danger" data-account-delete>${toolIcon('bin')} ${at('delete')}</button>` : ''}
           </div></details>`}
         <div class="transfer-buttons">${startup && me.pin ? '' : `<button type="button" data-account-close>${t('btn.close')}</button>`}</div>`;
@@ -114,7 +118,25 @@ export function openAccounts(startup = false): void {
           ${nameField()}
           ${pinField('pin', 'pinOptional')}
           <p class="hint">${at('pinNote')}</p>
+          <label class="account-check"><input type="checkbox" name="cloud" checked> ${at('cloudOn')}</label>
+          <p class="hint">${at('cloudHint')}</p>
           ${formButtons('create')}</form>`;
+    } else if (step.kind === 'code') {
+      const pretty = escapeHtml(step.code);
+      body = `<form data-account-form="code">
+          <h3>${at('codeTitle')}</h3>
+          <p class="account-code" data-code>${pretty}</p>
+          <p class="hint">${at('codeText')}</p>
+          <input class="account-user" name="username" autocomplete="username" value="${escapeHtml(step.name)}" readonly aria-label="${at('name')}">
+          <input class="account-secret" type="password" name="password" autocomplete="new-password" value="${pretty}" readonly aria-label="${at('codeLabel')}">
+          <div class="transfer-buttons">
+            <button type="submit" class="primary">${at('codeSaved')}</button>
+            <button type="button" data-account-copy>${at('copy')}</button></div></form>`;
+    } else if (step.kind === 'login') {
+      body = `<form data-account-form="login">
+          <label class="account-field">${at('name')}<input name="name" maxlength="${MAX_NAME}" autocomplete="username" required></label>
+          <label class="account-field">${at('codeLabel')}<input name="code" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" required></label>
+          ${formButtons('loginGo')}</form>`;
     } else if (step.kind === 'rename') {
       body = `<form data-account-form="rename">${nameField(me.auto ? '' : me.name)}${formButtons('save')}</form>`;
     } else if (step.kind === 'newPin') {
@@ -126,9 +148,17 @@ export function openAccounts(startup = false): void {
           <button type="button" class="primary danger" data-account-delete-yes>${at('deleteYes')}</button>
           <button type="button" data-account-back>${at('cancel')}</button></div>`;
     }
+    // dopo un errore si rimette quello che era già scritto
+    const prev = dialog.querySelector<HTMLFormElement>('form');
+    const kept = prev ? Object.fromEntries([...prev.querySelectorAll<HTMLInputElement>('input:not([readonly]):not([type=checkbox])')].map((i) => [`${prev.dataset.accountForm}:${i.name}`, i.value])) : {};
     dialog.innerHTML = `<h2 id="account-title">${toolIcon('pawn')} ${at(startup ? 'who' : 'title')}</h2>
       ${body}<p class="account-error" role="alert" ${error ? '' : 'hidden'}>${escapeHtml(error)}</p>`;
-    (dialog.querySelector<HTMLElement>('form input') ?? dialog.querySelector<HTMLElement>('.account-row.in-use') ?? dialog.querySelector<HTMLElement>('button'))?.focus();
+    const form = dialog.querySelector<HTMLFormElement>('form');
+    form?.querySelectorAll<HTMLInputElement>('input').forEach((i) => {
+      const v = kept[`${form.dataset.accountForm}:${i.name}`];
+      if (v !== undefined) i.value = v;
+    });
+    (dialog.querySelector<HTMLElement>('form input:not([readonly])') ?? dialog.querySelector<HTMLElement>('form button[type=submit]') ?? dialog.querySelector<HTMLElement>('.account-row.in-use') ?? dialog.querySelector<HTMLElement>('button'))?.focus();
   };
 
   const go = (next: Step) => {
@@ -177,6 +207,26 @@ export function openAccounts(startup = false): void {
     const me = activeAccount(reg());
     if (row) needPin(row.dataset.account!, 'enter');
     else if (el.closest('[data-account-new]')) go({ kind: 'new' });
+    else if (el.closest('[data-account-login]')) go({ kind: 'login' });
+    else if (el.closest('[data-account-cloud-show]') && me.cloud) go({ kind: 'code', code: me.cloud.code, name: label(me, reg()), then: 'list' });
+    else if (el.closest('[data-account-cloud-stop]')) {
+      setAccountCloud(store(), me.id, null);
+      render();
+    } else if (el.closest('[data-account-cloud-start]')) {
+      void import('../net/cloudSave').then((m) => {
+        const code = m.newCloudCode();
+        const res = setAccountCloud(store(), me.id, { code, synced: 0, hash: '' });
+        if (res.code !== 'ok') {
+          error = errorText(res.code);
+          return render();
+        }
+        void import('./cloudSync').then((c) => c.startCloudSync());
+        go({ kind: 'code', code, name: label(me, reg()), then: 'list' });
+      });
+    } else if (el.closest('[data-account-copy]') && step.kind === 'code') {
+      const btn = el.closest<HTMLButtonElement>('[data-account-copy]')!;
+      void navigator.clipboard?.writeText(step.code).then(() => (btn.textContent = at('copied'))).catch(() => {});
+    }
     else if (el.closest('[data-account-rename]')) go({ kind: 'rename' });
     else if (el.closest('[data-account-pin]')) (me.pin ? needPin(me.id, 'changePin') : go({ kind: 'newPin' }));
     else if (el.closest('[data-account-nopin]')) needPin(me.id, 'removePin');
@@ -226,10 +276,54 @@ export function openAccounts(startup = false): void {
         // un amico che giocava già con questo nome ritrova i suoi traguardi nel nuovo account
         const friend = loadFriends()[nameKey(name)];
         const seed = friend ? { [KEYS.profile]: JSON.stringify(friend.progress) } : undefined;
-        const res = createAccount(store(), name, { pin: pin ? await makePin(pin) : undefined, seed });
-        if (res.code === 'ok') return reload();
+        const wantsCloud = (form.elements.namedItem('cloud') as HTMLInputElement | null)?.checked;
+        const code = wantsCloud ? (await import('../net/cloudSave')).newCloudCode() : '';
+        const res = createAccount(store(), name, { pin: pin ? await makePin(pin) : undefined, seed, cloud: code ? { code, synced: 0, hash: '' } : undefined });
+        // con la copia in rete si mostra prima il codice da salvare
+        if (res.code === 'ok') return code ? go({ kind: 'code', code, name: cleanName(name), then: 'reload' }) : reload();
         error = errorText(res.code);
         return render();
+      }
+      if (kind === 'code' && step.kind === 'code') {
+        // dopo l'invio del modulo il portachiavi del telefono propone di salvare nome e codice
+        if (step.then === 'reload') return reload();
+        return go({ kind: 'list' });
+      }
+      if (kind === 'login') {
+        const name = cleanName(value('name'));
+        const m = await import('../net/cloudSave');
+        if (!m.validCode(value('code'))) {
+          error = at('badCode');
+          return render();
+        }
+        const code = m.cleanCode(value('code')).match(/.{5}/g)!.join('-');
+        error = at('searching');
+        render();
+        const p = await m.downloadPayload(code).catch(() => null);
+        if (!p) {
+          error = at('notFound');
+          return render();
+        }
+        const c = await import('./cloudSync');
+        const r2 = reg();
+        const same = findByName(r2, name || p.name);
+        if (same?.cloud && m.cleanCode(same.cloud.code) === m.cleanCode(code)) {
+          // l'account c'è già su questo dispositivo: ci si entra e all'avvio arriva la copia nuova
+          const sw = same.id === r2.active ? { code: 'ok' as const } : switchAccount(store(), same.id);
+          if (sw.code === 'ok') return reload();
+          error = errorText(sw.code);
+          return render();
+        }
+        const res = createAccount(store(), name || p.name, { pin: p.pin, seed: p.data, cloud: { code, synced: p.saved, hash: c.payloadHash(p) } });
+        if (res.code !== 'ok') {
+          error = errorText(res.code);
+          return render();
+        }
+        c.applyPayload(store(), p);
+        // su un dispositivo nuovo l'account "senza nome" creato da solo e mai usato non serve più
+        const old = r2.accounts.find((x) => x.id === r2.active);
+        if (old?.auto && !old.cloud && !readBundle(store(), old.id)?.[KEYS.profile]) removeAccount(store(), old.id);
+        return reload();
       }
       if (kind === 'rename') {
         const res = renameAccount(store(), r.active, value('name'));
@@ -293,6 +387,15 @@ export function mountAccountBar(): void {
     <span class="account-face" style="--c:${escapeHtml(look.color)}" aria-hidden="true">${characterImg(characterDef(look.character).id)}</span>
     <span class="account-chip-name">${escapeHtml(name)}</span><small>${at(r && r.accounts.length > 1 ? 'switch' : 'add')}</small></button>`;
   bar.querySelector('button')!.addEventListener('click', () => openAccounts());
+  try {
+    if (sessionStorage.getItem('sdrogopoli-account-arrivato')) {
+      sessionStorage.removeItem('sdrogopoli-account-arrivato');
+      bar.insertAdjacentHTML('beforeend', `<p class="account-pulled" role="status">${at('pulled')}</p>`);
+    }
+  } catch {
+    /* ignora */
+  }
+  if (a?.cloud) void import('./cloudSync').then((m) => m.startCloudSync());
   // all'avvio, se sul dispositivo giocano più persone: "Chi gioca?" (una volta per scheda)
   if (!askedWho) {
     askedWho = true;

@@ -14,6 +14,11 @@ on:
       - 'scripts/versione.ts'
       - 'scripts/scrivi-versione.ts'
   workflow_dispatch:
+  # A volte GitHub non trova un Mac libero e annulla la build dopo 15 minuti ("not acquired"):
+  # allora la release resta vecchia e le app non vedono l'aggiornamento. Ogni 2 ore si controlla
+  # se la release è indietro rispetto a main e, solo in quel caso, si ricostruisce.
+  schedule:
+    - cron: '17 */2 * * *'
 
 permissions:
   # scrivere la release "mac-latest" da cui l'app scarica gli aggiornamenti
@@ -21,10 +26,29 @@ permissions:
 
 concurrency:
   group: mac-${{ github.ref }}
-  cancel-in-progress: true
+  # su main una build già partita non si annulla (si mette in coda): sennò la release potrebbe non arrivare mai
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Controllo veloce su Linux: serve la build? Sempre, tranne nel giro programmato quando la
+  # release "mac-latest" è già di questo commit.
+  serve:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.c.outputs.build }}
+    steps:
+      - id: c
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          if [ "$EVENTO" != "schedule" ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          pubblicato=$(curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/mac-latest/versione.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).sha)}catch{console.log("")}})' || true)
+          echo "release: $pubblicato  main: $GITHUB_SHA"
+          if [ "$pubblicato" = "$GITHUB_SHA" ]; then echo "build=false" >> "$GITHUB_OUTPUT"; else echo "build=true" >> "$GITHUB_OUTPUT"; fi
+
   mac:
+    needs: serve
+    if: needs.serve.outputs.build == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
     steps:

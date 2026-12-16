@@ -360,7 +360,7 @@ export function renderPlayers(state: GameState, privateSeat: number | null = nul
         })
         .join('');
       const active = p.id === state.current && state.phase !== 'gameOver';
-      const where = p.bankrupt ? t('player.bankrupt') : p.inJail ? `${toolIcon('lock')} ${t('player.inJail')}` : `${toolIcon('pin')} ${escapeHtml(spaceName(board.spaces[p.position].id))}`;
+      const where = p.left ? t('player.left') : p.bankrupt ? t('player.bankrupt') : p.inJail ? `${toolIcon('lock')} ${t('player.inJail')}` : `${toolIcon('pin')} ${escapeHtml(spaceName(board.spaces[p.position].id))}`;
       return `
         <div class="player ${active ? 'active' : ''} ${p.bankrupt ? 'out' : ''}" data-seat="${p.id}" style="--c:${playerColor(p)}">
           <div class="player-head">

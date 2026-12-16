@@ -5,7 +5,7 @@ import type { Appearance, GameState } from '../engine';
 import type { Member } from '../net/protocol';
 import type { Transport } from '../net/transport';
 import { BroadcastTransport } from '../net/broadcast';
-import { MAX_SEATS } from '../net/host';
+import { MAX_SEATS } from '../net/protocol';
 import { BOARDS, DEFAULT_BOARD } from '../data';
 import { CHARACTERS, characterDef, characterImg } from './characters';
 import { escapeHtml } from './view';
@@ -76,6 +76,8 @@ export interface LobbyView {
   ready: boolean;
   // messaggio in evidenza (errori, tavolo chiuso, attesa lunga)
   status: string;
+  // ospite: nome e personaggio li ha scelti chi ha creato il tavolo
+  locked?: boolean;
 }
 
 export interface LobbyHandlers {
@@ -85,6 +87,8 @@ export interface LobbyHandlers {
   onReady: (ready: boolean) => void;
   onStart: (maxRounds: number | null, limitSeconds: number | null) => void;
   onLeave: () => void;
+  // chi ha creato il tavolo apre la scheda di un ospite (nome, personaggio, togli)
+  onEditMember?: (id: string) => void;
 }
 
 export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers): void {
@@ -162,6 +166,7 @@ export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers)
     } else if (b.hasAttribute('data-share')) {
       void navigator.share({ title: 'Gioco Folle!', text: t('lobby.shareText', { code: view.code }), url: link }).catch(() => {});
     } else if (b.dataset.computers) h.onComputers(Number(b.dataset.computers));
+    else if (b.dataset.memberEdit) h.onEditMember?.(b.dataset.memberEdit);
     else if (b.hasAttribute('data-ready')) h.onReady(b.getAttribute('aria-pressed') !== 'true');
     else if (b.hasAttribute('data-lobby-start')) {
       const rounds = main.querySelector<HTMLSelectElement>('[data-lobby-rounds]')?.value;
@@ -184,12 +189,22 @@ export function updateLobby(app: HTMLElement, view: LobbyView): void {
           const you = m.id === view.meId;
           return `<li style="--c:${escapeHtml(m.look?.color ?? 'var(--line)')}"><span class="member-emoji" aria-hidden="true">${characterImg(def.id)}</span>
             <span class="member-name">${escapeHtml(m.name)}${you ? ` <small>(${t('lobby.youShort')})</small>` : ''}</span>
-            <span class="member-state">${m.host ? `${toolIcon('cube')} ${t('lobby.isHost')}` : m.ready ? `${t('lobby.ready')}` : `${t('lobby.notReady')}`}</span></li>`;
+            <span class="member-state">${m.host ? `${toolIcon('cube')} ${t('lobby.isHost')}` : m.ready ? `${t('lobby.ready')}` : `${t('lobby.notReady')}`}</span>${view.role === 'host' && !m.host ? `<button type="button" class="member-edit" data-member-edit="${escapeHtml(m.id)}" aria-label="${escapeHtml(t('seats.edit', { name: m.name }))}">${toolIcon('settings')}</button>` : ''}</li>`;
         })
         .join('')}
       ${Array.from({ length: view.computers }, (_, c) => `<li class="member-bot"><span class="member-emoji" aria-hidden="true">${toolIcon('bot')}</span><span class="member-name">Computer ${c + 1}</span><span class="member-state">${t('lobby.botPlays')}</span></li>`).join('')}
     </ul>`
     : `<p class="lobby-wait">${t('lobby.connecting')}</p>`;
+  // nome e personaggio scelti da chi ha creato il tavolo: l'ospite li vede ma non li cambia
+  if (view.role === 'guest') {
+    const me = app.querySelector<HTMLInputElement>('[data-lobby-name]');
+    if (me && view.locked) me.value = view.name;
+    if (me) me.disabled = !!view.locked;
+    app.querySelectorAll<HTMLButtonElement>('[data-lobby-character]').forEach((b) => {
+      b.disabled = !!view.locked;
+      if (view.locked) b.setAttribute('aria-checked', String(b.dataset.lobbyCharacter === view.look.character));
+    });
+  }
   const controls = app.querySelector('[data-lobby-controls]')!;
   const seats = view.members.length + view.computers;
   // le scelte fatte restano anche quando l'elenco si aggiorna
@@ -222,7 +237,7 @@ export function updateLobby(app: HTMLElement, view: LobbyView): void {
     controls.innerHTML = view.connected
       ? `<p class="hint">${t('online.board')}: <strong>${escapeHtml(boardTitle(selectedBoard))}</strong></p>
          <button type="button" class="${view.ready ? '' : 'primary'}" data-ready aria-pressed="${view.ready}">${view.ready ? `${t('lobby.readyUndo')}` : t('lobby.imReady')}</button>
-         <p class="hint">${view.ready ? t('lobby.waitHost') : t('lobby.readyHint')}</p>`
+         <p class="hint">${view.ready ? t('lobby.waitHost') : t('lobby.readyHint')}</p>${view.locked ? `<p class="hint">${t('lobby.byHost')}</p>` : ''}`
       : '';
   }
   app.querySelector('[data-lobby-status]')!.textContent = view.status;

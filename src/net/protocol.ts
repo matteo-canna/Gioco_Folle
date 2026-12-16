@@ -8,6 +8,9 @@ import type { PrivateSeatView, VersionVerdict } from '../contracts/cycle3';
 // 2: registro e motivi dei rifiuti come frasi da tradurre (chiave e valori)
 export const PROTOCOL_VERSION = 2;
 
+// posti al tavolo online
+export const MAX_SEATS = 8;
+
 // Tempo massimo per rispondere alla proposta di rivincita: chi non risponde passa al computer.
 export const REMATCH_TIMEOUT_MS = 30_000;
 
@@ -18,6 +21,8 @@ export interface Member {
   look: Appearance | null;
   ready: boolean;
   host: boolean;
+  // nome e personaggio scelti da chi ha creato il tavolo: l'ospite non li cambia più
+  byHost?: boolean;
 }
 
 // Da un ospite all'oste.

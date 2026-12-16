@@ -176,6 +176,16 @@ export function mountPhones(app: HTMLElement, ctx: GameContext): void {
     listening = true;
     // prima che la schermata iniziale legga il modulo: quale riga diventerà quale posto
     app.addEventListener('submit', (e) => onSubmit(e.target as HTMLFormElement), true);
+    // il giocatore uno toglie il posto di un telefono, o ne cambia il personaggio (setup.ts)
+    app.addEventListener('seat-kick', (e) => {
+      const peer = (e as CustomEvent<string>).detail;
+      link?.room?.kick(peer);
+    });
+    app.addEventListener('seat-look', (e) => {
+      const i = (e as CustomEvent<number>).detail;
+      const peer = [...(link?.rows ?? [])].find(([, row]) => row === i)?.[0];
+      if (peer) link?.room?.editMember(peer, { look: setupLooks[i] });
+    });
   }
   if (open) ensureLink();
   if (link?.room) syncRows(link.room.members);
@@ -265,8 +275,15 @@ function fillRow(f: HTMLFormElement, i: number, m: Member): void {
   const look: Appearance | null = m.look;
   if (look) setupLooks[i] = { ...look, color: setupLooks[i].color };
   row.dataset.phone = m.id;
-  input.readOnly = true;
-  input.value = m.name.slice(0, 16);
+  // il nome lo può cambiare anche chi sta allo schermo: il telefono riceve quello nuovo
+  if (document.activeElement !== input) input.value = m.name.slice(0, 16);
+  if (!input.dataset.phoneEdit) {
+    input.dataset.phoneEdit = '1';
+    input.addEventListener('change', () => {
+      const peer = row.dataset.phone;
+      if (peer && input.value.trim()) link?.room?.editMember(peer, { name: input.value.trim() });
+    });
+  }
   if (select) {
     select.value = 'human';
     select.disabled = true;
@@ -282,7 +299,6 @@ function releaseRow(f: HTMLFormElement, i: number): void {
   if (!row) return;
   const input = row.querySelector<HTMLInputElement>(`input[name=p${i}]`)!;
   delete row.dataset.phone;
-  input.readOnly = false;
   input.value = '';
   const select = row.querySelector<HTMLSelectElement>(`select[name=t${i}]`);
   if (select) select.disabled = false;
@@ -423,7 +439,7 @@ function injectStyle(): void {
 .phone-qr-privacy summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .phone-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 999px;
   font-size: .78rem; font-weight: 700; background: #faf4e6; color: #17402c; white-space: nowrap; }
-.setup-row[data-phone] input[readonly] { opacity: 1; font-weight: 700; }
+.setup-row[data-phone] input { font-weight: 700; }
 @media (min-width: 901px) {
   .phone-qr.open:not(.in-game) { width: 236px; }
   .phone-qr.open:not(.in-game) .phone-qr-code { width: 150px; }

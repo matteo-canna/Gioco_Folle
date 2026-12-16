@@ -436,6 +436,7 @@ export function renderSetup(
                       <option value="human" ${i === 0 ? 'selected' : ''}>${t('setup.person')}</option>
                       ${BOT_LEVELS.map((l) => `<option value="${l.id}" ${i > 0 && l.id === 'normale' ? 'selected' : ''}>${t(`setup.computer.${l.id}` as MsgKey)}</option>`).join('')}
                     </select>
+                    <button type="button" class="seat-remove" data-remove-seat="${i}" aria-label="${t('setup.removeSeat', { n: i + 1 })}">${toolIcon('close')}</button>
                   </div>
                 </div></div>`;
             }).join('')}
@@ -906,6 +907,8 @@ export function renderSetup(
     onChange: (i) => {
       refreshSeat(i);
       syncSummary();
+      // un posto preso da un telefono (phones.ts): il telefono riceve il personaggio nuovo
+      form.dispatchEvent(new CustomEvent('seat-look', { bubbles: true, detail: i }));
     },
   });
   // posti visibili e pulsante "Aggiungi giocatore" in base al limite (8, o 12 in demo)
@@ -1099,6 +1102,22 @@ export function renderSetup(
     if (b.hasAttribute('data-board-editor')) {
       // l'editor arriva in un pezzo di codice a parte, solo quando serve
       void import('./boardEditor').then((m) => m.openBoardEditor(currentBoard(), (id) => chooseBoard(id ?? currentBoard())));
+    } else if (b.dataset.removeSeat) {
+      // il giocatore uno toglie un posto: si svuota e, se ne restano almeno due, sparisce
+      const i = Number(b.dataset.removeSeat);
+      const row = b.closest<HTMLElement>('.setup-row')!;
+      // posto di un telefono: il telefono esce dal tavolo (phones.ts)
+      if (row.dataset.phone) form.dispatchEvent(new CustomEvent('seat-kick', { bubbles: true, detail: row.dataset.phone }));
+      const input = row.querySelector<HTMLInputElement>(`input[name=p${i}]`)!;
+      input.value = '';
+      const select = row.querySelector<HTMLSelectElement>(`select[name=t${i}]`);
+      if (select) select.value = i === 0 ? 'human' : 'normale';
+      if (visibleSeats().length > 2) row.hidden = true;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      refreshSeat(i);
+      syncSeats();
+      showDuration();
+      form.querySelector<HTMLElement>('[data-add-seat]:not([hidden])')?.focus();
     } else if (b.hasAttribute('data-add-seat')) {
       // mostra il prossimo posto nascosto e porta lì il cursore
       const row = form.querySelector<HTMLElement>('.setup-row[hidden]');

@@ -7,6 +7,7 @@ Prototipo giocabile nel browser, completamente gratuito (niente server, pubblici
 
 ## Stato attuale (15 dicembre 2026)
 - Versione: **cresce da sola** a ogni unione su `main` (`0.2.<numero dei commit di main>`, es. 0.2.120; vedi `scripts/versione.ts`), uguale per sito e app per Mac. Si cambiano a mano solo i primi due numeri, in `package.json`, per i salti grandi. Le versioni 0.2.1–0.2.3 erano le PR #106, #107 e #108 di Codex.
+- **App per Mac si aggiorna da sola all'avvio** (16 dicembre): nella schermata di caricamento controlla la release `mac-latest`; se c'è una versione nuova la scarica (barra con MB e %), la installa e si riapre. Offline o rete lenta (>9 s): si gioca subito. Da DMG o cartella in sola lettura resta l'avviso "Aggiorna ora". Sito: un service worker nuovo trovato durante il caricamento si attiva da solo.
 - Provato da Matteo il 15 dicembre: partita con **più telefoni veri** collegati con il QR, funziona tutto; **app per Mac** funziona correttamente.
 - Interfaccia da telefono sistemata (PR #111: pulsanti delle decisioni sempre visibili, testata del turno compatta, nomi delle caselle in sillabe).
 - Prossimo: il **giro finale di rifinitura grafica** di Codex (ciclo 4: rifiniture, regia degli eventi, finestra della carta, 20 pedine da vicino, stile senza valori sparsi), che parte da main dopo la PR #111.

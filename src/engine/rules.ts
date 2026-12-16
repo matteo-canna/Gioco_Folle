@@ -1,9 +1,10 @@
 // Regole di gioco: ogni azione produce un nuovo stato senza modificare quello precedente.
 import { rollDice } from './dice';
 import { deckCards, findCard, gameCards } from './cards';
-import { BANKER_TIP, defaultRules, emptyStats, shuffle, withRng, EVENT_IDS, FOUNTAIN_FACTOR, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, LOAN_MAX, WEALTH_TAX_EVERY, WEALTH_TAX_RATE, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId, MARKET_IDS, MARKET_PAY, MAX_JAIL_ATTEMPTS, SPRINT_FACES, UPKEEP_PER_HOUSE, WHEEL_EVERY, type EventId, type GameContext, type GroupEvent, type MarketId, type PendingMortgage, type SprintFace, type GameState, type Player, type PlayerStats, type TradeOffer, type TradeSide } from './state';
+import { BANKER_TIP, defaultRules, emptyStats, shuffle, withRng, EVENT_IDS, FOUNTAIN_FACTOR, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, LOAN_MAX, WEALTH_TAX_EVERY, WEALTH_TAX_RATE, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type LandmarkId, MARKET_IDS, MARKET_PAY, MAX_JAIL_ATTEMPTS, SPRINT_FACES, UPKEEP_PER_HOUSE, WHEEL_EVERY, type EventId, type GameContext, type GroupEvent, type MarketId, type PendingMortgage, type SprintFace, type GameState, type Player, type PlayerStats, type Appearance, type BotProfile, type TradeOffer, type TradeSide } from './state';
 import { SECRET_GOAL_BONUS, secretGoalMet } from './secretGoals';
 import { cityRules, usesCityRules } from './cityHooks';
+import { isSeatAction, seatRules } from './seatHooks';
 import { heroBuildCost, heroBuyPrice, heroJailFine, heroLoanInterest, heroRentAdjust, heroSalaryBonus, heroTaxAmount } from './heroes';
 import type { BoardData, Card, CardEffect, DeckId, PropertySpace, Space } from './types';
 import { format, type MsgKey, type Params } from '../i18n';
@@ -41,7 +42,11 @@ export type Action =
   | { type: 'chooseMortgage'; spaceId: string; redeem: boolean }
   // progetti cittadini e catene di conseguenze (regole facoltative della campagna)
   | { type: 'contributeProject'; projectId: string; amount: number }
-  | { type: 'chooseChain'; chainId: string; option: 'a' | 'b' };
+  | { type: 'chooseChain'; chainId: string; option: 'a' | 'b' }
+  // mosse di chi tiene la partita (seatRules.ts): nome, personaggio, persona o computer di un posto;
+  // togliere un giocatore (le sue proprietà tornano libere alla banca)
+  | { type: 'editPlayer'; playerId: number; name?: string; appearance?: Appearance; isBot?: boolean; bot?: BotProfile }
+  | { type: 'removePlayer'; playerId: number };
 
 export const MIN_BID = 10;
 // controproposte per trattativa: chi riceve ne fa una, chi ha proposto può rispondere con un'altra
@@ -1538,7 +1543,7 @@ export function applyAction(state: GameState, action: Action, gameCtx: GameConte
   const city = usesCityRules(state.rules) ? cityRules() : null;
   if (usesCityRules(state.rules) && !city) throw new RuleError('err.notNow');
   // con uno scambio in sospeso si può solo accettare o rifiutare
-  if (state.trade && action.type !== 'acceptTrade' && action.type !== 'rejectTrade' && action.type !== 'counterTrade') {
+  if (state.trade && action.type !== 'acceptTrade' && action.type !== 'rejectTrade' && action.type !== 'counterTrade' && !isSeatAction(action)) {
     throw new RuleError('err.answerTradeFirst');
   }
   const next = structuredClone(state);
@@ -1585,6 +1590,13 @@ export function applyAction(state: GameState, action: Action, gameCtx: GameConte
       if (!city) throw new RuleError('err.notNow');
       city.apply(next, action, ctx);
       break;
+    case 'editPlayer':
+    case 'removePlayer': {
+      const seats = seatRules();
+      if (!seats) throw new RuleError('err.notNow');
+      seats.apply(next, action, ctx, { log, stat, nextPlayer, recordHistory });
+      break;
+    }
   }
   if (city) city.after(state, next, action, ctx);
   // obiettivi della partita: si controllano dopo ogni mossa, ma non a metà di un'asta, di uno scambio o di una scelta d'ipoteca

@@ -20,6 +20,8 @@ export interface Player {
   // carte "esci gratis" possedute (id delle carte)
   jailCards: string[];
   bankrupt: boolean;
+  // tolto dalla partita da chi la tiene (seatRules.ts): conta come fallito, ma non lo è
+  left?: boolean;
   // true se il giocatore è controllato dal computer
   isBot: boolean;
   // aspetto della pedina scelto all'inizio (solo grafica: il motore lo conserva e basta)

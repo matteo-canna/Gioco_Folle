@@ -1,9 +1,9 @@
 // L'oste: raccoglie chi entra al tavolo, avvia la partita, controlla che ogni mossa arrivi da chi
 // deve giocare e manda lo stato a tutti. Muove il computer per i posti dei computer, per chi si è
 // scollegato e per chi ha lasciato scadere il tempo della mossa.
-import { actingPlayer, applyAction, BOT_STYLES, chooseBotAction, createGame, openRound, RuleError, type Action, type Appearance, type BoardData, type GameContext, type GameRules, type GameState, type PlayerSetup } from '../engine';
+import { actingPlayer, applyAction, isSeatAction, type SeatAction, BOT_STYLES, chooseBotAction, createGame, openRound, RuleError, type Action, type Appearance, type BoardData, type GameContext, type GameRules, type GameState, type PlayerSetup } from '../engine';
 import { DEFAULT_BOARD } from '../data/boards';
-import { PROTOCOL_VERSION, REMATCH_TIMEOUT_MS, type Member, type NetMessage } from './protocol';
+import { MAX_SEATS, PROTOCOL_VERSION, REMATCH_TIMEOUT_MS, type Member, type NetMessage } from './protocol';
 import { cleanLook, cleanName, cleanRematchReply, uniqueColors } from './sanitize';
 import { FLOOD_BURST, FLOOD_EVERY_MS, RateLimiter, SAY_BURST, SAY_EVERY_MS, SAY_GAP_MS, sayText } from './chat';
 import type { Transport } from './transport';
@@ -19,7 +19,7 @@ function why(m: Message): { reason: string; key: Message['k']; p?: Message['p'] 
   return { reason: format('it', m.k, m.p), key: m.k, p: m.p };
 }
 
-export const MAX_SEATS = 8;
+export { MAX_SEATS };
 
 // Quello che serve per riprendere il tavolo dopo aver ricaricato la pagina.
 export interface HostSnapshot {
@@ -68,6 +68,8 @@ export class HostRoom {
   dropped = 0;
   // conferme, doppioni e chi guarda soltanto (continuity.ts)
   private seqs = new SeqWindow();
+  // chiavi dei dispositivi tolti dal tavolo da chi l'ha creato: non rientrano
+  private banned = new Set<string>();
   private watchers = new Set<string>();
   // Partita sullo stesso schermo con i telefoni come telecomandi (QR): i posti dei telefoni li
   // giocano i telefoni, tutti gli altri posti di persone li gioca questo schermo (anche quelli di
@@ -107,6 +109,34 @@ export class HostRoom {
   setHostProfile(name: string, look: Appearance | null): void {
     this.members[0] = { ...this.members[0], name: cleanName(name, t('online.hostName')), look };
     this.publishLobby();
+  }
+
+  // Chi ha creato il tavolo cambia nome o personaggio di un ospite prima dell'inizio.
+  editMember(id: string, change: { name?: string; look?: Appearance | null }): boolean {
+    const i = this.members.findIndex((m) => m.id === id);
+    const m = this.members[i];
+    if (!m || this.started) return false;
+    if (m.host) {
+      this.setHostProfile(change.name ?? m.name, change.look !== undefined ? change.look : m.look);
+      return true;
+    }
+    if (change.name !== undefined) m.name = cleanName(change.name, m.name);
+    if (change.look !== undefined) m.look = change.look ? cleanLook(change.look, i) : m.look;
+    m.byHost = true;
+    this.publishLobby();
+    return true;
+  }
+
+  // Chi ha creato il tavolo toglie un ospite prima dell'inizio: il dispositivo esce e non rientra.
+  kick(id: string): boolean {
+    const m = this.members.find((x) => x.id === id);
+    if (!m || m.host || this.started) return false;
+    const key = this.keyOfPeer.get(id);
+    if (key !== undefined) this.banned.add(key);
+    this.transport.send({ t: 'bye', ...why({ k: 'net.removed' }) }, id);
+    this.members = this.members.filter((x) => x !== m);
+    this.publishLobby();
+    return true;
   }
 
   private publishLobby(): void {
@@ -224,6 +254,13 @@ export class HostRoom {
         return;
       }
       if (typeof msg.key === 'string' && msg.key) this.keyOfPeer.set(from, msg.key.slice(0, 40));
+      const key = this.keyOfPeer.get(from);
+      if (key !== undefined && this.banned.has(key)) {
+        // prima un elenco vuoto (così l'ospite sa chi è l'oste e ascolta il saluto), poi il saluto
+        this.transport.send({ t: 'lobby', members: [], computers: 0 }, from);
+        this.transport.send({ t: 'bye', ...why({ k: 'net.removed' }) }, from);
+        return;
+      }
       if (!this.started) {
         const known = this.members.find((m) => m.id === from);
         if (!known) {
@@ -252,7 +289,9 @@ export class HostRoom {
       const m = this.members.find((x) => x.id === from);
       if (!m || this.started) return;
       const i = this.members.indexOf(m);
-      Object.assign(m, { ready: !!msg.ready, name: cleanName(msg.name, m.name), look: msg.look ? cleanLook(msg.look, i) : m.look });
+      m.ready = !!msg.ready;
+      // nome e personaggio decisi da chi ha creato il tavolo restano quelli
+      if (!m.byHost) Object.assign(m, { name: cleanName(msg.name, m.name), look: msg.look ? cleanLook(msg.look, i) : m.look });
       this.publishLobby();
       return;
     }
@@ -291,7 +330,7 @@ export class HostRoom {
       }
       this.seqs.markAction(from, msg.seq);
       const seat = this.seats.get(from);
-      const result: Message | null = seat === undefined ? { k: 'net.watching' } : this.tryApply(seat, msg.action, true);
+      const result: Message | null = seat === undefined ? { k: 'net.watching' } : isSeatAction(msg.action) ? { k: 'net.notYourTurn' } : this.tryApply(seat, msg.action, true);
       if (result) this.transport.send({ t: 'rejected', seq: msg.seq, ...why(result) }, from);
     }
   }
@@ -409,6 +448,44 @@ export class HostRoom {
   act(action: Action): Message | null {
     if (!this.state) return { k: 'net.notStarted' };
     return this.tryApply(this.screenSeat(), action, true);
+  }
+
+  // Mossa di chi tiene la partita (nome, personaggio, persona o computer, togliere un giocatore):
+  // solo da questo schermo, in qualunque momento. Chi giocava quel posto da un altro dispositivo,
+  // se il posto passa al computer o esce dalla partita, da lì in poi guarda soltanto.
+  admin(action: SeatAction): Message | null {
+    const prev = this.state;
+    if (!prev) return { k: 'net.notStarted' };
+    if (prev.phase === 'gameOver') return { k: 'err.gameOver' };
+    const seat = action.playerId;
+    // online il posto di chi ha creato il tavolo resta suo
+    const leaves = action.type === 'removePlayer' || action.isBot === true;
+    if (!this.phoneSeats && seat === this.hostSeat && leaves) return { k: 'err.notNow' };
+    let next: GameState;
+    try {
+      next = applyAction(prev, action, this.ctx);
+    } catch (e) {
+      return e instanceof RuleError ? { k: e.key, p: e.params } : { k: 'net.badMove' };
+    }
+    this.state = next;
+    this.moves++;
+    this.lastMoveAt = this.now();
+    this.away.delete(seat);
+    if (leaves) {
+      for (const [peer, s] of [...this.seats]) {
+        if (s !== seat) continue;
+        this.seats.delete(peer);
+        this.watchers.add(peer);
+        this.transport.send({ t: 'welcome', seat: null, boardId: this.boardId }, peer);
+      }
+      for (const [k, s] of [...this.seatOfKey]) if (s === seat) this.seatOfKey.delete(k);
+      this.phoneSeats?.delete(seat);
+    }
+    if (this.phoneSeats) this.hostSeat = this.firstLocalSeat(next);
+    this.broadcastState(action);
+    this.publishPresence();
+    this.onChange?.(prev, next, action);
+    return null;
   }
 
   // Applica la mossa se tocca a quel posto. Restituisce il motivo del rifiuto, o null.

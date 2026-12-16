@@ -518,3 +518,6 @@
 /* testo delle regole in un solo blocco: i numeri dentro la frase non vanno a capo da soli */
 .rules-group label.check { display: block; position: relative; padding-left: 30px; }
 .rules-group label.check > input[type=checkbox] { position: absolute; left: 0; top: 0; margin-top: 2px; }
+.member-edit { min-width: 44px; min-height: 44px; padding: 6px; margin-left: auto; }
+.seat-remove { min-width: 40px; min-height: 40px; padding: 6px; border-radius: 50%; background: transparent; border: 1px solid var(--line); color: var(--ink-soft, inherit); box-shadow: none; }
+.seat-remove:hover { border-color: var(--danger, #b3261e); color: var(--danger, #b3261e); }

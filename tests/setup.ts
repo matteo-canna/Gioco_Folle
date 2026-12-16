@@ -9,6 +9,7 @@ setBoard('citta');
 // Regole della campagna (progetti e catene): nel gioco si caricano a parte con ensureCityRules(),
 // nelle prove subito.
 import '../src/engine/cityRules';
+import '../src/engine/seatRules';
 
 // Inglese e spagnolo: nel gioco arrivano a parte (loadLang), nelle prove sono pronti da subito.
 import { loadLang } from '../src/i18n';

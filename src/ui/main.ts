@@ -15,7 +15,7 @@ import { toolIcon, type ToolIconName } from './mapTools';
 // e "Annulla" (session.ts), turni del computer (bots.ts), suoni (sounds.ts), preferenze (prefs.ts).
 import './style.css';
 import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard } from '../data';
-import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
+import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type SeatAction, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
 import { boardParts, escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
 import type { CameraMode } from './three/camera';
@@ -44,10 +44,11 @@ import { reportUrl } from './report';
 import { compactNews, logToText } from './logText';
 import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, listSlots, parseSaveText, saveSlot } from './slots';
 import { cleanCode, codeFromHash, openTransport, renderLobby, renderOnlineRematch, tableCode, updateLobby, type LobbyView } from './online';
-import { HostRoom, type HostSnapshot } from '../net/host';
+// il tavolo online (oste e ospite) si scarica solo quando serve
+import type { HostRoom, HostSnapshot } from '../net/host';
 import { QUICK_SAYS, sayText } from '../net/chat';
 import { turnServers } from '../net/turn';
-import { GuestRoom } from '../net/guest';
+import type { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
 import { changesBetween } from './ledgerLines';
 import { showBeatSeals, clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
@@ -234,12 +235,16 @@ async function restoreFromResume(): Promise<void> {
 
 function lobbyView(): LobbyView {
   const o = online!;
+  const meId = o.role === 'host' ? 'oste' : o.room.myId;
+  const me = o.room.members.find((m) => m.id === meId);
+  const locked = o.role === 'guest' && !!me?.byHost;
   return {
     role: o.role,
     code: o.code,
-    meId: o.role === 'host' ? 'oste' : o.room.myId,
-    name: onlineName,
-    look: onlineLook,
+    meId,
+    locked,
+    name: locked ? me!.name : onlineName,
+    look: locked ? (me!.look ?? onlineLook) : onlineLook,
     members: o.room.members,
     computers: o.room.computers,
     boardId: o.room.boardId,
@@ -286,6 +291,18 @@ function showLobby(): void {
       online.room.start({ maxRounds, seatBonus: SEAT_BONUS }, randomSeed());
     },
     onLeave: leaveTable,
+    onEditMember: (id) => {
+      if (online?.role !== 'host') return;
+      const room = online.room;
+      const m = room.members.find((x) => x.id === id);
+      if (!m) return;
+      void import('./seatAdmin').then((mod) =>
+        mod.openMemberEditor(m, {
+          save: (name, look) => room.editMember(id, { name, look }),
+          kick: () => room.kick(id),
+        }),
+      );
+    },
   });
   app.querySelector<HTMLInputElement>('[data-lobby-name]')?.focus();
 }
@@ -438,7 +455,10 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
   error = '';
   const name = onlineName || (role === 'host' ? t('online.hostName') : t('online.guestName'));
   let transport;
+  let net;
   try {
+    // prima il codice del tavolo, poi il canale: così chi entra subito non si perde nessun messaggio
+    net = await (role === 'host' ? import('../net/host') : import('../net/guest'));
     transport = await openTransport(code);
   } catch {
     lobbyStatus = t('online.cannotOpen');
@@ -449,7 +469,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     return;
   }
   if (role === 'host') {
-    const room = new HostRoom(transport, ctx, name, onlineLook, () => Date.now(), currentBoard());
+    const room = new (net as typeof import('../net/host')).HostRoom(transport, ctx, name, onlineLook, () => Date.now(), currentBoard());
     online = { role, room, code };
     room.onLobby = () => render();
     room.onChange = onTableChange;
@@ -464,7 +484,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
       return;
     }
   } else {
-    const room = new GuestRoom(transport, name, onlineLook, guestKey());
+    const room = new (net as typeof import('../net/guest')).GuestRoom(transport, name, onlineLook, guestKey());
     online = { role, room, code };
     room.onLobby = () => render();
     room.onChange = onTableChange;
@@ -1329,6 +1349,7 @@ function gameShell(stage: string, mode: ViewMode): string {
           <button data-action="exportGame">${t('save.export', { ext: FILE_EXT })}</button>
           <p class="slot-msg" role="status" aria-live="polite"></p>
         </details>`}
+        ${!online || online.role === 'host' ? `<button class="link" data-action="manageSeats">${toolIcon('pawn')} ${t('seats.manage')}</button>` : ''}
         <button class="link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
         <a class="report-link" data-report href="#" target="_blank" rel="noopener">${t('report.link')}</a>
       </aside>
@@ -1546,6 +1567,29 @@ function act(action: Action): void {
   render();
 }
 
+// Mossa del "giocatore uno" sui posti (seatAdmin.ts): online la applica il tavolo, qui la sessione.
+// Restituisce il testo dell'errore, o null.
+function seatAction(action: SeatAction): string | null {
+  const before = session.state;
+  if (!before || online?.role === 'guest') return t('err.notNow');
+  if (online) {
+    const reason = online.room.admin(action);
+    return reason ? t(reason.k, reason.p) : null;
+  }
+  try {
+    const prev = session.apply(action);
+    error = '';
+    newsFrom = before.eventCount ?? 0;
+    afterMove(prev, session.state!, action, true);
+  } catch (e) {
+    if (e instanceof RuleError) return t(e.key, e.params);
+    throw e;
+  }
+  persist();
+  render();
+  return null;
+}
+
 // Il posto di chi gioca su questo dispositivo, se c'è una sola persona al tavolo.
 function soleHuman(s: GameState): number | null {
   const people = s.players.filter((p) => !p.isBot);
@@ -1568,6 +1612,8 @@ function mySeats(s: GameState): number[] {
 let newGoals: { icon: ToolIconName; title: string; prize: string }[] = [];
 function checkGoals(state: GameState): void {
   newGoals = [];
+  // con un giocatore tolto a mano la partita non conta per traguardi e carriera
+  if (state.players.some((p) => p.left)) return;
   const presetId = loadPreset();
   const seats = mySeats(state);
   // alla prima partita finita il padrone del dispositivo è chi gioca al primo posto da persona
@@ -2079,6 +2125,17 @@ app.addEventListener('click', (e) => {
     }
     case 'phonesQr':
       return phones?.showGameQr(online?.code ?? '');
+    case 'manageSeats':
+      void import('./seatAdmin').then((m) =>
+        m.openSeatsPanel({
+          state: () => session.state,
+          // online il posto di chi ha creato il tavolo resta una persona e resta in gioco
+          limits: (seat) => (online?.role === 'host' && !online.room.phoneSeats && seat === online.room.hostSeat ? { control: false, remove: false } : { control: true, remove: true }),
+          mine: online ? mySeat() : soleHuman(state),
+          apply: seatAction,
+        }),
+      );
+      return;
     case 'toggleSays':
       saysOpen = !saysOpen;
       return render();

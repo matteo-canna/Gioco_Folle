@@ -1,6 +1,6 @@
 // Partita in corso: stato attuale, stato iniziale con il registro delle azioni e "Annulla".
 // Non tocca la pagina: l'interfaccia chiama questi metodi e poi ridisegna.
-import { actingPlayer, applyAction, ensureCityRules, usesCityRules, fileBoard, fileBoardData, isUndoable, newSave, raiseMoney, readSave, SAVE_VERSION, type Action, type GameRules, type PlayerSetup, type SaveFile, type GameContext, type GameState } from '../engine';
+import { actingPlayer, applyAction, ensureCityRules, ensureSeatRules, isSeatAction, usesCityRules, fileBoard, fileBoardData, isUndoable, newSave, raiseMoney, readSave, SAVE_VERSION, type Action, type GameRules, type PlayerSetup, type SaveFile, type GameContext, type GameState } from '../engine';
 import { board, boardChoice, cards, currentBoard, currentChoice, setBoard } from '../data';
 import { adoptBoard } from './boardStore';
 import { KEYS, readPref, removePref, writePref } from './prefs';
@@ -107,6 +107,8 @@ export class GameSession {
     // una partita con le regole della campagna ha bisogno del loro codice (pezzo caricato a parte):
     // finché non arriva il motore rifiuta le mosse invece di giocare una partita diversa
     if (usesCityRules(file.state.rules)) void ensureCityRules();
+    // il registro ha mosse del "giocatore uno" (nomi, posti, giocatori tolti): servono per rigiocarlo
+    if (file.actions.some(isSeatAction)) void ensureSeatRules();
     this.useBoard(file.board, file.boardData);
     this.state = file.state;
     this.initial = file.initial;

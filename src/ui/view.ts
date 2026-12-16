@@ -199,7 +199,8 @@ export function renderEvents(state: GameState): string {
 
 // Il centro del tavolo: di chi è il turno, gli ultimi dadi e le ultime mosse.
 export function renderTable(state: GameState): string {
-  const p = state.players[state.current];
+  // chi deve muovere adesso (all'asta chi offre, in uno scambio chi risponde), come nella barra del turno
+  const p = state.players[actingPlayer(state)];
   const last = state.log.slice(-3).reverse();
   return `
     <h1 class="title">Gioco Folle!</h1>
@@ -708,7 +709,7 @@ function tradeableSpaces(state: GameState, owner: number): string[] {
     .map(([id]) => id);
 }
 
-export function renderTradeEditor(state: GameState, d: TradeDraft): string {
+export function renderTradeEditor(state: GameState, d: TradeDraft, error = ''): string {
   const me = state.players[d.counter && state.trade ? state.trade.to : state.current];
   const others = state.players.filter((o) => o.id !== me.id && !o.bankrupt);
   const list = (owner: number, side: 'give' | 'get') => {
@@ -788,6 +789,7 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
       <button type="button" data-action="restoreDraft">${t('studio.restore')}</button></div>
     <div class="trade-foot">
       <p class="trade-recap" data-trade-recap aria-live="polite">${tradeRecapHtml(d)}</p>
+      ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
       <div class="actions">
         <button class="primary" type="submit">${d.counter ? t('btn.sendCounter') : t('btn.propose')}</button>
         <button type="button" data-action="closeTrade">${t('btn.cancel')}</button>

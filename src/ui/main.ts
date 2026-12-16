@@ -911,12 +911,12 @@ function controlsHtml(s: GameState): string {
     ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `${t('online.watching')}` : phoneTable()?.waitText(`<strong>${escapeHtml(s.players[actor].name)}</strong>`) ?? t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}${seatNote(actor)}</p></div>`
     : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${buildOpen && kit ? kit.buildPanel(s, ctx, money) : renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online }) + (kit && !s.players[actor].isBot ? kit.buildButton(s, ctx) : '')}${undoButton()}</div>`;
   return `
-    ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
+    ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft, error) : actions}
     ${!tradeDraft && !waiting && !s.trade && !botToPlay() ? journey.controls(s) : ''}
     ${!tradeDraft && s.phase!=='gameOver' ? planNotes.get(s)??'' : ''}
-    ${waiting ? '' : helpHtml(s)}
+    ${waiting || (buildOpen && kit) ? '' : helpHtml(s)}
     ${saysHtml()}
-    ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+    ${error && !(tradeDraft && !waiting) ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
     ${tipHtml(s)}`;
 }
 
@@ -1022,7 +1022,7 @@ function helpHtml(s: GameState): string {
   const alerts = loadSettings().alerts === 'on' ? dangerAlerts(s, ctx, seat) : [];
   const advice = adviceAt === eventNo(s) ? bankerAdvice(s, ctx, t('advice.nothing')) : null;
   const alertsHtml = alerts.length
-    ? `<ul class="danger-alerts" aria-label="${t('alert.title')}">${alerts.map((a) => `<li>${escapeHtml(text(a))}</li>`).join('')}</ul>`
+    ? `<ul class="danger-alerts" aria-label="${t('alert.title')}">${alerts.map((a) => `<li>${toolIcon('warning')} ${escapeHtml(text(a))}</li>`).join('')}</ul>`
     : '';
   const adviceHtml = advice
     ? `<div class="advice" role="status">

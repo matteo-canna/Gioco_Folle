@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { gameVersion } from './scripts/versione';
 
 // Tutti i file di public/ (icone, personaggi 3D), con il percorso relativo.
 function publicFiles(dir = 'public'): string[] {
@@ -104,8 +105,10 @@ export default defineConfig({
   // motore in background (src/analysis/engineWorker.ts): modulo ES, così può caricare a parte le
   // regole della città come la pagina
   worker: { format: 'es' },
-  // momento della build: si mostra accanto alla versione, così si vede subito se il sito è aggiornato
+  // versione (cresce da sola a ogni unione su main, vedi scripts/versione.ts) e momento della build:
+  // si mostrano in fondo alla pagina, così si vede subito se il sito o l'app sono aggiornati
   define: {
+    __APP_VERSION__: JSON.stringify(gameVersion()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
   test: {

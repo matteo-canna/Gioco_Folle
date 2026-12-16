@@ -11,6 +11,8 @@ on:
       - '.github/workflows/mac.yml'
       - 'src/ui/platform.ts'
       - 'package.json'
+      - 'scripts/versione.ts'
+      - 'scripts/scrivi-versione.ts'
   workflow_dispatch:
 
 permissions:
@@ -26,7 +28,10 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
+      # tutta la storia: il numero di versione è il conteggio dei commit di main (scripts/versione.ts)
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -40,6 +45,10 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: npm test
+      # stessa versione del sito anche nei file dell'app (tauri.conf.json, Cargo.toml), solo per questa build
+      - name: Numero di versione
+        id: versione
+        run: echo "v=$(npx vite-node scripts/scrivi-versione.ts)" >> "$GITHUB_OUTPUT"
       - run: npx tauri build --target universal-apple-darwin
       - name: Prepara i file da scaricare
         run: |
@@ -58,11 +67,12 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSIONE: ${{ steps.versione.outputs.v }}
         run: |
           mkdir -p rilascio
           cp uscita/*.dmg rilascio/GiocoFolle.dmg
           cp "uscita/Gioco Folle (app).zip" rilascio/GiocoFolle-mac.zip
-          node -e 'const v=require("./package.json").version;require("fs").writeFileSync("rilascio/versione.json",JSON.stringify({sha:process.env.GITHUB_SHA,version:v,built:new Date().toISOString()}))'
+          node -e 'require("fs").writeFileSync("rilascio/versione.json",JSON.stringify({sha:process.env.GITHUB_SHA,version:process.env.VERSIONE,built:new Date().toISOString()}))'
           cat rilascio/versione.json
           gh release view mac-latest >/dev/null 2>&1 || gh release create mac-latest --title "Gioco Folle! per Mac (ultima versione)" --notes "Scarica GiocoFolle.dmg. L'app si aggiorna da sola da qui (Impostazioni → Aggiornamento dell'app)." --latest=false
           # prima l'app, per ultimo versione.json: chi controlla a metà non trova un'app vecchia annunciata come nuova

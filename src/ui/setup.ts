@@ -207,7 +207,7 @@ export interface ExtraModesOffer {
 
 function onlineHtml(): string {
   return `<section class="card online-card" aria-labelledby="online-title">
-        <h2 id="online-title">${toolIcon('overview')} ${t('setup.onlineTitle')}</h2>
+        <h2 id="online-title">${toolIcon('online')} ${t('setup.onlineTitle')}</h2>
         <p>${t('setup.onlineText')}</p>
         <div class="online-buttons">
           <button type="button" class="primary" data-online-create>${t('setup.createTable')}</button>
@@ -401,7 +401,7 @@ export function renderSetup(
       <nav class="cover-nav" aria-label="Gioco Folle!">
         <button type="button" class="primary" data-cover="play">${toolIcon('dice')}${t('cover.play')}</button>
         <button type="button" data-cover="phone">${toolIcon('phone')}${t('cover.phone')}</button>
-        ${online ? `<button type="button" data-cover="online">${toolIcon('overview')}${t('cover.online')}</button>` : ''}
+        ${online ? `<button type="button" data-cover="online">${toolIcon('online')}${t('cover.online')}</button>` : ''}
         ${extraModes?.onStage ? `<button type="button" data-cover="campaign">${toolIcon('flag')}${t('cover.campaign')}</button>` : ''}
         <button type="button" data-cover="career">${toolIcon('career')}${t('cover.career')}</button>
         <button type="button" data-cover="settings">${toolIcon('settings')}${t('settings.title')}</button>
@@ -419,7 +419,7 @@ export function renderSetup(
           <nav class="step-links" aria-label="${t('setup.gameType')}">
             <button type="button" data-jump="who-title">${toolIcon('pawn')} ${t('setup.whoPlays')}</button>
             <button type="button" data-jump="board-title">${toolIcon('overview')} ${t('setup.board')}</button>
-            <button type="button" data-jump="type-title">${toolIcon('dice')} ${t('setup.gameType')}</button>
+            <button type="button" data-jump="type-title">${toolIcon('normale')} ${t('setup.gameType')}</button>
             <button type="button" data-jump="rules-title">${toolIcon('settings')} ${t('rules.title')}</button>
           </nav>
           <section class="card step" aria-labelledby="who-title">
@@ -571,7 +571,7 @@ export function renderSetup(
         </div>
         <div class="more-modes tab-panel" role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" ${setupTab === 'modes' ? '' : 'hidden'}>
           <h2 id="modes-title" class="visually-hidden">${t('setup.moreModes')}</h2>
-          ${extraModes?.onStage ? travelBook()+`<details class="travel" data-practice><summary>${t('book.simulation')} · 12</summary></details>`:''}
+          ${extraModes?.onStage ? travelBook()+`<details class="travel" data-practice><summary>${t('book.simulation')} · ${t('book.simulationHint', { n: 12 })}</summary></details>`:''}
           <div class="modes-grid">
             ${online ? onlineHtml() : ''}
             <div id="daily-slot">${renderDaily()}</div>

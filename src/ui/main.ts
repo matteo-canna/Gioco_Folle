@@ -1140,23 +1140,24 @@ function infoHtml(s: GameState): string {
 }
 
 function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
-  const button = (action: string, icon: Parameters<typeof toolIcon>[0], label: string, short = label, pressed?: boolean) =>
-    `<button data-action="${action}" aria-label="${label}" title="${label}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${toolIcon(icon)}<span class="lbl"> ${short}</span></button>`;
+  // ogni icona ha sotto il suo nome breve: niente da indovinare (il nome lungo resta per i lettori di schermo)
+  const button = (action: string, icon: Parameters<typeof toolIcon>[0], label: string, short: string, pressed?: boolean) =>
+    `<button data-action="${action}" aria-label="${label}" title="${label}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${toolIcon(icon)}<span class="lbl" aria-hidden="true">${short}</span></button>`;
   const follow = cameraMode === 'follow';
   const three = viewMode === '3d';
   const skyLabel = t(SKY_LABELS[skyMode][1]);
   const speedLabel = t(`speed.${speed.id}` as MsgKey);
   const map = [
-    three ? button('camera', follow ? 'overview' : 'follow', t(follow ? 'tools.overview' : 'tools.follow')) : '',
-    three ? button('sky', skyMode, t('tools.sky', { label: skyLabel }), skyLabel) : '',
-    webglAvailable() ? button('toggleView', three ? 'grid' : 'cube', t(three ? 'tools.view2d' : 'tools.view3d')) : '',
+    three ? button('camera', follow ? 'overview' : 'follow', t(follow ? 'tools.overview' : 'tools.follow'), t(follow ? 'cap.overview' : 'cap.follow')) : '',
+    three ? button('sky', skyMode, t('tools.sky', { label: skyLabel }), t('cap.sky')) : '',
+    webglAvailable() ? button('toggleView', three ? 'grid' : 'cube', t(three ? 'tools.view2d' : 'tools.view3d'), three ? '2D' : '3D') : '',
     button('speed', speed.id, t('tools.speed', { label: speedLabel }), speedLabel),
-    button('openOverview', 'chart', t('overview.title'), t('overview.button').replace(/^\S+ /, '')),
-    button('settings', 'settings', t('settings.title')),
+    button('openOverview', 'chart', t('overview.title'), t('overview.button')),
+    button('settings', 'settings', t('settings.title'), t('cap.settings')),
   ].join('');
   const extra = [
-    button('atlas','overview',t('tools.atlas')),
-    three ? button('cinema', 'cinema', t('tools.cinema')) : '',
+    button('atlas','overview',t('tools.atlas'),t('cap.atlas')),
+    three ? button('cinema', 'cinema', t('tools.cinema'), t('cap.cinema')) : '',
     button('openShortcuts', 'keyboard', t('shortcuts.title'), t('shortcuts.button').replace(/^\S+ /, '')),
     button('toggleSfx', audio.sfxOn ? 'sound' : 'muted', t('tools.sfx'), t('tools.sfxShort'), audio.sfxOn),
     button('toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
@@ -1336,8 +1337,9 @@ function gameShell(stage: string, mode: ViewMode): string {
         <div class="view-buttons in-drawer"></div>
         <div class="hud"></div>
         <div class="players-list"></div>
-        ${online ? phoneTable()?.footerHtml(online.code) ?? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>
-        <details class="slots-box">
+        ${online ? phoneTable()?.footerHtml(online.code) ?? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>`}
+        <details class="game-menu"><summary>${toolIcon('settings')} ${t('game.menu')}</summary>
+        ${online ? '' : `<details class="slots-box">
           <summary>${t('save.copyOrExport')}</summary>
           <form class="slot-form" data-slot-form>
             <label for="slot-name">${t('save.name')}</label>
@@ -1350,8 +1352,9 @@ function gameShell(stage: string, mode: ViewMode): string {
           <p class="slot-msg" role="status" aria-live="polite"></p>
         </details>`}
         ${!online || online.role === 'host' ? `<button class="link" data-action="manageSeats">${toolIcon('pawn')} ${t('seats.manage')}</button>` : ''}
-        <button class="link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
         <a class="report-link" data-report href="#" target="_blank" rel="noopener">${t('report.link')}</a>
+        </details>
+        <button class="link quit-link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
       </aside>
       <div class="action-bar"></div>
       <div class="modal-slot"></div>
@@ -1399,6 +1402,9 @@ function fillPanels(s: GameState): void {
       slot.className = 'actions pop-main';
       slot.dataset.skip = t('board3d.skip');
       slot.append(primary);
+      // anche le altre mosse semplici del turno (scambio, cantiere, annulla) vanno accanto: tutte in un posto solo
+      const rest = game.querySelectorAll<HTMLElement>('.hud > .actions > button');
+      if (rest.length <= 3) slot.append(...rest);
       turn.append(slot);
     }
   }

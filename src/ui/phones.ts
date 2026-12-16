@@ -177,6 +177,8 @@ export function mountPhones(app: HTMLElement, ctx: GameContext): void {
     // prima che la schermata iniziale legga il modulo: quale riga diventerà quale posto
     app.addEventListener('submit', (e) => onSubmit(e.target as HTMLFormElement), true);
     // il giocatore uno toglie il posto di un telefono, o ne cambia il personaggio (setup.ts)
+    document.addEventListener('keydown', closeIfOverlay);
+    document.addEventListener('pointerdown', closeIfOverlay, true);
     app.addEventListener('seat-kick', (e) => {
       const peer = (e as CustomEvent<string>).detail;
       link?.room?.kick(peer);
@@ -394,6 +396,17 @@ function draw(app: HTMLElement | null = null): void {
     <details class="phone-qr-privacy"><summary>Privacy</summary><p>${tx('privacy')} ${tx('sameWifi')}</p></details>`;
 }
 
+// Sul telefono il riquadro sta sopra la pagina: si chiude con Esc, con un tocco fuori o passando a un'altra sezione.
+// Sul computer resta di lato e non copre niente, quindi resta aperto finché non si preme "Nascondi".
+function closeIfOverlay(e: Event): void {
+  if (!open || innerWidth > 900) return;
+  const box = document.querySelector<HTMLElement>('.phone-qr.open:not(.in-game)');
+  if (!box) return;
+  if (e instanceof KeyboardEvent ? e.key !== 'Escape' : box.contains(e.target as Node)) return;
+  writeOpen(false);
+  draw();
+}
+
 function onClick(e: Event): void {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button');
   if (!b) return;
@@ -416,26 +429,26 @@ function injectStyle(): void {
   st.id = 'phone-qr-style';
   st.textContent = `
 .phone-qr { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60;
-  color: #faf4e6; font-size: 0.92rem; }
+  color: #2a1210; font-size: 0.92rem; }
 .phone-qr.open { width: min(300px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 14px 16px 12px;
-  background: linear-gradient(180deg, #17402c, #0f2e20); border: 2px solid var(--game-gold, #d9a93a); border-top-width: 5px;
-  border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+  background: #fff8f0; border: 2px solid #3a1714; border-top: 6px solid #c8160f;
+  border-radius: 16px; box-shadow: 0 5px 0 #3a1714, 0 14px 40px rgba(0,0,0,.3); }
 .phone-qr header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.phone-qr h2 { margin: 0; font-family: var(--font-title, inherit); font-size: 1.08rem; color: #faf4e6; }
-.phone-qr .hint { color: #e6dcc4; margin: 6px 0; line-height: 1.35; }
-.phone-qr .error { color: #ffd2c8; }
+.phone-qr h2 { margin: 0; font-family: var(--font-title, inherit); font-size: 1.08rem; color: #2a1210; }
+.phone-qr .hint { color: #6b4a42; margin: 6px 0; line-height: 1.35; }
+.phone-qr .error { color: #a3120c; }
 .phone-qr-hide { min-height: 36px; padding: 4px 10px; font-size: .85rem; }
 .phone-qr-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px; border-radius: 999px;
-  font-weight: 700; background: #faf4e6; color: #17402c; border: 2px solid var(--game-gold, #d9a93a); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
-.phone-qr-code { display: block; width: 184px; margin: 8px auto 4px; padding: 6px; background: #fff; border-radius: 10px; line-height: 0; }
+  font-weight: 700; background: #fff8f0; color: #2a1210; border: 2px solid #3a1714; box-shadow: 0 4px 0 #3a1714, 0 8px 24px rgba(0,0,0,.25); }
+.phone-qr-code { display: block; width: 184px; margin: 8px auto 4px; padding: 6px; background: #fff; border: 1px solid #ecd6c8; border-radius: 10px; line-height: 0; }
 .phone-qr-code svg { width: 100%; height: auto; }
-.phone-qr-scan { text-align: center; margin: 4px 0 8px; color: #e6dcc4; }
-.phone-qr-scan strong { font-family: ui-monospace, monospace; letter-spacing: .14em; font-size: 1.05rem; color: #faf4e6; }
-.phone-qr-list { list-style: none; margin: 6px 0; padding: 8px 0 0; border-top: 1px solid rgba(250,244,230,.25); display: grid; gap: 6px; }
+.phone-qr-scan { text-align: center; margin: 4px 0 8px; color: #6b4a42; }
+.phone-qr-scan strong { font-family: ui-monospace, monospace; letter-spacing: .14em; font-size: 1.05rem; color: #2a1210; }
+.phone-qr-list { list-style: none; margin: 6px 0; padding: 8px 0 0; border-top: 1px solid #ecd6c8; display: grid; gap: 6px; }
 .phone-qr-list li { display: flex; align-items: center; gap: 8px; }
 .phone-qr-list .chip-img { width: 28px; height: 28px; }
-.phone-qr-list small { margin-left: auto; color: #e6dcc4; }
-.phone-qr-privacy { font-size: .8rem; color: #e6dcc4; }
+.phone-qr-list small { margin-left: auto; color: #6b4a42; }
+.phone-qr-privacy { font-size: .8rem; color: #6b4a42; }
 .phone-qr-privacy summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .phone-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 999px;
   font-size: .78rem; font-weight: 700; background: #faf4e6; color: #17402c; white-space: nowrap; }

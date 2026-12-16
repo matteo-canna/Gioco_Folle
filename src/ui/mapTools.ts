@@ -3,6 +3,7 @@ export const paths = {
   back: 'M21 12H3l7-7M3 12l7 7',
   phone: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2z M10 5h4M11 19h2',
   replay: 'M3 10a9 9 0 1 1 1 7 M3 4v6h6 M10 8l6 4-6 4z',
+  online: 'M8 8a3 3 0 1 1 0 6 3 3 0 1 1 0-6 M2 21v-1a6 6 0 0 1 12 0v1 M16 6q3 3 0 6 M19 3q6 6 0 12',
   warning: 'M12 3l10 18H2z M12 10v5 M12 18h.1',
   help: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20 M9 9a3 3 0 1 1 4 3l-1 2M12 17h.1',
   collection: 'M8 3h12v16H8z M5 6H3v16h13 M11 7h6M11 11h4',

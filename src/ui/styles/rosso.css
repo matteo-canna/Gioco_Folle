@@ -82,3 +82,17 @@ main.setup { margin-top:16px }
 }
 body:has(main.setup) .phone-qr:not(.open) { position:static; text-align:center; margin:12px auto 110px }
 body:has(main.setup) .phone-qr-toggle { background:#fff5ee; color:#401327; border-color:#401327 }
+/* posto vuoto (nessun nome): appare spento finché non si scrive un nome, così si vede chi gioca davvero */
+.setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) { border-style:dashed; border-inline-start-style:dashed; background:transparent }
+.setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) .look-btn { opacity:.45; filter:grayscale(.85) }
+.setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) :is(select,input) { border-style:dashed; background:#fff8f0 }
+/* Telefono: la partita si prepara dal primo schermo. Insegna più bassa, sezioni in una riga che scorre,
+   niente scorciatoie interne (il modulo è subito sotto). */
+@media(max-width:600px){
+  .setup .brand-hero { padding:12px 4%; border-radius:20px }
+  .setup .brand h1 { font-size:clamp(38px,11vw,50px); margin-bottom:4px }
+  .setup .cover-nav { display:flex; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; gap:8px; margin-block:10px 8px; padding:2px 2px 8px }
+  .setup .cover-nav::-webkit-scrollbar { display:none }
+  .setup .cover-nav button { flex:none; flex-direction:row; gap:6px; min-height:46px; padding:6px 14px; white-space:nowrap }
+  .setup nav.step-links { display:none }
+}

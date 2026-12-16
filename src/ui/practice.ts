@@ -30,7 +30,7 @@ function exercise(i:number){
 }
 
 export function practice(){
-  return `<details class="travel"><summary>${t('book.simulation')} · ${EXERCISES.length}</summary>
+  return `<details class="travel"><summary>${t('book.simulation')} · ${t('book.simulationHint', { n: EXERCISES.length })}</summary>
     ${EXERCISES.map((d,i)=>{const {state,labels}=exercise(i);return `<details class="journey-stage" data-exercise="${i}"><summary>${esc(boardTitle(d.boardId))} · ${i%4+1}</summary>
       <div>${t('studio.reserve')} · ${money(state.players[0].money)}
       ${labels.map((label,j)=>`<button type="button" data-attempt="${j}">${esc(label)}</button>`).join('')}

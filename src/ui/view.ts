@@ -199,7 +199,8 @@ export function renderEvents(state: GameState): string {
 
 // Il centro del tavolo: di chi è il turno, gli ultimi dadi e le ultime mosse.
 export function renderTable(state: GameState): string {
-  const p = state.players[state.current];
+  // chi deve muovere adesso (all'asta chi offre, in uno scambio chi risponde), come nella barra del turno
+  const p = state.players[actingPlayer(state)];
   const last = state.log.slice(-3).reverse();
   return `
     <h1 class="title">Gioco Folle!</h1>
@@ -494,9 +495,10 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
           <div class="attempts" aria-hidden="true">${Array.from({ length: MAX_JAIL_ATTEMPTS }, (_, i) =>
             `<i class="${i < p.jailAttempts ? 'spent' : ''}"></i>`).join('')}</div>
         </div></div>`);
+      // prima la mossa principale, poi le altre affiancate sotto
+      b.push(`<button class="primary" data-action="roll">${toolIcon('dice')} ${t('btn.tryDouble')}</button>`);
       b.push(`<button data-action="payJailFine" ${p.money < fine ? 'disabled' : ''}>${t('btn.payFine', { amount: money(fine) })}</button>`);
       if (p.jailCards.length) b.push(`<button data-action="useJailCard">${t('btn.useJailCard')}</button>`);
-      b.push(`<button class="primary" data-action="roll">${toolIcon('dice')} ${t('btn.tryDouble')}</button>`);
     } else {
       b.push(`<button class="primary" data-action="roll">${toolIcon('dice')} ${state.extraRoll ? t('btn.rollAgain') : t('btn.roll')}</button>`);
     }
@@ -521,6 +523,10 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
   }
   if (state.rules?.loans && ['roll', 'buy', 'endTurn'].includes(state.phase)) {
     b.push(renderLoanControls(state, p.id));
+  }
+  // bancarotta per ultima, sotto lo scambio: chi è nei guai prova prima a salvarsi
+  if (state.phase === 'endTurn' && p.money < 0 && liquidationValue(state, { board, cards, rng: Math.random }, p.id) < -p.money) {
+    b.push(`<button class="danger" data-action="bankrupt">${t('btn.bankrupt')}</button>`);
   }
   return b.join('');
 }
@@ -579,7 +585,7 @@ function renderDebt(state: GameState, playerId: number): string {
     return `<div class="debt-panel">
       <p class="warning">${owe}</p>
       <p>${t('debt.notEnough', { amount: money(available) })}</p>
-      <button class="danger" data-action="bankrupt">${t('btn.bankrupt')}</button>
+      <p class="hint">${t('debt.tryTrade')}</p>
     </div>`;
   }
   const options = debtOptions(state, ctx, playerId)
@@ -603,12 +609,12 @@ function renderDebt(state: GameState, playerId: number): string {
 }
 
 // Scala monetaria condivisa. Nessun conto alla rovescia nelle aste senza scadenza.
-function bidScale(bid: number, price: number) {
+function bidScale(bid: number, price: number, leader?: string) {
   const scale = Math.max(1, price, bid);
   return `<div class="bid-scale">
     <span>${t('decision.list')}</span><b>${money(price)}</b>
     <i aria-hidden="true" style="--ratio:${price / scale}"></i>
-    <span>${t('decision.bid')}</span><b>${money(bid)}</b>
+    <span>${leader ? t('auction.highest').replace(/:$/, '') : t('decision.bid')}</span><b>${leader ?? money(bid)}</b>
     <i aria-hidden="true" style="--ratio:${bid / scale}"></i>
   </div>`;
 }
@@ -628,8 +634,9 @@ function renderAuction(state: GameState): string {
   const turn = escapeHtml(state.players[a.bidders[a.turn]].name);
   return `<div class="offer auction">${gavel}
     <h4>${t('auction.title', { space: escapeHtml(spaceName(space.id)) })} ${'price' in space ? `(${t('auction.value', { amount: money(space.price) })})` : ''}</h4>
-    ${a.highestBid > 0 && 'price' in space ? bidScale(a.highestBid, space.price) : ''}
-    <p class="bid-price">${t('auction.highest')} <strong>${leader}</strong></p>
+    ${a.highestBid > 0 && 'price' in space
+      ? bidScale(a.highestBid, space.price, leader)
+      : `<p class="bid-price">${t('auction.highest')} <strong>${leader}</strong></p>`}
     <div class="bid-seats" aria-hidden="true">${a.bidders.map((id) => `<span class="${a.highestBidder === id ? 'leading' : ''}">${playerBadge(state,id)}</span>`).join('')}</div>
     <p>${t('turn.of', { name: `<strong>${turn}</strong>` })} · ${t('auction.bidders', { names: a.bidders.map((id) => escapeHtml(state.players[id].name)).join(', ') })}</p>
   </div>`;
@@ -708,7 +715,7 @@ function tradeableSpaces(state: GameState, owner: number): string[] {
     .map(([id]) => id);
 }
 
-export function renderTradeEditor(state: GameState, d: TradeDraft): string {
+export function renderTradeEditor(state: GameState, d: TradeDraft, error = ''): string {
   const me = state.players[d.counter && state.trade ? state.trade.to : state.current];
   const others = state.players.filter((o) => o.id !== me.id && !o.bankrupt);
   const list = (owner: number, side: 'give' | 'get') => {
@@ -788,6 +795,7 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
       <button type="button" data-action="restoreDraft">${t('studio.restore')}</button></div>
     <div class="trade-foot">
       <p class="trade-recap" data-trade-recap aria-live="polite">${tradeRecapHtml(d)}</p>
+      ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
       <div class="actions">
         <button class="primary" type="submit">${d.counter ? t('btn.sendCounter') : t('btn.propose')}</button>
         <button type="button" data-action="closeTrade">${t('btn.cancel')}</button>

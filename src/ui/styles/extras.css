@@ -382,6 +382,8 @@
   padding: 6px 10px; border-radius: 8px; line-height: 1.35; font-size: .92em;
   background: rgba(217, 164, 65, .16); border-left: 4px solid #d9a441;
 }
+.danger-alerts svg, .setup-tabs [role=tab] svg { width: 1.05em; height: 1.05em; vertical-align: -.16em; }
+.danger-alerts svg { color: #d9a441; }
 .advice-btn { justify-self: start; font-size: .92em; }
 .advice {
   padding: 10px 12px; border-radius: 10px; border: 2px solid #d9a441;

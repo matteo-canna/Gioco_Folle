@@ -177,6 +177,8 @@ export function mountPhones(app: HTMLElement, ctx: GameContext): void {
     // prima che la schermata iniziale legga il modulo: quale riga diventerà quale posto
     app.addEventListener('submit', (e) => onSubmit(e.target as HTMLFormElement), true);
     // il giocatore uno toglie il posto di un telefono, o ne cambia il personaggio (setup.ts)
+    document.addEventListener('keydown', closeIfOverlay);
+    document.addEventListener('pointerdown', closeIfOverlay, true);
     app.addEventListener('seat-kick', (e) => {
       const peer = (e as CustomEvent<string>).detail;
       link?.room?.kick(peer);
@@ -392,6 +394,17 @@ function draw(app: HTMLElement | null = null): void {
       ? list.map((m) => `<li>${m.look ? characterImg(m.look.character, 'chip-img') : toolIcon('phone')} <strong>${escapeHtml(m.name)}</strong> <small>${rows.has(m.id) ? (m.ready ? tx('ready') : tx('choosing')) : tx('full')}</small></li>`).join('')
       : `<li class="hint">${tx('none')}</li>`}</ul>
     <details class="phone-qr-privacy"><summary>Privacy</summary><p>${tx('privacy')} ${tx('sameWifi')}</p></details>`;
+}
+
+// Sul telefono il riquadro sta sopra la pagina: si chiude con Esc, con un tocco fuori o passando a un'altra sezione.
+// Sul computer resta di lato e non copre niente, quindi resta aperto finché non si preme "Nascondi".
+function closeIfOverlay(e: Event): void {
+  if (!open || innerWidth > 900) return;
+  const box = document.querySelector<HTMLElement>('.phone-qr.open:not(.in-game)');
+  if (!box) return;
+  if (e instanceof KeyboardEvent ? e.key !== 'Escape' : box.contains(e.target as Node)) return;
+  writeOpen(false);
+  draw();
 }
 
 function onClick(e: Event): void {

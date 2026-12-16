@@ -390,6 +390,12 @@ html[data-pace=lenta] { --prize-time:.52s }
 .city-tasks .chain-date { border-inline-start:2px solid var(--gold); padding:6px; margin-block:4px }
 .city-tasks .chain-date b { display:block }
 .city-tasks button[data-action=chainPick] { display:grid; gap:4px; width:100%; margin-block:8px;
-  padding:10px; text-align:start; white-space:normal; font-variant-numeric:tabular-nums }
-.city-tasks [data-option=a] { border-inline-start:4px solid #6abfb6 }
-.city-tasks [data-option=b] { border-inline-start:4px solid #d5ab56 }
+  padding:10px 12px; text-align:start; white-space:normal; font-variant-numeric:tabular-nums;
+  background:#fff8f0; color:#2a1210; border:2px solid #3a1714; border-radius:12px; box-shadow:0 4px 0 #3a1714; cursor:pointer }
+.city-tasks button[data-action=chainPick] strong { font-size:1.05em }
+.city-tasks button[data-action=chainPick]:hover:not(:disabled) { background:#ffe9dc }
+.city-tasks button[data-action=chainPick]:active:not(:disabled) { transform:translateY(2px); box-shadow:0 2px 0 #3a1714 }
+.city-tasks .chain-pick-title { margin:8px 0 0 }
+.city-tasks button[data-action=chainPick] :is(small,span) { color:#5a3a33 }
+.city-tasks [data-option=a] { border-inline-start:8px solid #2a9d8f }
+.city-tasks [data-option=b] { border-inline-start:8px solid #c98a1b }

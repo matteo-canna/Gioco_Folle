@@ -7,6 +7,7 @@ test('salva, esporta, elimina e reimporta una partita', async ({ page }) => {
   await nuovaPartita(page);
   for (let i = 0; i < 6; i++) await giocaUnPasso(page);
   const giro = (await stato(page)).round;
+  await page.click('.game-menu > summary');
   await page.click('.slots-box summary');
   await page.fill('#slot-name', 'Prova di Matteo');
   await page.click('.slot-form button[type=submit]');

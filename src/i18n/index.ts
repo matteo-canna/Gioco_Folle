@@ -169,7 +169,15 @@ export function format(lang: Lang, rawKey: MsgKey, params?: Params): string {
   const key = themedKey(rawKey) as MsgKey;
   // la chiave può arrivare dalla rete o da un salvataggio: se non è nota si mostra così com'è
   const template = String((Object.hasOwn(it, key) ? CATALOGS[lang]?.[key] ?? it[key] : null) ?? key);
-  return template.replace(/\{(\w+)\}/g, (_, name: string) => value(name, params?.[name], lang));
+  const out = template.replace(/\{(\w+)\}/g, (_, name: string) => value(name, params?.[name], lang));
+  if (lang !== 'it' || !/(^|[\s(])a \{\w+\}/.test(template)) return out;
+  // "a" davanti a un nome che inizia per A diventa "ad" (Tocca ad Ada): solo dove il nome viene da un valore
+  return template.replace(/(^|[\s(])a \{(\w+)\}|\{(\w+)\}/g, (_m, pre: string | undefined, a?: string, b?: string) => {
+    const name = (a ?? b)!;
+    const v = value(name, params?.[name], lang);
+    if (a === undefined) return v;
+    return `${pre}${/^(<[^>]*>|\s)*[AaÀà]/.test(v) ? 'ad' : 'a'} ${v}`;
+  });
 }
 
 // La frase nella lingua scelta.

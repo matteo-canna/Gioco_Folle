@@ -6,11 +6,14 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({width, height: 800});
     await page.emulateMedia({colorScheme:'dark', reducedMotion:'reduce'});
     await apri(page);
-    for (const id of ['board-title','type-title','rules-title','who-title']) {
+    // sul telefono le scorciatoie interne non ci sono: il modulo comincia subito sotto
+    if (width > 600) for (const id of ['board-title','type-title','rules-title','who-title']) {
       await page.locator('[data-jump="' + id + '"]').click();
       await expect(page.locator('#' + id)).toBeFocused();
       await expect(page.locator('#' + id)).toBeInViewport();
     }
+    else await expect(page.locator('.step-links')).toBeHidden();
+    if (width <= 600) await page.locator('#rules-title').click();
     await expect(page.locator('.house-rules .rules-grid')).toBeVisible();
     await page.locator('[data-cover=settings]').click();
     const settings = page.locator('.settings-dialog');

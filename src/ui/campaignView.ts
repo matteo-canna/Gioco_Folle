@@ -145,6 +145,7 @@ export class StageSession {
       <summary>${title}${def?' · '+objective(def.main):''} ${choices.length?'◆':''}</summary>
       ${def?.optional.map(g=>`<small>◇ ${objective(g)}</small>`).join('')??''}
       ${scheduled.map(c=>`<small class="chain-date"><b>${t('round.n',{n:c.dueRound})}</b> ${eventTitle(c.chainId)} · ${money(c.amount)}${c.ifOwnsGroupStreet?' · '+esc(t('town.condition',{group:groupName(c.ifOwnsGroupStreet)})):''}</small>`).join('')}
+      ${choices.length?`<p class="chain-pick-title"><strong>${t('town.pick')}</strong></p>`:''}
       ${choices.map(c=>{
         const conditional=findChain(c.chainId)?.options.find(o=>o.id===c.option)?.later.ifOwnsGroupStreet;
         return `<button type="button" data-action="chainPick" data-chain="${esc(c.chainId)}" data-option="${c.option}" ${c.legal?'':'disabled'}>

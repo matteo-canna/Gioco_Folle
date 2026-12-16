@@ -144,3 +144,25 @@ body:has(.game) {
   .game .bar-head .drawer-btn {width:44px;padding:0;display:grid;place-items:center;font-size:0}
   .game .bar-head .drawer-btn > svg {font-size:20px;width:20px;height:20px}
 }
+/* Menu della partita: salvataggi, giocatori e segnalazioni insieme; "Abbandona" a parte, in rosso */
+.game .side > .game-menu {background:#381429ed;color:var(--paper);border-radius:14px;padding:7px;display:grid;gap:6px}
+.game .side > .game-menu > summary {cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-weight:700;padding:0 6px}
+.game .side > .game-menu > summary svg {width:18px;height:18px}
+.game .side > .game-menu .link,.game .side > .game-menu .report-link {color:var(--paper);background:none}
+.game .side > .quit-link,.game3d .side > .quit-link {text-decoration:none;background:none;color:#ff9c8f;font-weight:700;margin-top:6px;border:1px solid #ff9c8f80;border-radius:12px;min-height:40px}
+/* Barra degli strumenti: ogni icona con il suo nome breve sotto, anche sul telefono */
+.game .view-buttons.overlay button {display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:50px;padding:4px 5px;line-height:1}
+.game .view-buttons.overlay button svg {width:20px;height:20px;flex:none}
+.game .view-buttons.overlay .lbl {display:block !important;font-size:10.5px;line-height:1.15;font-weight:700;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game .view-buttons.in-drawer .lbl {display:inline !important;margin-left:6px}
+/* Computer: la mossa principale e le altre mosse semplici del turno nella stessa barra, in riga */
+@media(min-width:901px){
+  .game .hud .turn .pop-main:has(> button + button) {width:auto;display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
+  .game .hud .turn .pop-main:has(> button + button) > button.primary {width:clamp(150px,14vw,210px);font-size:1.15rem}
+  .game .hud .turn:has(.pop-main > button + button) {flex-wrap:nowrap;width:min(1160px,96vw);gap:8px 14px}
+  .game .hud .turn:has(.pop-main > button + button) .pop-speaker {max-width:16vw}
+  .game .hud .turn .pop-main > button:not(.primary) {flex:none;width:auto;white-space:nowrap;min-height:44px;padding:6px 14px}
+}
+@media (max-width:900px) {
+  .game .action-bar > .actions:has(> .debt-panel:first-child) > * {grid-column:1/-1}
+}

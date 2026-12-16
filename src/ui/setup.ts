@@ -396,6 +396,7 @@ export function renderSetup(
           <p class="tagline">${t(DESKTOP ? 'setup.taglineDesktop' : 'setup.tagline', { min: MIN_PLAYERS, max: MAX_PLAYERS })}</p>
         </div>
       </header>
+      <div class="account-bar" data-account-bar style="min-height:44px"></div>
       <nav class="cover-nav" aria-label="Gioco Folle!">
         <button type="button" class="primary" data-cover="play">${toolIcon('dice')}${t('cover.play')}</button>
         <button type="button" data-cover="phone">${toolIcon('phone')}${t('cover.phone')}</button>
@@ -427,7 +428,7 @@ export function renderSetup(
             </div>
             <div class="seat-list">
             ${SEATS.map((i) => {
-              const name = i === 0 ? t('setup.playerN', { n: 1 }) : i === 1 ? 'Computer' : t('setup.playerN', { n: i + 1 });
+              const name = i === 0 ? (ownerName() ?? t('setup.playerN', { n: 1 })) : i === 1 ? 'Computer' : t('setup.playerN', { n: i + 1 });
               return `<div class="setup-row" style="--c:${setupLooks[i].color}" ${i >= SEATS_SHOWN ? 'hidden' : ''}>${lookButton(i, name)}
                 <div class="seat-fields">
                   <input name="p${i}" maxlength="16" aria-label="${t('setup.nameLabel', { n: i + 1 })}" placeholder="${t('setup.playerN', { n: i + 1 })}${i >= 2 ? ` ${t('setup.optional')}` : ''}" ${i < 2 ? `value="${name}"` : ''}>
@@ -628,6 +629,8 @@ export function renderSetup(
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'start'});
   });
+  // pulsante dell'account e "Chi gioca?" (accountView.ts, caricato a parte)
+  void import('./accountView').then((m) => m.mountAccountBar());
   // Un solo percorso per ciascuna azione, anche dopo aver ripreso una partita.
   document.querySelector('.cover-nav')!.addEventListener('click', (event) => {
     const key = (event.target as Element).closest<HTMLElement>('[data-cover]')?.dataset.cover;

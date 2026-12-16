@@ -1,3 +1,5 @@
+// prima di tutto: gli account (le preferenze lette dagli altri moduli sono quelle dell'account in uso)
+import './accountBoot';
 import { prepareDirector, stageMove, paperHops } from './movePath';
 import { PaperView } from './paperView';
 import { specGameFrom,recordSpecGame } from '../progression/specializations';

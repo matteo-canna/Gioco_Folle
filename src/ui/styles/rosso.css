@@ -82,3 +82,5 @@ main.setup { margin-top:16px }
 }
 body:has(main.setup) .phone-qr:not(.open) { position:static; text-align:center; margin:12px auto 110px }
 body:has(main.setup) .phone-qr-toggle { background:#fff5ee; color:#401327; border-color:#401327 }
+body:has(main.setup) .transfer-dialog { border:2px solid #461127 }
+body:has(main.setup) .transfer-qr { background:#fff; border:2px solid #461127; border-radius:14px; box-shadow:0 3px #65172c }

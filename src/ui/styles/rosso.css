@@ -82,6 +82,8 @@ main.setup { margin-top:16px }
 }
 body:has(main.setup) .phone-qr:not(.open) { position:static; text-align:center; margin:12px auto 110px }
 body:has(main.setup) .phone-qr-toggle { background:#fff5ee; color:#401327; border-color:#401327 }
+body:has(main.setup) .transfer-dialog { border:2px solid #461127 }
+body:has(main.setup) .transfer-qr { background:#fff; border:2px solid #461127; border-radius:14px; box-shadow:0 3px #65172c }
 /* posto vuoto (nessun nome): appare spento finché non si scrive un nome, così si vede chi gioca davvero */
 .setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) { border-style:dashed; border-inline-start-style:dashed; background:transparent }
 .setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) .look-btn { opacity:.45; filter:grayscale(.85) }

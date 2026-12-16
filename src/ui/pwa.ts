@@ -1,4 +1,5 @@
-// App installabile e offline: registra il service worker e avvisa quando c'è una versione nuova.
+// App installabile e offline: registra il service worker e avvisa quando c'è una versione nuova
+// (se arriva mentre c'è ancora la schermata di caricamento si aggiorna da sola).
 import { t } from '../i18n';
 export function setupOffline(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -29,6 +30,13 @@ export function setupOffline(): void {
 }
 
 function offerUpdate(worker: ServiceWorker): void {
+  // ancora nella schermata di caricamento: si passa subito alla versione nuova, senza chiedere
+  // (la pagina si ricarica da sola con controllerchange, prima che si inizi a giocare)
+  const splash = document.querySelector('#splash');
+  if (splash && !splash.classList.contains('hide')) {
+    worker.postMessage('aggiorna');
+    return;
+  }
   if (document.querySelector('.update-toast')) return;
   const box = document.createElement('div');
   box.className = 'update-toast';

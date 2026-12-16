@@ -2467,8 +2467,9 @@ audio.setPace(speed.factor);
 document.documentElement.dataset.pace = speed.id;
 translateSplash();
 if (!DESKTOP) setupOffline();
-// app per Mac: qualche secondo dopo l'avvio controlla se su GitHub c'è una versione più nuova
-if (DESKTOP) setTimeout(() => void import('./desktopUpdate').then((m) => m.announceUpdate()), 5000);
+// app per Mac: già nella schermata di caricamento controlla se su GitHub c'è una versione più nuova
+// e, se c'è, la installa da sola e riapre il gioco (la schermata resta finché non ha finito)
+const updating = DESKTOP ? import('./desktopUpdate').then((m) => m.updateOnSplash()) : undefined;
 setupDesktopLinks();
 
 // lingua cambiata nelle impostazioni: si ridisegna tutto (il 3D rifà le scritte delle caselle)
@@ -2524,7 +2525,7 @@ window.addEventListener('hashchange', () => {
 
 render();
 void (linkCode || savedTable ? loadResumeKit() : restoreFromResume());
-void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : []);
+void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : [], updating);
 }
 void boot();
 

@@ -19,9 +19,12 @@ c'è `gioco-folle-mac` (zip con il `.dmg` e l'app già pronta).
 
 ## Aggiornarla
 
-Dalla versione del 16 dicembre 2026 l'app si aggiorna da sola:
-- qualche secondo dopo l'avvio, se online c'è una versione più nuova, compare in basso "Aggiorna ora";
-- in qualsiasi momento: **Impostazioni** → **Aggiornamento dell'app** → **Cerca aggiornamenti** → **Aggiorna ora**.
+L'app si aggiorna da sola a ogni avvio: nella schermata di caricamento controlla se online c'è una versione
+più nuova e, se c'è, la scarica (la barra mostra i MB scaricati), la installa e riapre il gioco già aggiornato.
+Senza rete, o se il controllo tarda più di qualche secondo, si gioca subito con la versione che c'è.
+Se l'app non può sostituirsi (aperta dal DMG o da una cartella in sola lettura) compare invece in basso
+"Aggiorna ora". Si può controllare anche a mano: **Impostazioni** → **Aggiornamento dell'app** →
+**Cerca aggiornamenti** → **Aggiorna ora**.
 
 L'app scarica `GiocoFolle-mac.zip` dalla release `mac-latest`, si sostituisce (la versione vecchia torna al suo
 posto se qualcosa va storto) e si riapre. Partite e preferenze restano. Il confronto è sul commit con cui è

@@ -1,6 +1,6 @@
 // App per Mac di Gioco Folle!: apre una finestra con il gioco (file in dist-desktop/, inclusi nell'app).
 // Nessun server: partite e preferenze restano salvate sul computer. L'unica richiesta in rete è
-// "Aggiorna l'app" (impostazioni), che scarica l'ultima versione pubblicata su GitHub.
+// il controllo degli aggiornamenti (all'avvio e nelle impostazioni), che scarica da GitHub l'ultima versione.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod update;

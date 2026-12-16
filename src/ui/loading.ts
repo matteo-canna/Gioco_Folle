@@ -18,7 +18,9 @@ function wait(ms: number): Promise<void> {
 
 // Esegue i compiti in parallelo aggiornando la barra; un errore non ferma il gioco
 // (per esempio senza personaggi 3D restano le pedine semplici).
-export async function runLoading(tasks: LoadingTask[]): Promise<void> {
+// hold: lavoro che deve finire prima di togliere la schermata (l'aggiornamento dell'app per Mac);
+// ha i suoi tempi massimi, quindi qui non si interrompe. Mentre lavora (#splash[data-update]) la barra è sua.
+export async function runLoading(tasks: LoadingTask[], hold?: Promise<unknown>): Promise<void> {
   const splash = document.querySelector<HTMLElement>('#splash');
   if (!splash) return;
   const bar = splash.querySelector<HTMLElement>('.splash-bar span');
@@ -30,6 +32,7 @@ export async function runLoading(tasks: LoadingTask[]): Promise<void> {
   const total = tasks.length + 1;
   let done = 1;
   const update = (label: string) => {
+    if (splash.dataset.update) return;
     const pct = Math.round((done / total) * 100);
     splash.classList.add('determinate');
     if (bar) bar.style.width = `${pct}%`;
@@ -74,6 +77,7 @@ export async function runLoading(tasks: LoadingTask[]): Promise<void> {
   await Promise.race([all, wait(MAX_MS)]);
   const elapsed = performance.now() - started;
   if (elapsed < MIN_MS) await wait(MIN_MS - elapsed);
+  if (hold) await hold.catch(() => {});
   clearInterval(tipTimer);
   hideSplash();
 }

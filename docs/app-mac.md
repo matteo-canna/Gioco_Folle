@@ -25,6 +25,9 @@ Senza rete, o se il controllo tarda più di qualche secondo, si gioca subito con
 Se l'app non può sostituirsi (aperta dal DMG o da una cartella in sola lettura) compare invece in basso
 "Aggiorna ora". Si può controllare anche a mano: **Impostazioni** → **Aggiornamento dell'app** →
 **Cerca aggiornamenti** → **Aggiorna ora**.
+La versione nuova arriva quando il workflow "App per Mac" finisce su `main` (circa 15 minuti dopo l'unione).
+Se GitHub non trova un Mac libero e annulla la build, ci riprova da solo ogni 2 ore finché la release
+`mac-latest` non è di nuovo dell'ultimo commit di `main`.
 
 L'app scarica `GiocoFolle-mac.zip` dalla release `mac-latest`, si sostituisce (la versione vecchia torna al suo
 posto se qualcosa va storto) e si riapre. Partite e preferenze restano. Il confronto è sul commit con cui è

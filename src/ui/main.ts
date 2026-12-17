@@ -1,3 +1,4 @@
+import {printCard} from './printCard';
 import { prepareDirector, present, stopStage, stageMove, paperHops } from './movePath';
 import { PaperView } from './paperView';
 import { specGameFrom,recordSpecGame } from '../progression/specializations';
@@ -1579,7 +1580,7 @@ function openReplayWith({ studio, analyzeStates }: StudioKit, startAt?: number):
   dialog.className = 'replay-dialog';
   dialog.setAttribute('aria-label', t('replay.title'));
   dialog.innerHTML = `
-    <div class="replay-board"></div>
+    <div class="replay-board"></div><div class="replay-ticket"></div>
     <div class="replay-bar">
       <button type="button" data-replay="back" aria-label="${t('replay.back')}">${toolIcon('backward')}</button>
       <button type="button" class="primary" data-replay="toggle">${toolIcon('pause')} ${t('replay.pause')}</button>
@@ -1598,6 +1599,11 @@ function openReplayWith({ studio, analyzeStates }: StudioKit, startAt?: number):
   const stepLabel = dialog.querySelector<HTMLElement>('[data-replay=step]')!;
   const draw = (v: { state: GameState; progress: number; done: boolean }) => {
     boardBox.innerHTML = renderBoardBox(v.state, null);
+    const previous = frames[Math.round(v.progress * (frames.length - 1))-1];
+    const count = (v.state.eventCount ?? 0) - (previous?.eventCount ?? 0);
+    const line = count > 0 && v.state.log.slice(-count).find(l=>typeof l==='object' && l.k==='log.draws');
+    const card = v.state.pendingCard || (line && typeof line==='object' && line.p?.card);
+    dialog.querySelector('.replay-ticket')!.innerHTML = card ? printCard(String(card)) : '';
     seek.value = String(Math.round(v.progress * 1000));
     stepLabel.textContent = t('replay.step', { n: Math.round(v.progress * (replay!.length - 1)) + 1, all: replay!.length });
     toggle.innerHTML = replay!.playing ? `${toolIcon('pause')} ${t('replay.pause')}` : `${toolIcon('normale')} ${t('replay.play')}`;

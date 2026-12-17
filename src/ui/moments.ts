@@ -1,5 +1,4 @@
-import { postcard } from './cardArt';
-import { board } from '../data';
+import { printCard } from './printCard';
 import { seal } from './mapTools';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
@@ -74,16 +73,7 @@ function noticeElement(m: Message): HTMLElement {
   el.className = `notice ${noticeWeight(m)}`;
   if (m.k === 'log.draws') {
     el.classList.add('drawn-card');
-    el.innerHTML = postcard('card');
-    // le carte proprie della mappa hanno un'etichetta, così si riconoscono
-    if (board.cards?.some((c) => c.id === m.p?.card)) {
-      el.classList.add('map-card');
-      const tag = document.createElement('span');
-      tag.className = 'map-card-tag';
-      tag.textContent = `★ ${t('card.mapTag')}`;
-      el.append(tag);
-    }
-    el.append(document.createTextNode(text(m)));
+    el.innerHTML = printCard(String(m.p?.card ?? ''),text(m));
   } else if (m.k === 'log.auctionWon' || m.k === 'log.buys') {
     el.innerHTML = seal(m.k === 'log.auctionWon' ? 'auction' : 'house');
     el.append(document.createTextNode(' ' + text(m)));
@@ -105,6 +95,11 @@ function pump(): void {
   const el = noticeElement(m);
   el.style.animationDuration = `${360 / factor}ms`;
   box.append(el);
+  if (el.classList.contains('drawn-card') && !motionReduced()) {
+    const duration = NOTICE_MS / Math.max(factor,.5);
+    el.animate([{opacity:1},{opacity:0,transform:'translateY(-12px) rotate(3deg)'}],
+      {duration:duration*.12,delay:duration*.88,fill:'forwards'});
+  }
   setTimeout(() => {
     el.remove();
     if (queue.length && !pumping) pump();

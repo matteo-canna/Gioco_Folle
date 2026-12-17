@@ -1,3 +1,4 @@
+import {escapeHtml,printCard} from './printCard';
 import { MAX_JAIL_ATTEMPTS } from '../engine/state';
 import { tileCaption } from '../i18n/tileCaption';
 import { projectArt } from './projectArt';
@@ -10,7 +11,7 @@ import { board, cards, currentBoard } from '../data';
 import { boardArt } from './boardArt';
 import { actingPlayer, findCard, gameCards, BOT_LEVELS, MAX_COUNTERS, tradeCompletions, tradeVerdict, BANKER_TIP, BOT_STYLES, canTakeLoan, completeGroups, computeRent, debtOptions, heroBuildCost, heroBuyPrice, heroForPlayer, heroJailFine, landmarkPrice, liquidationValue, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, loanDebtFor, MIN_BID, minRaise, netWorth, ownsWholeGroup, sharePrice, sharesOf, transferInterest, unmortgageCost, FOUNTAIN_FACTOR, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type BotProfile, type GameState, type LandmarkId, type Space, type TradeSide } from '../engine';
 import { appearanceOf, characterImg, inkOn, playerColor, playerMarks } from './characters';
-import { deckName, cardOption, cardText, spaceName, t, text, tn, type MsgKey } from '../i18n';
+import { cardOption, spaceName, t, text, tn, type MsgKey } from '../i18n';
 
 // Dischetto con il colore e la sigla del giocatore (la sigla lo distingue anche senza colori).
 export function playerBadge(state: GameState, playerId: number, cls = 'token big'): string {
@@ -26,9 +27,7 @@ export function money(n: number): string {
   return `${board.currency.symbol} ${n}`;
 }
 
-export function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}
+export {escapeHtml} from './printCard';
 
 // Caselle per lato e lato della griglia: un tabellone di 40 caselle ha 10 caselle per lato
 // e una griglia 11x11 (gli angoli sono in comune tra due lati).
@@ -366,7 +365,7 @@ export function renderPlayers(state: GameState, privateSeat: number | null = nul
             ${p.bankrupt ? '' : `<span title="${t('player.worthHint')}">${t('player.worth', { amount: money(netWorth(state, ctx, p.id)) })}</span>`}
           </div>
           ${state.rules?.heroes && !p.bankrupt ? `<div class="hero-note">${toolIcon('trophy')} ${escapeHtml(t(`hero.${heroForPlayer(p).id}` as MsgKey))}</div>` : ''}
-          ${p.jailCards.length ? `<div class="status">${toolIcon('card')} ${tn('player.jailCards', p.jailCards.length)}</div>` : ''}
+          ${p.jailCards.length ? `<div class="status pass-card">${toolIcon('card')} ${tn('player.jailCards', p.jailCards.length)}</div>` : ''}
           ${state.secretGoals?.[p.id]?.doneRound !== undefined ? `<div class="status secret-done">${toolIcon('flag')} ${escapeHtml(t('secret.badge', { goal: t(`goal.${state.secretGoals[p.id].id}` as MsgKey) }))}</div>` : ''}
           ${owned ? `<div class="chips">${owned}</div>` : ''}
         </div>`;
@@ -461,8 +460,8 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
   if (state.phase === 'cardChoice') {
     const card = findCard(gameCards({ board, cards }), state.pendingCard);
     if (card?.effect.kind === 'choice') {
-      b.push(`<div class="offer card-choice">${postcard(card.deck)}<h4>${escapeHtml(deckName(card.deck))}</h4>${board.cards?.some((c) => c.id === card.id) ? `<span class="map-card-tag">★ ${t('card.mapTag')}</span>` : ''}<p>${escapeHtml(cardText(card.id))}</p><p class="hint">${t('card.choose')}</p></div>`);
-      card.effect.options.forEach((_, i) => b.push(`<button class="${i === 0 ? 'primary' : ''}" data-action="chooseCard" data-option="${i}">${escapeHtml(cardOption(card.id, i))}</button>`));
+      b.push(`<div class="offer card-choice">${printCard(card.id)}<p class="hint">${t('card.choose')}</p></div>`);
+      card.effect.options.forEach((_, i) => b.push(`<button class="${i === 0 ? 'primary' : ''}" data-action="chooseCard" data-option="${i}"><span aria-hidden="true">${i ? 'B' : 'A'}</span> ${escapeHtml(cardOption(card.id, i))}</button>`));
       return b.join('');
     }
   }

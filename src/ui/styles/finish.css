@@ -1,0 +1,28 @@
+/* Copertina e tavolo. Conserva le griglie compatte e l'ordine dei comandi. */
+.brand .tagline,.setup .form-head h2,.final-head,.chain-pick-title,.scenario-item strong {text-wrap:balance}
+.brand-version,.summary-duration,.profile-stats,.bid-price,.trade-delta,.loan-owed,.turn-stats,.replay-step,.trophy-progress,.project-steps {font-variant-numeric:tabular-nums}
+.cover-nav,.setup-tabs,.tabs,.replay-bar {scroll-padding-inline:var(--gap-m)}
+.cover-nav button,.setup-row input,.setup-row select,.rules-group summary,.city-pages button {scroll-margin-block:var(--gap-xl)}
+.cover-nav svg,.seat-meta svg,.advice-icon,.phone-badge svg,.goal-icon,.lobby-buttons svg,.lesson-why svg {flex-shrink:0}
+.setup .board-copy,.seat-fields,.summary-seat,.profile-who,.trade-group,.lobby-name,.slot-info,.pop-speaker {min-width:0;overflow-wrap:anywhere}
+.setup .seat-meta,.setup .hint,.trade-note,.plan-note,.lesson-why,.lesson-better,.phone-qr-privacy,.lobby-msg,.profile-msg {line-height:1.45;text-wrap:pretty}
+.setup .look-btn:focus-visible,.swatch-owner:focus-visible,.board-card:has(input:focus-visible) .board-card-inner {outline:3px double currentColor;outline-offset:3px}
+.account-list,.log,.profile-history,.scenario-list,.city-pages,.trade-editor,.info-modal,.debt-options {overscroll-behavior:contain;scroll-padding-block:var(--gap-s)}
+.account-row,.lobby-link,.trade-pill,.key-moment-list,.debt-options button,.actions button,.bid-seats,.final-box,.replay-step,.profile-history,.phone-qr-list,.player-meta {overflow-wrap:anywhere}
+.game .price,.game .payment-preview,.game .trade-recap,.game .rents,.game .player-meta,.game .finance,.game .bid-seats {font-variant-numeric:tabular-nums}
+.game .offer h2,.game .advice-what,.game .trade-verdict,.game .debt-panel h3 {text-wrap:balance}
+.game .debt-options button,.game .trade-group-name,.game .bid-seats,.game .loan-actions button,.game .city-tasks button {line-height:1.35;white-space:normal}
+.game .trade-group-name,.game .bid-price,.game .winner {font-weight:850}
+.game .trade-foot,.game .replay-bar,.lobby-buttons,.profile-buttons,.phone-qr-list {row-gap:var(--gap-s);flex-wrap:wrap}
+.game .trade-delta,.game .bid-price,.game .roll-total {letter-spacing:.025em}
+.game .log,.profile-history,.key-moment-list {line-height:1.45}
+.game .log li+li,.key-moment-list li+li,.profile-history li+li {padding-block-start:var(--gap-xs)}
+.game .actions button:focus-visible,.replay-bar button:focus-visible,.lobby button:focus-visible {outline-offset:-5px}
+.scenario-item button,.city-pages button,.phone-qr-hide,.lobby-buttons button,.profile-buttons button,.replay-bar button {min-height:44px}
+.phone-qr-scan strong,.lobby-code,.table-code {letter-spacing:.08em;font-variant-numeric:tabular-nums;user-select:all}
+.phone-qr-code svg,.transfer-qr svg {shape-rendering:crispEdges;max-width:100%}
+.lobby-status,.phone-badge {white-space:normal;overflow-wrap:anywhere}
+@media(min-width:2400px){
+  .game .action-bar,.game .players-list,.game .status {font-size:clamp(1rem,.55vw,1.4rem)}
+  .game .offer,.game .trade-editor {font-size:1.2rem}
+}

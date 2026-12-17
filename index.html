@@ -75,7 +75,8 @@
       .splash-progress-head { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:14px }
       .splash-bar { border:3px solid #401327; background:#651934; height:21px; border-radius:20px; overflow:hidden }
       .splash-bar span { display:block; height:100%; background:repeating-linear-gradient(115deg,#89ffdf 0 14px,#54ebc2 14px 23px); transition:width .25s }
-      .splash-tip { font-size:14px; min-height:3em; transition:opacity .25s }
+      .splash-tip { font-size:1rem; text-wrap:balance; line-height:1.4; min-height:4.2em; transition:opacity .25s }
+      @media(prefers-reduced-motion:reduce){.splash-bar span,.splash-tip,#splash{transition:none}}
       .splash-tip.fading { opacity:0 }
       @media(prefers-reduced-motion:no-preference) {
         .splash-title span { animation:splash-pop .52s cubic-bezier(.15,.83,.3,1.36) both }

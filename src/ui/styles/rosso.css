@@ -75,17 +75,17 @@ main.setup { margin-top:16px }
   .setup .brand-version { display:none }
 }
 body:has(main.setup) .phone-qr:not(.open) { position:static; text-align:center; margin:12px auto 110px }
-body:has(main.setup) .phone-qr-toggle { background:#fff5ee; color:#401327; border-color:#401327 }
-body:has(main.setup) .transfer-dialog { border:2px solid #461127 }
-body:has(main.setup) .transfer-qr { background:#fff; border:2px solid #461127; border-radius:14px; box-shadow:0 3px #65172c }
+body:has(main.setup) .phone-qr-toggle { background:var(--art-setup-surface-13); color:var(--art-setup-stroke); border-color:var(--art-setup-stroke) }
+body:has(main.setup) .transfer-dialog { border:2px solid var(--art-setup-stroke-2) }
+body:has(main.setup) .transfer-qr { background:var(--art-setup-ink-5); border:2px solid var(--art-setup-stroke-2); border-radius:var(--art-setup-corner-3); box-shadow:var(--art-rosso-edge-detail-111)}
 /* posto vuoto (nessun nome): appare spento finché non si scrive un nome, così si vede chi gioca davvero */
 .setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) { border-style:dashed; border-inline-start-style:dashed; background:transparent }
 .setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) .look-btn { opacity:.45; filter:grayscale(.85) }
-.setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) :is(select,input) { border-style:dashed; background:#fff8f0 }
+.setup .setup-row:has(input[name^=p]:placeholder-shown):not(:focus-within) :is(select,input) { border-style:dashed; background:var(--art-gallery-surface-detail-104) }
 /* Telefono: la partita si prepara dal primo schermo. Insegna più bassa, sezioni in una riga che scorre,
    niente scorciatoie interne (il modulo è subito sotto). */
 @media(max-width:600px){
-  .setup .brand-hero { padding:12px 4%; border-radius:20px }
+  .setup .brand-hero { padding:12px 4%; border-radius:var(--art-setup-corner-2)}
   .setup .brand h1 { font-size:clamp(38px,11vw,50px); margin-bottom:4px }
   .setup .cover-nav { display:flex; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; gap:8px; margin-block:10px 8px; padding:2px 2px 8px }
   .setup .cover-nav::-webkit-scrollbar { display:none }

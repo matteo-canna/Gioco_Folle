@@ -138,11 +138,11 @@ body:has(.game) {
   .game .bar-head .drawer-btn > svg {font-size:20px;width:20px;height:20px}
 }
 /* Menu della partita: salvataggi, giocatori e segnalazioni insieme; "Abbandona" a parte, in rosso */
-.game .side > .game-menu {background:#381429ed;color:var(--paper);border-radius:14px;padding:7px;display:grid;gap:6px}
+.game .side > .game-menu {background:var(--art-game-surface-13);color:var(--paper);border-radius:var(--art-setup-corner-3);padding:7px;display:grid;gap:6px}
 .game .side > .game-menu > summary {cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-weight:700;padding:0 6px}
 .game .side > .game-menu > summary svg {width:18px;height:18px}
 .game .side > .game-menu .link,.game .side > .game-menu .report-link {color:var(--paper);background:none}
-.game .side > .quit-link,.game3d .side > .quit-link {text-decoration:none;background:none;color:#ff9c8f;font-weight:700;margin-top:6px;border:1px solid #ff9c8f80;border-radius:12px;min-height:40px}
+.game .side > .quit-link,.game3d .side > .quit-link {text-decoration:none;background:none;color:var(--art-partita-surface-detail-113);font-weight:700;margin-top:6px;border:1px solid var(--art-partita-surface-detail-114);border-radius:var(--art-game-corner-8);min-height:40px}
 /* Barra degli strumenti: ogni icona con il suo nome breve sotto, anche sul telefono */
 .game .view-buttons.overlay button {display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:50px;padding:4px 5px;line-height:1}
 .game .view-buttons.overlay button svg {width:20px;height:20px;flex:none}

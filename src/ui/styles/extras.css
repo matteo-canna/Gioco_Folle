@@ -383,7 +383,7 @@
   background: var(--art-danger-alerts-surface); border-left: 4px solid var(--art-map-card-tag-surface);
 }
 .danger-alerts svg, .setup-tabs [role=tab] svg { width: 1.05em; height: 1.05em; vertical-align: -.16em; }
-.danger-alerts svg { color: #d9a441; }
+.danger-alerts svg { color: var(--art-map-card-tag-surface); }
 .advice-btn { justify-self: start; font-size: .92em; }
 .advice {
   padding: 10px 12px; border-radius: var(--art-game-corner-9); border: 2px solid var(--art-map-card-tag-surface);
@@ -525,4 +525,4 @@
 .rules-group label.check > input[type=checkbox] { position: absolute; left: 0; top: 0; margin-top: 2px; }
 .member-edit { min-width: 44px; min-height: 44px; padding: 6px; margin-left: auto; }
 .seat-remove { min-width: 40px; min-height: 40px; padding: 6px; border-radius: 50%; background: transparent; border: 1px solid var(--line); color: var(--ink-soft, inherit); box-shadow: none; }
-.seat-remove:hover { border-color: var(--danger, #b3261e); color: var(--danger, #b3261e); }
+.seat-remove:hover { border-color: var(--danger, var(--art-extras-surface-detail-101)); color: var(--danger, var(--art-extras-surface-detail-101)); }

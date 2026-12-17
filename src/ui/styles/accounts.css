@@ -3,12 +3,12 @@
   max-width: min(92vw, 520px); border: none; border-radius: var(--radius-l); padding: 20px 24px;
   background: var(--panel); color: var(--ink); box-shadow: var(--shadow); text-align: left;
 }
-.account-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.account-dialog::backdrop { background: var(--art-game-detail-8); }
 .account-dialog .transfer-buttons { display: flex; gap: var(--gap-s); justify-content: flex-end; flex-wrap: wrap; margin-top: var(--gap-s); }
 .account-dialog { width: min(92vw, 440px); }
 .account-dialog h2 { margin: 0 0 8px; font-family: var(--font-title); display: flex; gap: var(--gap-s); align-items: center; font-size: 1.3rem; }
 .account-list { list-style: none; margin: var(--gap-s) 0; padding: 0; display: grid; gap: var(--gap-xs); max-height: 50dvh; overflow: auto; }
-.account-row { width: 100%; display: flex; align-items: center; gap: var(--gap-s); min-height: 52px; padding: 6px 12px 6px 6px; border-radius: 14px; text-align: left; font-weight: 700; }
+.account-row { width: 100%; display: flex; align-items: center; gap: var(--gap-s); min-height: 52px; padding: 6px 12px 6px 6px; border-radius: var(--art-setup-corner-3); text-align: left; font-weight: 700; }
 .account-row.in-use { outline: 2px solid var(--gold); }
 .account-name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .account-lock svg { width: 18px; height: 18px; }
@@ -18,23 +18,23 @@
 .account-manage summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }
 .account-actions { display: flex; flex-wrap: wrap; gap: var(--gap-xs); }
 .account-actions button { min-height: 44px; }
-.account-dialog .danger { color: #b3261e; }
-.account-dialog .primary.danger { color: #fff; background: #b3261e; }
+.account-dialog .danger { color: var(--art-extras-surface-detail-101); }
+.account-dialog .primary.danger { color: var(--art-setup-ink-5); background: var(--art-extras-surface-detail-101); }
 .account-field { display: grid; gap: 4px; margin-block: var(--gap-s); font-weight: 600; }
 .account-field input { min-height: 44px; font-size: 1.1rem; }
-.account-error { color: #b3261e; font-weight: 700; margin: var(--gap-s) 0 0; }
+.account-error { color: var(--art-extras-surface-detail-101); font-weight: 700; margin: var(--gap-s) 0 0; }
 /* pulsante dell'account nella schermata iniziale */
 .account-bar { display: flex; justify-content: flex-end; margin-block: var(--gap-s) 0; }
-.setup .account-chip { display: inline-flex; align-items: center; gap: var(--gap-s); min-height: 44px; padding: 4px 14px 4px 4px; border-radius: 999px; font-weight: 700; max-width: 100%; }
+.setup .account-chip { display: inline-flex; align-items: center; gap: var(--gap-s); min-height: 44px; padding: 4px 14px 4px 4px; border-radius: var(--art-game-corner-11); font-weight: 700; max-width: 100%; }
 .account-chip small { opacity: .75; font-weight: 600; }
 .account-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-face { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--c); display: grid; place-items: center; overflow: hidden; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); }
+.account-face { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--c); display: grid; place-items: center; overflow: hidden; box-shadow: var(--art-accounts-edge-detail-112); }
 .account-face img { width: 88%; height: 88%; object-fit: contain; }
 /* copia in rete */
 .account-check { display: flex; gap: var(--gap-s); align-items: flex-start; font-weight: 600; margin-top: var(--gap-s); }
 .account-check input { width: 22px; height: 22px; flex: none; }
 .account-dialog h3 { margin: 0 0 4px; font-size: 1.05rem; }
-.account-code { font-family: var(--font-mono); font-size: clamp(.9rem, 4.2vw, 1.3rem); white-space: nowrap; font-weight: 800; letter-spacing: .06em; text-align: center; padding: 12px; border-radius: 12px; background: var(--paper); border: 2px dashed var(--gold); user-select: all; overflow-wrap: anywhere; }
+.account-code { font-family: var(--font-mono); font-size: clamp(.9rem, 4.2vw, 1.3rem); white-space: nowrap; font-weight: 800; letter-spacing: .06em; text-align: center; padding: 12px; border-radius: var(--art-game-corner-8); background: var(--paper); border: 2px dashed var(--gold); user-select: all; overflow-wrap: anywhere; }
 .account-user, .account-secret { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .account-pulled { margin: 4px 0 0; font-weight: 700; font-size: .9rem; }
 .account-bar { flex-wrap: wrap; flex-direction: column; align-items: flex-end; }

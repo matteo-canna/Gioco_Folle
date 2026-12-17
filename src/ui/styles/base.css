@@ -786,3 +786,20 @@ main.setup, body:has(main.setup) dialog {
 }
 html[data-pace=veloce]{--ticket-deal:240ms;--ticket-turn:120ms}
 html[data-pace=lenta]{--ticket-deal:720ms;--ticket-turn:360ms}
+
+:root {
+  --art-extras-surface-detail-101: #b3261e;
+  --art-gallery-edge-detail-102: 0 4px 0 #3a1714;
+  --art-gallery-edge-detail-103: 0 2px 0 #3a1714;
+  --art-gallery-surface-detail-104: #fff8f0;
+  --art-gallery-surface-detail-105: #2a1210;
+  --art-gallery-surface-detail-106: #3a1714;
+  --art-gallery-surface-detail-107: #ffe9dc;
+  --art-gallery-surface-detail-108: #5a3a33;
+  --art-gallery-surface-detail-109: #2a9d8f;
+  --art-gallery-surface-detail-110: #c98a1b;
+  --art-rosso-edge-detail-111: 0 3px #65172c;
+  --art-accounts-edge-detail-112: inset 0 0 0 2px rgba(255,255,255,.7);
+  --art-partita-surface-detail-113: #ff9c8f;
+  --art-partita-surface-detail-114: #ff9c8f80;
+}

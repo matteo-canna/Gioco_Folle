@@ -15,3 +15,9 @@ In src/ui/styles/base.css le variabili semantiche dipendono dal contesto. I valo
 ## Confronti
 
 [Prima del riordino](anteprime-ciclo-4/prima-home1440.webp) · [Dopo la conversione del carattere](anteprime-ciclo-4/r1-home1440.webp). La galleria stile.html controlla la scala dei caratteri e la famiglia dei pulsanti.
+
+### Come leggere il confronto
+
+[Da evitare](anteprime-ciclo-4/prima-pedine.webp) · Il contorno scuro del cilindro avvicina il banchiere al mago. Nella stessa tavola il premio dell’atleta e il dolce della pasticcera hanno quasi la stessa sagoma.
+
+[Versione corretta](anteprime-ciclo-4/dopo-pedine.webp) · Il berretto basso lascia riconoscere il banchiere anche in piccolo. Per distinguere la coppa si leggono i manici, per il dolce la fascia di glassa. Controllare queste differenze anche in assenza del colore del giocatore.

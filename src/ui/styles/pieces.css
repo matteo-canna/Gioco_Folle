@@ -6,10 +6,10 @@
 /* dischetti rotondi (posti, riepilogo, finestra, colori occupati, chi è al tavolo online):
    la figurina esce un po' dal bordo in alto, come una pedina vista da vicino */
 .avatar, .look-btn-emoji, .member-emoji, .swatch-owner { overflow: visible; }
-.avatar .piece-img { width: 118%; height: 118%; margin-top: -22%; filter: drop-shadow(0 1px 1px var(--art-game-detail-8)); }
+.avatar .piece-img { width: 110%; height: 110%; margin-top: -12%; filter: drop-shadow(0 1px 1px var(--art-game-detail-8)); }
 .setup .look-btn { overflow: visible; }
 .look-btn-emoji { display: grid; place-items: end center; width: 100%; height: 100%; }
-.look-btn-emoji .piece-img { width: 100%; height: 128%; margin-top: -30%; filter: drop-shadow(0 2px 2px var(--art-replay-dialog-surface)); }
+.look-btn-emoji .piece-img { width: 100%; height: 116%; margin-top: -16%; filter: drop-shadow(0 2px 2px var(--art-replay-dialog-surface)); }
 .swatch-owner .piece-img { width: 82%; height: 92%; margin: auto; filter: drop-shadow(0 0 1px var(--art-setup-ink-5)) drop-shadow(0 0 1px var(--art-setup-ink-5)); }
 .member-emoji { display: inline-block; width: 1.9em; height: 2.2em; vertical-align: middle; }
 .member-emoji .piece-img { width: 100%; height: 100%; }

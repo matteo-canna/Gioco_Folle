@@ -23,6 +23,9 @@ export function printCard(id: string, caption?:string): string {
   const art=boardArt(currentBoard());
   const copy='amount' in effect ? label.replace(String(effect.amount),'<b>'+effect.amount+'</b>') : label;
   return `<article class="ticket" data-deck="${deck}">
+    <div class="ticket-back" aria-hidden="true" hidden>
+      ${art?`<img alt="" src="${art}">`:''}<span>${escapeHtml(deckName(deck))}</span>
+    </div>
     <div class="ticket-cover" aria-hidden="true">${art?`<img alt="" src="${art}">`:''}${toolIcon(symbol[effect.kind])}</div>
     <strong>${escapeHtml(deckName(deck))}</strong>
     ${city?`<small>${t('card.mapTag')}</small>`:''}

@@ -23,6 +23,14 @@
 .phone-qr-code svg,.transfer-qr svg {shape-rendering:crispEdges;max-width:100%}
 .lobby-status,.phone-badge {white-space:normal;overflow-wrap:anywhere}
 @media(min-width:2400px){
-  .game .action-bar,.game .players-list,.game .status {font-size:clamp(1rem,.55vw,1.4rem)}
+  :root {font-size:135%}
+  :root[data-text=grande] {font-size:155%}
+  main.setup {max-width:min(86vw,84rem)}
+  main.setup .setup-form {grid-template-columns:minmax(0,1fr) min(26vw,21rem)}
+  main.setup .boards .preset-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+  main.setup .types .preset-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}
+  .game {--left-w:clamp(350px,16vw,620px);--panel-w:clamp(380px,17vw,680px)}
+  .game .hud .turn {width:min(72vw,65rem);max-height:7rem}
+  .game2d .stage {padding-bottom:8rem}
   .game .offer,.game .trade-editor {font-size:1.2rem}
 }

@@ -18,7 +18,7 @@ import { escapeHtml } from './view';
 import { getLang, type Lang } from '../i18n';
 
 // L'app per Mac non ha un indirizzo che il telefono possa aprire: il QR porta al sito pubblico.
-export const PUBLIC_URL = 'https://matteo-canna.github.io/sdrogopoli/';
+export const PUBLIC_URL = 'https://matteo-canna.github.io/Gioco_Folle/';
 // Il QR si mostra da solo dopo la prima volta che lo si è aperto (prima di collegarsi alla rete si chiede).
 const PREF = 'sdrogopoli-telefoni';
 
@@ -176,6 +176,18 @@ export function mountPhones(app: HTMLElement, ctx: GameContext): void {
     listening = true;
     // prima che la schermata iniziale legga il modulo: quale riga diventerà quale posto
     app.addEventListener('submit', (e) => onSubmit(e.target as HTMLFormElement), true);
+    // il giocatore uno toglie il posto di un telefono, o ne cambia il personaggio (setup.ts)
+    document.addEventListener('keydown', closeIfOverlay);
+    document.addEventListener('pointerdown', closeIfOverlay, true);
+    app.addEventListener('seat-kick', (e) => {
+      const peer = (e as CustomEvent<string>).detail;
+      link?.room?.kick(peer);
+    });
+    app.addEventListener('seat-look', (e) => {
+      const i = (e as CustomEvent<number>).detail;
+      const peer = [...(link?.rows ?? [])].find(([, row]) => row === i)?.[0];
+      if (peer) link?.room?.editMember(peer, { look: setupLooks[i] });
+    });
   }
   if (open) ensureLink();
   if (link?.room) syncRows(link.room.members);
@@ -265,8 +277,15 @@ function fillRow(f: HTMLFormElement, i: number, m: Member): void {
   const look: Appearance | null = m.look;
   if (look) setupLooks[i] = { ...look, color: setupLooks[i].color };
   row.dataset.phone = m.id;
-  input.readOnly = true;
-  input.value = m.name.slice(0, 16);
+  // il nome lo può cambiare anche chi sta allo schermo: il telefono riceve quello nuovo
+  if (document.activeElement !== input) input.value = m.name.slice(0, 16);
+  if (!input.dataset.phoneEdit) {
+    input.dataset.phoneEdit = '1';
+    input.addEventListener('change', () => {
+      const peer = row.dataset.phone;
+      if (peer && input.value.trim()) link?.room?.editMember(peer, { name: input.value.trim() });
+    });
+  }
   if (select) {
     select.value = 'human';
     select.disabled = true;
@@ -282,7 +301,6 @@ function releaseRow(f: HTMLFormElement, i: number): void {
   if (!row) return;
   const input = row.querySelector<HTMLInputElement>(`input[name=p${i}]`)!;
   delete row.dataset.phone;
-  input.readOnly = false;
   input.value = '';
   const select = row.querySelector<HTMLSelectElement>(`select[name=t${i}]`);
   if (select) select.disabled = false;
@@ -378,6 +396,17 @@ function draw(app: HTMLElement | null = null): void {
     <details class="phone-qr-privacy"><summary>Privacy</summary><p>${tx('privacy')} ${tx('sameWifi')}</p></details>`;
 }
 
+// Sul telefono il riquadro sta sopra la pagina: si chiude con Esc, con un tocco fuori o passando a un'altra sezione.
+// Sul computer resta di lato e non copre niente, quindi resta aperto finché non si preme "Nascondi".
+function closeIfOverlay(e: Event): void {
+  if (!open || innerWidth > 900) return;
+  const box = document.querySelector<HTMLElement>('.phone-qr.open:not(.in-game)');
+  if (!box) return;
+  if (e instanceof KeyboardEvent ? e.key !== 'Escape' : box.contains(e.target as Node)) return;
+  writeOpen(false);
+  draw();
+}
+
 function onClick(e: Event): void {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button');
   if (!b) return;
@@ -400,33 +429,65 @@ function injectStyle(): void {
   st.id = 'phone-qr-style';
   st.textContent = `
 .phone-qr { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60;
-  color: #faf4e6; font-size: 0.92rem; }
+  color: #fff6e9; font-size: 0.92rem; }
 .phone-qr.open { width: min(300px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 14px 16px 12px;
-  background: linear-gradient(180deg, #17402c, #0f2e20); border: 2px solid var(--game-gold, #d9a93a); border-top-width: 5px;
-  border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+  background: #381429; border: 2px solid #fff4e8; border-radius: 20px; box-shadow: 0 5px #50132c, 0 14px 40px rgba(0,0,0,.35); }
 .phone-qr header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.phone-qr h2 { margin: 0; font-family: var(--font-title, inherit); font-size: 1.08rem; color: #faf4e6; }
-.phone-qr .hint { color: #e6dcc4; margin: 6px 0; line-height: 1.35; }
+.phone-qr h2 { margin: 0; font: 400 1.12rem/1.2 Titan, var(--font, sans-serif); color: #fff6e9; display: flex; align-items: center; gap: 8px; }
+.phone-qr h2 > span { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 10px;
+  background: #8affda; color: #381429; }
+.phone-qr .hint { color: #f3dfe4; margin: 6px 0; line-height: 1.35; }
 .phone-qr .error { color: #ffd2c8; }
-.phone-qr-hide { min-height: 36px; padding: 4px 10px; font-size: .85rem; }
+.phone-qr-hide { min-height: 36px; padding: 4px 12px; font-size: .85rem; font-weight: 700; border-radius: 10px;
+  background: #fff6e9; color: #381429; border: 2px solid #381429; box-shadow: 0 3px #a35157; }
+.phone-qr-hide:hover { background: #ffd6c4; }
 .phone-qr-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px; border-radius: 999px;
-  font-weight: 700; background: #faf4e6; color: #17402c; border: 2px solid var(--game-gold, #d9a93a); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
-.phone-qr-code { display: block; width: 184px; margin: 8px auto 4px; padding: 6px; background: #fff; border-radius: 10px; line-height: 0; }
+  font-weight: 700; background: #fff6e9; color: #381429; border: 2px solid #381429; box-shadow: 0 4px #50132c; }
+.phone-qr-code { display: block; width: 184px; margin: 8px auto 4px; padding: 6px; background: #fff; border-radius: 14px; line-height: 0;
+  border: 2px solid #fff4e8; box-shadow: 0 3px #50132c; }
 .phone-qr-code svg { width: 100%; height: auto; }
-.phone-qr-scan { text-align: center; margin: 4px 0 8px; color: #e6dcc4; }
-.phone-qr-scan strong { font-family: ui-monospace, monospace; letter-spacing: .14em; font-size: 1.05rem; color: #faf4e6; }
-.phone-qr-list { list-style: none; margin: 6px 0; padding: 8px 0 0; border-top: 1px solid rgba(250,244,230,.25); display: grid; gap: 6px; }
+.phone-qr-scan { text-align: center; margin: 4px 0 8px; color: #f3dfe4; }
+.phone-qr-scan strong { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-family: ui-monospace, monospace;
+  letter-spacing: .14em; font-size: 1.05rem; background: #8affda; color: #381429; }
+.phone-qr-list { list-style: none; margin: 6px 0; padding: 8px 0 0; border-top: 1px solid rgba(255,244,232,.25); display: grid; gap: 6px; }
 .phone-qr-list li { display: flex; align-items: center; gap: 8px; }
 .phone-qr-list .chip-img { width: 28px; height: 28px; }
-.phone-qr-list small { margin-left: auto; color: #e6dcc4; }
-.phone-qr-privacy { font-size: .8rem; color: #e6dcc4; }
+.phone-qr-list small { margin-left: auto; color: #f3dfe4; }
+.phone-qr-privacy { font-size: .8rem; color: #f3dfe4; }
 .phone-qr-privacy summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .phone-badge { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 999px;
-  font-size: .78rem; font-weight: 700; background: #faf4e6; color: #17402c; white-space: nowrap; }
-.setup-row[data-phone] input[readonly] { opacity: 1; font-weight: 700; }
+  font-size: .78rem; font-weight: 700; background: #8affda; color: #381429; white-space: nowrap; }
+.setup-row[data-phone] input { font-weight: 700; }
+/* nella schermata iniziale il riquadro prende lo stile delle schede intorno: carta chiara, bordo
+   prugna, ombra piena sotto e titoli in Titan (come "La tua partita") */
+body:has(main.setup) .phone-qr:not(.in-game) { color: #351427; }
+body:has(main.setup) .phone-qr.open:not(.in-game) { background: #fffaf4; border: 2px solid #461127; border-radius: 20px;
+  box-shadow: 0 4px #65172c; padding: 16px 16px 12px; }
+body:has(main.setup) .phone-qr:not(.in-game) h2 { font-size: 1.18rem; color: #401327; }
+body:has(main.setup) .phone-qr:not(.in-game) h2 > span { width: 32px; height: 32px; background: #bf2017; color: #fff; }
+body:has(main.setup) .phone-qr:not(.in-game) .hint, body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-scan,
+body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-list small, body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-privacy { color: #694254; }
+body:has(main.setup) .phone-qr:not(.in-game) .error { color: #ac1626; font-weight: 700; }
+body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-hide { background: #fff4ec; color: #401327; border-color: #461127;
+  border-radius: 12px; box-shadow: 0 3px #65172c; font-weight: 800; }
+body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-hide:hover { background: #ffe3dd; }
+body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-code { border: 2px solid #461127; border-radius: 14px; box-shadow: 0 3px #65172c; }
+body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-scan strong { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px;
+  background: #ffddd3; color: #401327; border: 2px solid #461127; }
+body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-list { border-top-color: #dfb7b2; }
+body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-list li:not(.hint) { padding: 4px 8px; border-radius: 12px; background: #fff0eb; }
+body:has(main.setup) .phone-qr-toggle { background: #fffaf4; color: #401327; border: 2px solid #461127; border-radius: 14px;
+  box-shadow: 0 4px #65172c; font-weight: 800; }
+body:has(main.setup) .phone-qr-toggle:hover { background: #ffe3dd; }
+body:has(main.setup) .phone-qr-toggle > span:first-child { color: #bf2017; }
+body:has(main.setup) .phone-badge { background: #82f6d0; color: #32152a; border: 2px solid #401327; }
 @media (min-width: 901px) {
   .phone-qr.open:not(.in-game) { width: 236px; }
   .phone-qr.open:not(.in-game) .phone-qr-code { width: 150px; }
+  body:has(main.setup) .phone-qr.open:not(.in-game) { padding: 14px 12px 10px; }
+  body:has(main.setup) .phone-qr:not(.in-game) h2 { font-size: 1rem; gap: 6px; }
+  body:has(main.setup) .phone-qr:not(.in-game) h2 > span { width: 28px; height: 28px; }
+  body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-hide { min-height: 32px; padding: 2px 8px; font-size: .78rem; margin-bottom: 3px; }
   body:has(.phone-qr.open:not(.in-game)) .setup { max-width: min(1120px, calc(100vw - 268px));
     margin-left: max(0px, calc((100vw - 252px - min(1120px, 100vw - 268px)) / 2)); margin-right: 252px; }
   .phone-qr.in-game { z-index: 300; }
@@ -435,6 +496,14 @@ function injectStyle(): void {
   .phone-qr.in-game { z-index: 300; bottom: max(16px, env(safe-area-inset-bottom)); }
   .phone-qr { bottom: calc(96px + env(safe-area-inset-bottom)); }
   .phone-qr-code { width: 160px; }
+  /* telefono e finestre strette: il riquadro aperto sta sotto la configurazione come le altre schede,
+     invece di coprirla */
+  body:has(main.setup) .phone-qr.open:not(.in-game) { position: static; width: auto; max-width: 520px; max-height: none;
+    margin: 12px 16px 110px; }
+  body:has(main.setup) .phone-qr.open:not(.in-game) .phone-qr-code { width: 184px; }
+}
+@media (min-width: 553px) and (max-width: 900px) {
+  body:has(main.setup) .phone-qr.open:not(.in-game) { margin-inline: auto; }
 }`;
   document.head.append(st);
 }

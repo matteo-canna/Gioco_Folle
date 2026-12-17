@@ -1,6 +1,6 @@
 import {escapeHtml,printCard} from './printCard';
 import { MAX_JAIL_ATTEMPTS } from '../engine/state';
-import { tileCaption } from '../i18n/tileCaption';
+import { softHyphens, tileCaption } from '../i18n/tileCaption';
 import { projectArt } from './projectArt';
 import { rentExposure } from '../engine/botPlan';
 import { interestOn } from '../engine/rules';
@@ -129,14 +129,27 @@ export function housesText(houses: number): string {
 // Tabellone e centro insieme, con le misure della griglia giuste per la sua lunghezza.
 // Sui tabelloni illustrati il centro è il disegno del tabellone (lago, valle alpina, isola).
 export function renderBoardBox(state: GameState, selected: string | null): string {
+  const b = boardParts(state, selected);
+  return `${b.open}${b.cells.join('')}${b.center}</div>`;
+}
+
+// Il tabellone in pezzi (apertura, una stringa per casella, centro): nel 2D si aggiornano solo i pezzi cambiati.
+export function boardParts(state: GameState, selected: string | null): { open: string; cells: string[]; center: string } {
   const art = boardArt(currentBoard());
   const artStyle = art ? `;--board-art:url('${art}')` : '';
-  return `<div class="board board-${currentBoard()}" style="${boardStyle()}">${renderBoard(state, selected)}<div class="center ${art ? 'has-art' : ''}" style="${centerStyle()}${artStyle}">${renderTable(state)}${projectArt(state)}</div></div>`;
+  return {
+    open: `<div class="board board-${currentBoard()}" style="${boardStyle()}">`,
+    cells: boardCells(state, selected),
+    center: `<div class="center ${art ? 'has-art' : ''}" style="${centerStyle()}${artStyle}">${renderTable(state)}${projectArt(state)}</div>`,
+  };
 }
 
 // Il tabellone è un solo punto di sosta per il tasto Tab: le frecce scorrono le caselle
 // (tabindex "mobile": vale 0 solo per la casella selezionata o, senza selezione, per quella di chi gioca).
 export function renderBoard(state: GameState, selected: string | null): string {
+  return boardCells(state, selected).join('');
+}
+function boardCells(state: GameState, selected: string | null): string[] {
   const stop = selected ?? board.spaces[state.players[state.current]?.position ?? 0]?.id;
   const marks = playerMarks(state.players);
   const cells = board.spaces.map((space, i) => {
@@ -163,12 +176,12 @@ export function renderBoard(state: GameState, selected: string | null): string {
         ${color ? `<span class="band" style="background:${color}">${symbolHtml(space)}${housePips(own?.houses ?? 0)}${space.type === 'property' && state.landmarks?.[space.group] ? `<span class="lm" title="${t(`landmarkName.${state.landmarks[space.group].id}` as MsgKey)}">${LANDMARK_ICONS[state.landmarks[space.group].id]}</span>` : ''}</span>` : ''}
         ${owner}
         ${icon}
-        <span class="name" title="${escapeHtml(spaceName(space.id))}">${escapeHtml(tileCaption(space.id))}</span>
+        <span class="name" title="${escapeHtml(spaceName(space.id))}">${escapeHtml(softHyphens(tileCaption(space.id)))}</span>
         ${price}
         <span class="pawns ${here.length > 3 ? 'crowd' : ''}">${tokens}</span>
       </button>`;
   });
-  return cells.join('');
+  return cells;
 }
 
 // Evento del quartiere e andamento del mercato, quando le regole facoltative sono attive.
@@ -185,7 +198,8 @@ export function renderEvents(state: GameState): string {
 
 // Il centro del tavolo: di chi è il turno, gli ultimi dadi e le ultime mosse.
 export function renderTable(state: GameState): string {
-  const p = state.players[state.current];
+  // chi deve muovere adesso (all'asta chi offre, in uno scambio chi risponde), come nella barra del turno
+  const p = state.players[actingPlayer(state)];
   const last = state.log.slice(-3).reverse();
   return `
     <h1 class="title">Gioco Folle!</h1>
@@ -346,7 +360,7 @@ export function renderPlayers(state: GameState, privateSeat: number | null = nul
         })
         .join('');
       const active = p.id === state.current && state.phase !== 'gameOver';
-      const where = p.bankrupt ? t('player.bankrupt') : p.inJail ? `${toolIcon('lock')} ${t('player.inJail')}` : `${toolIcon('pin')} ${escapeHtml(spaceName(board.spaces[p.position].id))}`;
+      const where = p.left ? t('player.left') : p.bankrupt ? t('player.bankrupt') : p.inJail ? `${toolIcon('lock')} ${t('player.inJail')}` : `${toolIcon('pin')} ${escapeHtml(spaceName(board.spaces[p.position].id))}`;
       return `
         <div class="player ${active ? 'active' : ''} ${p.bankrupt ? 'out' : ''}" data-seat="${p.id}" style="--c:${playerColor(p)}">
           <div class="player-head">
@@ -480,9 +494,10 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
           <div class="attempts" aria-hidden="true">${Array.from({ length: MAX_JAIL_ATTEMPTS }, (_, i) =>
             `<i class="${i < p.jailAttempts ? 'spent' : ''}"></i>`).join('')}</div>
         </div></div>`);
+      // prima la mossa principale, poi le altre affiancate sotto
+      b.push(`<button class="primary" data-action="roll">${toolIcon('dice')} ${t('btn.tryDouble')}</button>`);
       b.push(`<button data-action="payJailFine" ${p.money < fine ? 'disabled' : ''}>${t('btn.payFine', { amount: money(fine) })}</button>`);
       if (p.jailCards.length) b.push(`<button data-action="useJailCard">${t('btn.useJailCard')}</button>`);
-      b.push(`<button class="primary" data-action="roll">${toolIcon('dice')} ${t('btn.tryDouble')}</button>`);
     } else {
       b.push(`<button class="primary" data-action="roll">${toolIcon('dice')} ${state.extraRoll ? t('btn.rollAgain') : t('btn.roll')}</button>`);
     }
@@ -507,6 +522,10 @@ export function renderTurnActions(state: GameState, opts?: { secretRevealed?: bo
   }
   if (state.rules?.loans && ['roll', 'buy', 'endTurn'].includes(state.phase)) {
     b.push(renderLoanControls(state, p.id));
+  }
+  // bancarotta per ultima, sotto lo scambio: chi è nei guai prova prima a salvarsi
+  if (state.phase === 'endTurn' && p.money < 0 && liquidationValue(state, { board, cards, rng: Math.random }, p.id) < -p.money) {
+    b.push(`<button class="danger" data-action="bankrupt">${t('btn.bankrupt')}</button>`);
   }
   return b.join('');
 }
@@ -565,7 +584,7 @@ function renderDebt(state: GameState, playerId: number): string {
     return `<div class="debt-panel">
       <p class="warning">${owe}</p>
       <p>${t('debt.notEnough', { amount: money(available) })}</p>
-      <button class="danger" data-action="bankrupt">${t('btn.bankrupt')}</button>
+      <p class="hint">${t('debt.tryTrade')}</p>
     </div>`;
   }
   const options = debtOptions(state, ctx, playerId)
@@ -589,12 +608,12 @@ function renderDebt(state: GameState, playerId: number): string {
 }
 
 // Scala monetaria condivisa. Nessun conto alla rovescia nelle aste senza scadenza.
-function bidScale(bid: number, price: number) {
+function bidScale(bid: number, price: number, leader?: string) {
   const scale = Math.max(1, price, bid);
   return `<div class="bid-scale">
     <span>${t('decision.list')}</span><b>${money(price)}</b>
     <i aria-hidden="true" style="--ratio:${price / scale}"></i>
-    <span>${t('decision.bid')}</span><b>${money(bid)}</b>
+    <span>${leader ? t('auction.highest').replace(/:$/, '') : t('decision.bid')}</span><b>${leader ?? money(bid)}</b>
     <i aria-hidden="true" style="--ratio:${bid / scale}"></i>
   </div>`;
 }
@@ -614,8 +633,9 @@ function renderAuction(state: GameState): string {
   const turn = escapeHtml(state.players[a.bidders[a.turn]].name);
   return `<div class="offer auction">${gavel}
     <h4>${t('auction.title', { space: escapeHtml(spaceName(space.id)) })} ${'price' in space ? `(${t('auction.value', { amount: money(space.price) })})` : ''}</h4>
-    ${a.highestBid > 0 && 'price' in space ? bidScale(a.highestBid, space.price) : ''}
-    <p class="bid-price">${t('auction.highest')} <strong>${leader}</strong></p>
+    ${a.highestBid > 0 && 'price' in space
+      ? bidScale(a.highestBid, space.price, leader)
+      : `<p class="bid-price">${t('auction.highest')} <strong>${leader}</strong></p>`}
     <div class="bid-seats" aria-hidden="true">${a.bidders.map((id) => `<span class="${a.highestBidder === id ? 'leading' : ''}">${playerBadge(state,id)}</span>`).join('')}</div>
     <p>${t('turn.of', { name: `<strong>${turn}</strong>` })} · ${t('auction.bidders', { names: a.bidders.map((id) => escapeHtml(state.players[id].name)).join(', ') })}</p>
   </div>`;
@@ -694,7 +714,7 @@ function tradeableSpaces(state: GameState, owner: number): string[] {
     .map(([id]) => id);
 }
 
-export function renderTradeEditor(state: GameState, d: TradeDraft): string {
+export function renderTradeEditor(state: GameState, d: TradeDraft, error = ''): string {
   const me = state.players[d.counter && state.trade ? state.trade.to : state.current];
   const others = state.players.filter((o) => o.id !== me.id && !o.bankrupt);
   const list = (owner: number, side: 'give' | 'get') => {
@@ -754,8 +774,6 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
     ${d.counter ? `<p class="hint">${t('trade.counterHint')}</p>` : `<label class="row">${t('trade.with')}
       <select data-trade="to">${others.map((o) => `<option value="${o.id}" ${o.id === d.to ? 'selected' : ''}>${o.isBot ? toolIcon('bot') + ' ' : ''}${escapeHtml(o.name)}</option>`).join('')}</select>
     </label>`}
-    <div class="draft-actions"><button type="button" data-action="saveDraft">${t('studio.draft')}</button>
-      <button type="button" data-action="restoreDraft">${t('studio.restore')}</button></div>
     <div class="trade-cols">
       <fieldset><legend>${t('trade.youGive')}</legend>
         ${list(me.id, 'give')}
@@ -771,9 +789,12 @@ export function renderTradeEditor(state: GameState, d: TradeDraft): string {
     ${d.counter ? '' : `<button type="button" class="link fair-trade" data-action="fairTrade">${t('fair.button')}</button>
       <button type="button" data-action="compareTrades">${t('studio.compare')}</button>
       <section data-options aria-live="polite"></section>`}
+    <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>
+    <div class="draft-actions"><button type="button" data-action="saveDraft">${t('studio.draft')}</button>
+      <button type="button" data-action="restoreDraft">${t('studio.restore')}</button></div>
     <div class="trade-foot">
       <p class="trade-recap" data-trade-recap aria-live="polite">${tradeRecapHtml(d)}</p>
-      <div data-trade-summary aria-live="polite">${tradeSummaryHtml(state, { from: me.id, to: d.to, give: d.give, get: d.get })}</div>
+      ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
       <div class="actions">
         <button class="primary" type="submit">${d.counter ? t('btn.sendCounter') : t('btn.propose')}</button>
         <button type="button" data-action="closeTrade">${t('btn.cancel')}</button>

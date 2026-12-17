@@ -32,14 +32,18 @@ export class PaperView {
     stage.append(reset);
     const points = new Map<number, Point>();
     let dragged = false;
-    let width = board.offsetWidth, height = board.offsetHeight;
+    // Le misure arrivano dal ResizeObserver (subito dopo il primo layout): leggerle qui con offsetWidth
+    // obbligava il browser a un layout in più a ogni mossa, in mezzo al ridisegno del turno.
+    let width = 0, height = 0;
     function center() {
       const r = board.getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     }
     const draw = () => {
-      this.x = clamp(this.x, width * (this.scale - 1) / 2);
-      this.y = clamp(this.y, height * (this.scale - 1) / 2);
+      if (width) {
+        this.x = clamp(this.x, width * (this.scale - 1) / 2);
+        this.y = clamp(this.y, height * (this.scale - 1) / 2);
+      }
       board.style.transform = this.scale === 1 ? '' :
         `translate3d(${this.x}px,${this.y}px,0) scale(${this.scale})`;
       reset.hidden = this.scale === 1;
@@ -52,9 +56,10 @@ export class PaperView {
       this.y = c.y - box.y - box.height / 2;
       draw();
     };
-    this.observer = new ResizeObserver(() => {
-      width = board.offsetWidth;
-      height = board.offsetHeight;
+    this.observer = new ResizeObserver(([entry]) => {
+      const box = entry.borderBoxSize?.[0];
+      width = box ? box.inlineSize : board.offsetWidth;
+      height = box ? box.blockSize : board.offsetHeight;
       draw();
     });
     this.observer.observe(board);

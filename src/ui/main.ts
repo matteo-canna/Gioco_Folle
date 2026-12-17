@@ -1,3 +1,5 @@
+// prima di tutto: gli account (le preferenze lette dagli altri moduli sono quelle dell'account in uso)
+import './accountBoot';
 import {printCard} from './printCard';
 import { prepareDirector, present, stopStage, stageMove, paperHops } from './movePath';
 import { PaperView } from './paperView';
@@ -14,8 +16,8 @@ import { toolIcon, type ToolIconName } from './mapTools';
 // e "Annulla" (session.ts), turni del computer (bots.ts), suoni (sounds.ts), preferenze (prefs.ts).
 import './style.css';
 import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard } from '../data';
-import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
-import { escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
+import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type SeatAction, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
+import { boardParts, escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
 import type { CameraMode } from './three/camera';
 import type { SkyMode } from './three/city';
@@ -43,10 +45,11 @@ import { reportUrl } from './report';
 import { compactNews, logToText } from './logText';
 import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, listSlots, parseSaveText, saveSlot } from './slots';
 import { cleanCode, codeFromHash, openTransport, renderLobby, renderOnlineRematch, tableCode, updateLobby, type LobbyView } from './online';
-import { HostRoom, type HostSnapshot } from '../net/host';
+// il tavolo online (oste e ospite) si scarica solo quando serve
+import type { HostRoom, HostSnapshot } from '../net/host';
 import { QUICK_SAYS, sayText } from '../net/chat';
 import { turnServers } from '../net/turn';
-import { GuestRoom } from '../net/guest';
+import type { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
 import { changesBetween } from './ledgerLines';
 import { clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
@@ -233,12 +236,16 @@ async function restoreFromResume(): Promise<void> {
 
 function lobbyView(): LobbyView {
   const o = online!;
+  const meId = o.role === 'host' ? 'oste' : o.room.myId;
+  const me = o.room.members.find((m) => m.id === meId);
+  const locked = o.role === 'guest' && !!me?.byHost;
   return {
     role: o.role,
     code: o.code,
-    meId: o.role === 'host' ? 'oste' : o.room.myId,
-    name: onlineName,
-    look: onlineLook,
+    meId,
+    locked,
+    name: locked ? me!.name : onlineName,
+    look: locked ? (me!.look ?? onlineLook) : onlineLook,
     members: o.room.members,
     computers: o.room.computers,
     boardId: o.room.boardId,
@@ -285,6 +292,18 @@ function showLobby(): void {
       online.room.start({ maxRounds, seatBonus: SEAT_BONUS }, randomSeed());
     },
     onLeave: leaveTable,
+    onEditMember: (id) => {
+      if (online?.role !== 'host') return;
+      const room = online.room;
+      const m = room.members.find((x) => x.id === id);
+      if (!m) return;
+      void import('./seatAdmin').then((mod) =>
+        mod.openMemberEditor(m, {
+          save: (name, look) => room.editMember(id, { name, look }),
+          kick: () => room.kick(id),
+        }),
+      );
+    },
   });
   app.querySelector<HTMLInputElement>('[data-lobby-name]')?.focus();
 }
@@ -437,7 +456,10 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
   error = '';
   const name = onlineName || (role === 'host' ? t('online.hostName') : t('online.guestName'));
   let transport;
+  let net;
   try {
+    // prima il codice del tavolo, poi il canale: così chi entra subito non si perde nessun messaggio
+    net = await (role === 'host' ? import('../net/host') : import('../net/guest'));
     transport = await openTransport(code);
   } catch {
     lobbyStatus = t('online.cannotOpen');
@@ -448,7 +470,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     return;
   }
   if (role === 'host') {
-    const room = new HostRoom(transport, ctx, name, onlineLook, () => Date.now(), currentBoard());
+    const room = new (net as typeof import('../net/host')).HostRoom(transport, ctx, name, onlineLook, () => Date.now(), currentBoard());
     online = { role, room, code };
     room.onLobby = () => render();
     room.onChange = onTableChange;
@@ -463,7 +485,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
       return;
     }
   } else {
-    const room = new GuestRoom(transport, name, onlineLook, guestKey());
+    const room = new (net as typeof import('../net/guest')).GuestRoom(transport, name, onlineLook, guestKey());
     online = { role, room, code };
     room.onLobby = () => render();
     room.onChange = onTableChange;
@@ -888,14 +910,14 @@ function controlsHtml(s: GameState): string {
   const actor = actingPlayer(s);
   const actions = waiting
     ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `${t('online.watching')}` : phoneTable()?.waitText(`<strong>${escapeHtml(s.players[actor].name)}</strong>`) ?? t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}${seatNote(actor)}</p></div>`
-    : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online })}${undoButton()}</div>`;
+    : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${buildOpen && kit ? kit.buildPanel(s, ctx, money) : renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online }) + (kit && !s.players[actor].isBot ? kit.buildButton(s, ctx) : '')}${undoButton()}</div>`;
   return `
-    ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft) : actions}
+    ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft, error) : actions}
     ${!tradeDraft && !waiting && !s.trade && !botToPlay() ? journey.controls(s) : ''}
     ${!tradeDraft && s.phase!=='gameOver' ? planNotes.get(s)??'' : ''}
-    ${waiting ? '' : helpHtml(s)}
+    ${waiting || (buildOpen && kit) ? '' : helpHtml(s)}
     ${saysHtml()}
-    ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+    ${error && !(tradeDraft && !waiting) ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
     ${tipHtml(s)}`;
 }
 
@@ -983,14 +1005,25 @@ function explainPlan(prev: GameState, next: GameState, action: Action) {
 function eventNo(s: GameState): number {
   return s.eventCount ?? s.log.length;
 }
-function helpHtml(s: GameState): string {
-  if (s.phase === 'gameOver' || tradeDraft || !myTurn(s) || botToPlay()) return '';
+// Posto della persona che può chiedere aiuto adesso (null se non tocca a una persona).
+function helpSeat(s: GameState): number | null {
+  if (s.phase === 'gameOver' || tradeDraft || !myTurn(s) || botToPlay()) return null;
   const seat = actingPlayer(s);
-  if (!s.players[seat] || s.players[seat].isBot) return '';
+  return !s.players[seat] || s.players[seat].isBot ? null : seat;
+}
+// Sul telefono il consiglio del banchiere è un'icona in alto accanto a "Giocatori":
+// la riga in fondo rubava spazio al tabellone.
+function adviceIconHtml(s: GameState): string {
+  if (helpSeat(s) === null || adviceAt === eventNo(s)) return '';
+  return `<button type="button" class="drawer-btn advice-icon" data-action="advice" aria-keyshortcuts="C" aria-label="${t('advice.button')}" title="${t('advice.button')}">${toolIcon('help')}</button>`;
+}
+function helpHtml(s: GameState): string {
+  const seat = helpSeat(s);
+  if (seat === null) return '';
   const alerts = loadSettings().alerts === 'on' ? dangerAlerts(s, ctx, seat) : [];
   const advice = adviceAt === eventNo(s) ? bankerAdvice(s, ctx, t('advice.nothing')) : null;
   const alertsHtml = alerts.length
-    ? `<ul class="danger-alerts" aria-label="${t('alert.title')}">${alerts.map((a) => `<li>${escapeHtml(text(a))}</li>`).join('')}</ul>`
+    ? `<ul class="danger-alerts" aria-label="${t('alert.title')}">${alerts.map((a) => `<li>${toolIcon('warning')} ${escapeHtml(text(a))}</li>`).join('')}</ul>`
     : '';
   const adviceHtml = advice
     ? `<div class="advice" role="status">
@@ -999,7 +1032,7 @@ function helpHtml(s: GameState): string {
         ${advice.why.map((w) => `<p class="advice-why">${escapeHtml(text(w))}</p>`).join('')}
         <div class="advice-buttons"><button type="button" class="primary" data-action="adviceDo">${t('advice.do')}</button><button type="button" class="link" data-action="adviceHide">${t('advice.hide')}</button></div>
       </div>`
-    : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">${toolIcon('help')} ${t('advice.button')}</button>`;
+    : phoneQuery.matches ? '' : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">${toolIcon('help')} ${t('advice.button')}</button>`;
   return `<div class="table-help">${alertsHtml}${adviceHtml}${secretGoalHtml(s, seat)}</div>`;
 }
 
@@ -1108,23 +1141,24 @@ function infoHtml(s: GameState): string {
 }
 
 function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
-  const button = (action: string, icon: Parameters<typeof toolIcon>[0], label: string, short = label, pressed?: boolean) =>
-    `<button data-action="${action}" aria-label="${label}" title="${label}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${toolIcon(icon)}<span class="lbl"> ${short}</span></button>`;
+  // ogni icona ha sotto il suo nome breve: niente da indovinare (il nome lungo resta per i lettori di schermo)
+  const button = (action: string, icon: Parameters<typeof toolIcon>[0], label: string, short: string, pressed?: boolean) =>
+    `<button data-action="${action}" aria-label="${label}" title="${label}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${toolIcon(icon)}<span class="lbl" aria-hidden="true">${short}</span></button>`;
   const follow = cameraMode === 'follow';
   const three = viewMode === '3d';
   const skyLabel = t(SKY_LABELS[skyMode][1]);
   const speedLabel = t(`speed.${speed.id}` as MsgKey);
   const map = [
-    three ? button('camera', follow ? 'overview' : 'follow', t(follow ? 'tools.overview' : 'tools.follow')) : '',
-    three ? button('sky', skyMode, t('tools.sky', { label: skyLabel }), skyLabel) : '',
-    webglAvailable() ? button('toggleView', three ? 'grid' : 'cube', t(three ? 'tools.view2d' : 'tools.view3d')) : '',
+    three ? button('camera', follow ? 'overview' : 'follow', t(follow ? 'tools.overview' : 'tools.follow'), t(follow ? 'cap.overview' : 'cap.follow')) : '',
+    three ? button('sky', skyMode, t('tools.sky', { label: skyLabel }), t('cap.sky')) : '',
+    webglAvailable() ? button('toggleView', three ? 'grid' : 'cube', t(three ? 'tools.view2d' : 'tools.view3d'), three ? '2D' : '3D') : '',
     button('speed', speed.id, t('tools.speed', { label: speedLabel }), speedLabel),
-    button('openOverview', 'chart', t('overview.title'), t('overview.button').replace(/^\S+ /, '')),
-    button('settings', 'settings', t('settings.title')),
+    button('openOverview', 'chart', t('overview.title'), t('overview.button')),
+    button('settings', 'settings', t('settings.title'), t('cap.settings')),
   ].join('');
   const extra = [
-    button('atlas','overview',t('tools.atlas')),
-    three ? button('cinema', 'cinema', t('tools.cinema')) : '',
+    button('atlas','overview',t('tools.atlas'),t('cap.atlas')),
+    three ? button('cinema', 'cinema', t('tools.cinema'), t('cap.cinema')) : '',
     button('openShortcuts', 'keyboard', t('shortcuts.title'), t('shortcuts.button').replace(/^\S+ /, '')),
     button('toggleSfx', audio.sfxOn ? 'sound' : 'muted', t('tools.sfx'), t('tools.sfxShort'), audio.sfxOn),
     button('toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
@@ -1133,6 +1167,42 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
 }
 
 function render(): void {
+  drawScreen();
+  kitSync();
+}
+
+// Comodità per il telefono (./mobileKit, scaricato alla prima partita): cantiere, tasto Indietro, schermo acceso.
+let kit: typeof import('./mobileKit') | null = null;
+let buildOpen = false;
+const overlayOpen = () => !!(activeModal || selected || buildOpen || tradeDraft || drawerOpen);
+function kitSync(): void {
+  const s = session.state;
+  const playing = !!s && !resumeOffered;
+  if (buildOpen && (!s || !kit || !['roll', 'endTurn'].includes(s.phase) || !!s.trade || botToPlay())) buildOpen = false;
+  if (playing && !kit) {
+    void import('./mobileKit').then((m) => {
+      kit = m;
+      m.installBack({
+        open: overlayOpen,
+        inGame: () => !!session.state && !resumeOffered,
+        closeTop() {
+          if (activeModal) activeModal = null;
+          else if (selected) selected = null;
+          else if (buildOpen) buildOpen = false;
+          else if (tradeDraft) tradeDraft = null;
+          else drawerOpen = false;
+          render();
+        },
+      });
+      render();
+    });
+    return;
+  }
+  kit?.syncBack();
+  kit?.keepAwake(playing && s.phase !== 'gameOver');
+}
+
+function drawScreen(): void {
   const s = session.state;
   if (!s || resumeOffered) audio.stopScene();
   else {
@@ -1268,8 +1338,9 @@ function gameShell(stage: string, mode: ViewMode): string {
         <div class="view-buttons in-drawer"></div>
         <div class="hud"></div>
         <div class="players-list"></div>
-        ${online ? phoneTable()?.footerHtml(online.code) ?? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>
-        <details class="slots-box">
+        ${online ? phoneTable()?.footerHtml(online.code) ?? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>`}
+        <details class="game-menu"><summary>${toolIcon('settings')} ${t('game.menu')}</summary>
+        ${online ? '' : `<details class="slots-box">
           <summary>${t('save.copyOrExport')}</summary>
           <form class="slot-form" data-slot-form>
             <label for="slot-name">${t('save.name')}</label>
@@ -1281,8 +1352,10 @@ function gameShell(stage: string, mode: ViewMode): string {
           <button data-action="exportGame">${t('save.export', { ext: FILE_EXT })}</button>
           <p class="slot-msg" role="status" aria-live="polite"></p>
         </details>`}
-        <button class="link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
+        ${!online || online.role === 'host' ? `<button class="link" data-action="manageSeats">${toolIcon('pawn')} ${t('seats.manage')}</button>` : ''}
         <a class="report-link" data-report href="#" target="_blank" rel="noopener">${t('report.link')}</a>
+        </details>
+        <button class="link quit-link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
       </aside>
       <div class="action-bar"></div>
       <div class="modal-slot"></div>
@@ -1318,7 +1391,7 @@ function fillPanels(s: GameState): void {
   game.classList.toggle('busy', animating);
   app.querySelector('.hud')!.innerHTML = phone ? infoHtml(s) : turnHtml(s) + controlsHtml(s) + infoHtml(s);
   app.querySelector('.action-bar')!.innerHTML = phone
-    ? `<div class="bar-head">${turnHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}${guestWallet(s)}`
+    ? `<div class="bar-head">${turnHtml(s)}${adviceIconHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}${guestWallet(s)}`
     : '';
   // Sposta il pulsante esistente, mantenendo delega, focus e scorciatoie.
   // Le decisioni con più alternative restano insieme nel pannello.
@@ -1330,6 +1403,9 @@ function fillPanels(s: GameState): void {
       slot.className = 'actions pop-main';
       slot.dataset.skip = t('board3d.skip');
       slot.append(primary);
+      // anche le altre mosse semplici del turno (scambio, cantiere, annulla) vanno accanto: tutte in un posto solo
+      const rest = game.querySelectorAll<HTMLElement>('.hud > .actions > button');
+      if (rest.length <= 3) slot.append(...rest);
       turn.append(slot);
     }
   }
@@ -1366,13 +1442,27 @@ function fillPanels(s: GameState): void {
   game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
 }
 
+// Nel 2D la pagina del tavolo resta la stessa tra una mossa e l'altra: si sostituiscono solo le caselle
+// cambiate e il centro del tabellone. Ridisegnare tutto a ogni mossa costava molto sui telefoni lenti.
+let last2d: { key: string; open: string; cells: string[]; center: string; board: HTMLElement } | null = null;
 function render2d(s: GameState): void {
   destroy3d();
-  app.innerHTML = gameShell(
-    renderBoardBox(s, selected),
-    '2d',
-  );
-  paperView.mount(app.querySelector<HTMLElement>('.stage > .board')!);
+  const parts = boardParts(s, selected);
+  const key = `${getLang()}|${online?.code ?? ''}|${!!phoneTable()}|${parts.open}`;
+  const old = last2d;
+  if (old && old.key === key && old.board.isConnected && app.querySelector('.game.game2d')) {
+    const tiles = old.board.children;
+    parts.cells.forEach((html, i) => {
+      if (html !== old.cells[i]) tiles[i]?.insertAdjacentHTML('afterend', html), tiles[i]?.remove();
+    });
+    if (parts.center !== old.center) old.board.querySelector(':scope > .center')!.outerHTML = parts.center;
+    last2d = { ...old, cells: parts.cells, center: parts.center };
+  } else {
+    app.innerHTML = gameShell(`${parts.open}${parts.cells.join('')}${parts.center}</div>`, '2d');
+    const board = app.querySelector<HTMLElement>('.stage > .board')!;
+    paperView.mount(board);
+    last2d = { key, ...parts, board };
+  }
   fillPanels(s);
 }
 
@@ -1484,6 +1574,29 @@ function act(action: Action): void {
   render();
 }
 
+// Mossa del "giocatore uno" sui posti (seatAdmin.ts): online la applica il tavolo, qui la sessione.
+// Restituisce il testo dell'errore, o null.
+function seatAction(action: SeatAction): string | null {
+  const before = session.state;
+  if (!before || online?.role === 'guest') return t('err.notNow');
+  if (online) {
+    const reason = online.room.admin(action);
+    return reason ? t(reason.k, reason.p) : null;
+  }
+  try {
+    const prev = session.apply(action);
+    error = '';
+    newsFrom = before.eventCount ?? 0;
+    afterMove(prev, session.state!, action, true);
+  } catch (e) {
+    if (e instanceof RuleError) return t(e.key, e.params);
+    throw e;
+  }
+  persist();
+  render();
+  return null;
+}
+
 // Il posto di chi gioca su questo dispositivo, se c'è una sola persona al tavolo.
 function soleHuman(s: GameState): number | null {
   const people = s.players.filter((p) => !p.isBot);
@@ -1506,6 +1619,8 @@ function mySeats(s: GameState): number[] {
 let newGoals: { icon: ToolIconName; title: string; prize: string }[] = [];
 function checkGoals(state: GameState): void {
   newGoals = [];
+  // con un giocatore tolto a mano la partita non conta per traguardi e carriera
+  if (state.players.some((p) => p.left)) return;
   const presetId = loadPreset();
   const seats = mySeats(state);
   // alla prima partita finita il padrone del dispositivo è chi gioca al primo posto da persona
@@ -1815,6 +1930,19 @@ app.addEventListener('click', (e) => {
     case 'closeCard':
       selected = null;
       return render();
+    case 'openBuild':
+    case 'closeBuild':
+      buildOpen = action === 'openBuild';
+      selected = null;
+      error = '';
+      return render();
+    case 'buildGroup':
+      // una casa su ogni via del quartiere che ne ha meno: tante mosse "costruisci", una dopo l'altra
+      for (const spaceId of kit?.groupStep(state, ctx, target.dataset.group ?? '') ?? []) {
+        act({ type: 'build', spaceId });
+        if (error) break;
+      }
+      return;
     case 'openOverview':
       activeModal = activeModal === 'overview' ? null : 'overview';
       return render();
@@ -2012,6 +2140,17 @@ app.addEventListener('click', (e) => {
     }
     case 'phonesQr':
       return phones?.showGameQr(online?.code ?? '');
+    case 'manageSeats':
+      void import('./seatAdmin').then((m) =>
+        m.openSeatsPanel({
+          state: () => session.state,
+          // online il posto di chi ha creato il tavolo resta una persona e resta in gioco
+          limits: (seat) => (online?.role === 'host' && !online.room.phoneSeats && seat === online.room.hostSeat ? { control: false, remove: false } : { control: true, remove: true }),
+          mine: online ? mySeat() : soleHuman(state),
+          apply: seatAction,
+        }),
+      );
+      return;
     case 'toggleSays':
       saysOpen = !saysOpen;
       return render();
@@ -2343,6 +2482,9 @@ audio.setPace(speed.factor);
 document.documentElement.dataset.pace = speed.id;
 translateSplash();
 if (!DESKTOP) setupOffline();
+// app per Mac: già nella schermata di caricamento controlla se su GitHub c'è una versione più nuova
+// e, se c'è, la installa da sola e riapre il gioco (la schermata resta finché non ha finito)
+const updating = DESKTOP ? import('./desktopUpdate').then((m) => m.updateOnSplash()) : undefined;
 setupDesktopLinks();
 
 // lingua cambiata nelle impostazioni: si ridisegna tutto (il 3D rifà le scritte delle caselle)
@@ -2398,7 +2540,7 @@ window.addEventListener('hashchange', () => {
 
 render();
 void (linkCode || savedTable ? loadResumeKit() : restoreFromResume());
-void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : []);
+void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : [], updating);
 }
 void boot();
 

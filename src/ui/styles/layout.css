@@ -80,6 +80,10 @@
   .drawer-close { display: block; align-self: flex-end; min-height: 44px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
   .game.drawer-open::after { content: ''; position: fixed; inset: 0; background: var(--art-game-surface-55); z-index: 19; }
   .space-card { bottom: 8px; width: calc(100% - 16px); }
+  /* sul telefono la carta lascia vedere il tabellone: niente disegno, affitti su due colonne */
+  .game2d .space-card .postcard { display: none; }
+  .game2d .space-card .rents tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  .game2d .space-card .rents tr { display: flex; justify-content: space-between; }
   .view-buttons.overlay button { min-height: 44px; min-width: 44px; }
   /* nel 2D i comandi della vista stanno nel cassetto, così il tabellone resta libero */
   .game2d .view-buttons.overlay { display: none; }

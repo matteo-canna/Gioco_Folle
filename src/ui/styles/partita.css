@@ -102,3 +102,60 @@ body:has(.game) {
   .game .hud .turn:has(.pop-main) > :is(.portrait,.pop-speaker,.turn-stats) {order:-2}
   .game .hud .turn .pop-speaker > span:last-child {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+/* Telefono: testata del turno su due righe compatte (dadi accanto al nome, giro e contanti
+   sotto) e, nelle decisioni (asta, scambio, carta, debito), i pulsanti sempre visibili: scorre solo il
+   riquadro con i dettagli. Prima i pulsanti finivano sotto il bordo e il tabellone si rimpiccioliva. */
+@media (max-width:900px) {
+  .game .action-bar .turn {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 8px}
+  .game .action-bar .turn > .portrait {grid-row:1/3}
+  .game .action-bar .turn > .turn-stats {grid-column:2/-1;padding-top:2px}
+  .game .action-bar .turn > .pill {grid-column:2/-1;justify-self:start}
+  .game .action-bar .turn > .roll {grid-area:1/3}
+  .game .action-bar .turn .die {width:24px;height:24px}
+  .game .action-bar .roll-total {padding:1px 7px}
+  .game .action-bar .pop-call {display:none}
+  .game .bar-head .advice-icon {width:44px;padding:0;display:grid;place-items:center}
+  .game .bar-head .advice-icon > svg {font-size:20px;width:20px;height:20px}
+  .game .action-bar .table-help:empty {display:none}
+  .game .action-bar:has(> .actions > :is(.offer,.debt-panel):first-child) {overflow:hidden}
+  .game .action-bar:has(> .actions > :is(.offer,.debt-panel):first-child) > * {flex:none}
+  .game .action-bar > .actions:has(> :is(.offer,.debt-panel):first-child) {
+    flex:0 1 auto;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,auto);gap:6px
+  }
+  .game .action-bar > .actions > :is(.offer,.debt-panel):first-child {grid-column:1/-1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .game .action-bar > .actions > :is(.trade-offer,.auction,.debt-panel):first-child {min-height:min(7.5em,22dvh)}
+  .game .action-bar > .actions:has(> :first-child:is(.offer,.debt-panel)) > * {grid-column:span 3;min-width:0}
+  .game .action-bar > .actions:has(> :first-child:is(.offer,.debt-panel)):has(> button:not(.primary) ~ button:not(.primary) ~ button:not(.primary)) > button:not(.primary,.danger) {grid-column:span 2}
+  .game .action-bar > .actions:has(> :first-child:is(.offer,.debt-panel)):not(:has(> button:not(.primary) ~ button:not(.primary))) > *,
+  .game .action-bar > .actions:has(> :first-child:is(.offer,.debt-panel)) > :is(:first-child,.primary,.danger,:not(button)) {grid-column:1/-1}
+}
+@media (max-width:900px) and (min-height:481px) {
+  .game .action-bar:has(> .actions > :is(.offer,.debt-panel):first-child) {max-height:60dvh}
+}
+/* Su un telefono stretto "Giocatori" diventa un'icona: il nome di chi gioca ha spazio per stare su una riga. */
+@media (max-width:430px) and (min-height:481px) {
+  .game .bar-head .drawer-btn {width:44px;padding:0;display:grid;place-items:center;font-size:0}
+  .game .bar-head .drawer-btn > svg {font-size:20px;width:20px;height:20px}
+}
+/* Menu della partita: salvataggi, giocatori e segnalazioni insieme; "Abbandona" a parte, in rosso */
+.game .side > .game-menu {background:#381429ed;color:var(--paper);border-radius:14px;padding:7px;display:grid;gap:6px}
+.game .side > .game-menu > summary {cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-weight:700;padding:0 6px}
+.game .side > .game-menu > summary svg {width:18px;height:18px}
+.game .side > .game-menu .link,.game .side > .game-menu .report-link {color:var(--paper);background:none}
+.game .side > .quit-link,.game3d .side > .quit-link {text-decoration:none;background:none;color:#ff9c8f;font-weight:700;margin-top:6px;border:1px solid #ff9c8f80;border-radius:12px;min-height:40px}
+/* Barra degli strumenti: ogni icona con il suo nome breve sotto, anche sul telefono */
+.game .view-buttons.overlay button {display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:50px;padding:4px 5px;line-height:1}
+.game .view-buttons.overlay button svg {width:20px;height:20px;flex:none}
+.game .view-buttons.overlay .lbl {display:block !important;font-size:10.5px;line-height:1.15;font-weight:700;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game .view-buttons.in-drawer .lbl {display:inline !important;margin-left:6px}
+/* Computer: la mossa principale e le altre mosse semplici del turno nella stessa barra, in riga */
+@media(min-width:901px){
+  .game .hud .turn .pop-main:has(> button + button) {width:auto;display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
+  .game .hud .turn .pop-main:has(> button + button) > button.primary {width:clamp(150px,14vw,210px);font-size:1.15rem}
+  .game .hud .turn:has(.pop-main > button + button) {flex-wrap:nowrap;width:min(1160px,96vw);gap:8px 14px}
+  .game .hud .turn:has(.pop-main > button + button) .pop-speaker {max-width:16vw}
+  .game .hud .turn .pop-main > button:not(.primary) {flex:none;width:auto;white-space:nowrap;min-height:44px;padding:6px 14px}
+}
+@media (max-width:900px) {
+  .game .action-bar > .actions:has(> .debt-panel:first-child) > * {grid-column:1/-1}
+}

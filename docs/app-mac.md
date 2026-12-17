@@ -11,10 +11,29 @@ Funziona sui Mac con processore Intel e su quelli Apple (M1, M2…), da macOS 10
 
 ## Scaricare l'app
 
-1. Su GitHub apri **Actions** → **App per Mac** e scegli l'ultimo run verde di `main`
-   (oppure **Run workflow** per farne uno nuovo).
-2. In fondo alla pagina, in **Artifacts**, scarica `gioco-folle-mac` (è uno zip).
-3. Dentro ci sono il file `.dmg` e lo stesso programma già pronto in `Gioco Folle (app).zip`.
+Apri https://github.com/matteo-canna/Gioco_Folle/releases/tag/mac-latest e scarica `GiocoFolle.dmg`
+(non serve un account GitHub). La release si aggiorna da sola a ogni modifica di `main`.
+
+In alternativa, su GitHub **Actions** → **App per Mac**, nell'ultimo run verde di `main`, in **Artifacts**
+c'è `gioco-folle-mac` (zip con il `.dmg` e l'app già pronta).
+
+## Aggiornarla
+
+L'app si aggiorna da sola a ogni avvio: nella schermata di caricamento controlla se online c'è una versione
+più nuova e, se c'è, la scarica (la barra mostra i MB scaricati), la installa e riapre il gioco già aggiornato.
+Senza rete, o se il controllo tarda più di qualche secondo, si gioca subito con la versione che c'è.
+Se l'app non può sostituirsi (aperta dal DMG o da una cartella in sola lettura) compare invece in basso
+"Aggiorna ora". Si può controllare anche a mano: **Impostazioni** → **Aggiornamento dell'app** →
+**Cerca aggiornamenti** → **Aggiorna ora**.
+La versione nuova arriva quando il workflow "App per Mac" finisce su `main` (circa 15 minuti dopo l'unione).
+Se GitHub non trova un Mac libero e annulla la build, ci riprova da solo ogni 2 ore finché la release
+`mac-latest` non è di nuovo dell'ultimo commit di `main`.
+
+L'app scarica `GiocoFolle-mac.zip` dalla release `mac-latest`, si sostituisce (la versione vecchia torna al suo
+posto se qualcosa va storto) e si riapre. Partite e preferenze restano. Il confronto è sul commit con cui è
+stata costruita: un'app costruita a mano sul proprio Mac propone sempre l'aggiornamento.
+L'app deve stare in una cartella in cui si può scrivere (di solito **Applicazioni**); le versioni installate
+prima del 16 dicembre non hanno il pulsante e vanno sostituite a mano una volta.
 
 ## Installarla
 
@@ -47,4 +66,6 @@ npm run build:mac   # crea .app e .dmg in src-tauri/target/release/bundle/
 - `src-tauri/`: l'app Tauri 2 (una finestra che mostra il gioco; i file del gioco sono dentro l'app).
 - `npm run build:desktop` costruisce il gioco in `dist-desktop/` con `--mode desktop`:
   `src/ui/platform.ts` (`DESKTOP`) toglie il gioco online, il service worker e manda i link esterni al browser.
-- `.github/workflows/mac.yml` costruisce l'app su un Mac di GitHub a ogni push su `main`.
+- `.github/workflows/mac.yml` costruisce l'app su un Mac di GitHub a ogni push su `main` e la pubblica nella release `mac-latest` (`GiocoFolle.dmg`, `GiocoFolle-mac.zip`, `versione.json`). Il numero di versione (es. 0.2.120) cresce da solo a ogni unione su `main` ed è lo stesso del sito: lo calcola `scripts/versione.ts` e `scripts/scrivi-versione.ts` lo scrive nei file dell'app prima della build.
+- `src-tauri/src/update.rs` (controllo e installazione con `curl` e `ditto` di macOS) e `src/ui/desktopUpdate.ts` (pulsante e avviso, caricato solo nell'app).
+- Se GitHub non ha Mac liberi il run resta in coda e dopo circa 15 minuti viene annullato ("not acquired by Runner"): basta rilanciarlo.

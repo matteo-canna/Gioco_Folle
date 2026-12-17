@@ -12,7 +12,7 @@ const MAX_GZIP_BYTES = 220_000;
 
 const DIST_DIR = 'dist';
 const INDEX_PATH = join(DIST_DIR, 'index.html');
-const BASE_PREFIX = '/sdrogopoli/';
+const BASE_PREFIX = '/Gioco_Folle/';
 
 interface MeasuredAsset {
   file: string;

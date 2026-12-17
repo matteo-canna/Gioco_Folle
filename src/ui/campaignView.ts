@@ -12,7 +12,7 @@ import type { StageDef } from '../contracts/cycle2';
 import { readPref,writePref } from './prefs';
 import { journal,objective } from './journal';
 import { projectLabel } from './projectArt';
-import { boardArt } from './boardArt';
+import { boardThumb } from './boardArt';
 import type { GameSession } from './session';
 import { escapeHtml as esc,money } from './view';
 
@@ -43,7 +43,7 @@ export function travelBook(){
   const stamp=Number(readPref(stampKey));
   const when=stamp>0 && Number.isFinite(new Date(stamp).getTime())?new Date(stamp).toLocaleString(getLang()):'';
   return `${current && p.current?.save ? `<button type="button" class="resume-stage" data-stage="${current.id}">
-    <img alt="" src="${boardArt(current.chapter)}"><span>${t('setup.continue')} · ${esc(boardTitle(current.chapter))} / ${current.order}<br>${objective(current.main)}<br><small>${t('round.n',{n:Number(saved?.state?.round)||1})} · ${esc(when)}</small></span></button>`:''}
+    <img alt="" src="${boardThumb(current.chapter)}"><span>${t('setup.continue')} · ${esc(boardTitle(current.chapter))} / ${current.order}<br>${objective(current.main)}<br><small>${t('round.n',{n:Number(saved?.state?.round)||1})} · ${esc(when)}</small></span></button>`:''}
     ${journal(STAGES,stageViews(p),p)}${calendarPanel()}`;
 }
 
@@ -145,6 +145,7 @@ export class StageSession {
       <summary>${title}${def?' · '+objective(def.main):''} ${choices.length?'◆':''}</summary>
       ${def?.optional.map(g=>`<small>◇ ${objective(g)}</small>`).join('')??''}
       ${scheduled.map(c=>`<small class="chain-date"><b>${t('round.n',{n:c.dueRound})}</b> ${eventTitle(c.chainId)} · ${money(c.amount)}${c.ifOwnsGroupStreet?' · '+esc(t('town.condition',{group:groupName(c.ifOwnsGroupStreet)})):''}</small>`).join('')}
+      ${choices.length?`<p class="chain-pick-title"><strong>${t('town.pick')}</strong></p>`:''}
       ${choices.map(c=>{
         const conditional=findChain(c.chainId)?.options.find(o=>o.id===c.option)?.later.ifOwnsGroupStreet;
         return `<button type="button" data-action="chainPick" data-chain="${esc(c.chainId)}" data-option="${c.option}" ${c.legal?'':'disabled'}>

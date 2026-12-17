@@ -254,13 +254,55 @@ function saveFriends(f: Record<string, FriendProfile>): void {
 }
 
 // Il profilo di chi si chiama così: quello di sempre per il padrone, altrimenti quello dell'amico.
+// Chi ha un account su questo dispositivo (ma non è quello in uso) ritrova i traguardi nel suo
+// account (src/progression/accounts.ts: elenco in "sdrogopoli-account", dati degli account non in uso in
+// "sdrogopoli-account-dati:<id>"). Scritto qui in breve per non caricare accounts.ts all'avvio.
+function otherAccount(name: string): string | null {
+  try {
+    const r = JSON.parse(localStorage.getItem('sdrogopoli-account') ?? 'null') as { active?: string; accounts?: { id: string; name: string }[] } | null;
+    const a = r?.accounts?.find((x) => typeof x?.name === 'string' && nameKey(x.name) === nameKey(name));
+    return a && a.id !== r!.active ? a.id : null;
+  } catch {
+    return null;
+  }
+}
+
+function accountBundle(id: string): { version?: number; data: Record<string, string> } {
+  try {
+    const b = JSON.parse(localStorage.getItem('sdrogopoli-account-dati:' + id) ?? 'null');
+    if (b && b.data && typeof b.data === 'object') return b;
+  } catch {
+    /* pacchetto rovinato */
+  }
+  return { version: 1, data: {} };
+}
+
 export function loadProgressFor(name: string): Progress {
   if (isOwner(name)) return loadProgress();
+  const id = otherAccount(name);
+  if (id) {
+    try {
+      return parseProgress(accountBundle(id).data[KEYS.profile] ?? null);
+    } catch {
+      return emptyProgress();
+    }
+  }
   return loadFriends()[nameKey(name)]?.progress ?? emptyProgress();
 }
 
 export function saveProgressFor(name: string, p: Progress, now = new Date()): void {
   if (isOwner(name)) return saveProgress(p);
+  const id = otherAccount(name);
+  if (id) {
+    try {
+      const b = accountBundle(id);
+      b.data[KEYS.profile] = JSON.stringify(p);
+      localStorage.setItem('sdrogopoli-account-dati:' + id, JSON.stringify(b));
+      return;
+    } catch {
+      /* si salva tra gli amici */
+    }
+  }
   const friends = loadFriends();
   friends[nameKey(name)] = { name: name.trim(), last: now.toISOString(), progress: p };
   saveFriends(friends);

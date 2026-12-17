@@ -11,21 +11,51 @@ on:
       - '.github/workflows/mac.yml'
       - 'src/ui/platform.ts'
       - 'package.json'
+      - 'scripts/versione.ts'
+      - 'scripts/scrivi-versione.ts'
   workflow_dispatch:
+  # A volte GitHub non trova un Mac libero e annulla la build dopo 15 minuti ("not acquired"):
+  # allora la release resta vecchia e le app non vedono l'aggiornamento. Ogni 2 ore si controlla
+  # se la release è indietro rispetto a main e, solo in quel caso, si ricostruisce.
+  schedule:
+    - cron: '17 */2 * * *'
 
 permissions:
-  contents: read
+  # scrivere la release "mac-latest" da cui l'app scarica gli aggiornamenti
+  contents: write
 
 concurrency:
   group: mac-${{ github.ref }}
-  cancel-in-progress: true
+  # su main una build già partita non si annulla (si mette in coda): sennò la release potrebbe non arrivare mai
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Controllo veloce su Linux: serve la build? Sempre, tranne nel giro programmato quando la
+  # release "mac-latest" è già di questo commit.
+  serve:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.c.outputs.build }}
+    steps:
+      - id: c
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          if [ "$EVENTO" != "schedule" ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          pubblicato=$(curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/mac-latest/versione.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).sha)}catch{console.log("")}})' || true)
+          echo "release: $pubblicato  main: $GITHUB_SHA"
+          if [ "$pubblicato" = "$GITHUB_SHA" ]; then echo "build=false" >> "$GITHUB_OUTPUT"; else echo "build=true" >> "$GITHUB_OUTPUT"; fi
+
   mac:
+    needs: serve
+    if: needs.serve.outputs.build == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
+      # tutta la storia: il numero di versione è il conteggio dei commit di main (scripts/versione.ts)
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -39,6 +69,10 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: npm test
+      # stessa versione del sito anche nei file dell'app (tauri.conf.json, Cargo.toml), solo per questa build
+      - name: Numero di versione
+        id: versione
+        run: echo "v=$(npx vite-node scripts/scrivi-versione.ts)" >> "$GITHUB_OUTPUT"
       - run: npx tauri build --target universal-apple-darwin
       - name: Prepara i file da scaricare
         run: |
@@ -51,3 +85,20 @@ jobs:
           name: gioco-folle-mac
           path: uscita/
           retention-days: 30
+      # Solo da main: pubblica l'app nella release "mac-latest" (sempre la stessa), da cui
+      # "Aggiorna l'app" scarica versione.json e GiocoFolle-mac.zip (vedi src-tauri/src/update.rs).
+      - name: Pubblica l'ultima versione per l'aggiornamento
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIONE: ${{ steps.versione.outputs.v }}
+        run: |
+          mkdir -p rilascio
+          cp uscita/*.dmg rilascio/GiocoFolle.dmg
+          cp "uscita/Gioco Folle (app).zip" rilascio/GiocoFolle-mac.zip
+          node -e 'require("fs").writeFileSync("rilascio/versione.json",JSON.stringify({sha:process.env.GITHUB_SHA,version:process.env.VERSIONE,built:new Date().toISOString(),size:require("fs").statSync("rilascio/GiocoFolle-mac.zip").size}))'
+          cat rilascio/versione.json
+          gh release view mac-latest >/dev/null 2>&1 || gh release create mac-latest --title "Gioco Folle! per Mac (ultima versione)" --notes "Scarica GiocoFolle.dmg. L'app si aggiorna da sola da qui a ogni avvio." --latest=false
+          # prima l'app, per ultimo versione.json: chi controlla a metà non trova un'app vecchia annunciata come nuova
+          gh release upload mac-latest rilascio/GiocoFolle-mac.zip rilascio/GiocoFolle.dmg --clobber
+          gh release upload mac-latest rilascio/versione.json --clobber

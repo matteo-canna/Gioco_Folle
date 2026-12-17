@@ -30,7 +30,7 @@ import { backgroundHtml } from './setupBackground';
 import { audio } from './audio';
 import { clearTournament, loadTournament, tournamentStandings } from './tournament';
 import splashHeroArt from '../assets/images/rosso.jpg';
-import { BOARD_ART } from './boardArt';
+import { BOARD_THUMB } from './boardArt';
 
 // posti nella schermata iniziale: i primi 4 si vedono subito, gli altri con "Aggiungi giocatore"
 // (oltre l'8° solo nella modalità demo)
@@ -58,7 +58,7 @@ function boardListHtml(checked = currentBoard()): string {
     id: b.id,
     title: t(`board.${b.id}` as MsgKey),
     text: t(`boardText.${b.id}` as MsgKey),
-    art: BOARD_ART[b.id] ?? '',
+    art: BOARD_THUMB[b.id] ?? '',
   }));
   const mine = savedBoards().map((b) => ({
     id: b.id,
@@ -207,7 +207,7 @@ export interface ExtraModesOffer {
 
 function onlineHtml(): string {
   return `<section class="card online-card" aria-labelledby="online-title">
-        <h2 id="online-title">${toolIcon('overview')} ${t('setup.onlineTitle')}</h2>
+        <h2 id="online-title">${toolIcon('online')} ${t('setup.onlineTitle')}</h2>
         <p>${t('setup.onlineText')}</p>
         <div class="online-buttons">
           <button type="button" class="primary" data-online-create>${t('setup.createTable')}</button>
@@ -251,7 +251,7 @@ export function renderDaily(): string {
   const done = parseDaily(readPref(KEYS.daily));
   const mine = done && done.day === day ? done : null;
   return `<section class="daily-card">
-      <h2>${toolIcon('calendar')} ${t('daily.title')} · ${day}</h2>
+      <h2>${toolIcon('calendar')} ${t('daily.title')} · ${new Date(`${day}T12:00:00`).toLocaleDateString(getLang(), { day: 'numeric', month: 'long' })}</h2>
       <p>${t('daily.text')}</p>
       ${mine ? `<p class="daily-result">${t('daily.yours', { place: mine.place, players: mine.players, amount: `${board.currency.symbol} ${mine.worth}` })}</p>` : ''}
       <div class="daily-buttons">
@@ -367,6 +367,7 @@ function renderTournamentCard(): string {
 // Schede in fondo alla schermata iniziale: altri modi di giocare, campionato e traguardi, il gioco.
 const SETUP_TABS = ['modes', 'friends', 'about'] as const;
 type SetupTab = (typeof SETUP_TABS)[number];
+const TAB_ICONS = { modes: 'dice', friends: 'trophy', about: 'help' } as const;
 let setupTab: SetupTab = 'modes';
 
 export function renderSetup(
@@ -396,10 +397,11 @@ export function renderSetup(
           <p class="tagline">${t(DESKTOP ? 'setup.taglineDesktop' : 'setup.tagline', { min: MIN_PLAYERS, max: MAX_PLAYERS })}</p>
         </div>
       </header>
+      <div class="account-bar" data-account-bar style="min-height:44px"></div>
       <nav class="cover-nav" aria-label="Gioco Folle!">
         <button type="button" class="primary" data-cover="play">${toolIcon('dice')}${t('cover.play')}</button>
         <button type="button" data-cover="phone">${toolIcon('phone')}${t('cover.phone')}</button>
-        ${online ? `<button type="button" data-cover="online">${toolIcon('overview')}${t('cover.online')}</button>` : ''}
+        ${online ? `<button type="button" data-cover="online">${toolIcon('online')}${t('cover.online')}</button>` : ''}
         ${extraModes?.onStage ? `<button type="button" data-cover="campaign">${toolIcon('flag')}${t('cover.campaign')}</button>` : ''}
         <button type="button" data-cover="career">${toolIcon('career')}${t('cover.career')}</button>
         <button type="button" data-cover="settings">${toolIcon('settings')}${t('settings.title')}</button>
@@ -417,7 +419,7 @@ export function renderSetup(
           <nav class="step-links" aria-label="${t('setup.gameType')}">
             <button type="button" data-jump="who-title">${toolIcon('pawn')} ${t('setup.whoPlays')}</button>
             <button type="button" data-jump="board-title">${toolIcon('overview')} ${t('setup.board')}</button>
-            <button type="button" data-jump="type-title">${toolIcon('dice')} ${t('setup.gameType')}</button>
+            <button type="button" data-jump="type-title">${toolIcon('normale')} ${t('setup.gameType')}</button>
             <button type="button" data-jump="rules-title">${toolIcon('settings')} ${t('rules.title')}</button>
           </nav>
           <section class="card step" aria-labelledby="who-title">
@@ -427,7 +429,7 @@ export function renderSetup(
             </div>
             <div class="seat-list">
             ${SEATS.map((i) => {
-              const name = i === 0 ? t('setup.playerN', { n: 1 }) : i === 1 ? 'Computer' : t('setup.playerN', { n: i + 1 });
+              const name = i === 0 ? (ownerName() ?? t('setup.playerN', { n: 1 })) : i === 1 ? 'Computer' : t('setup.playerN', { n: i + 1 });
               return `<div class="setup-row" style="--c:${setupLooks[i].color}" ${i >= SEATS_SHOWN ? 'hidden' : ''}>${lookButton(i, name)}
                 <div class="seat-fields">
                   <input name="p${i}" maxlength="16" aria-label="${t('setup.nameLabel', { n: i + 1 })}" placeholder="${t('setup.playerN', { n: i + 1 })}${i >= 2 ? ` ${t('setup.optional')}` : ''}" ${i < 2 ? `value="${name}"` : ''}>
@@ -436,6 +438,7 @@ export function renderSetup(
                       <option value="human" ${i === 0 ? 'selected' : ''}>${t('setup.person')}</option>
                       ${BOT_LEVELS.map((l) => `<option value="${l.id}" ${i > 0 && l.id === 'normale' ? 'selected' : ''}>${t(`setup.computer.${l.id}` as MsgKey)}</option>`).join('')}
                     </select>
+                    <button type="button" class="seat-remove" data-remove-seat="${i}" aria-label="${t('setup.removeSeat', { n: i + 1 })}">${toolIcon('close')}</button>
                   </div>
                 </div></div>`;
             }).join('')}
@@ -468,7 +471,7 @@ export function renderSetup(
               <div class="my-rules-save">
                 <button type="button" class="link" data-compare-rules hidden>${t('studio.compare')}</button>
                 <div data-rule-preview></div>
-                <button type="button" class="link" data-myrules-open>${t('myrules.save')}</button>
+                <button type="button" class="link" data-myrules-open>${toolIcon('save')} ${t('myrules.save')}</button>
                 <span class="my-rules-form" data-myrules-form hidden>
                   <input name="myrulesName" maxlength="${MY_RULES_NAME_MAX}" aria-label="${t('myrules.name')}" placeholder="${t('myrules.placeholder')}">
                   <button type="button" data-myrules-save>${t('myrules.confirm')}</button>
@@ -564,11 +567,11 @@ export function renderSetup(
       </form>
       <section class="setup-tabs" aria-label="${t('tabs.label')}">
         <div class="tabs" role="tablist" aria-label="${t('tabs.label')}">
-          ${SETUP_TABS.map((id) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${id === setupTab}" tabindex="${id === setupTab ? 0 : -1}" data-tab="${id}">${t(`tabs.${id}` as MsgKey)}</button>`).join('')}
+          ${SETUP_TABS.map((id) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${id === setupTab}" tabindex="${id === setupTab ? 0 : -1}" data-tab="${id}">${toolIcon(TAB_ICONS[id])} ${t(`tabs.${id}` as MsgKey)}</button>`).join('')}
         </div>
         <div class="more-modes tab-panel" role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" ${setupTab === 'modes' ? '' : 'hidden'}>
           <h2 id="modes-title" class="visually-hidden">${t('setup.moreModes')}</h2>
-          ${extraModes?.onStage ? travelBook()+`<details class="travel" data-practice><summary>${t('book.simulation')} · 12</summary></details>`:''}
+          ${extraModes?.onStage ? travelBook()+`<details class="travel" data-practice><summary>${t('book.simulation')} · ${t('book.simulationHint', { n: 12 })}</summary></details>`:''}
           <div class="modes-grid">
             ${online ? onlineHtml() : ''}
             <div id="daily-slot">${renderDaily()}</div>
@@ -602,7 +605,7 @@ export function renderSetup(
           <li><strong>${t('credits.graphicsTitle')}</strong>: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, ${t('credits.mit')}</li>
           <li><strong>${t('credits.onlineTitle')}</strong>: <a href="https://github.com/dmotz/trystero" target="_blank" rel="noopener">Trystero</a>, ${t('credits.mit')} ${t('credits.online')}</li>
         </ul>
-        <p><a href="${import.meta.env.BASE_URL}licenze.txt" target="_blank" rel="noopener">${t('credits.licenses')}</a> · <a href="https://github.com/matteo-canna/sdrogopoli" target="_blank" rel="noopener">${t('credits.source')}</a></p>
+        <p><a href="${import.meta.env.BASE_URL}licenze.txt" target="_blank" rel="noopener">${t('credits.licenses')}</a> · <a href="https://github.com/matteo-canna/Gioco_Folle" target="_blank" rel="noopener">${t('credits.source')}</a></p>
         <form method="dialog"><button class="primary">${t('btn.close')}</button></form>
       </dialog>
       ${pickerDialogHtml()}
@@ -627,6 +630,8 @@ export function renderSetup(
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'start'});
   });
+  // pulsante dell'account e "Chi gioca?" (accountView.ts, caricato a parte)
+  void import('./accountView').then((m) => m.mountAccountBar());
   // Un solo percorso per ciascuna azione, anche dopo aver ripreso una partita.
   document.querySelector('.cover-nav')!.addEventListener('click', (event) => {
     const key = (event.target as Element).closest<HTMLElement>('[data-cover]')?.dataset.cover;
@@ -906,6 +911,8 @@ export function renderSetup(
     onChange: (i) => {
       refreshSeat(i);
       syncSummary();
+      // un posto preso da un telefono (phones.ts): il telefono riceve il personaggio nuovo
+      form.dispatchEvent(new CustomEvent('seat-look', { bubbles: true, detail: i }));
     },
   });
   // posti visibili e pulsante "Aggiungi giocatore" in base al limite (8, o 12 in demo)
@@ -1099,6 +1106,22 @@ export function renderSetup(
     if (b.hasAttribute('data-board-editor')) {
       // l'editor arriva in un pezzo di codice a parte, solo quando serve
       void import('./boardEditor').then((m) => m.openBoardEditor(currentBoard(), (id) => chooseBoard(id ?? currentBoard())));
+    } else if (b.dataset.removeSeat) {
+      // il giocatore uno toglie un posto: si svuota e, se ne restano almeno due, sparisce
+      const i = Number(b.dataset.removeSeat);
+      const row = b.closest<HTMLElement>('.setup-row')!;
+      // posto di un telefono: il telefono esce dal tavolo (phones.ts)
+      if (row.dataset.phone) form.dispatchEvent(new CustomEvent('seat-kick', { bubbles: true, detail: row.dataset.phone }));
+      const input = row.querySelector<HTMLInputElement>(`input[name=p${i}]`)!;
+      input.value = '';
+      const select = row.querySelector<HTMLSelectElement>(`select[name=t${i}]`);
+      if (select) select.value = i === 0 ? 'human' : 'normale';
+      if (visibleSeats().length > 2) row.hidden = true;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      refreshSeat(i);
+      syncSeats();
+      showDuration();
+      form.querySelector<HTMLElement>('[data-add-seat]:not([hidden])')?.focus();
     } else if (b.hasAttribute('data-add-seat')) {
       // mostra il prossimo posto nascosto e porta lì il cursore
       const row = form.querySelector<HTMLElement>('.setup-row[hidden]');

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vitest/config';
+import { gameVersion } from './scripts/versione';
 
 // Tutti i file di public/ (icone, personaggi 3D), con il percorso relativo.
 function publicFiles(dir = 'public'): string[] {
@@ -30,7 +31,7 @@ function offline(): Plugin {
       Object.values(bundle).forEach((c) => c.type === 'chunk' && c.isEntry && visit(c.fileName));
       // Tutti i pacchetti di lingua, le regole e gli esercizi restano disponibili offline.
       for(const c of Object.values(bundle)){
-        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/(cityRules|beats|pace)\.ts|analysis\/forecast\.ts|ui\/practice\.ts)$/.test(id)))visit(c.fileName);
+        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/(cityRules|beats|pace)\.ts|analysis\/forecast\.ts|ui\/(practice|direction)\.ts)$/.test(id)))visit(c.fileName);
       }
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))
@@ -98,8 +99,8 @@ function offline(): Plugin {
 }
 
 export default defineConfig({
-  // Percorso base per GitHub Pages (https://matteo-canna.github.io/sdrogopoli/)
-  base: '/sdrogopoli/',
+  // Percorso base per GitHub Pages (https://matteo-canna.github.io/Gioco_Folle/)
+  base: '/Gioco_Folle/',
   plugins: [offline()],
   // Solo i valori invarianti vengono espansi. Le variabili dei temi restano dinamiche.
   css: { postcss: { plugins: [{
@@ -116,8 +117,10 @@ export default defineConfig({
   // motore in background (src/analysis/engineWorker.ts): modulo ES, così può caricare a parte le
   // regole della città come la pagina
   worker: { format: 'es' },
-  // momento della build: si mostra accanto alla versione, così si vede subito se il sito è aggiornato
+  // versione (cresce da sola a ogni unione su main, vedi scripts/versione.ts) e momento della build:
+  // si mostrano in fondo alla pagina, così si vede subito se il sito o l'app sono aggiornati
   define: {
+    __APP_VERSION__: JSON.stringify(gameVersion()),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
   test: {

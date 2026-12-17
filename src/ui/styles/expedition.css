@@ -1,60 +1,60 @@
 .look-preview canvas {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  background: radial-gradient(ellipse at 50% 84%, #101a2c75 0, transparent 34%),
-    radial-gradient(ellipse at 50% 35%, color-mix(in srgb,var(--c) 32%,#405361), #132332);
+  background: radial-gradient(ellipse at 50% 84%, var(--art-look-preview-surface) 0, transparent 34%),
+    radial-gradient(ellipse at 50% 35%, color-mix(in srgb,var(--c) 32%,var(--art-look-preview-surface-2)), var(--art-look-preview-surface-3));
 }
 .model-ready .look-figure { visibility: hidden; }
 .model-options { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 16px; }
 .model-options button, .model-options select, .map-style select { font: inherit; padding: 6px 9px; min-height: 44px; }
-.model-options button[aria-pressed=true] { background: #f7d58d; color: #142635; border-color: #efc678; }
+.model-options button[aria-pressed=true] { background: var(--art-model-options-surface); color: var(--art-model-options-ink); border-color: var(--art-model-options-stroke); }
 .game svg[width="21"]:not(.view-buttons svg) { width: 1.13em; height: 1.13em; vertical-align: -.2em; }
 .game .token.portrait {
   position: relative; overflow: visible; width: 35px; height: 35px; flex: none; isolation: isolate;
-  border: 1px solid #fff9; box-shadow: inset 0 -7px 8px #0003, 0 2px 6px #0005;
+  border: 1px solid var(--art-game-stroke-11); box-shadow: var(--art-game-box-shadow-28);
 }
 .game .portrait-img { position: absolute; width: 94%; height: 116%; bottom: 1px; left: 3%; object-fit: contain; object-position: center bottom; }
 .game .portrait small {
   position: absolute; bottom: -3px; right: -5px; background: inherit; font: bold 10px/14px var(--font-mono);
-  padding: 0 3px; border: 1px solid #fff9; border-radius: 6px; text-shadow: none;
+  padding: 0 3px; border: 1px solid var(--art-game-stroke-11); border-radius: var(--art-own-group-corner); text-shadow: none;
 }
 .game .player-head .money { font-variant-numeric: tabular-nums; margin-left: auto; }
 .game .players-list .fold-players {
   justify-self: end; padding: 5px 12px; min-height: 34px; font-size: .79rem; letter-spacing: .01em;
-  color: #ffebbf; background: #102938f5; border: 1px solid #fbd48d55; border-radius: 24px;
+  color: var(--art-game-ink-16); background: var(--art-game-surface-50); border: 1px solid var(--art-game-stroke-12); border-radius: var(--art-game-corner-4);
 }
 .game.compact-players .player > :not(.player-head), .compact-players .player-head .badge { display: none; }
 .game.compact-players .player { padding: 10px 12px 8px; }
 .game.compact-players .player .portrait { width: 27px; height: 27px; }
-.game .expedition { margin: 10px 0; text-align: left; font-size: .875rem; border-block: 1px solid #e6ca8544; }
-.game .expedition summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 700; color: #ffe2a1; }
+.game .expedition { margin: 10px 0; text-align: left; font-size: .875rem; border-block: 1px solid var(--art-game-stroke-13); }
+.game .expedition summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 700; color: var(--art-game-ink-17); }
 .expedition summary span { float: right; font-family: var(--font-mono); }
 .game .map-style { display: grid; grid-template-columns: repeat(auto-fit,minmax(104px,1fr)); gap: 8px; }
-.game .map-style select { width: 100%; display: block; margin-top: 5px; border: 1px solid #79969f; border-radius: 9px; background: #122638; color: #fff8e9; }
-.game .expedition p { font-size: .84rem; color: #cfdee3; margin: 14px 0; }
+.game .map-style select { width: 100%; display: block; margin-top: 5px; border: 1px solid var(--art-game-stroke-14); border-radius: var(--art-setup-corner-4); background: var(--art-game-surface-51); color: var(--art-setup-ink); }
+.game .expedition p { font-size: .84rem; color: var(--art-game-ink-18); margin: 14px 0; }
 .mission { margin: 14px 0; display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; }
 .mission b { font-family: var(--font-mono); }
 .mission progress, .mission small { grid-column: 1/-1; }
-.mission small { color: #c1d9e8; }
-.mission.complete small { color: #89edc4; }
-.game :is(.mission,.auction) progress { width: 100%; height: 8px; accent-color: #edbc62; }
-.game .mission.complete progress { accent-color: #67dcb2; }
-.game .postcard { width: 100%; display: block; height: clamp(52px,10vh,90px); border-radius: 10px; }
-.game .space-card, .game .card-choice, .drawn-card { animation: unfold .32s cubic-bezier(.16,.76,.32,1) both; transform-origin: 50% 60%; }
+.mission small { color: var(--art-mission-ink); }
+.mission.complete small { color: var(--art-mission-ink-2); }
+.game :is(.mission,.auction) progress { width: 100%; height: 8px; accent-color: var(--art-game-detail-9); }
+.game .mission.complete progress { accent-color: var(--art-game-detail-10); }
+.game .postcard { width: 100%; display: block; height: clamp(52px,10vh,90px); border-radius: var(--art-game-corner-9); }
+.game .space-card, .game .card-choice, .drawn-card { animation: unfold var(--art-game-time-16) var(--art-game-curve-3) both; transform-origin: 50% 60%; }
 @keyframes unfold {
   from { opacity: 0; rotate: y -68deg; scale: .86; }
   to { opacity: 1; rotate: y 0deg; scale: 1; }
 }
-.game .offer.auction { border-color: #f0c77b; }
-.game .auction .gavel { float: right; width: 44px; color: #ffd07d; }
-.auction .gavel g { transform-box: view-box; transform-origin: 39px 20px; rotate: -26deg; animation: strike .4s ease-out; }
+.game .offer.auction { border-color: var(--art-game-stroke-15); }
+.game .auction .gavel { float: right; width: 44px; color: var(--art-game-ink-19); }
+.auction .gavel g { transform-box: view-box; transform-origin: 39px 20px; rotate: -26deg; animation: strike var(--art-game-time-2) var(--art-game-curve-2); }
 @keyframes strike { 0% { rotate: 28deg; } 56% { rotate: -32deg; } 78% { rotate: -19deg; } }
-.bid-price strong { display: inline-block; animation: bid .32s ease-out; color: #ffdc8d; }
+.bid-price strong { display: inline-block; animation: bid var(--art-game-time-16) var(--art-game-curve-2); color: var(--art-bid-price-ink); }
 @keyframes bid { from { opacity: .35; transform: translateY(7px); } }
 .bid-seats { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
 .game .bid-seats .portrait { width: 27px; height: 27px; }
-.game .bid-seats .leading .portrait { outline: 2px solid #fcd774; outline-offset: 3px; }
-.game .space.district-event { outline: 3px solid #c2309b; outline-offset: -3px; }
-.game .space.under-auction { outline: 4px double #7041d6; outline-offset: -4px; }
+.game .bid-seats .leading .portrait { outline: 2px solid var(--art-game-detail-11); outline-offset: 3px; }
+.game .space.district-event { outline: 3px solid var(--art-game-detail-12); outline-offset: -3px; }
+.game .space.under-auction { outline: 4px double var(--art-game-detail-13); outline-offset: -4px; }
 @media (pointer:coarse) {
   .game .players-list .fold-players { min-height: 44px; }
 }
@@ -66,30 +66,30 @@
 }
 
 .game .space-card .card-close {
-  z-index: 3; background: #0c212deb; color: #fff; border: 1px solid #fff9;
-  box-shadow: 0 2px 6px #0004; display: grid; place-items: center; padding: 0;
+  z-index: 3; background: var(--art-game-surface-52); color: var(--art-setup-ink-5); border: 1px solid var(--art-game-stroke-11);
+  box-shadow: var(--art-game-box-shadow-29); display: grid; place-items: center; padding: 0;
 }
-.game .space-card .card-close:hover { background: #264259; }
+.game .space-card .card-close:hover { background: var(--art-game-surface-53); }
 .game .expedition { width: 100%; }
 .expedition summary span { margin-left: .75rem; }
-.map-card-tag { justify-self: start; display: inline-block; font-size: .75em; font-weight: 700; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; background: #d9a441; color: #1d1a12; }
+.map-card-tag { justify-self: start; display: inline-block; font-size: .75em; font-weight: 700; letter-spacing: .02em; padding: 2px 8px; border-radius: var(--art-game-corner-11); background: var(--art-map-card-tag-surface); color: var(--art-map-card-tag-ink); }
 .notice.drawn-card { max-width: 315px; overflow: hidden; display: grid; gap: 7px; padding: 8px 10px 12px; }
-.notice .postcard { width: 100%; border-radius: 6px; height: 72px; }
+.notice .postcard { width: 100%; border-radius: var(--art-own-group-corner); height: 72px; }
 
 .district-flag {
   position: absolute; top: 0; left: 0; padding: 6px 10px; max-width: min(185px,42vw);
-  background: #102837f5; color: #fff3da; text-align: center; border-radius: 9px;
-  pointer-events: none; font-size: 12px; line-height: 1.25; box-shadow: 0 3px 12px #0005;
-  border-bottom: 3px solid var(--district-light); animation: flag-in .28s ease-out;
+  background: var(--art-district-flag-surface); color: var(--art-district-flag-ink); text-align: center; border-radius: var(--art-setup-corner-4);
+  pointer-events: none; font-size: 12px; line-height: 1.25; box-shadow: var(--art-district-flag-box-shadow);
+  border-bottom: 3px solid var(--district-light); animation: flag-in var(--art-district-flag-time) var(--art-game-curve-2);
 }
 .district-flag::after {
   content: ''; position: absolute; bottom: -8px; left: calc(50% - 6px);
   border: 6px solid transparent; border-top-color: var(--district-light); border-bottom: 0;
 }
-.ev-festa { --district-light: #ff66ea; }
-.ev-lavori { --district-light: #ff6721; }
-.ev-mercatino { --district-light: #47fb81; }
-.ev-manutenzione { --district-light: #f04b55; }
+.ev-festa { --district-light: var(--art-ev-festa-detail); }
+.ev-lavori { --district-light: var(--art-ev-lavori-detail); }
+.ev-mercatino { --district-light: var(--art-ev-mercatino-detail); }
+.ev-manutenzione { --district-light: var(--art-ev-manutenzione-detail); }
 .setup svg[width="21"], .settings svg[width="21"] { vertical-align: -.2em; width: 1.1em; height: 1.1em; }
 .game .moment-icon svg, .moment-icon svg { width: 1em; height: 1em; }
 @keyframes flag-in { from { opacity: 0; scale: .94; } }
@@ -100,8 +100,8 @@
 .game.cinema .leave-film {
   position:absolute; bottom:calc(18px + env(safe-area-inset-bottom)); left:50%;
   transform:translateX(-50%); display:flex; align-items:center; gap:9px; z-index:12;
-  color:#fff9e6; border:1px solid #f5ca7a; background:#0b2132df; border-radius:24px;
-  min-height:44px; padding:8px 18px; white-space:nowrap; box-shadow:0 6px 22px #0005;
+  color:var(--art-game-ink-20); border:1px solid var(--art-game-stroke-16); background:var(--art-game-surface-54); border-radius:var(--art-game-corner-4);
+  min-height:44px; padding:8px 18px; white-space:nowrap; box-shadow:var(--art-game-box-shadow-30);
 }
 
 .game.cinema.drawer-open::after { display:none; }

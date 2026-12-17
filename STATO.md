@@ -116,6 +116,8 @@ Prototipo giocabile nel browser, completamente gratuito (niente server, pubblici
 - 2026-12-16 — Finestra del QR ("Giocate dal telefono", schermata iniziale e partita) e cornice del QR "Porta il profilo su un altro dispositivo" con lo stile rosso/prugna/carta del resto del gioco; su telefono il riquadro aperto sta sotto la configurazione invece di coprirla. Solo grafica (`src/ui/phones.ts`, `src/ui/styles/rosso.css`).
 
 
+- 18 dicembre 2026 · Ciclo grafico 4 (sorgenti 0.2.4). Copertina e tavolo condividono la scala visiva. Carte della città, sigilli delle mosse e accessori dei venti personaggi sono stati rivisti insieme alle schermate di decisione. [Prove, confronti e limiti](docs/stato-grafica-v4.md).
+
 ## Prossimi passi possibili
 - Giro finale di rifinitura grafica (ciclo 4, Codex): vedi la voce del 15 dicembre e `docs/stato-grafica-v3.md` per i punti aperti.
 - Prova con un lettore di schermo vero e misura dei fotogrammi su un telefono medio.

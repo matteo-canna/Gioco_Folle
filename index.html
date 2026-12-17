@@ -55,7 +55,8 @@
         line-gap-override: 0%;
       }
       body { font-variant-numeric: tabular-nums; }
-      @font-face { font-family: Titan; src:url("./src/assets/TitanOne.ttf"); font-display:swap }
+      @font-face { font-family:"Titan Fallback"; src:local("Arial Bold"); size-adjust:108%; ascent-override:90%; descent-override:24%; line-gap-override:0% }
+      @font-face { font-family: Titan; src:url("./src/assets/TitanOne.woff2") format("woff2"); font-display:swap }
       #splash {
         position:fixed; inset:0; z-index:100; display:grid; align-items:center;
         background:#ec3522; color:#fff9ed; font-family:'Plus Jakarta Sans',sans-serif;
@@ -66,7 +67,7 @@
       .splash-bg-img { width:65%; height:100%; margin-left:35%; object-fit:cover }
       .splash-scrim { position:absolute; inset:0; background:linear-gradient(90deg,#d32419 30%,transparent 56%) }
       .splash-box { position:relative; margin:5vw; width:36%; text-align:center }
-      .splash-title,.splash-sub { font-family:Titan,sans-serif; font-weight:400 }
+      .splash-title,.splash-sub { font-family:Titan,"Titan Fallback",sans-serif; font-weight:400 }
       .splash-title { font-size:clamp(54px,8.5vw,150px); line-height:.92; margin:0; transform:rotate(-6deg);
         text-shadow:0 .065em #461127; -webkit-text-stroke:.035em #461127; paint-order:stroke fill }
       .splash-title span { display:block; color:#91ffe0 }
@@ -74,7 +75,8 @@
       .splash-progress-head { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:14px }
       .splash-bar { border:3px solid #401327; background:#651934; height:21px; border-radius:20px; overflow:hidden }
       .splash-bar span { display:block; height:100%; background:repeating-linear-gradient(115deg,#89ffdf 0 14px,#54ebc2 14px 23px); transition:width .25s }
-      .splash-tip { font-size:14px; min-height:3em; transition:opacity .25s }
+      .splash-tip { font-size:1rem; text-wrap:balance; line-height:1.4; min-height:4.2em; transition:opacity .25s }
+      @media(prefers-reduced-motion:reduce){.splash-bar span,.splash-tip,#splash{transition:none}}
       .splash-tip.fading { opacity:0 }
       @media(prefers-reduced-motion:no-preference) {
         .splash-title span { animation:splash-pop .52s cubic-bezier(.15,.83,.3,1.36) both }

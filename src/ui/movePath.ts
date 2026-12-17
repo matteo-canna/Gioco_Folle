@@ -5,10 +5,21 @@ import type { PaceSpeed, StepPace } from '../contracts/cycle3';
 
 let director: typeof import('../engine/beats') | undefined;
 let timing: typeof import('../engine/pace') | undefined;
+let stage: typeof import('./direction') | undefined;
+let stop: (()=>void) | undefined;
+export function stopStage(){ stop?.(); stop=undefined; }
+export function present(script:StepPace,state:GameState){
+  stopStage();
+  stop=stage?.direct(script,state);
+}
+export function major(state:GameState){
+  return scripts.get(state)?.beats.some(b=>!b.skipped && b.beat.weight==='big') ?? false;
+}
 let loading = false;
 export function prepareDirector() {
   if (loading) return;
   loading = true;
+  void import('./direction').then(m=>{stage=m}).catch(()=>{loading=false});
   void Promise.all([import('../engine/beats'), import('../engine/pace')]).then(([beats, pace]) => {
     director = beats;
     timing = pace;

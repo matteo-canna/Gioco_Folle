@@ -5,7 +5,7 @@ import { characterDef } from '../characters';
 const ink = 0x182137, gold = 0xffc64a, ivory = 0xfff8dc, red = 0xc53539;
 type Uniform = [number, number, number, string, string, number];
 const styles: Record<string, Uniform> = {
-  banchiere: [0x127854, ink, 0x765033, 'top', 'coin', 1.05],
+  banchiere: [0x127854, ink, 0x765033, 'cap', 'coin', 1.05],
   poliziotto: [0x274370, 0x213152, 0x542a20, 'cap', 'badge', 0.96],
   ladro: [ink, 0x344256, 0x3e241e, 'beanie', 'bag', 1.23],
   muratore: [0xe4891c, 0x234374, 0x6a3621, 'hard', 'brick', 0.91],
@@ -123,14 +123,31 @@ export function puppet(look: Appearance) {
     add(eyes, ball, ink, s * 0.17, 0, 0.042, 0.065, 0.095, 0.03);
     add(eyes, ball, 0xffffff, s * 0.17 - 0.017, 0.038, 0.071, 0.022, 0.026, 0.012);
     add(head, ball, hair, s * 0.185, 0.161, 0.386, 0.105, 0.025, 0.022, -s * 0.12);
-    if (['mago','banchiere','capitano','chef','sindaco'].includes(id))
+    if (['mago','capitano','chef','sindaco'].includes(id))
       add(head, ball, hair, s * 0.096, -0.157, 0.429, 0.131, 0.045, 0.045, s * 0.21);
-    if (id === 'banchiere' || id === 'giornalista')
+    if (id === 'banchiere' || id === 'giornalista' || id === 'affarista')
       add(head, hoop, id === 'banchiere' ? gold : ink, s * 0.18, 0, 0.476, 0.14, 0.145, 0.118);
   }
   add(head, ball, skin, 0, -0.083, 0.444, 0.078, 0.066, 0.074);
   add(smile, ball, 0x7d302a, 0, 0, 0, 0.111, 0.051, 0.033);
   add(smile, ball, ivory, 0, 0.017, 0.018, 0.09, 0.024, 0.02);
+  // Segni di mestiere integrati nella stessa geometria e solidali con il busto.
+  if (id === 'ladro') add(head, ball, ink, 0, 0, .39, .382, .133, .058);
+  if (id === 'sindaco') {
+    [0x11855b, ivory, red].forEach((c,i) => add(chest, box, c, (i-1)*.048, .015, .255, .048, .55, .025, -.68));
+  }
+  for (const side of [-1,1]) {
+    if (id === 'muratore' || id === 'giardiniere')
+      add(chest, box, 0x234374, side*.15,.1,.203,.07,.29,.042,side*.18);
+    if (id === 'chef') for (const y of [.12, 0, -.12])
+      add(chest, ball, ink, side*.09,y,.24,.028,.028,.019);
+    if (id === 'capitano' || id === 'poliziotto')
+      add(chest, box, gold, side*.22,.18,.149,.125,.043,.045,side*-.3);
+    if (id === 'atleta') add(chest, box, ivory, side*.072,.123,.241,.043,.265,.022,side*-.55);
+  }
+  if (id === 'atleta') add(chest, barrel, gold, 0,0,.26,.071,.04,.071,0,Math.PI/2);
+  if (id === 'pompiere' || id === 'aviatore')
+    add(chest,barrel,id === 'pompiere' ? gold : ivory,0,id === 'pompiere' ? -.1 : .22,0,.314,.078,.254);
   if(look.outfit) {
     for(const s of [-1,1]) add(chest,ball,ivory,.074*s,.13,.217,.045,.122,.025,s*.55);
     for(let i=0;i<3;i++) add(chest,ball,gold,0,-.02-.08*i,.248,.021,.021,.022);
@@ -172,8 +189,28 @@ export function puppet(look: Appearance) {
   if (gear==='acc-ombrello' || (look.item !== 'empty' && look.item !== 'capeOnly')) {
     const hand = limbs[1].hand;
     const stick = (h: number) => add(hand, barrel, ink, 0.07, h/2 - 0.098, 0.093, 0.023, h, 0.023);
+    if (prop === 'flag') for(let i=0;i<6;i++) {
+      const row = Math.floor(i/3);
+      add(hand,box,ink,.092+(i%3)*.097+row*.048,.36-row*.1,.093,.048,.101,.027);
+    }
+    if (prop === 'letter') for(const side of [-1,1])
+      add(hand,box,red,.055+side*.075,-.036,.19,.175,.021,.022,side*.5);
+    if (prop === 'camera') {
+      add(hand,barrel,ink,.055,-.072,.22,.076,.05,.076,0,Math.PI/2);
+      add(hand,ball,0x68d4de,.033,-.048,.25,.026,.026,.012);
+    }
+    if (prop === 'lens') add(hand,ball,0x84e1ed,.07,.32,.09,.135,.135,.026);
+    if (prop === 'wand') for(const angle of [0,Math.PI/2])
+      add(hand,box,gold,.07,.41,.12,.038,.227,.03,angle);
+    if (prop === 'cup') for(const side of [-1,1])
+      add(hand,hoop,gold,.052+side*.136,.17,.098,.064,.073,.06);
+    if (prop === 'cake') add(hand,barrel,0xf37c98,.052,.194,.098,.131,.054,.131);
+    if (prop === 'prop') add(hand,ball,gold,.058,.078,.2,.068,.068,.038);
+    if (id === 'dottoressa' && prop === 'case') for(const angle of [0, Math.PI/2])
+      add(hand,box,red,.055,-.072,.221,.053,.18,.02,angle);
     if (prop === 'parasol') {
       stick(1.02);
+      add(hand,barrel,ivory,.07,.868,.093,.391,.038,.391);
       add(hand, cone, 0xf381a4, 0.07, 0.899, 0.093, 0.42, 0.19, 0.42);
       add(hand, ball, ivory, 0.07, 0.998, 0.093, 0.089, 0.052, 0.089);
     } else if (prop === 'wand' || prop === 'flag' || prop === 'flower') {

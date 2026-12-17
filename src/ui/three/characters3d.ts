@@ -55,7 +55,7 @@ class Figure implements Piece {
     body.scale.setScalar(height * 0.53);
     body.add(this.model.mesh);
     this.root.add(body);
-    const r = height * 0.31;
+    const r = height * 0.293;
     if (look.baseStyle !== 'none') {
       const finish = { minimal: 0xffdf83, marble: 0xe7fff9, walnut: 0x844022, coin: 0xffac20, carbon: 0x262b43 };
       const disc = new THREE.Mesh(
@@ -140,7 +140,7 @@ class Figure implements Piece {
     const settle = still ? 0 : weight;
     chest.scale.y = mix(chest.scale.y, 1 - .085*settle + (happy && !still ? .035*bob : 0));
     chest.scale.x = mix(chest.scale.x, 1 + .045*settle);
-    const lift = happy ? Math.abs(Math.sin(t * tempo * 5)) * (pose === 'cheer' ? 0.37 : 0.15) : 0;
+    const lift = happy && !still ? Math.abs(Math.sin(t * tempo * 5)) * (pose === 'cheer' ? 0.37 : 0.15) : 0;
     root.position.y = mix(root.position.y, 0.68 + lift - weight * 0.17 - (seated ? 0.26 : 0));
     root.rotation.z = mix(root.rotation.z, pose === 'hit' ? Math.sin(t * 36) * 0.31 : happy ? wave * 0.13 : stride * 0.06);
     chest.rotation.x = mix(chest.rotation.x, hurt ? 0.36 : pose === 'build' ? 0.25 + 0.18 * wave : speed * 0.009 + weight * 0.28);

@@ -1,21 +1,23 @@
-# Gioco Folle! · Il tavolo e la carta
+# Gioco Folle! · guida visiva 0.2.4
 
-Aprire `/sdrogopoli/stile.html` con `npm run dev`. Questa pagina separata dal punto di ingresso della build serve a confrontare i comandi su carta e feltro, provare Tab, pressione e passaggio del puntatore e controllare le icone alla stessa scala.
+La copertina è un manifesto vermiglio. Il tavolo ripete il bordo dello stesso manifesto intorno alle vedute di Lago, Alpi e Venti. Le decisioni hanno fondo di carta, contorno d’inchiostro e un solo invito principale in menta. Feltro, legno e metallo rimangono nei materiali del gioco e nelle finiture scelte. Le bande di proprietà e i colori assegnati dai giocatori conservano il significato originale.
 
-## Materia e contrasto
+## Tipi e misure
 
-Il feltro (--bg, #0c1712) regge il tavolo. Il legno (--wood, #40251b) ne definisce il bordo. Le finestre usano --panel e --ink. Su carta (--paper, #fff5da) usare --print (#302316) tramite .paper-surface. Oro (--gold, #e6be60) per bordi e premi, smeraldo per l'azione principale, rosso per pericolo. Mai testo oro su carta chiara. Per i quartieri usare il colore dei dati della città, inkOn per le scritte, una tinta al 20% su carta per i fondi e una miscela al 60% con inchiostro per i bordi. Associare sempre nome o simbolo al colore.
+Titan One serve per titolo e chiamate brevi, con ripiego Arial Bold compensato. Plus Jakarta Sans serve per frasi e comandi, JetBrains Mono per saldi e dati a larghezza stabile, Fraunces per titoli editoriali e tavole stampate. I quattro ruoli separano voce, lettura, cifre e stampa. I caratteri sono locali, con licenze OFL incluse dalla build. Il sottoinsieme WOFF2 di Titan copre il latino IT, EN, ES e la punteggiatura. La moneta Ƒ appartiene al blocco Latin Extended B.
 
-## Tipografia
+Usare la scala 4, 8, 12, 16, 24 per lo spazio e almeno 44 px per i comandi. Testi in rem, andare a capo prima di ridurre il corpo. La variante scura scalda la carta della configurazione, quella chiara schiarisce l’inchiostro del tavolo. Non invertire il contrasto di un singolo campo.
 
-Conserviamo Fraunces per il contrasto fra tratti nei titoli, Plus Jakarta Sans per le etichette e JetBrains Mono per i contatori. I tre file variabili latini provengono da Fontsource e sono inclusi con licenza OFL in docs/fonts. Precarichiamo solo titolo e testo. Importi con cifre tabellari. Scala in rem 0,875 per le didascalie, 1 per il testo, 1,25 per i pannelli, 1,75 per le finestre e 2,35–3,35 per il titolo. Andare a capo prima di ridurre il corpo.
+## Sorgente e verifica
 
-## Componenti
+In src/ui/styles/base.css le variabili semantiche dipendono dal contesto. I valori fissi con prefisso --art- sono costanti di stampa, raggruppate per componente di origine e ruolo, con varianti numerate per i valori storici distinti. Vite espande solo queste costanti a fine elaborazione PostCSS. Questo evita di spedire centinaia di nomi al browser. Le variabili di tema e le miscele basate su proprietario e distretto restano dinamiche. Per i nuovi movimenti usare la curva di assestamento e le durate comuni. Con movimento ridotto usare un cambio statico o una dissolvenza.
 
-Spazi di 4, 8, 12, 16 e 24 px. Raggi 6 per i campi, 10 per i pulsanti e 16 per le superfici. --shadow-s solleva un comando, --shadow distingue una finestra dal tavolo. Un solo comando primario per decisione. Al passaggio schiarire la superficie, alla pressione abbassarla di 1–2 px. Doppio anello per il focus, etichetta persistente per la selezione, opacità ridotta per un comando indisponibile. Il focus deve rimanere visibile anche sul pulsante primario.
+## Confronti
 
-Griglia delle icone 24 × 24, tratto 1,85, giunti e terminali tondi. Usare toolIcon con testo visibile oppure aria-label tradotta sul pulsante. Evitare di leggere due volte lo stesso comando.
+[Prima del riordino](anteprime-ciclo-4/prima-home1440.webp) · [Dopo la conversione del carattere](anteprime-ciclo-4/r1-home1440.webp). La galleria stile.html controlla la scala dei caratteri e la famiglia dei pulsanti.
 
-## Movimento
+### Come leggere il confronto
 
---quick (90 ms) per la pressione, --normal (180 ms) per un cambio di stato, --ceremony (420 ms) per una premiazione. --settle rallenta l'arrivo senza rimbalzo. Con movimento ridotto mostrare il risultato subito, conservando il riepilogo testuale.
+[Da evitare](anteprime-ciclo-4/prima-pedine.webp) · Il contorno scuro del cilindro avvicina il banchiere al mago. Nella stessa tavola il premio dell’atleta e il dolce della pasticcera hanno quasi la stessa sagoma.
+
+[Versione corretta](anteprime-ciclo-4/dopo-pedine.webp) · Il berretto basso lascia riconoscere il banchiere anche in piccolo. Per distinguere la coppa si leggono i manici, per il dolce la fascia di glassa. Controllare queste differenze anche in assenza del colore del giocatore.

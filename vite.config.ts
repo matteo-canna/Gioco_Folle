@@ -31,7 +31,7 @@ function offline(): Plugin {
       Object.values(bundle).forEach((c) => c.type === 'chunk' && c.isEntry && visit(c.fileName));
       // Tutti i pacchetti di lingua, le regole e gli esercizi restano disponibili offline.
       for(const c of Object.values(bundle)){
-        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/(cityRules|beats|pace)\.ts|analysis\/forecast\.ts|ui\/practice\.ts)$/.test(id)))visit(c.fileName);
+        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/(cityRules|beats|pace)\.ts|analysis\/forecast\.ts|ui\/(practice|direction)\.ts)$/.test(id)))visit(c.fileName);
       }
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))
@@ -102,6 +102,18 @@ export default defineConfig({
   // Percorso base per GitHub Pages (https://matteo-canna.github.io/Gioco_Folle/)
   base: '/Gioco_Folle/',
   plugins: [offline()],
+  // Solo i valori invarianti vengono espansi. Le variabili dei temi restano dinamiche.
+  css: { postcss: { plugins: [{
+    postcssPlugin: 'costanti-grafiche',
+    OnceExit(root) {
+      const art = new Map<string,string>();
+      root.walkDecls(/^--art-/, d => { art.set(d.prop, d.value); d.remove(); });
+      if (!art.size) return;
+      root.walkDecls(d => {
+        d.value = d.value.replace(/var\((--art-[\w-]+)\)/g, (original, key) => art.get(key) ?? original);
+      });
+    },
+  }] } },
   // motore in background (src/analysis/engineWorker.ts): modulo ES, così può caricare a parte le
   // regole della città come la pagina
   worker: { format: 'es' },

@@ -399,6 +399,8 @@ export const es: Record<MsgKey, string> = {
   'group.completeOf': 'Barrio completo de {name}: alquiler doble.',
   'group.youHave': 'Tienes {n} de {total} calles de este barrio.',
   'card.close': 'Cerrar la carta',
+  'stage.bank': 'Banco',
+  'stage.pot': 'Bote',
   'card.choose': 'Elige:',
   'settings.alerts': "Avisos de peligro",
   'settings.alerts.on': "Activados",

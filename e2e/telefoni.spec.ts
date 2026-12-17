@@ -74,3 +74,46 @@ test('un telefono si siede col QR e gioca il suo turno, lo schermo gioca gli alt
   await expect(qr).toHaveAttribute('href', new RegExp(`#tavolo=${code}$`));
   expect(errori).toEqual([]);
 });
+
+test('due telefoni distinti entrano dallo stesso QR e ricevono comandi personali', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (sessionStorage.getItem('e2e')) return;
+    sessionStorage.setItem('e2e', '1');
+    localStorage.setItem('sdrogopoli-tutorial', '{"on":false}');
+    localStorage.setItem('sdrogopoli-vista', '2d');
+    localStorage.setItem('sdrogopoli-velocita', 'istantanea');
+  });
+  const errori: string[] = [];
+  const schermo = await context.newPage();
+  schermo.on('pageerror', (e) => errori.push(`schermo: ${e.message}`));
+  await schermo.goto('./?rete=locale');
+  await schermo.click('[data-phone-show]');
+  const code = (await schermo.locator('[data-phone-code]').textContent())!.trim();
+  expect(code).toMatch(/^[A-Z2-9]{6}$/);
+  await expect(schermo.locator('.phone-qr-code svg')).toBeVisible();
+  await expect(schermo.locator('.phone-qr-code')).toHaveAttribute('href', new RegExp(`#tavolo=${code}$`));
+
+  const telefono = await context.newPage();
+  telefono.on('pageerror', (e) => errori.push(`telefono: ${e.message}`));
+  await telefono.setViewportSize({ width: 390, height: 844 });
+  await telefono.goto(`./?rete=locale#tavolo=${code}`);
+  await telefono.locator('[data-ready]').waitFor();
+  await telefono.fill('[data-lobby-name]', 'Bea');
+  await telefono.locator('[data-lobby-name]').blur();
+  // il telefono prende la prima riga vuota della schermata iniziale
+  await expect(schermo.locator('input[name=p2]')).toHaveValue('Bea');
+  await expect(schermo.locator('.setup-row[data-phone] .phone-badge')).toBeVisible();
+  await expect(schermo.locator('.phone-qr-list')).toContainText('Bea');
+
+  const altro = await context.newPage();
+  await altro.setViewportSize({width:360,height:800});
+  await altro.goto(`./?rete=locale#tavolo=${code}`);
+  await altro.locator('[data-ready]').waitFor();
+  await altro.fill('[data-lobby-name]', 'Leo');
+  await altro.locator('[data-lobby-name]').blur();
+  await expect(schermo.locator('input[name=p3]')).toHaveValue('Leo');
+  await schermo.click('#setup-form button[type=submit]');
+  await expect(telefono.locator('[data-outlook]')).toHaveAttribute('data-outlook','2');
+  await expect(altro.locator('[data-outlook]')).toHaveAttribute('data-outlook','3');
+  expect(errori).toEqual([]);
+});

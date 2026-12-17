@@ -1,6 +1,5 @@
-import { postcard } from './cardArt';
-import { board } from '../data';
-import { seal, toolIcon } from './mapTools';
+import { printCard } from './printCard';
+import { seal } from './mapTools';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
 // quelle in fondo mettono gli avvisi nella pagina.
@@ -74,16 +73,7 @@ function noticeElement(m: Message): HTMLElement {
   el.className = `notice ${noticeWeight(m)}`;
   if (m.k === 'log.draws') {
     el.classList.add('drawn-card');
-    el.innerHTML = postcard('card');
-    // le carte proprie della mappa hanno un'etichetta, così si riconoscono
-    if (board.cards?.some((c) => c.id === m.p?.card)) {
-      el.classList.add('map-card');
-      const tag = document.createElement('span');
-      tag.className = 'map-card-tag';
-      tag.textContent = `★ ${t('card.mapTag')}`;
-      el.append(tag);
-    }
-    el.append(document.createTextNode(text(m)));
+    el.innerHTML = printCard(String(m.p?.card ?? ''),text(m));
   } else if (m.k === 'log.auctionWon' || m.k === 'log.buys') {
     el.innerHTML = seal(m.k === 'log.auctionWon' ? 'auction' : 'house');
     el.append(document.createTextNode(' ' + text(m)));
@@ -105,6 +95,11 @@ function pump(): void {
   const el = noticeElement(m);
   el.style.animationDuration = `${360 / factor}ms`;
   box.append(el);
+  if (el.classList.contains('drawn-card') && !motionReduced()) {
+    const duration = NOTICE_MS / Math.max(factor,.5);
+    el.animate([{opacity:1},{opacity:0,transform:'translateY(-12px) rotate(3deg)'}],
+      {duration:duration*.12,delay:duration*.88,fill:'forwards'});
+  }
   setTimeout(() => {
     el.remove();
     if (queue.length && !pumping) pump();
@@ -191,38 +186,4 @@ export function animateMoney(root: ParentNode, changes: MoneyChange[], format: (
 
 export function momentText(m: Moment): string {
   return t(m.msg.k, m.msg.p);
-}
-
-// Ricevuta della mossa condivisa dalle due viste. Nessun timer sopravvive al salto.
-export function showBeatSeals(script: import('../contracts/cycle3').StepPace) {
-  const box = layer('beat-ribbon', 'beat-ribbon');
-  box.replaceChildren();
-  const reduced = motionReduced();
-  const icons = {
-    buy: 'tax', auctionEnd: 'auction', build: 'house', card: 'card', jail: 'lock',
-    bankrupt: 'mortgage', project: 'trophy', move: 'flag', chain: 'calendar',
-  } as const;
-  let delay = 0;
-  for (const { beat, skipped, ms } of script.beats) {
-    if (skipped || !ms || !Object.hasOwn(icons,beat.type)) continue;
-    if (beat.type === 'move' && !beat.passGo) continue;
-    if (beat.type === 'project' && beat.project?.kind !== 'phase') continue;
-    const mark = document.createElement('span');
-    mark.className = 'beat-mark';
-    mark.dataset.beat = beat.type;
-    mark.innerHTML = toolIcon(icons[beat.type as keyof typeof icons]);
-    box.append(mark);
-    const start = beat.type==='card' ? 'perspective(220px) rotateY(90deg)'
-      : beat.type==='auctionEnd' ? 'rotate(-65deg) translateY(-12px)'
-      : beat.type==='build' ? 'translateY(18px) scaleY(.3)'
-      : beat.type==='jail' ? 'translateY(-28px)' : 'scale(1.6) rotate(-12deg)';
-    const effect = mark.animate([
-      {opacity:0,transform:reduced?'none':start},
-      {opacity:1,transform:'none',offset:.27},
-      {opacity:1,transform:'none',offset:.72},
-      {opacity:0,transform:reduced?'none':'translateY(-9px)'},
-    ],{duration:reduced?150:Math.min(1100,ms*3),delay,fill:'both',easing:'ease-out'});
-    effect.onfinish=()=>mark.remove();
-    delay+=reduced?0:Math.min(110,ms/2);
-  }
 }

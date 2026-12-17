@@ -394,6 +394,8 @@ export const it = {
   'group.completeOf': 'Quartiere completo di {name}: affitto doppio.',
   'group.youHave': 'Di questo quartiere ne hai {n} su {total}.',
   'card.close': 'Chiudi la carta',
+  'stage.bank': 'Banca',
+  'stage.pot': 'Montepremi',
   'card.choose': 'Scegli:',
   'settings.alerts': "Avvisi di pericolo",
   'settings.alerts.on': "Accesi",

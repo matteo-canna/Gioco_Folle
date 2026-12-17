@@ -26,14 +26,14 @@
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5;
   width: min(92%, 360px); max-height: calc(100% - 24px); overflow: auto;
   background: var(--panel); border-radius: var(--radius-l); box-shadow: var(--shadow); padding: 4px 4px 8px;
-  animation: card-in 0.18s ease-out;
+  animation: card-in var(--art-setup-time-8) var(--art-game-curve-2);
 }
 @keyframes card-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 .space-card .details { box-shadow: none; width: 100%; padding: 10px 14px 4px; background: transparent; }
 .space-card .details h3 { padding-right: 44px; }
 .card-close {
   position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: none; background: transparent;
-  border-radius: 999px; font-size: 1.1rem; color: var(--muted);
+  border-radius: var(--art-game-corner-11); font-size: 1.1rem; color: var(--muted);
 }
 .card-close:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .group-note { color: var(--muted); }
@@ -73,12 +73,12 @@
   /* cassetto: il pannello laterale sale dal basso sopra il tabellone */
   .side {
     position: fixed; inset: 12vh 0 0 0; z-index: 20; overflow-y: auto; display: none;
-    background: var(--bg); border-radius: var(--radius-l) var(--radius-l) 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.3);
+    background: var(--bg); border-radius: var(--radius-l) var(--radius-l) 0 0; box-shadow: var(--art-side-box-shadow);
     padding: 8px 12px max(16px, env(safe-area-inset-bottom));
   }
   .game.drawer-open .side { display: flex; }
   .drawer-close { display: block; align-self: flex-end; min-height: 44px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
-  .game.drawer-open::after { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 19; }
+  .game.drawer-open::after { content: ''; position: fixed; inset: 0; background: var(--art-game-surface-55); z-index: 19; }
   .space-card { bottom: 8px; width: calc(100% - 16px); }
   /* sul telefono la carta lascia vedere il tabellone: niente disegno, affitti su due colonne */
   .game2d .space-card .postcard { display: none; }

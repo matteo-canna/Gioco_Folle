@@ -58,6 +58,8 @@ export function puppet(look: Appearance) {
   const scarf=joint('scarf',chest,.13,.22,.26);
   const head = joint('head', chest, 0, 0.8);
   const eyes = joint('eyes', head, 0, 0.005, 0.411);
+  const pupils = joint('pupils', eyes, 0, 0);
+  const brows = [-1,1].map(s => joint('brow'+s, head, s*.185, .161, .386));
   const smile = joint('smile', head, 0, -0.212, 0.392);
   const limbs = [-1, 1].map(s => {
     const thigh = joint('thigh' + s, root, s * 0.151, 0);
@@ -120,9 +122,9 @@ export function puppet(look: Appearance) {
     add(head, ball, hair, s * 0.213, 0.319, 0.276, 0.218, 0.123, 0.129, s * 0.22);
     add(head, ball, 0xe28967, s * 0.288, -0.125, 0.337, 0.081, 0.047, 0.029);
     add(eyes, ball, ivory, s * 0.181, 0, 0.001, 0.111, 0.135, 0.047);
-    add(eyes, ball, ink, s * 0.17, 0, 0.042, 0.065, 0.095, 0.03);
-    add(eyes, ball, 0xffffff, s * 0.17 - 0.017, 0.038, 0.071, 0.022, 0.026, 0.012);
-    add(head, ball, hair, s * 0.185, 0.161, 0.386, 0.105, 0.025, 0.022, -s * 0.12);
+    add(pupils, ball, ink, s * 0.17, 0, 0.042, 0.065, 0.095, 0.03);
+    add(pupils, ball, 0xffffff, s * 0.17 - 0.017, 0.038, 0.071, 0.022, 0.026, 0.012);
+    add(brows[s < 0 ? 0 : 1], ball, hair, 0, 0, 0, 0.105, 0.025, 0.022, -s * 0.12);
     if (['mago','capitano','chef','sindaco'].includes(id))
       add(head, ball, hair, s * 0.096, -0.157, 0.429, 0.131, 0.045, 0.045, s * 0.21);
     if (id === 'banchiere' || id === 'giornalista' || id === 'affarista')
@@ -249,5 +251,5 @@ export function puppet(look: Appearance) {
   mesh.bind(new T.Skeleton(bones));
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4);
   mesh.castShadow = mesh.receiveShadow = true;
-  return { mesh, root, fabric, scarf, head, eyes, smile, chest, limbs, tempo, prop };
+  return { id, mesh, root, fabric, scarf, head, eyes, pupils, brows, smile, chest, limbs, tempo, prop };
 }

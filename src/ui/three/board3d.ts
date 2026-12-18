@@ -148,6 +148,7 @@ export class Board3D {
   private fog = new THREE.FogExp2(0xb9dcf2, 0.0085);
   private hemi = new THREE.HemisphereLight(0xffffff, 0x6f7f6e, 1.4);
   private sun = new THREE.DirectionalLight(0xfffaf0, 2.3);
+  private bounce = new THREE.Color(currentBoard()==='alpi'?0xc6deff:currentBoard()==='venti'?0x71ebd7:0xffc686);
   private rim = new THREE.DirectionalLight(0xc8e4ff, 0.55);
   private pendingDraw: 'sorte' | 'quartiere' | null = null;
   private city = new City(currentBoard());
@@ -630,13 +631,15 @@ export class Board3D {
     this.skyColor.setHex(k.bg);
     this.fog.color.setHex(k.bg);
     this.hemi.color.setHex(k.hemiSky);
-    this.hemi.groundColor.setHex(k.hemiGround);
+    const dusk = 4*k.night*(1-k.night);
+    this.hemi.groundColor.setHex(k.hemiGround).lerp(this.bounce,.16*(1-k.night));
     this.hemi.intensity = k.hemi * 0.84;
     this.sun.color.setHex(k.sunColor);
     this.sun.intensity = k.sun;
-    this.sun.position.set(Math.cos(k.sunAngle + 0.9) * 10, 12, Math.sin(k.sunAngle + 0.9) * 10);
-    this.rim.color.setHex(0xd8ecff).lerp(this.skyColor, k.night * 0.5);
-    this.rim.intensity = 0.48 + 0.28 * k.night;
+    this.sun.position.set(Math.cos(k.sunAngle + 0.9) * 10, 13-6*dusk, Math.sin(k.sunAngle + 0.9) * 10);
+    this.rim.position.set(-this.sun.position.x,6,-this.sun.position.z);
+    this.rim.color.copy(this.bounce).lerp(this.skyColor, k.night * 0.5);
+    this.rim.intensity = 0.52 + 0.38*dusk + 0.28 * k.night;
     this.night = k.night;
     this.scene.environmentIntensity = 0.36 - 0.27 * k.night;
     this.city.setNight(k.night, k.sunAngle);

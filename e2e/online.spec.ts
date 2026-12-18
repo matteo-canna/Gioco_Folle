@@ -137,6 +137,9 @@ test('le reazioni arrivano agli altri al tavolo', async ({ context }) => {
   const code = (await oste.locator('[data-table-code]').textContent())!.trim();
   const ospite = await context.newPage();
   await ospite.goto(`./?rete=locale#tavolo=${code}`);
+  await ospite.fill('[data-lobby-name]', 'Bruno');
+  await ospite.locator('[data-lobby-name]').blur();
+  await expect(oste.locator('.lobby-members')).toContainText('Bruno');
   await ospite.click('[data-ready]');
   await expect(oste.locator('[data-lobby-start]')).toBeEnabled();
   await oste.click('[data-lobby-start]');
@@ -145,6 +148,17 @@ test('le reazioni arrivano agli altri al tavolo', async ({ context }) => {
   await ospite.click('[data-say=bella]');
   await expect(oste.locator('#says .said')).toContainText('Bella mossa!');
   await expect(ospite.locator('#says .said')).toContainText('Bella mossa!');
+  const flight = oste.locator('#says .said');
+  await expect(flight.locator('span + strong')).toHaveText('Bruno');
+  const frames = await flight.evaluate(el => {
+    const animation=el.getAnimations()[0];
+    return (animation?.effect as KeyframeEffect)?.getKeyframes().map(f=>String(f.transform));
+  });
+  expect(frames?.[0]).toContain('105%');
+  expect(frames?.at(-1)).toContain('-103vh');
+  await expect(oste.locator('.quit-link + .operations ol[reversed]')).toBeVisible();
+  await expect(oste.locator('.table-log')).toHaveCount(0);
+  await expect(flight).toHaveCount(0,{timeout:8000});
 });
 
 test('quattro dispositivi giocano insieme fino al giro 5 e vedono la stessa partita', async ({ context }) => {

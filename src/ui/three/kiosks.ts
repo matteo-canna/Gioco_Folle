@@ -6,12 +6,14 @@ import { spaceCenter, textRotation } from './layout';
 
 // Le botteghe sulla cornice seguono il proprietario e spariscono durante i lavori.
 export class Kiosks {
-  readonly mesh = new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),board.spaces.length*40);
+  readonly mesh = new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),board.spaces.length*40);
   private anchor=new T.Object3D();
   private block=new T.Object3D();
   private tint=new T.Color();
 
   constructor(){
+    // Prepara l’attributo prima della prima compilazione, anche a tavolo vuoto.
+    this.mesh.setColorAt(0, this.tint);
     this.mesh.count=0;
     this.mesh.frustumCulled=false;
     this.mesh.castShadow=true;

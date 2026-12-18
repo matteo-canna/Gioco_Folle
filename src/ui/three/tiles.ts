@@ -76,8 +76,19 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   layer(g + 2.07, -0.37, 0.044, gold);
   layer(g + 1.97, -0.202, 0.09, gold);
   layer(g + 1.88, -0.123, 0.165, enamel);
-  layer(g + 0.09, -0.055, 0.036, gold);
-  layer(g + 0.03, -0.054, 0.04, new THREE.MeshStandardMaterial({ color: 0x142329 }));
+  layer(g + 0.09, -0.066, 0.036, gold);
+  layer(g + 0.03, -0.057, 0.036, new THREE.MeshStandardMaterial({ color: 0x142329 }));
+  // Filetto esterno continuo e borchie bombate sugli angoli del telaio.
+  const trimGeo = new RoundedBoxGeometry(g+1.66,.067,.067,2,.028);
+  const rails = new THREE.InstancedMesh(trimGeo,gold,4);
+  const caps = new THREE.InstancedMesh(new THREE.SphereGeometry(1,16,8),gold,4);
+  for(let i=0;i<4;i++){
+    const side = new THREE.Matrix4().makeRotationY(i*Math.PI/2);
+    rails.setMatrixAt(i,side.clone().multiply(new THREE.Matrix4().makeTranslation(0,-.018,g/2+.83)));
+    caps.setMatrixAt(i,side.multiply(new THREE.Matrix4().makeTranslation(g/2+.725,-.034,g/2+.725))
+      .scale(new THREE.Vector3(.155,.096,.155)));
+  }
+  scene.add(rails,caps);
   const rail = new THREE.MeshBasicMaterial({ map: engraving(), transparent: true, depthWrite: false, toneMapped: false });
   const strip = new THREE.PlaneGeometry(g - 0.32, 0.76).rotateX(-Math.PI / 2);
   for (let i = 0; i < 4; i++) {

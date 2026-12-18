@@ -1,3 +1,4 @@
+import { islands } from './islands';
 import * as THREE from 'three';
 import { waterNormals } from './diorama';
 
@@ -14,6 +15,8 @@ export class Coast {
   };
 
   constructor(scene: THREE.Scene, span: number, boardId: string) {
+    const scenic = ['alpi','lago','venti'].includes(boardId);
+    if (scenic) scene.add(islands(boardId,span));
     this.uniforms.halfSpan.value = span / 2;
     this.uniforms.deep.value.setHex(boardId === 'alpi' ? 0x153654 : 0x083b53);
     this.uniforms.shelf.value.setHex(boardId === 'alpi' ? 0x6da8bc : boardId === 'venti' ? 0x23d6b3 : 0x209caa);
@@ -21,6 +24,7 @@ export class Coast {
     this.uniforms.wind.value = boardId === 'venti' ? 1.3 : boardId === 'alpi' ? .76 : .48;
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShaderMaterial({
       uniforms: this.uniforms,
+      defines: scenic ? { SCENIC: 1 } : {},
       vertexShader: `
         varying vec2 uvSea;
         void main() {
@@ -43,6 +47,17 @@ export class Coast {
           float t = time * wind;
           vec3 sea;
           vec2 dx = dFdx(p), dy = dFdy(p);
+          #ifdef SCENIC
+            vec2 ripple = texture2D(waves,p*.19+vec2(.013,-.009)*t).xy-.5;
+            float depth = smoothstep(.3,5.6,d+.48*ripple.x);
+            sea = mix(shelf, deep, .16 + .84*depth);
+            float light = smoothstep(.32,.54,ripple.y+.42*ripple.x);
+            sea *= (.76+.34*ripple.x+.16*ripple.y)*(.24+.76*smoothstep(-.03,.82,d));
+            sea += vec3(.52,.84,.93)*light*(1.-.86*depth);
+            float line = abs(d-.21-.06*ripple.x);
+            sea += vec3(.27,.58,.65)*(1.-smoothstep(.008,.04+aa,line));
+            sea *= 1.-.48*smoothstep(3.,11.,d);
+          #else
           if (d > .84) {
             // Le fibre restano ferme quando il vento muove il diorama.
             vec2 nap = textureGrad(waves, p * .72, dx * .72, dy * .72).xy - .5;
@@ -71,6 +86,7 @@ export class Coast {
           vec3 brass = mix(vec3(.26,.115,.033), vec3(.93,.68,.28),
             smoothstep(.8, .88, d) * (.8 + .2 * sin(p.x + p.y)));
           sea = mix(sea, brass, max(rim, rule * .7) * min(1., .09 / aa));
+          #endif
           sea *= mix(vec3(1.), vec3(.12,.19,.36), night);
           gl_FragColor = vec4(sea,1.);
           #include <colorspace_fragment>

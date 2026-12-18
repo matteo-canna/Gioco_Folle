@@ -120,7 +120,7 @@ class Figure implements Piece {
       this.reactionUntil = 0;
       this.play(this.basePose);
     }
-    const {root, chest, head, eyes, smile, limbs, tempo, prop} = this.model;
+    const {root, chest, head, eyes, pupils, brows, smile, limbs, tempo, prop} = this.model;
     const t = still ? 0 : this.poseTime;
     const pose = this.pose;
     const speed = pose === 'run' ? 18 : pose === 'walk' ? 12 : 0;
@@ -154,8 +154,22 @@ class Figure implements Piece {
     scarf.rotation.z += (.22*stride+.08*wave-scarf.rotation.z)*cloth;
     scarf.rotation.x += (-.017*speed-.12*weight-scarf.rotation.x)*cloth;
     head.rotation.z = mix(head.rotation.z, happy ? wave * 0.13 : pose === 'idle' ? 0.07 * bob : 0);
-    eyes.scale.y = !still && (this.time * tempo + 1) % 3.7 < 0.12 ? 0.09 : hurt ? 0.55 : surprised ? 1.31 : 1;
-    smile.scale.y = mix(smile.scale.y, surprised ? 1.8 : happy ? 1.48 : hurt ? 0.46 : 1);
+    // Le palpebre si chiudono più rapidamente di quanto si riaprano.
+    const blink = (this.time * tempo + 1) % 3.7;
+    const aperture = still || surprised ? 1 : Math.min(1, Math.abs(blink-.055)/(blink < .055 ? .055 : .105));
+    eyes.scale.y = (.09+.91*aperture) * (hurt ? .64 : surprised ? 1.16 : happy ? .86 : 1);
+    pupils.position.x = mix(pupils.position.x, .031*gaze);
+    pupils.position.y = mix(pupils.position.y, hurt ? -.022 : happy ? .018 : pose==='build' ? -.025 : 0);
+    pupils.scale.y = mix(pupils.scale.y, surprised ? .78 : 1);
+    const accent = still ? 0 : Math.exp(-7*t)*Math.sin(15*t);
+    for(let i=0;i<2;i++){
+      const brow=brows[i], side=i===0?-1:1;
+      const raise=surprised ? .059 : hurt ? .006 : happy ? .028 : .019*side*gaze;
+      brow.position.y=mix(brow.position.y,.161+raise+.025*accent);
+      brow.rotation.z=mix(brow.rotation.z,side*(hurt ? -.42 : pose==='build' ? .44 : surprised ? .12 : .08*gaze));
+    }
+    smile.scale.x = mix(smile.scale.x, surprised ? .59 : happy ? 1.23 : hurt ? .74 : 1);
+    smile.scale.y = mix(smile.scale.y, surprised ? 1.62 : happy ? 1.34+.16*accent : hurt ? .48 : 1);
     smile.rotation.z = hurt ? Math.PI : 0;
     for (const {thigh, calf, arm, elbow, hand, s} of limbs) {
       const swing = stride * s * (pose === 'run' ? 0.93 : 0.61);

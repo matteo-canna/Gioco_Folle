@@ -23,6 +23,23 @@ export function balconies(id: string) {
       g.add(mesh);
       return mesh;
     };
+    // Profili diversi anche guardando il villaggio dall'alto.
+    if(alpine){
+      for(const side of [-1,1]){
+        part(0xf4f8ff,0,h+d*.21,side*d*.26,w+.065,.018,d*.68).rotation.x=side*.69;
+        part(timber,side*w*.32,h*.79,lip+.014,.016,h*.37,.02).rotation.z=side*.67;
+      }
+    } else if(isle){
+      for(const side of [-1,1]){
+        part(0xfff1ca,side*w*.43,h*.34,lip+.068,.024,h*.68,.024);
+        part(timber,side*w*.43,h*.68,lip+.068,.038,.023,.038);
+      }
+      part(timber,0,h*.74,lip+.045,w*.99,.03,.13);
+    } else {
+      part(0xb85736,0,h+Math.min(.16,d*.42),0,w+.047,.021,.027);
+      for(const side of [-1,1])
+        part(timber,side*w*.35,h*.73,lip+.012,w*.093,h*.25,.02);
+    }
     const y = h*0.52;
     const span = w*(alpine ? 1.04 : 0.76);
     part(timber,0,y,lip+0.03,span,0.015,0.075);
@@ -52,7 +69,7 @@ export function balconies(id: string) {
 }
 
 // Corolle, erbe e canneti condividono due sole chiamate di disegno.
-export function gardens(t:Terrain,id:string,roads:T.CatmullRomCurve3[]) {
+export function gardens(t:Terrain,id:string,roads:T.CatmullRomCurve3[],clock={value:0}) {
   const alpine = id==='alpi', isle = id==='venti';
   const colors = alpine ? [0xffe664,0xfffcf4,0x7766db] : isle ? [0xeb54a0,0x996cde,0xfff6df] : [0xffad39,0xfb695e,0xfff5dd];
   const routes = roads.flatMap(r=>r.getPoints(70));
@@ -61,6 +78,23 @@ export function gardens(t:Terrain,id:string,roads:T.CatmullRomCurve3[]) {
   const group=new T.Group();
   const blade=new T.InstancedMesh(new T.ConeGeometry(1,1,4),new T.MeshStandardMaterial({roughness:1}),3600);
   const flowers=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshStandardMaterial(),1200);
+  // Movimento in coordinate locali, prima della matrice di ogni stelo.
+  for(const mesh of [blade,flowers]){
+    mesh.material.onBeforeCompile = shader=>{
+      shader.uniforms.gardenTime=clock;
+      shader.uniforms.sway={value:(isle? .009 : alpine? .0035 : .006)};
+      shader.vertexShader='uniform float gardenTime,sway;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        #ifdef USE_INSTANCING
+          float phase=dot(instanceMatrix[3].xz,vec2(1.8,.92));
+          float offset=sway*sin(gardenTime*1.7+phase)*${mesh===blade?'clamp(position.y+.5,0.,1.)':'1.'};
+          mvPosition.xyz += mat3(modelViewMatrix)*vec3(offset,0.,.48*offset);
+          gl_Position=projectionMatrix*mvPosition;
+        #endif
+      `);
+    };
+    mesh.material.customProgramCacheKey=()=>mesh===blade?'grass':'flowers';
+  }
   blade.count=flowers.count=0;
   const dummy=new T.Object3D(), tint=new T.Color();
   function insert(m:T.InstancedMesh,x:number,y:number,z:number,w:number,h:number,tilt:number,color:number) {

@@ -1,14 +1,17 @@
 import * as T from 'three';
 
 // Il vento si calcola per vertice anche dopo aver raggruppato tutte le chiome.
-export function foliage(material: T.Material, clock: T.IUniform<number>) {
+export function foliage(material: T.Material, clock: T.IUniform<number>, id: string) {
   const mat = material.clone();
   mat.onBeforeCompile = shader => {
     shader.uniforms.windTime = clock;
-    shader.vertexShader = 'uniform float windTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+    shader.uniforms.bend = {value:id==='venti' ? .028 : id==='alpi' ? .011 : .019};
+    shader.vertexShader = 'uniform float windTime, bend;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
-      float gust = sin(windTime*1.7 + position.x*2.7 + position.z*1.4);
-      transformed.xz += vec2(0.012,0.005)*gust*(0.8 + 0.3*sin(position.y*9.0+windTime*3.0));
+      float front = position.x*1.8 + position.z*.92;
+      float gust = sin(windTime*1.7 + front)*(.72+.28*sin(windTime*.75-front));
+      float flutter = sin(windTime*4.3 + position.y*17. + front*2.);
+      transformed.xz += bend*vec2(gust+.25*flutter,.48*gust-.11*flutter);
     `);
   };
   return mat;

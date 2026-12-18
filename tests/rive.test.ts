@@ -1,7 +1,8 @@
+import { signature } from '../src/ui/three/gestures';
 import { expect, it, vi } from 'vitest';
 import { islands } from '../src/ui/three/islands';
 import { createCharacter } from '../src/ui/three/characters3d';
-import { defaultAppearance } from '../src/ui/characters';
+import { CHARACTERS, defaultAppearance } from '../src/ui/characters';
 
 it.each(['lago','alpi','venti'])('%s mantiene i rilievi fuori dal telaio', id=>{
   const shore=islands(id,13);
@@ -32,4 +33,11 @@ it('la sorpresa solleva le sopracciglia, poi torna la posa di riposo',()=>{
     vi.unstubAllGlobals();
     piece.dispose();
   }
+});
+
+
+it('ogni mestiere ha una sequenza distinta di movimenti delle braccia e del busto',()=>{
+  const poses=CHARACTERS.map(({id})=>[.12,.34,.61].flatMap(t=>signature(id,t)));
+  expect(poses.every(values=>values.every(Number.isFinite))).toBe(true);
+  expect(new Set(poses.map(values=>values.join(','))).size).toBe(20);
 });

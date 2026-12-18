@@ -1,3 +1,4 @@
+import { signature } from './gestures';
 import * as THREE from 'three';
 import type { Appearance } from '../../engine';
 import { puppet } from './puppet';
@@ -130,6 +131,7 @@ class Figure implements Piece {
     const surprised = pose === 'surprise';
     const hurt = pose === 'hit' || pose === 'defeat';
     const happy = pose === 'cheer' || pose === 'collect';
+    const flourish = !still && (happy || pose === 'build') ? signature(this.model.id,t*tempo) : null;
     const seated = pose === 'sit' || pose === 'defeat';
     const k = still ? 1 : 1 - Math.exp(-dt * (pose === 'defeat' ? 5 : speed ? 36 : 20));
     const mix = (a: number, b: number) => a + (b - a) * k;
@@ -144,7 +146,7 @@ class Figure implements Piece {
     root.position.y = mix(root.position.y, 0.68 + lift - weight * 0.17 - (seated ? 0.26 : 0));
     root.rotation.z = mix(root.rotation.z, pose === 'hit' ? Math.sin(t * 36) * 0.31 : happy ? wave * 0.13 : stride * 0.06);
     chest.rotation.x = mix(chest.rotation.x, hurt ? 0.36 : pose === 'build' ? 0.25 + 0.18 * wave : speed * 0.009 + weight * 0.28);
-    chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07 + gaze * .09);
+    chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07 + gaze * .09 + (flourish?.[0] ?? 0));
     chest.position.y = 0.23 + bob * 0.017;
     head.rotation.x = mix(head.rotation.x, hurt ? 0.3 : happy || surprised ? -0.46 : -0.31 + 0.04 * bob);
     head.rotation.y = mix(head.rotation.y, speed ? stride*.07 : happy || surprised ? 0 : bob*.08 + gaze*.25);
@@ -184,12 +186,12 @@ class Figure implements Piece {
       thigh.rotation.x = mix(thigh.rotation.x, seated ? -1.42 : raised ? -0.49 + s * 0.28 : swing - weight * 0.24);
       calf.rotation.x = mix(calf.rotation.x, seated ? 1.24 : raised ? 0.72 : Math.max(0, swing) * 0.88 + weight * 0.53);
       arm.rotation.x = mix(arm.rotation.x, show ? -1.32 + wave * (present ? 0.22 : 0.59) : hurt ? -0.83 : -swing * 0.87);
-      arm.rotation.z = mix(arm.rotation.z, s * (salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
-      elbow.rotation.x = mix(elbow.rotation.x, salute && !holding ? -1.82 : holding ? -0.72 + bob * gesture : pose === 'run' ? -1.05 : -0.27);
+      arm.rotation.z = mix(arm.rotation.z, (!holding && flourish ? s*flourish[1] : 0) + s * (salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
+      elbow.rotation.x = mix(elbow.rotation.x, salute && !holding ? -1.82 : holding ? -0.72 + bob * gesture + (flourish?.[2] ?? 0) : pose === 'run' ? -1.05 : -0.27);
       const plant=speed?Math.max(0,-s*Math.cos(t*speed*tempo)):0;
       calf.rotation.z=mix(calf.rotation.z,-root.rotation.z*plant);
       thigh.rotation.z=mix(thigh.rotation.z,s*.035*plant);
-      hand.rotation.z=mix(hand.rotation.z,holding?(show?-.21:0)+wave*(raised?gesture:.05):0);
+      hand.rotation.z=mix(hand.rotation.z,holding?(flourish?.[3] ?? 0)+(show?-.21:0)+wave*(raised?gesture:.05):0);
       hand.rotation.y = holding && prop === 'parasol' ? t * 1.6 : 0;
       hand.rotation.x = mix(hand.rotation.x,holding && (prop === 'pan' || prop === 'wand') && happy ? wave * 0.58 : show ? -.23 : 0);
     }

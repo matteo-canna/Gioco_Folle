@@ -251,5 +251,5 @@ export function puppet(look: Appearance) {
   mesh.bind(new T.Skeleton(bones));
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4);
   mesh.castShadow = mesh.receiveShadow = true;
-  return { mesh, root, fabric, scarf, head, eyes, pupils, brows, smile, chest, limbs, tempo, prop };
+  return { id, mesh, root, fabric, scarf, head, eyes, pupils, brows, smile, chest, limbs, tempo, prop };
 }

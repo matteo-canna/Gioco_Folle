@@ -787,7 +787,7 @@ export class City {
       const roads = streets(boardId);
       const village = woodland(t,boardId,roads,data);
       this.decorateHouse = balconies(boardId);
-      this.group.add(scenery(t,boardId,roads), gardens(t,boardId,roads));
+      this.group.add(scenery(t,boardId,roads), gardens(t,boardId,roads,this.breeze));
       const local = streetLife(t, roads, this.lampMat);
       this.group.add(local.posts, ...local.actors.map(m => m.obj));
       this.localActors=local.actors;
@@ -935,7 +935,7 @@ export class City {
       for (const branch of tree.children.slice(1)) {
         const mesh = branch as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
         const mat = mesh.material;
-        if (!this.foliage.has(mat)) this.foliage.set(mat, foliage(mat, this.breeze));
+        if (!this.foliage.has(mat)) this.foliage.set(mat, foliage(mat, this.breeze, boardId));
         mesh.material = this.foliage.get(mat)!;
       }
       tree.position.set(x, t.groundUnder(x, z, 0.03) - 0.01, z);

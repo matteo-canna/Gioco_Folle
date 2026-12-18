@@ -801,6 +801,20 @@ export class City {
       const land = terrainMesh(t, paintLand(t, boardId, roads));
       this.groundMat = land.material as THREE.MeshStandardMaterial;
       villageLighting(village, this.groundMat, local.positions);
+      if(boardId==='lago'){
+        this.groundMat.onBeforeCompile=shader=>{
+          shader.uniforms.lakeWind=this.breeze;
+          shader.vertexShader='varying vec2 lakeGround;\n'+shader.vertexShader.replace(
+            '#include <begin_vertex>', '#include <begin_vertex>\n lakeGround=position.xz;');
+          shader.fragmentShader='varying vec2 lakeGround; uniform float lakeWind;\n'+shader.fragmentShader.replace(
+            '#include <opaque_fragment>', `
+              vec2 v=lakeGround+lakeWind*vec2(.12,.06);
+              float cloud=sin(v.x+.6*sin(v.y))+cos(v.y*1.35)+.3*cos(2.4*v.x-v.y);
+              outgoingLight*=1.-.14*smoothstep(.35,1.8,cloud);
+              #include <opaque_fragment>
+            `);
+        };
+      }
       this.group.add(land, skirtMesh(t));
       const wm = this.waterMat;
       wm.normalMap = waterNormals();
@@ -822,7 +836,7 @@ export class City {
         wm.alphaMap = new THREE.CanvasTexture(c);
         wm.opacity = 1;
       }
-      wm.depthWrite = false;
+      wm.depthWrite = boardId==='lago';
       const water = waterMesh(t, wm);
       this.group.add(water);
       this.buildDioramaHouses(data, boardId);
@@ -952,6 +966,14 @@ export class City {
       const back = new THREE.MeshStandardMaterial({ map, roughness: 0.55 });
       const stack = deckMesh(this.terrain, back, c, 0.17);
       const face = stack.children[0] as THREE.Mesh;
+      if(this.boardId==='lago'){
+        const paper=new THREE.MeshStandardMaterial({color:0xfff0cc,side:THREE.DoubleSide});
+        for(let i=1;i<=5;i++){
+          const sheet=new THREE.Mesh(face.geometry,paper);
+          sheet.position.set(.007*Math.sin(i*4),-.021*i,.009*Math.cos(i));
+          stack.add(sheet);
+        }
+      }
       const geometry = face.geometry.clone();
       geometry.computeBoundingBox();
       const start = geometry.boundingBox!.getCenter(new THREE.Vector3());

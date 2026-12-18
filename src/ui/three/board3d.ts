@@ -18,6 +18,7 @@ import { CHARACTER_HEIGHT, HOP_SECONDS, boardSide, boardSize, restYaw, spaceCent
 import { DICE_SECONDS, Dice3D } from './dice3d';
 import { CameraRig, type Shot, type CameraMode } from './camera';
 export type { CameraMode } from './camera';
+import { Lake } from './lake/lake';
 import type { Coast } from './coast';
 import { buildBoard, tileEdges } from './tiles';
 import { makeLandmark, makeMarker, makeOwnerFlag, makeShareBadges, reactionFor, type TokenView } from './pieces';
@@ -37,6 +38,7 @@ export class Board3D {
   }
   private camera = new THREE.PerspectiveCamera(45, 1, 0.1, 140);
   private tiles: THREE.Mesh[] = [];
+  private lake?: Lake;
   private coast!: Coast;
   private edges!: ReturnType<typeof tileEdges>;
   private night = 0;
@@ -98,7 +100,7 @@ export class Board3D {
   private frameShot(kind: Shot['kind'], subject: THREE.Object3D | null, duration: number) {
     if (!this.majorCue && kind !== 'intro' && kind !== 'victory') return;
     if (this.cameraMode !== 'follow' || this.reduceMotion || this.rig.moved || !Number.isFinite(this.speed)) return;
-    this.shot = { kind, subject, duration, progress: 0 };
+    this.shot = { kind, subject, duration, lake:!!this.lake, progress: 0 };
   }
   private selected: string | null = null;
   private resizeObserver: ResizeObserver;
@@ -153,7 +155,7 @@ export class Board3D {
   private pendingDraw: 'sorte' | 'quartiere' | null = null;
   private city = new City(currentBoard());
   private fx = new BurstFX();
-  private popAnims: { obj: THREE.Object3D; t: number }[] = [];
+  private popAnims: { obj: THREE.Object3D; t: number; layers?: THREE.Object3D[] }[] = [];
   private skyPhase = -1;
   private skyTarget = 0;
   private sky: SkyMode = 'cycle';
@@ -271,6 +273,7 @@ export class Board3D {
     this.finish = finish;
     this.edges = tileEdges(tiles);
     this.tiles = tiles;
+    if(currentBoard()==='lago') this.lake=new Lake(this.scene,tiles);
     this.buildings = buildings;
   }
 
@@ -294,10 +297,14 @@ export class Board3D {
 
   // Salta le animazioni in corso: dadi fermi sul risultato e pedine già arrivate.
   skip(): void {
+    this.lake?.skip();
     this.rollCaption = '';
     this.rollBurst.getAnimations().forEach(a => a.cancel());
     this.shot = null;
-    this.popAnims.forEach(a => a.obj.scale.setScalar(1));
+    this.popAnims.forEach(a => {
+      a.obj.scale.setScalar(1);
+      a.layers?.forEach(part=>part.visible=true);
+    });
     this.popAnims.length = 0;
     this.wake();
     this.dice.finish();
@@ -344,7 +351,8 @@ export class Board3D {
         if (prev.decks[deck][0] !== state.decks[deck][0]) this.pendingDraw = deck;
       }
     }
-    if (!prev && state.round === 1 && state.phase !== 'gameOver') this.frameShot('intro',null,1.35);
+    if (!prev && state.round === 1 && state.phase !== 'gameOver') this.frameShot('intro',null,this.lake?5.6:1.35);
+    if(this.lake && prev && prev!==state && this.shot?.kind==='intro') this.shot=null;
     if(prev && !this.shot && !this.cinema && this.clock.elapsedTime-this.lastDecision>3){
       const prior=visibleProjects(prev);
       const built=visibleProjects(state).find(p=>p.stage>(prior.find(x=>x.id===p.id)?.stage??0));
@@ -383,7 +391,10 @@ export class Board3D {
       }
       view.inJail = p.inJail;
       const reaction = prev && prev !== state ? reactionFor(prev, state, p.id) : null;
-      if (reaction) view.pendingReaction = reaction;
+      if (reaction) {
+        view.pendingReaction = reaction;
+        if(this.lake && prev?.players[i]) view.character.intensity=.85+Math.min(.6,Math.abs(p.money-prev.players[i].money)/600);
+      }
       if (p.position !== view.shownPosition) {
         this.enqueueMove(state, view, p.id, view.shownPosition, p.position, p.inJail);
         view.shownPosition = p.position;
@@ -414,6 +425,7 @@ export class Board3D {
       this.projects.update(projects,this.city.ground);
     }
     this.shops.update(state);
+    if(prev!==state) this.lake?.update(prev,state,!this.reduceMotion && Number.isFinite(this.speed));
     this.updateBuildings(state, prev !== null);
     this.setSelected(selected);
   }
@@ -426,7 +438,7 @@ export class Board3D {
     mesh.rotation.y = restYaw(mesh.position);
     mesh.visible = !p.bankrupt;
     this.scene.add(mesh);
-    const character = createCharacter(appearanceOf(p), CHARACTER_HEIGHT * size);
+    const character = createCharacter(appearanceOf(p), CHARACTER_HEIGHT * size,!!this.lake);
     mesh.add(character.root);
     const view: TokenView = { mesh, shownPosition: p.position, queue: [], hopTime: 0, character, hideAt: 0, wasBankrupt: p.bankrupt, inJail: p.inJail, pendingReaction: null };
     return view;
@@ -496,7 +508,7 @@ export class Board3D {
           this.placeOnBand(hotel, i);
           group.add(hotel);
           if (builtStructure && currHouses > prevHouses) {
-            this.startPop(hotel);
+            this.startPop(hotel,0,true);
             burstAnchor = group.position.clone().add(hotel.position);
             burstColor = ownerColor;
           }
@@ -508,7 +520,7 @@ export class Board3D {
             this.placeOnBand(house, i);
             group.add(house);
             if (builtStructure && h >= prevHouses) {
-              this.startPop(house, (h - prevHouses) * 0.14);
+              this.startPop(house, (h - prevHouses) * 0.14,true);
               burstAnchor = group.position.clone().add(house.position);
               burstColor = ownerColor;
             }
@@ -546,9 +558,10 @@ export class Board3D {
     });
   }
 
-  private startPop(obj: THREE.Object3D, delay = 0): void {
+  private startPop(obj: THREE.Object3D, delay = 0, building=false): void {
     obj.scale.setScalar(0.01);
-    this.popAnims.push({ obj, t: -delay });
+    const layers=this.lake && building ? obj.children.filter(part=>part.visible) : undefined;
+    this.popAnims.push({ obj, t: -delay, layers });
   }
 
   // Sposta un edificio sulla fascia colorata (il lato della casella verso il centro del tabellone).
@@ -710,7 +723,8 @@ export class Board3D {
           const trade=this.lastState?.trade;
           const seat=this.tokens.indexOf(t);
           const peer=trade && (trade.from===seat || trade.to===seat) ? this.tokens[trade.from===seat?trade.to:trade.from].mesh.position : null;
-          const face = peer ?? (winner || t.character.reacting ? this.camera.position : null);
+          const neighbour=this.lake && this.tokens.find(other=>other!==t && other.mesh.visible && other.shownPosition===t.shownPosition);
+          const face = peer ?? neighbour?.mesh.position ?? (winner || t.character.reacting ? this.camera.position : null);
           const angle = face ? Math.atan2(face.x - t.mesh.position.x, face.z - t.mesh.position.z)
             : restYaw(t.mesh.position);
           t.mesh.rotation.y=turnTowards(t.mesh.rotation.y,angle,still?1:turnK);
@@ -734,6 +748,7 @@ export class Board3D {
       const dz = hop.to.z - hop.from.z;
       if (dx * dx + dz * dz > 1e-4) t.mesh.rotation.y = turnTowards(t.mesh.rotation.y, Math.atan2(dx, dz), turnK);
       if (u >= 1) {
+        this.lake?.land(hop.index);
         t.queue.shift();
         t.hopTime = t.queue.length ? t.hopTime - dur : 0;
         if (!t.queue.length) {
@@ -776,6 +791,7 @@ export class Board3D {
     const drawing = this.city.updateDraws(playDt, still);
     this.city.setStreetDetail(this.level!=='bassa' && this.rig.zoom<1.38);
     this.city.update(dt, still);
+    this.lake?.step(dt,playDt,still,this.night,this.level,this.tokens,this.lastState,weatherFor('lago',this.round,this.weather.mode)==='rain',moving);
     this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();
     else this.fx.update(playDt);
@@ -784,6 +800,7 @@ export class Board3D {
       const a = this.popAnims[i];
       a.t = still ? 1 : Math.min(1, a.t + playDt * 1.48);
       if (a.t < 0) continue;
+      a.layers?.forEach(part=>part.visible=a.t>=Math.min(.76,part.position.y*1.4));
       const u = 1 - a.t;
       const rise = THREE.MathUtils.smoothstep(a.t, 0.09, 0.83) + 0.065 * Math.sin(Math.max(0, a.t-0.64)*Math.PI/0.36);
       const width = 1 - u ** 5;
@@ -810,7 +827,8 @@ export class Board3D {
         this.onEnvironment({distance:p.length(),x:-p.x,z:-p.z,dayPhase:(this.skyPhase*.25+.5)%1,
           wind:storm?.88:currentBoard()==='venti'?.68:.27,rain:storm?.85:0});
       }
-      this.renderer.render(this.scene, this.camera);
+      if(this.lake) this.lake.render(this.renderer,this.scene,this.camera,this.level,this.night,this.cinema);
+      else this.renderer.render(this.scene, this.camera);
       if(this.container.hasAttribute('data-measure')){
         const {render,memory}=this.renderer.info;
         this.container.dataset.measure=JSON.stringify({calls:render.calls,triangles:render.triangles,...memory});
@@ -826,7 +844,7 @@ export class Board3D {
       !this.shot &&
       !this.skyMoving &&
       !drawing &&
-      !this.fx.active &&
+      !this.fx.active && !this.lake?.active &&
       this.popAnims.length === 0 &&
       this.rig.settled &&
 
@@ -852,6 +870,19 @@ export class Board3D {
   // Vero se la scena è in pausa (per i test).
   get isSleeping(): boolean {
     return this.sleeping;
+  }
+
+  saveLakePhoto(): void {
+    if(!this.lake || !this.cinema)return;
+    this.lake.render(this.renderer,this.scene,this.camera,this.level,this.night,true);
+    this.renderer.domElement.toBlob(blob=>{
+      if(!blob)return;
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(blob);
+      link.download='Lago-Imbarcadero.png';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    });
   }
 
   get cinema(): boolean { return this.rig.cinema; }
@@ -1073,6 +1104,7 @@ export class Board3D {
     this.shops.dispose();
     this.fair.dispose();
     this.weather.dispose();
+    this.lake?.dispose();
     this.renderer.dispose();
     // restituisce subito il contesto WebGL al browser (altrimenti resta occupato fino alla pulizia della memoria)
     this.renderer.forceContextLoss();

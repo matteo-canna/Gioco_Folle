@@ -5,7 +5,7 @@ export type CameraMode = 'follow' | 'overview';
 export const MIN_ZOOM = 0.45;
 export const MAX_ZOOM = 1.8;
 
-export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory' | 'auction' | 'duel'; progress: number };
+export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory' | 'auction' | 'duel'; lake?: boolean; progress: number };
 
 export class CameraRig {
   cinema = false;
@@ -30,10 +30,12 @@ export class CameraRig {
     const phase = shot?.progress ?? 0;
     // Allarga il campo durante i salti senza prendere il controllo della vista manuale.
     const tracking = travelling && p && !kind && !dice && !reduceMotion && !this.moved;
-    const sweep = kind === 'intro' ? -0.36 * (1 - phase) : kind === 'victory' ? 0.44 * Math.sin(phase*Math.PI*2) : 0;
+    const fly = shot?.lake && kind==='intro' ? 1-THREE.MathUtils.smoothstep(phase,0,1) : 0;
+    const reveal = shot?.lake && kind==='victory' ? THREE.MathUtils.smoothstep(phase,.56,.98) : 0;
+    const sweep = kind === 'intro' ? -0.36 * (1 - phase)-1.12*fly : kind === 'victory' ? 0.44 * Math.sin(phase*Math.PI*2) : 0;
     if (this.cinema && !reduceMotion && !this.moved) this.pan = (this.pan + dt * 0.075) % (2*Math.PI);
     const bearing = this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
-    const elevation = this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06 : dice ? 0.98 : tracking ? 0.82 : kind === 'victory' ? 0.36 : kind === 'build' ? 0.53 : 0.69;
+    const elevation = this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : tracking ? 0.82 : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * (dice ? 8.5 : kind ? 4.7 : 5.8));
     this.orbit = turnTowards(this.orbit, bearing + this.yaw, k);
@@ -60,6 +62,11 @@ export class CameraRig {
       distance = Math.max(extent / horizontal + depth, extent * Math.sin(elevation) / vertical + 0.6);
       const shift = extent * depth / distance;
       this.target.set(sin * shift, 0, cos * shift);
+    }
+    if(!this.cinema && fly) distance=THREE.MathUtils.lerp(distance,8.5,fly);
+    if(!this.cinema && reveal){
+      this.target.multiplyScalar(1-reveal);
+      distance=THREE.MathUtils.lerp(distance,19*this.spread/Math.min(1,this.camera.aspect),reveal);
     }
     distance *= this.zoom;
     this.lookAt.lerp(this.target, k);

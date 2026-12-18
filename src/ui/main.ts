@@ -1311,6 +1311,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         ${stage}
         <div class="view-buttons overlay"></div>
         <div class="card-slot"></div>
+        ${mode==='3d' && currentBoard()==='lago' ? '<button class="lake-photo" data-action="lakePhoto">📷 PNG</button>' : ''}
         ${mode === '3d' ? `<button class="leave-film" data-action="cinema">${toolIcon('backward')} ${t('tools.return')}</button>` : ''}
       </div>
       <aside class="side" aria-label="${t('side.label')}">
@@ -2228,6 +2229,7 @@ app.addEventListener('click', (e) => {
       void loadStudio().then(({ analyzeMatch }) => openAtlas(state,selectSpace,file ? analyzeMatch(file,ctx).series : []));
       return;
     }
+    case 'lakePhoto': board3d?.saveLakePhoto(); return;
     case 'cinema': {
       audio.play('click');
       if (!board3d) return;

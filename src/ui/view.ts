@@ -11,7 +11,7 @@ import { board, cards, currentBoard } from '../data';
 import { boardArt } from './boardArt';
 import { actingPlayer, findCard, gameCards, BOT_LEVELS, MAX_COUNTERS, tradeCompletions, tradeVerdict, BANKER_TIP, BOT_STYLES, canTakeLoan, completeGroups, computeRent, debtOptions, heroBuildCost, heroBuyPrice, heroForPlayer, heroJailFine, landmarkPrice, liquidationValue, LANDMARK_IDS, LOAN_AMOUNTS, LOAN_INSTALLMENT, loanDebtFor, MIN_BID, minRaise, netWorth, ownsWholeGroup, sharePrice, sharesOf, transferInterest, unmortgageCost, FOUNTAIN_FACTOR, MARKET_HALL_PAY, SHARE_CUT, SHARES_PER_GROUP, THEATRE_MIN_RENT, type BotProfile, type GameState, type LandmarkId, type Space, type TradeSide } from '../engine';
 import { appearanceOf, characterImg, inkOn, playerColor, playerMarks } from './characters';
-import { cardOption, spaceName, t, text, tn, type MsgKey } from '../i18n';
+import { cardOption, spaceName, t, tn, type MsgKey } from '../i18n';
 
 // Dischetto con il colore e la sigla del giocatore (la sigla lo distingue anche senza colori).
 export function playerBadge(state: GameState, playerId: number, cls = 'token big'): string {
@@ -200,13 +200,11 @@ export function renderEvents(state: GameState): string {
 export function renderTable(state: GameState): string {
   // chi deve muovere adesso (all'asta chi offre, in uno scambio chi risponde), come nella barra del turno
   const p = state.players[actingPlayer(state)];
-  const last = state.log.slice(-3).reverse();
   return `
     <h1 class="title">Gioco Folle!</h1>
     ${renderEvents(state)}
     ${state.phase === 'gameOver' ? '' : `<p class="table-turn">${playerBadge(state, p.id)} <span>${t('turn.of', { name: `<strong>${escapeHtml(p.name)}</strong>` })}</span></p>`}
-    ${state.lastRoll ? `<span class="center-dice">${renderDice(state)}</span>` : ''}
-    ${last.length ? `<ol class="table-log" aria-label="${t('table.lastMoves')}">${last.map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ol>` : ''}`;
+    ${state.lastRoll ? `<span class="center-dice">${renderDice(state)}</span>` : ''}`;
 }
 
 // Quante vie del quartiere ha chi è di turno, e se comprando questa lo completerebbe.

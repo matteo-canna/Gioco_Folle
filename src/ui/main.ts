@@ -1,3 +1,4 @@
+import { clearReactions, reaction } from './reactions';
 // prima di tutto: gli account (le preferenze lette dagli altri moduli sono quelle dell'account in uso)
 import './accountBoot';
 import {printCard} from './printCard';
@@ -42,7 +43,7 @@ import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoa
 import { setupOffline } from './pwa';
 import { DESKTOP, setupDesktopLinks } from './platform';
 import { reportUrl } from './report';
-import { compactNews, logToText } from './logText';
+import { logToText } from './logText';
 import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, listSlots, parseSaveText, saveSlot } from './slots';
 import { cleanCode, codeFromHash, openTransport, renderLobby, renderOnlineRematch, tableCode, updateLobby, type LobbyView } from './online';
 // il tavolo online (oste e ospite) si scarica solo quando serve
@@ -392,22 +393,8 @@ function showSaid(seat: number, id: string): void {
   const s = session.state;
   const text = sayText(id);
   if (!s || !text || !s.players[seat]) return;
-  let box = document.querySelector<HTMLElement>('#says');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'says';
-    box.setAttribute('aria-live', 'polite');
-    document.body.append(box);
-  }
   const p = s.players[seat];
-  const el = document.createElement('div');
-  el.className = 'said';
-  el.style.setProperty('--c', playerColor(p));
-  el.innerHTML = `${playerBadge(s, seat, 'token')} <strong>${escapeHtml(p.name)}</strong> <span>${escapeHtml(text)}</span>`;
-  box.append(el);
-  // al massimo quattro fumetti insieme
-  while (box.children.length > 4) box.firstElementChild!.remove();
-  setTimeout(() => el.remove(), 4000);
+  reaction(text,p.name,playerColor(p));
 }
 
 function iAmAway(): boolean {
@@ -620,6 +607,7 @@ function myTurn(s: GameState): boolean {
 // ---------- schermata iniziale ----------
 
 function showSetup(): void {
+  clearReactions();
   forecasts.clear();
   paperView.reset();
   stopStage(); clearMoveEffects();
@@ -1115,9 +1103,6 @@ function handoffHtml(s: GameState): string {
 }
 
 function infoHtml(s: GameState): string {
-  // si leggono fino a 40 righe nuove, poi quelle uguali di seguito diventano una (al massimo 8 righe)
-  const fresh = Math.min(Math.max((s.eventCount ?? 0) - newsFrom, 0), s.log.length, 40);
-  const news = fresh ? compactNews(s.log.slice(-fresh), (id) => spaceName(id)).slice(-8) : [];
   const rematchInfo = online?.room.rematch
     ? online.role === 'host'
       ? {
@@ -1132,12 +1117,7 @@ function infoHtml(s: GameState): string {
   return `
     ${s.phase === 'gameOver' ? (finalHidden === s ? `<button type="button" class="primary final-show" data-action="finalShow">${toolIcon('trophy')} ${t('final.show')}</button>` : '') : viewMode === '3d' ? renderEvents(s) : ''}
     ${expedition(s, mySeats(s), viewMode === '3d')}
-    ${news.length ? `<div class="news"><h4>${t('news.title')}</h4><ul>${news.map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ul></div>` : ''}
-    ${selected ? '' : `<p class="hint">${t('hint.tapSpace')}</p>`}
-    <details class="log-box"><summary>${t('log.title')}</summary>
-      <div class="log-tools"><button type="button" data-action="copyLog">${t('log.copy')}</button></div>
-      <ol class="log">${s.log.slice().reverse().map((l) => `<li>${escapeHtml(text(l))}</li>`).join('')}</ol>
-    </details>`;
+    ${selected ? '' : `<p class="hint">${t('hint.tapSpace')}</p>`}`;
 }
 
 function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
@@ -1356,6 +1336,10 @@ function gameShell(stage: string, mode: ViewMode): string {
         <a class="report-link" data-report href="#" target="_blank" rel="noopener">${t('report.link')}</a>
         </details>
         <button class="link quit-link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
+        <section class="operations" aria-label="${t('log.title')}">
+          <header><strong>${t('log.title')}</strong><button type="button" class="link" data-action="copyLog">${t('log.copy')}</button></header>
+          <ol class="log" reversed tabindex="0" aria-label="${t('table.lastMoves')}"></ol>
+        </section>
       </aside>
       <div class="action-bar"></div>
       <div class="modal-slot"></div>
@@ -1389,6 +1373,16 @@ function fillPanels(s: GameState): void {
   const game = app.querySelector<HTMLElement>('.game')!;
   game.classList.toggle('drawer-open', phone && drawerOpen);
   game.classList.toggle('busy', animating);
+  const log = game.querySelector<HTMLOListElement>('.operations .log')!;
+  const total = s.eventCount ?? s.log.length;
+  const rows = s.log.slice().reverse().map((entry,i) =>
+    `<li${total-i>newsFrom ? ' class="recent"' : ''}>${escapeHtml(text(entry))}</li>`).join('');
+  if (log.innerHTML !== rows) {
+    const top = log.scrollTop, height = log.scrollHeight;
+    log.start = total;
+    log.innerHTML = rows;
+    if (top > 0) log.scrollTop = top + log.scrollHeight - height;
+  }
   app.querySelector('.hud')!.innerHTML = phone ? infoHtml(s) : turnHtml(s) + controlsHtml(s) + infoHtml(s);
   app.querySelector('.action-bar')!.innerHTML = phone
     ? `<div class="bar-head">${turnHtml(s)}${adviceIconHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}${guestWallet(s)}`
@@ -1793,12 +1787,16 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   const lines=changesBetween(prev,state);
   if(lines.length)latest={state,lines};
   explainPlan(prev,state,action);
-  const notices = moneyNotices(prev, state);
+  const notices = moneyNotices(prev, state).filter(line => line.k === 'log.draws');
   if(prev.phase!=='auction' && state.phase!=='auction' && Number.isFinite(speed.factor)){
     const lines=['groupCompleted','rivalry','protectsCash','buildPlan','tradeProposed','counterOffer'];
     const reason=[...reactionReasons(prev,state,action,ctx),...explainBotAction(prev,action,ctx)]
       .find(r=>lines.includes(r.code) && state.players[r.player]?.isBot);
-    if(reason) notices.push({k:('say.'+reason.code) as MsgKey,p:{name:state.players[reason.player].name}});
+    if(reason) {
+      const sender = state.players[reason.player];
+      const phrase = t(('say.'+reason.code) as MsgKey,{name:''}).trim().replace(/^«|»$/g,'');
+      reaction(phrase,sender.name,playerColor(sender));
+    }
   }
   // il cronista: una frase nei momenti importanti (si spegne dalle impostazioni)
   if (loadSettings().commentator === 'on' && Number.isFinite(speed.factor)) {

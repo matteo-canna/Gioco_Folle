@@ -803,3 +803,5 @@ html[data-pace=lenta]{--ticket-deal:720ms;--ticket-turn:360ms}
   --art-partita-surface-detail-113: #ff9c8f;
   --art-partita-surface-detail-114: #ff9c8f80;
 }
+
+:root {--reaction-shadow:0 3px 0 #461127,0 0 5px #461127,0 0 12px #461127}

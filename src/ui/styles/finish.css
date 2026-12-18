@@ -34,3 +34,11 @@
   .game2d .stage {padding-bottom:8rem}
   .game .offer,.game .trade-editor {font-size:1.2rem}
 }
+.game .operations {flex:none;width:100%;min-width:0;background:var(--ticket-ink);color:var(--paper);border:1px solid var(--ticket-foil);border-radius:var(--radius-l);overflow:hidden}
+.game .operations header {display:flex;align-items:center;justify-content:space-between;padding-inline:var(--gap-m);gap:var(--gap-s);font-size:.88rem}
+.game .operations header button {color:var(--ticket-foil);min-height:44px;background:transparent}
+.game .operations .log {width:100%;max-height:clamp(132px,24dvh,310px);overflow:auto;list-style:decimal inside;color:inherit;padding:0 var(--gap-m) var(--gap-s);font-size:.86rem;overflow-wrap:anywhere;overflow-anchor:none}
+.game .operations li {padding-block:var(--gap-s);border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.game .operations li::marker {color:var(--ticket-foil);font-variant-numeric:tabular-nums}
+.game .operations .log li:first-child {color:var(--paper)}
+.game .operations .recent {font-weight:700}

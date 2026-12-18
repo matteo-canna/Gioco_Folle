@@ -60,7 +60,16 @@ describe('Attori e scenari', () => {
       poses.add(tempo);
       mesh.updateMatrixWorld(true);
       mesh.skeleton.update();
-      expect(mesh.skeleton.bones.length).toBe(17);
+      expect(mesh.skeleton.bones).toHaveLength(20);
+      const skin=mesh.geometry.attributes.skinIndex;
+      const used=new Set<number>();
+      for(let i=0;i<skin.count;i++) used.add(skin.getX(i));
+      for(const name of ['pupils','brow-1','brow1']){
+        const index=mesh.skeleton.bones.findIndex(b=>b.name===name);
+        expect(index).toBeGreaterThanOrEqual(0);
+        expect(used.has(index)).toBe(true);
+        expect(mesh.skeleton.bones[index].parent?.name).toBe(name==='pupils'?'eyes':'head');
+      }
       expect(mesh.skeleton.bones.map(b=>b.name)).toEqual(expect.arrayContaining(['fabric','scarf']));
       expect(mesh.skeleton.boneMatrices.every(Number.isFinite)).toBe(true);
       const positions = mesh.geometry.attributes.position;

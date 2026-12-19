@@ -62,9 +62,12 @@ export function transfer(app: HTMLElement, changes: MoneyChange[], pace = 1) {
     app.querySelector(`.player[data-seat="${seat}"] .portrait`)?.getBoundingClientRect());
   if (!a?.width || !b?.width || !app.animate) return;
   const path = [a,b].map(r=>[r.x+r.width/2,r.y+r.height/2]);
-  for(let i=0;i<5;i++){
+  const lake=!!app.querySelector('.lake-hud');
+  const value=Math.abs(changes[0].delta);
+  const count=lake?value>=500?9:value>=150?6:3:5;
+  for(let i=0;i<count;i++){
     const coin = document.createElement('span');
-    coin.className='air-coin';
+    coin.className='air-coin'+(lake && i%2?' lake-note':'');
     coin.ariaHidden='true';
     coin.textContent=board.currency.symbol;
     document.body.append(coin);

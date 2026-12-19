@@ -1,0 +1,38 @@
+.lake-hud .players-list {scrollbar-gutter:stable;scroll-padding-block:12px;overflow-anchor:none}
+.lake-hud .players-list > * {flex:none;min-width:0}
+.game.lake-hud .players-list .player {height:auto;min-height:max-content;overflow:visible}
+.game.lake-hud .player.active {box-shadow:inset 4px 0 var(--c),0 3px 0 #461c3940}
+.game.lake-hud .players-list .player-head strong {flex:1 1 5em;white-space:normal;overflow-wrap:anywhere}
+.lake-hud .money {font-variant-numeric:tabular-nums;margin-left:auto}
+.game.lake-hud .lake-info {display:none}
+.game.lake-hud.compact-players .players-list .player>.lake-info {
+  display:block;width:100%;text-align:left;background:transparent;color:inherit;
+  font:inherit;font-size:.84rem;min-height:30px;padding:3px 18px 3px 0;border:none;
+  box-shadow:none;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;position:relative
+}
+.lake-info::after {content:'＋';position:absolute;right:0}
+.peek .lake-info::after {content:'−'}
+.lake-hud .players-list .active .player-head {border-bottom:2px solid var(--c);padding-bottom:4px}
+.lake-hud .lake-tools {display:flex;gap:6px;padding:0 10px 8px;flex-wrap:wrap}
+.lake-hud .lake-tools :is(select,button) {min-height:35px;font-size:.85rem;flex:1;width:auto;min-width:0;padding:4px 7px;border-radius:12px;background:#fff7eb;color:#402236}
+.game.lake-hud .operations .log.long {max-height:58dvh}
+.lake-hud .log li[hidden] {display:none}
+.lake-hud .log [data-times]::after {content:attr(data-times);margin-left:6px;color:var(--ticket-foil)}
+.air-coin.lake-note {width:34px;height:20px;border-radius:4px;background:#bbf6d5;border:2px solid #269672;color:#154637;box-shadow:inset 0 0 0 2px #fff9,0 2px 3px #1425}
+.lake-motion :is(.actions,.view-buttons) button:not(:disabled) {transition:filter var(--lake-time),scale var(--lake-time) cubic-bezier(.2,1.55,.5,1)}
+.lake-motion :is(.actions,.view-buttons) button:enabled:hover {filter:brightness(1.09)}
+.lake-motion :is(.actions,.view-buttons) button:enabled:active {scale:.96;transition-duration:60ms}
+.lake-hud .rents td {padding:5px 8px;font-variant-numeric:tabular-nums}
+.lake-hud .rents .now {background:#ffe0cc;color:#69251e;font-weight:800}
+.lake-hud .auction .clock {display:inline-flex;margin-inline:6px;font-variant-numeric:tabular-nums}
+.lake-hud .auction .clock[hidden] {display:none}
+.lake-model {position:relative;display:inline-block;margin:15px 18px 0 4px;width:24px;height:calc(16px + var(--floors)*3px);background:repeating-linear-gradient(#ffebbf 0 4px,#ac5938 4px 6px);transform:skewY(12deg);box-shadow:0 4px #88402e}
+.lake-model::before,.lake-model::after {content:'';position:absolute;transform-origin:top left}
+.lake-model::before {background:var(--roof);width:100%;height:10px;transform:skewX(-45deg);top:-10px;left:10px}
+.lake-model::after {left:100%;width:10px;height:100%;background:#c47043;transform:skewY(-45deg)}
+
+.lake-hud .lake-current {position:sticky;top:0;z-index:2;padding:7px 12px;border-radius:14px;background:#a42922;color:white;font-weight:800;font-size:.88rem;overflow-wrap:anywhere;box-shadow:0 2px 6px #33112230}
+.lake-hud .rents tr td:last-child {background:linear-gradient(to right,#ec684538 var(--rent),transparent var(--rent));text-align:right}
+.lake-hud .card-slot .details h3 {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lake-hud .card-slot .details .owner-line {padding:8px;border-radius:12px;background:#ed70451a}
+.lake-hud:not(.lake-motion) .auction .gavel g {animation:none}

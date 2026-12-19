@@ -31,6 +31,8 @@ export interface Piece {
   play(pose: Pose, fade?: number): void;
   setBase(pose: Pose, fade?: number, interrupt?: boolean): void;
   react(reaction: Reaction): void;
+  reply?:boolean;
+  celebration?:'district'|'hotel'|'winner';
   social?:boolean;
   intensity?: number;
   land(): void;
@@ -52,6 +54,8 @@ class Figure implements Piece {
   private landing = 1;
   private shadow?: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
 
+  reply=false;
+  celebration?:'district'|'hotel'|'winner';
   social=false;
   intensity=1;
   constructor(look: Appearance, height: number,private lake=false) {
@@ -137,9 +141,12 @@ class Figure implements Piece {
     const happy = pose === 'cheer' || pose === 'collect';
     const idleGesture=this.lake && !still && pose==='idle' && (t*tempo+tempo*4)%7<1.3;
     const strength=this.lake && !still ? this.intensity : 1;
-    const hello=this.social && pose==='idle' && !still && t%4<1.3;
-    const stretch=idleGesture && !hello && Math.floor(t/7)%2===0;
-    const yawn=idleGesture && !hello && !stretch;
+    const hello=this.social && pose==='idle' && !still && (this.time+(this.reply?3:0))%4<1.3;
+    const watch=idleGesture && !hello && Math.floor(t/7)%3===2;
+    const parade=happy && !still && this.celebration;
+    const bow=hello && this.reply ? .25*(1-bob) : 0;
+    const stretch=!watch && idleGesture && !hello && Math.floor(t/7)%2===0;
+    const yawn=!watch && idleGesture && !hello && !stretch;
     const flourish = !still && (idleGesture || happy || pose === 'build') ? signature(this.model.id,t*tempo) : null;
     const seated = pose === 'sit' || pose === 'defeat';
     const k = still ? 1 : 1 - Math.exp(-dt * (pose === 'defeat' ? 5 : speed ? 36 : 20));
@@ -152,13 +159,13 @@ class Figure implements Piece {
     chest.scale.y = mix(chest.scale.y, 1 - .085*settle + (happy && !still ? .035*bob : 0));
     chest.scale.x = mix(chest.scale.x, 1 + .045*settle);
     const lift = happy && !still ? Math.abs(Math.sin(t * tempo * 5)) * (pose === 'cheer' ? 0.37 : 0.15) : 0;
-    root.position.y = mix(root.position.y, 0.68 + lift*strength - weight * 0.17 - (seated ? 0.26 : 0));
+    root.position.y = mix(root.position.y, 0.68 + lift*strength*(parade==="winner"?1.24:1) - weight * 0.17 - (seated ? 0.26 : 0));
     root.rotation.z = mix(root.rotation.z, pose === 'hit' ? Math.sin(t * 36) * 0.31*strength : happy ? wave * 0.13 : stride * 0.06);
-    chest.rotation.x = mix(chest.rotation.x, hurt ? 0.36 : pose === 'build' ? 0.25 + 0.18 * wave : speed * 0.009 + weight * 0.28);
+    chest.rotation.x = mix(chest.rotation.x, bow || (hurt ? 0.36 : pose === 'build' ? 0.25 + 0.18 * wave : speed * 0.009 + weight * 0.28));
     chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07 + gaze * .09 + (flourish?.[0] ?? 0));
     chest.position.y = 0.23 + bob * 0.017;
-    head.rotation.x = mix(head.rotation.x, hurt ? 0.3 : happy || surprised ? -0.46 : -0.31 + 0.04 * bob);
-    head.rotation.y = mix(head.rotation.y, speed ? stride*.07 : happy || surprised ? 0 : bob*.08 + gaze*.25);
+    head.rotation.x = mix(head.rotation.x, watch?.42:hurt ? 0.3 : happy || surprised ? -0.46 : -0.31 + 0.04 * bob);
+    head.rotation.y = mix(head.rotation.y, watch?-.48:speed ? stride*.07 : happy || surprised ? 0 : bob*.08 + gaze*.25);
     if(this.lake){
       this.model.cheeks.position.y=mix(this.model.cheeks.position.y,happy?.037:hurt?-.018:0);
       this.model.cap.position.y=mix(this.model.cap.position.y,.045*Math.abs(stride)+.062*weight);
@@ -199,9 +206,9 @@ class Figure implements Piece {
       const gesture = prop === 'wand' || prop === 'flag' || prop === 'cup' ? 0.36 : 0.12;
       thigh.rotation.x = mix(thigh.rotation.x, seated ? -1.42 : raised ? -0.49 + s * 0.28 : swing - weight * 0.24);
       calf.rotation.x = mix(calf.rotation.x, seated ? 1.24 : raised ? 0.72 : Math.max(0, swing) * 0.88 + weight * 0.53);
-      arm.rotation.x = mix(arm.rotation.x, hello && s<0 ? -1.53 : yawn && s<0 ? -1.17 : show ? -1.32 + wave * (present ? 0.22 : 0.59) : hurt ? -0.83 : -swing * 0.87);
-      arm.rotation.z = mix(arm.rotation.z, (!holding && flourish ? s*flourish[1] : 0) + s * (hello && s<0 ? 1.28+.5*wave : salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
-      elbow.rotation.x = mix(elbow.rotation.x, salute && !holding ? -1.82 : holding ? -0.72 + bob * gesture + (flourish?.[2] ?? 0) : pose === 'run' ? -1.05 : -0.27);
+      arm.rotation.x = mix(arm.rotation.x, watch && s<0 ? -1.32 : parade==="hotel"?-1.6:hello && s<0 ? -1.53 : yawn && s<0 ? -1.17 : show ? -1.32 + wave * (present ? 0.22 : 0.59) : hurt ? -0.83 : -swing * 0.87);
+      arm.rotation.z = mix(arm.rotation.z, parade==="district"?s*(1.4+.55*wave):(!holding && flourish ? s*flourish[1] : 0) + s * (hello && s<0 ? 1.28+.5*wave : salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
+      elbow.rotation.x = mix(elbow.rotation.x, watch && s<0 ? -1.48 : salute && !holding ? -1.82 : holding ? -0.72 + bob * gesture + (flourish?.[2] ?? 0) : pose === 'run' ? -1.05 : -0.27);
       const plant=speed?Math.max(0,-s*Math.cos(t*speed*tempo)):0;
       calf.rotation.z=mix(calf.rotation.z,-root.rotation.z*plant);
       thigh.rotation.z=mix(thigh.rotation.z,s*.035*plant);

@@ -1487,6 +1487,7 @@ function fillPanels(s: GameState): void {
     box.innerHTML=`<summary>${t('studio.last')}</summary>${latest.lines.map(line=>`<div>${escapeHtml(line)}</div>`).join('')}`;
     app.querySelector('.players-list')?.append(box);
   }
+  if(currentBoard()==='lago') kit?.lakeHud(game,s,speed.factor,selected);
   const handoffSlot = app.querySelector('.handoff-slot');
   if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
   const passing=!!handoffSlot?.innerHTML;
@@ -1959,7 +1960,7 @@ app.addEventListener('click', (e) => {
   }
   const fold = (e.target as Element).closest<HTMLElement>('[data-fold]');
   if (fold) {
-    compact = !compact;
+    compact = fold.getAttribute('aria-expanded')==='true';
     writePref(KEYS.compact, compact ? '1' : '0');
     fold.closest('.game')?.classList.toggle('compact-players',compact);
     fold.setAttribute('aria-expanded',String(!compact));

@@ -9,8 +9,8 @@ import { Weather, weatherFor } from './weather';
 import type { Climate, Finish } from '../expedition';
 // Tabellone 3D: caselle, pedine animate, case e camera che segue la pedina in movimento.
 import * as THREE from 'three';
-import { board, currentBoard } from '../../data';
-import { sharesOf, type GameState } from '../../engine';
+import { board, cards, currentBoard } from '../../data';
+import { completeGroups, sharesOf, type GameState } from '../../engine';
 import { tokenScale, tokenSlot } from '../tokenLayout';
 import { appearanceOf, playerColor, playerMarks } from '../characters';
 import { createCharacter } from './characters3d';
@@ -99,11 +99,14 @@ export class Board3D {
   private nextMix=0;
   private lastDecision=-Infinity;
   private majorCue = false;
+  private lead = new THREE.Object3D();
+  private focalPoint = new THREE.Vector3();
   private lastStep = -1;
   private stepUntil = 0;
   private arrived = false;
   private frameShot(kind: Shot['kind'], subject: THREE.Object3D | null, duration: number) {
-    if (!this.majorCue && kind !== 'intro' && kind !== 'victory') return;
+    if(this.lake && this.shot?.kind==='exit' && kind!=='victory')return;
+    if (!this.lake && !this.majorCue && kind !== 'intro' && kind !== 'victory') return;
     if (this.cameraMode !== 'follow' || this.reduceMotion || this.rig.moved || !Number.isFinite(this.speed)) return;
     this.shot = { kind, subject, duration: kind === 'auction' || kind === 'duel' ? duration * 1.25 : duration, lake:!!this.lake, progress: 0 };
   }
@@ -380,16 +383,28 @@ export class Board3D {
       if (p.bankrupt && !view.wasBankrupt) {
         // il personaggio cade a terra e poi sparisce
         view.wasBankrupt = true;
-        if (!this.reduceMotion) {
+        if (!this.reduceMotion && (!this.lake || Number.isFinite(this.speed))) {
+          if(this.lake)this.frameShot('exit',view.mesh,1.8);
+          if(this.lake)view.character.setBase('defeat',0,true);
           view.character.play('defeat');
-          view.hideAt = this.clock.elapsedTime + 2;
+          view.hideAt = this.clock.elapsedTime + (this.lake?1.8/this.speed:2);
         } else view.mesh.visible = false;
       }
       view.inJail = p.inJail;
       const reaction = prev && prev !== state ? reactionFor(prev, state, p.id) : null;
       if (reaction) {
         view.pendingReaction = reaction;
-        if(this.lake && prev?.players[i]) view.character.intensity=.85+Math.min(.6,Math.abs(p.money-prev.players[i].money)/600);
+        if(this.lake && prev?.players[i]){
+          const gain=p.money-prev.players[i].money;
+          const hotel=reaction==='build' && Object.entries(state.ownership).some(([id,o])=>
+            o.owner===i && o.houses===5 && prev.ownership[id]?.houses!==5);
+          const ctx={board,cards};
+          const district=reaction==='cheer' && completeGroups(state,ctx,i)>completeGroups(prev,ctx,i);
+          view.character.celebration=hotel?'hotel':district?'district':undefined;
+          if(hotel)view.pendingReaction='cheer';
+          view.character.intensity=hotel||district?1.5:.8+Math.min(.75,Math.abs(gain)/550);
+          if(gain>=500 && reaction==='collect')view.pendingReaction='cheer';
+        }
       }
       if (p.position !== view.shownPosition) {
         this.enqueueMove(state, view, p.id, view.shownPosition, p.position, p.inJail);
@@ -406,6 +421,7 @@ export class Board3D {
       this.celebratedWinner = this.winner;
       const winPos = this.tokens[this.winner]?.mesh.position.clone() ?? new THREE.Vector3(0, 0.5, 0);
       winPos.y += 0.65;
+      if(this.lake && this.tokens[this.winner])this.tokens[this.winner].character.celebration='winner';
       this.fx.burstVictory(winPos);
       this.frameShot('victory',this.tokens[this.winner]?.mesh ?? null,4.2);
     } else if (this.winner === null) {
@@ -561,7 +577,7 @@ export class Board3D {
 
   private startPop(obj: THREE.Object3D, delay = 0, building=false): void {
     obj.scale.setScalar(0.01);
-    const layers=this.lake && building ? obj.children.filter(part=>part.visible) : undefined;
+    const layers=this.lake && building ? obj.children.filter(part=>part.visible).sort((a,b)=>a.position.y-b.position.y) : undefined;
     this.popAnims.push({ obj, t: -delay, layers });
   }
 
@@ -694,7 +710,12 @@ export class Board3D {
     const allStill = !diceRolling && !this.tokens.some((t) => t.queue.length);
     for (const t of this.tokens) {
 
-      if (t.hideAt && this.clock.elapsedTime > t.hideAt) {
+      if(this.lake && t.hideAt){
+        const exit=1-THREE.MathUtils.clamp((t.hideAt-this.clock.elapsedTime)*this.speed/1.8,0,1);
+        t.mesh.scale.setScalar(1-THREE.MathUtils.smoothstep(exit,.45,1));
+        t.mesh.rotation.y+=playDt*exit*3;
+      }
+      if (t.hideAt && ((this.lake && still) || this.clock.elapsedTime > t.hideAt)) {
         t.mesh.visible = false;
         t.hideAt = 0;
       }
@@ -720,7 +741,10 @@ export class Board3D {
           const seat=this.tokens.indexOf(t);
           const peer=trade && (trade.from===seat || trade.to===seat) ? this.tokens[trade.from===seat?trade.to:trade.from].mesh.position : null;
           const neighbour=this.lake && this.tokens.find(other=>other!==t && other.mesh.visible && other.shownPosition===t.shownPosition);
-          if(this.lake)t.character.social=!!neighbour && !still;
+          if(this.lake){
+            t.character.social=!!neighbour && !still;
+            t.character.reply=!!neighbour && seat>this.tokens.indexOf(neighbour);
+          }
           const face = peer ?? neighbour?.mesh.position ?? (winner || t.character.reacting ? this.camera.position : null);
           const angle = face ? Math.atan2(face.x - t.mesh.position.x, face.z - t.mesh.position.z)
             : restYaw(t.mesh.position);
@@ -752,6 +776,7 @@ export class Board3D {
         this.arrived = !t.queue.length;
         this.stepUntil = this.clock.elapsedTime + (this.arrived ? .56 : .17) / this.speed;
         if (!t.queue.length) {
+          if(this.lake && t.inJail)this.frameShot('jail',t.mesh,1.4);
           this.fx.land(hop.to);
           t.character.land();
         }
@@ -802,7 +827,10 @@ export class Board3D {
       const a = this.popAnims[i];
       a.t = still ? 1 : Math.min(1, a.t + playDt * 1.48);
       if (a.t < 0) continue;
-      a.layers?.forEach(part=>part.visible=a.t>=Math.min(.76,part.position.y*1.4));
+      a.layers?.forEach((part,index,layers)=>{
+        const stage=Math.floor(index*3/layers.length);
+        part.visible=a.t>=stage*.25;
+      });
       const u = 1 - a.t;
       const rise = THREE.MathUtils.smoothstep(a.t, 0.09, 0.83) + 0.065 * Math.sin(Math.max(0, a.t-0.64)*Math.PI/0.36);
       const width = 1 - u ** 5;
@@ -816,7 +844,12 @@ export class Board3D {
     if (still || this.rig.moved || !follow) this.shot = null;
     if (this.shot && (this.shot.progress += playDt / this.shot.duration) >= 1) this.shot = null;
     const closeDice = diceRolling && !!follow && !this.rig.moved;
-    const target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
+    let target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
+    const next=this.tokens[this.focusPlayer]?.queue[0];
+    if(this.lake && follow && next && !closeDice && !this.shot && !this.rig.moved && !still){
+      this.lead.position.lerpVectors(follow.position,next.to,next.height>1?.1:.34);
+      target=this.lead;
+    }
     this.rig.lakeTracking=!!this.lake;
     this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined, moving && !diceRolling);
     // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
@@ -830,7 +863,8 @@ export class Board3D {
         this.onEnvironment({distance:p.length(),x:-p.x,z:-p.z,dayPhase:(this.skyPhase*.25+.5)%1,
           wind:storm?.88:currentBoard()==='venti'?.68:.27,rain:storm?.85:0});
       }
-      if(this.lake) this.lake.render(this.renderer,this.scene,this.camera,this.level,this.night,this.cinema);
+      if(this.lake) this.lake.render(this.renderer,this.scene,this.camera,this.level,this.night,this.cinema,
+        !closeDice && this.shot?.subject ? this.camera.position.distanceTo(this.shot.subject.getWorldPosition(this.focalPoint)) : 0);
       else this.renderer.render(this.scene, this.camera);
       if(this.container.hasAttribute('data-measure')){
         const {render,memory}=this.renderer.info;

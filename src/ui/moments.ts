@@ -181,6 +181,11 @@ export function animateMoney(root: ParentNode, changes: MoneyChange[], format: (
     chip.className = `money-delta ${delta > 0 ? 'up' : 'down'}`;
     chip.setAttribute('aria-hidden', 'true');
     chip.textContent = `${delta > 0 ? '+' : '−'}${format(Math.abs(delta))}`;
+    if(el.closest('.lake-hud')){
+      const size=Math.min(1,Math.abs(delta)/500);
+      chip.style.scale=String(.92+size*.26);
+      if(!reduced) el.animate([{scale:'1'},{scale:String(1+size*.14)},{scale:'1'}],{duration:540/pace});
+    }
     el.before(chip);
     chip.style.animationDuration = `${1600 / pace}ms`;
     setTimeout(() => chip.remove(), 1600 / pace);
@@ -189,7 +194,7 @@ export function animateMoney(root: ParentNode, changes: MoneyChange[], format: (
     const t0 = performance.now();
     const step = (now: number) => {
       if (!el.isConnected || !chip.isConnected) return;
-      const k = Math.max(0, Math.min((now - t0) * pace / 600, 1));
+      const k = Math.max(0, Math.min((now - t0) * pace / (el.closest('.lake-hud') ? 420+Math.min(360,Math.abs(delta)) : 600), 1));
       el.textContent = format(Math.round(start + (end - start) * (1 - (1 - k) ** 3)));
       if (k < 1) requestAnimationFrame(step);
     };

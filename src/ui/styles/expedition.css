@@ -94,14 +94,17 @@
 .game .moment-icon svg, .moment-icon svg { width: 1em; height: 1em; }
 @keyframes flag-in { from { opacity: 0; scale: .94; } }
 
-.game .leave-film { display: none; }
+.game .lake-photo, .game .leave-film { display: none; }
 .game.cinema :is(.side,.action-bar,.view-buttons,.card-slot,.district-flag,.view3d-reset,.space-tag) { display:none !important; }
 .game.game3d.cinema .stage { position:fixed; inset:0; width:100%; height:100dvh; border:0; border-radius:0; }
-.game.cinema .leave-film {
+.game.cinema .lake-photo, .game.cinema .leave-film {
   position:absolute; bottom:calc(18px + env(safe-area-inset-bottom)); left:50%;
   transform:translateX(-50%); display:flex; align-items:center; gap:9px; z-index:12;
   color:var(--art-game-ink-20); border:1px solid var(--art-game-stroke-16); background:var(--art-game-surface-54); border-radius:var(--art-game-corner-4);
   min-height:44px; padding:8px 18px; white-space:nowrap; box-shadow:var(--art-game-box-shadow-30);
 }
 
+.game.cinema .lake-photo {
+  left:auto; right:16px; top:calc(16px + env(safe-area-inset-top)); bottom:auto; transform:none;
+}
 .game.cinema.drawer-open::after { display:none; }

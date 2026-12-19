@@ -31,6 +31,7 @@ export interface Piece {
   play(pose: Pose, fade?: number): void;
   setBase(pose: Pose, fade?: number, interrupt?: boolean): void;
   react(reaction: Reaction): void;
+  intensity?: number;
   land(): void;
   update(dt: number): void;
   dispose(): void;
@@ -50,7 +51,8 @@ class Figure implements Piece {
   private landing = 1;
   private shadow?: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
 
-  constructor(look: Appearance, height: number) {
+  intensity=1;
+  constructor(look: Appearance, height: number,private lake=false) {
     this.model = puppet(look);
     const body = new THREE.Group();
     body.scale.setScalar(height * 0.53);
@@ -131,7 +133,9 @@ class Figure implements Piece {
     const surprised = pose === 'surprise';
     const hurt = pose === 'hit' || pose === 'defeat';
     const happy = pose === 'cheer' || pose === 'collect';
-    const flourish = !still && (happy || pose === 'build') ? signature(this.model.id,t*tempo) : null;
+    const idleGesture=this.lake && !still && pose==='idle' && (t*tempo+tempo*4)%7<1.3;
+    const strength=this.lake && !still ? this.intensity : 1;
+    const flourish = !still && (idleGesture || happy || pose === 'build') ? signature(this.model.id,t*tempo) : null;
     const seated = pose === 'sit' || pose === 'defeat';
     const k = still ? 1 : 1 - Math.exp(-dt * (pose === 'defeat' ? 5 : speed ? 36 : 20));
     const mix = (a: number, b: number) => a + (b - a) * k;
@@ -143,8 +147,8 @@ class Figure implements Piece {
     chest.scale.y = mix(chest.scale.y, 1 - .085*settle + (happy && !still ? .035*bob : 0));
     chest.scale.x = mix(chest.scale.x, 1 + .045*settle);
     const lift = happy && !still ? Math.abs(Math.sin(t * tempo * 5)) * (pose === 'cheer' ? 0.37 : 0.15) : 0;
-    root.position.y = mix(root.position.y, 0.68 + lift - weight * 0.17 - (seated ? 0.26 : 0));
-    root.rotation.z = mix(root.rotation.z, pose === 'hit' ? Math.sin(t * 36) * 0.31 : happy ? wave * 0.13 : stride * 0.06);
+    root.position.y = mix(root.position.y, 0.68 + lift*strength - weight * 0.17 - (seated ? 0.26 : 0));
+    root.rotation.z = mix(root.rotation.z, pose === 'hit' ? Math.sin(t * 36) * 0.31*strength : happy ? wave * 0.13 : stride * 0.06);
     chest.rotation.x = mix(chest.rotation.x, hurt ? 0.36 : pose === 'build' ? 0.25 + 0.18 * wave : speed * 0.009 + weight * 0.28);
     chest.rotation.y = mix(chest.rotation.y, stride * 0.22 + bob * 0.07 + gaze * .09 + (flourish?.[0] ?? 0));
     chest.position.y = 0.23 + bob * 0.017;
@@ -167,7 +171,7 @@ class Figure implements Piece {
     for(let i=0;i<2;i++){
       const brow=brows[i], side=i===0?-1:1;
       const raise=surprised ? .059 : hurt ? .006 : happy ? .028 : .019*side*gaze;
-      brow.position.y=mix(brow.position.y,.161+raise+.025*accent);
+      brow.position.y=mix(brow.position.y,.161+raise+.025*accent*strength);
       brow.rotation.z=mix(brow.rotation.z,side*(hurt ? -.42 : pose==='build' ? .44 : surprised ? .12 : .08*gaze));
     }
     smile.scale.x = mix(smile.scale.x, surprised ? .59 : happy ? 1.23 : hurt ? .74 : 1);
@@ -214,6 +218,6 @@ class Figure implements Piece {
   }
 }
 
-export function createCharacter(look: Appearance, height: number): Piece {
-  return new Figure(look, height);
+export function createCharacter(look: Appearance, height: number,lake=false): Piece {
+  return new Figure(look, height,lake);
 }

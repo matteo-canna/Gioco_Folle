@@ -16,7 +16,7 @@ export class Coast {
 
   constructor(scene: THREE.Scene, span: number, boardId: string) {
     const scenic = ['alpi','lago','venti'].includes(boardId);
-    if (scenic) scene.add(islands(boardId,span));
+    if (scenic && boardId!=='lago') scene.add(islands(boardId,span));
     this.uniforms.halfSpan.value = span / 2;
     this.uniforms.deep.value.setHex(boardId === 'alpi' ? 0x153654 : 0x083b53);
     this.uniforms.shelf.value.setHex(boardId === 'alpi' ? 0x6da8bc : boardId === 'venti' ? 0x23d6b3 : 0x209caa);
@@ -24,7 +24,7 @@ export class Coast {
     this.uniforms.wind.value = boardId === 'venti' ? 1.3 : boardId === 'alpi' ? .76 : .48;
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShaderMaterial({
       uniforms: this.uniforms,
-      defines: scenic ? { SCENIC: 1 } : {},
+      defines: scenic ? { SCENIC: 1, ...(boardId==='lago'?{LAGO:1}:{}) } : {},
       vertexShader: `
         varying vec2 uvSea;
         void main() {
@@ -88,6 +88,10 @@ export class Coast {
           sea = mix(sea, brass, max(rim, rule * .7) * min(1., .09 / aa));
           #endif
           sea *= mix(vec3(1.), vec3(.12,.19,.36), night);
+          #ifdef LAGO
+            float streak=1.-smoothstep(.0,1.9,abs(p.x+.27*p.y+1.6*ripple.x));
+            sea+=vec3(.55,.74,.98)*night*streak*smoothstep(.04,.31,ripple.y)*.65;
+          #endif
           gl_FragColor = vec4(sea,1.);
           #include <colorspace_fragment>
         }`,

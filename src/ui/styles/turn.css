@@ -19,6 +19,10 @@
 .game .property-option .payment-preview,
 .game .build-impact { color: var(--ticket-ink); background: var(--ticket-paper); border-radius: var(--radius); padding: 4px 7px }
 .game .build-impact { grid-column: 1/-1 }
+.game .space-card .property-option .payment-preview b,
+.game .build-impact .payment-preview b { color: inherit }
+.game .space-card .property-option .payment-preview[data-short=true] b,
+.game .build-impact .payment-preview[data-short=true] b { color: #861b2a }
 .game .auction-amounts { display: grid; gap: 5px; font-variant-numeric: tabular-nums }
 .game button[data-action=bid] small { display: block; margin-top: 2px; font-size: .72em; line-height: 1.15 }
 .game .trade-facts, .game .trade-recap:not(:empty) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px }

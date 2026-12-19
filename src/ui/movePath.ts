@@ -90,7 +90,7 @@ export function paperHops(root: HTMLElement, prev: GameState, next: GameState, p
     }
     frames.push({ translate: '0px 0px' });
     const tile = cells[p.position];
-    tile.classList.add('in-transit');
+    tile.classList.add('landing', 'in-transit');
     const duration = travelMs(next, p.id) || Math.min(1350, p.inJail ? 550 : steps.length * 170) / pace;
     const delay = legs(next, p.id)?.[0]?.at ?? 0;
     const animation = pawn.animate(frames, { duration, delay, fill: 'backwards' });
@@ -101,7 +101,7 @@ export function paperHops(root: HTMLElement, prev: GameState, next: GameState, p
     const pointer = new AbortController();
     const arrived = () => {
       pointer.abort();
-      tile.classList.remove('in-transit');
+      tile.classList.remove('landing', 'in-transit');
       tile.animate(
         [{ boxShadow: 'inset 0 0 0 4px #fff3bf, inset 0 0 17px #ffd363' }, { boxShadow: 'none' }],
         { duration: 540 / pace, easing: 'ease-out' },
@@ -111,7 +111,7 @@ export function paperHops(root: HTMLElement, prev: GameState, next: GameState, p
     animation.oncancel = () => {
       highlight.forEach(light => light.cancel());
       pointer.abort();
-      tile.classList.remove('in-transit');
+      tile.classList.remove('landing', 'in-transit');
     };
     board.addEventListener('pointerdown', () => animation.cancel(), { once: true, signal: pointer.signal });
   }

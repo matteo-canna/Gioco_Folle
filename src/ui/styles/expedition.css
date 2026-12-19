@@ -22,7 +22,7 @@
   justify-self: end; padding: 5px 12px; min-height: 34px; font-size: .79rem; letter-spacing: .01em;
   color: var(--art-game-ink-16); background: var(--art-game-surface-50); border: 1px solid var(--art-game-stroke-12); border-radius: var(--art-game-corner-4);
 }
-.game.compact-players .player > :not(.player-head), .compact-players .player-head .badge { display: none; }
+.game.compact-players .player:where(:not(.peek)) > :not(.player-head), .compact-players :where(.player:not(.peek)) .player-head .badge { display: none; }
 .game.compact-players .player { padding: 10px 12px 8px; }
 .game.compact-players .player .portrait { width: 27px; height: 27px; }
 .game .expedition { margin: 10px 0; text-align: left; font-size: .875rem; border-block: 1px solid var(--art-game-stroke-13); }

@@ -454,14 +454,14 @@ export class Lake {
       if(s.winner===i)l.add(playerColor(s.players[i]),p.x,.94+.06*Math.sin(this.clock*4),p.z,.09,.045,.09);
     });
   }
-  render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,quality:QualityLevel,night:number,cinema:boolean){
+  render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,quality:QualityLevel,night:number,cinema:boolean,focus=0){
     if(quality!=='alta'){
       this.lens?.dispose();this.lens=undefined;
       renderer.render(scene,camera);
       return;
     }
     this.lens??=new LakeLens();
-    this.lens.render(renderer,scene,camera,this.time,night,cinema?camera.position.length():0);
+    this.lens.render(renderer,scene,camera,this.time,night,cinema?camera.position.length():focus);
   }
   dispose(){
     this.group.removeFromParent();

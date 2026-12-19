@@ -273,3 +273,4 @@ st.textContent = `
 #back-toast.show { animation: back-toast 3.2s ease both; }
 @keyframes back-toast { 0% { opacity: 0; transform: translate(-50%, 20px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 20px); } }`;
 document.head.append(st);
+export { lakeHud } from './lakeHud';

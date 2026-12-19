@@ -67,30 +67,3 @@
 .game .operation-feedback .ticket-cover {display:none}
 .game .operation-feedback .ticket {border:0;padding:0;animation:none;background:transparent;box-shadow:none}
 .game .operation-feedback .ticket-back {display:none}
-
-.game .operations [data-operation] {--operation-color:#d7c8e9}
-.game .operations [data-operation="dice"] {--operation-color:#ffd17c}
-.game .operations [data-operation="move"] {--operation-color:#b9daf7}
-.game .operations [data-operation="payment"] {--operation-color:#9df2c1}
-.game .operations [data-operation="purchase"] {--operation-color:#9ce4f6}
-.game .operations [data-operation="build"] {--operation-color:#ffb29c}
-.game .operations [data-operation="auction"] {--operation-color:#deb4ff}
-.game .operations [data-operation="card"] {--operation-color:#f7aed9}
-.game .operations [data-operation="trade"] {--operation-color:#a7ece1}
-.game .operations [data-operation="finance"] {--operation-color:#dfeb9e}
-.game .operations [data-operation="penalty"] {--operation-color:#ff9caf}
-.game .operations [data-operation="objective"] {--operation-color:#fff1a1}
-.game .operations [data-operation="event"] {--operation-color:#bdbdff}
-.game .operations .log li::marker {color:var(--operation-color, var(--ticket-foil))}
-.game .operations .operation-icon {
-  display:inline-grid;place-items:center;vertical-align:middle;flex:none;
-  width:24px;height:24px;margin-inline:3px 6px;border-radius:6px;
-  color:#30233d;background:var(--operation-color, #d7c8e9);
-}
-.game .operations .operation-icon svg {width:15px;height:15px}
-.game .operations .operation-feedback :is(.notice,.moment,.beat-mark) {
-  display:flex;align-items:center;gap:6px;
-  border-inline-start:4px solid var(--operation-color);
-}
-.game .operations .operation-feedback .operation-icon {margin:0}
-.game .operations .operation-feedback .drawn-card > span:last-child {min-width:0}

@@ -983,6 +983,10 @@ export class City {
       geometry.computeBoundingBox();
       const start = geometry.boundingBox!.getCenter(new THREE.Vector3());
       const card = new THREE.Mesh(geometry.center(), back);
+      if(this.boardId==='lago'){
+        const front=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xffe6c6,side:THREE.BackSide}));
+        card.add(front);
+      }
       card.castShadow = true;
       card.visible = false;
       this.draws.push({ mesh: card, start, progress: 1 });
@@ -1010,8 +1014,9 @@ export class City {
       mesh.rotation.set(lift * 0.32, lift * 0.24, Math.sin(u * Math.PI * 2) * 0.16);
       if(this.boardId==='lago'){
         mesh.position.y+=lift*.94;
-        mesh.rotation.x+=lift*.88;
-        mesh.rotation.y+=u*Math.PI*2;
+        mesh.rotation.x+=lift*.88+Math.PI*THREE.MathUtils.smoothstep(u,.13,.55);
+        mesh.position.z+=lift*.52;
+        mesh.rotation.y+=lift*.47;
         mesh.scale.setScalar(1+lift*.28);
       }
       active ||= mesh.visible;

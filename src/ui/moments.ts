@@ -1,5 +1,6 @@
 import { printCard } from './printCard';
-import { seal } from './mapTools';
+import { toolIcon } from './mapTools';
+import { operationStyle } from './operationStyle';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
 // quelle in fondo mettono gli avvisi nella pagina.
@@ -38,14 +39,18 @@ export function moneyNotices(prev: GameState, next: GameState): Message[] {
 // ——— nella pagina ———
 
 function layer(id: string, cls: string): HTMLElement {
+  const parent = document.querySelector('.operation-feedback') ?? document.body;
   let el = document.getElementById(id);
-  if (el) return el;
+  if (el) {
+    if (el.parentElement !== parent) parent.append(el);
+    return el;
+  }
   el = document.createElement('div');
   el.id = id;
   el.className = cls;
   // il lettore di schermo le stesse frasi le sente già dagli annunci
   el.setAttribute('aria-hidden', 'true');
-  document.body.append(el);
+  parent.append(el);
   return el;
 }
 
@@ -71,13 +76,18 @@ let pumping: ReturnType<typeof setTimeout> | null = null;
 function noticeElement(m: Message): HTMLElement {
   const el = document.createElement('div');
   el.className = `notice ${noticeWeight(m)}`;
+  const { category, icon } = operationStyle(m);
+  el.dataset.operation = category;
+  const badge = document.createElement('span');
+  badge.className = 'operation-icon';
+  badge.setAttribute('aria-hidden', 'true');
+  badge.innerHTML = toolIcon(icon);
+  const content = document.createElement('span');
   if (m.k === 'log.draws') {
     el.classList.add('drawn-card');
-    el.innerHTML = printCard(String(m.p?.card ?? ''),text(m));
-  } else if (m.k === 'log.auctionWon' || m.k === 'log.buys') {
-    el.innerHTML = seal(m.k === 'log.auctionWon' ? 'auction' : 'house');
-    el.append(document.createTextNode(' ' + text(m)));
-  } else el.textContent = text(m);
+    content.innerHTML = printCard(String(m.p?.card ?? ''), text(m));
+  } else content.textContent = text(m);
+  el.append(badge, content);
   // le frasi del cronista hanno un aspetto loro
   if (String(m.k).startsWith('cron.')) el.classList.add('cronista');
   return el;
@@ -117,7 +127,7 @@ export function clearMoveEffects(){
   });
 }
 
-// Avvisi brevi in alto, in fila: al massimo due insieme, gli altri arrivano uno dopo l'altro.
+// Avvisi brevi nel registro durante la partita: al massimo due insieme, gli altri arrivano uno dopo l'altro.
 export function showNotices(lines: Message[], durationFactor = 1): void {
   if (!Number.isFinite(durationFactor)) {
     // Conserva una ricevuta statica fino alla prossima mossa.
@@ -137,7 +147,7 @@ export function showNotices(lines: Message[], durationFactor = 1): void {
   if (!pumping) pump();
 }
 
-// Un momento forte: un cartello al centro per un paio di secondi.
+// Un momento forte evidenziato nel registro.
 export function showMoment(m: Moment, color: string, pace = 1): void {
   const box = layer('momento', 'moment-layer');
   box.replaceChildren();
@@ -146,7 +156,10 @@ export function showMoment(m: Moment, color: string, pace = 1): void {
   el.style.setProperty('--c', color);
   const icon = document.createElement('span');
   icon.className = 'moment-icon';
-  icon.innerHTML = seal(m.msg.k === 'moment.bankrupt' ? 'mortgage' : m.msg.k === 'moment.hotel' ? 'hotel' : 'overview');
+  const style = operationStyle(m.msg);
+  el.dataset.operation = style.category;
+  icon.classList.add('operation-icon');
+  icon.innerHTML = toolIcon(style.icon);
   const p = document.createElement('p');
   p.textContent = text(m.msg);
   el.append(icon, p);

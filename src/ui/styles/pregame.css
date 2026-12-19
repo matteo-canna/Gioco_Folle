@@ -171,7 +171,8 @@
 .house-rules label { margin: 6px 0; }
 
 /* ---------- riepilogo con il pulsante di avvio (sempre a portata) ---------- */
-.setup-summary { position: sticky; top: 16px; padding: 18px; display: grid; gap: 12px; min-width: 0; }
+.setup-sidebar { position:sticky; top:16px; display:grid; gap:12px; min-width:0; }
+.setup-summary { padding: 18px; display: grid; gap: 12px; min-width: 0; }
 .summary-seats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .summary-seats li { display: flex; align-items: center; gap: 8px; font-weight: 600; min-width: 0; }
 .summary-seats li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -275,6 +276,7 @@
   .more-modes, .about { max-width: 640px; margin-left: auto; margin-right: auto; }
   .about-grid { grid-template-columns: minmax(0, 1fr); }
   /* il riepilogo diventa una barra in fondo allo schermo con il pulsante di avvio */
+  .setup-sidebar { display:contents; }
   .setup-summary {
     position: sticky; top: auto; bottom: 0; z-index: 10; gap: 6px; margin: 0 -8px;
     padding: 10px 14px max(10px, env(safe-area-inset-bottom)); border-radius: var(--radius-l) var(--radius-l) 0 0;

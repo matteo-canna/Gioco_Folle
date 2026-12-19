@@ -374,7 +374,7 @@ export function askWhoPlays(): void {
   wait();
 }
 
-// Pulsante dell'account sotto il titolo della schermata iniziale (setup.ts lascia il posto vuoto).
+// Riquadro account sopra il riepilogo della partita.
 let askedWho = false;
 export function mountAccountBar(): void {
   const bar = document.querySelector<HTMLElement>('[data-account-bar]');
@@ -383,9 +383,9 @@ export function mountAccountBar(): void {
   const a = r ? activeAccount(r) : null;
   const look = setupLooks[0];
   const name = a && !a.auto ? a.name : (ownerName() ?? at('me'));
-  bar.innerHTML = `<button type="button" class="account-chip" aria-haspopup="dialog" aria-label="${escapeHtml(at('chip', { name }))}">
+  bar.innerHTML = `<span class="account-heading">${at('title')}</span><button type="button" class="account-chip" aria-haspopup="dialog" aria-label="${escapeHtml(at('chip', { name }))}">
     <span class="account-face" style="--c:${escapeHtml(look.color)}" aria-hidden="true">${characterImg(characterDef(look.character).id)}</span>
-    <span class="account-chip-name">${escapeHtml(name)}</span><small>${at(r && r.accounts.length > 1 ? 'switch' : 'add')}</small></button>`;
+    <span class="account-chip-name">${escapeHtml(name)}</span><small>${toolIcon('settings')} ${at('manageChip')}</small></button>`;
   bar.querySelector('button')!.addEventListener('click', () => openAccounts());
   try {
     if (sessionStorage.getItem('sdrogopoli-account-arrivato')) {

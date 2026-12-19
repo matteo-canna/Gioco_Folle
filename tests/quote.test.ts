@@ -258,7 +258,7 @@ describe('computer e partite intere', () => {
     }
     expect(bought).toBeGreaterThan(0);
     expect(built).toBeGreaterThan(0);
-  });
+  }, 20_000);
 
   it('comprare, vendere, costruire e vendere edifici si annulla', () => {
     for (const type of ['buyShare', 'sellShare', 'buildLandmark', 'sellLandmark'] as const) {

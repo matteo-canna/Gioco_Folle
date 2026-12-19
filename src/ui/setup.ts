@@ -397,7 +397,6 @@ export function renderSetup(
           <p class="tagline">${t(DESKTOP ? 'setup.taglineDesktop' : 'setup.tagline', { min: MIN_PLAYERS, max: MAX_PLAYERS })}</p>
         </div>
       </header>
-      <div class="account-bar" data-account-bar style="min-height:44px"></div>
       <nav class="cover-nav" aria-label="Gioco Folle!">
         <button type="button" class="primary" data-cover="play">${toolIcon('dice')}${t('cover.play')}</button>
         <button type="button" data-cover="phone">${toolIcon('phone')}${t('cover.phone')}</button>
@@ -407,6 +406,7 @@ export function renderSetup(
         <button type="button" data-cover="settings">${toolIcon('settings')}${t('settings.title')}</button>
       </nav>
       ${resume ? `<section class="card resume" aria-labelledby="resume-title">
+        <div class="account-bar" data-account-bar></div>
         <h2 id="resume-title">${t('setup.resumeTitle')}</h2>
         ${resume.summary}
         <div class="resume-buttons">
@@ -552,18 +552,21 @@ export function renderSetup(
             </details>
           </section>
         </div>
-        <aside class="setup-summary card" aria-labelledby="summary-title">
-          <h2 id="summary-title">${t('setup.summary')}</h2>
-          <ul class="summary-seats" data-summary-seats></ul>
-          <dl class="summary-lines">
-            <div><dt>${t('setup.board')}</dt><dd data-summary-board></dd></div>
-            <div><dt>${t('setup.gameType')}</dt><dd data-summary-preset></dd></div>
-          </dl>
-          <p class="summary-duration" data-duration aria-live="polite"></p>
-          <p class="hint" data-quick-note hidden>${toolIcon('istantanea')} ${t('setup.quickNote', { n: QUICK_START_TWO_PLAYERS })}</p>
-          <div data-setup-error role="alert"></div>
-          <button class="primary" type="submit">${t('setup.start')}</button>
-        </aside>
+        <div class="setup-sidebar">
+          <div class="account-bar" ${resume ? '' : 'data-account-bar'}></div>
+          <aside class="setup-summary card" aria-labelledby="summary-title">
+            <h2 id="summary-title">${t('setup.summary')}</h2>
+            <ul class="summary-seats" data-summary-seats></ul>
+            <dl class="summary-lines">
+              <div><dt>${t('setup.board')}</dt><dd data-summary-board></dd></div>
+              <div><dt>${t('setup.gameType')}</dt><dd data-summary-preset></dd></div>
+            </dl>
+            <p class="summary-duration" data-duration aria-live="polite"></p>
+            <p class="hint" data-quick-note hidden>${toolIcon('istantanea')} ${t('setup.quickNote', { n: QUICK_START_TWO_PLAYERS })}</p>
+            <div data-setup-error role="alert"></div>
+            <button class="primary" type="submit">${t('setup.start')}</button>
+          </aside>
+        </div>
       </form>
       <section class="setup-tabs" aria-label="${t('tabs.label')}">
         <div class="tabs" role="tablist" aria-label="${t('tabs.label')}">
@@ -873,6 +876,8 @@ export function renderSetup(
       box.querySelector('h2')!.textContent = t('setup.savedGame');
       box.querySelector('[data-new-game]')!.remove();
       box.querySelector<HTMLElement>('[data-resume]')!.classList.remove('primary');
+      const account = box.querySelector('[data-account-bar]');
+      if (account) form.querySelector('.account-bar')?.replaceWith(account);
       form.hidden = false;
       form.querySelector<HTMLInputElement>('input[name=p0]')?.focus();
     });

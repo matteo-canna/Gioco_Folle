@@ -2,6 +2,7 @@ import type { Beat, BeatType, Party, StepPace } from '../contracts/cycle3';
 import type { GameState } from '../engine';
 import { t } from '../i18n';
 import { toolIcon, type ToolIconName } from './mapTools';
+import { operationBeatCategory } from './operationStyle';
 import { motionReduced } from './motion';
 import './styles/direction.css';
 
@@ -37,7 +38,7 @@ export function direct(script: StepPace, state: GameState) {
   const box = document.getElementById('beat-ribbon') ?? document.createElement('div');
   box.id = box.className = 'beat-ribbon';
   box.setAttribute('aria-hidden','true');
-  if (!box.isConnected) document.body.append(box);
+  document.querySelector('.operation-feedback')?.append(box);
   box.replaceChildren();
   const reduced = motionReduced();
   const effects: Animation[] = [];
@@ -57,8 +58,9 @@ export function direct(script: StepPace, state: GameState) {
     const mark=document.createElement('span');
     mark.className='beat-mark';
     mark.dataset.beat=b.type;
+    mark.dataset.operation = operationBeatCategory(b.type);
     const glyph=release ? b.jail==='double'?'dice':b.jail==='card'?'card':'tax' : icon;
-    mark.innerHTML=toolIcon(glyph);
+    mark.innerHTML=`<span class="operation-icon">${toolIcon(glyph)}</span>`;
     const line=receipt(b,state);
     if(line) mark.append(document.createTextNode(line));
     // Solo i sigilli attivi partecipano alla disposizione, anche nei pagamenti multipli.

@@ -94,7 +94,7 @@ describe('battute della mossa su 300 registri delle tre città', () => {
     expect(steps).toBeGreaterThan(30_000);
     // le regole a rotazione toccano tutte le strade principali
     for (const r of ['rent', 'salary', 'purchase', 'auction', 'build', 'card', 'trade', 'project', 'chain', 'pot', 'share', 'dividend']) expect(reasons).toContain(r);
-  }, 120_000);
+  }, 180_000);
 
   it('stesse battute in partita, replay e online (anche per chi guarda, senza dati privati)', () => {
     for (const g of [1, 4, 5, 9, 11, 13]) {

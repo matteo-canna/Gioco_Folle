@@ -53,6 +53,7 @@ import { turnServers } from '../net/turn';
 import type { GuestRoom } from '../net/guest';
 import { announce, moveAnnouncement } from './announce';
 import { changesBetween } from './ledgerLines';
+import { operationStyle } from './operationStyle';
 import { clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, moneyNotices, showMoment, showNotices } from './moments';
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
@@ -1373,6 +1374,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         <button class="link quit-link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
         <section class="operations" aria-label="${t('log.title')}">
           <header><strong>${t('log.title')}</strong><button type="button" class="link" data-action="copyLog">${t('log.copy')}</button></header>
+          <div class="operation-feedback" aria-hidden="true"></div>
           <ol class="log" reversed tabindex="0" aria-label="${t('table.lastMoves')}"></ol>
         </section>
       </aside>
@@ -1403,20 +1405,32 @@ function forecastSeat(s: GameState): number | null {
   return s.players[seat]?.isBot ? null : seat;
 }
 
+const operationLog = new WeakMap<HTMLOListElement, {
+  state: GameState; language: ReturnType<typeof getLang>; newsFrom: number; rows: string;
+}>();
+
 function fillPanels(s: GameState): void {
   const phone = phoneQuery.matches;
   const game = app.querySelector<HTMLElement>('.game')!;
   game.classList.toggle('drawer-open', phone && drawerOpen);
   game.classList.toggle('busy', animating);
   const log = game.querySelector<HTMLOListElement>('.operations .log')!;
-  const total = s.eventCount ?? s.log.length;
-  const rows = s.log.slice().reverse().map((entry,i) =>
-    `<li${total-i>newsFrom ? ' class="recent"' : ''}>${escapeHtml(text(entry))}</li>`).join('');
-  if (log.innerHTML !== rows) {
-    const top = log.scrollTop, height = log.scrollHeight;
-    log.start = total;
-    log.innerHTML = rows;
-    if (top > 0) log.scrollTop = top + log.scrollHeight - height;
+  const shownLog = operationLog.get(log);
+  if (shownLog?.state !== s || shownLog.language !== getLang() || shownLog.newsFrom !== newsFrom) {
+    const total = s.eventCount ?? s.log.length;
+    const rows = s.log.slice().reverse().map((entry, i) => {
+      const { category, icon } = operationStyle(entry);
+      return `<li data-operation="${category}"${total - i > newsFrom ? ' class="recent"' : ''}>
+        <span class="operation-icon" aria-hidden="true">${toolIcon(icon)}</span><span>${escapeHtml(text(entry))}</span>
+        </li>`;
+    }).join('');
+    if (shownLog?.rows !== rows) {
+      const top = log.scrollTop, height = log.scrollHeight;
+      log.start = total;
+      log.innerHTML = rows;
+      if (top > 0) log.scrollTop = top + log.scrollHeight - height;
+    }
+    operationLog.set(log, { state: s, language: getLang(), newsFrom, rows });
   }
   app.querySelector('.hud')!.innerHTML = phone ? infoHtml(s) : turnHtml(s) + controlsHtml(s) + infoHtml(s);
   app.querySelector('.action-bar')!.innerHTML = phone

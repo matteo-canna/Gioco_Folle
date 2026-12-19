@@ -1,3 +1,4 @@
+import { GAME_PACE_SCALE } from '../src/contracts/cycle3';
 // Ritmo della partita (ciclo 3, L3): tempi delle battute, pause dei computer e momento da inquadrare.
 import { describe, expect, it } from 'vitest';
 import { boardChoice, cards } from '../src/data';
@@ -50,12 +51,12 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 describe('ritmo: durata dei turni dei computer', () => {
   for (const players of [2, 4, 8]) {
-    it(`${players} giocatori: turno medio fra 1,5 e 4 s a velocità normale, nessuna attesa morta oltre 6 s`, () => {
+    it(`${players} giocatori: turni e pause rientrano nei limiti alla nuova velocità normale`, () => {
       const { turns, maxGap } = botTurns(players, 12, { speed: 'normale' });
       const avg = mean(turns);
-      expect(avg).toBeGreaterThanOrEqual(1500);
-      expect(avg).toBeLessThanOrEqual(4000);
-      expect(maxGap).toBeLessThan(6000);
+      expect(avg * GAME_PACE_SCALE).toBeGreaterThanOrEqual(1500);
+      expect(avg * GAME_PACE_SCALE).toBeLessThanOrEqual(4000);
+      expect(maxGap * GAME_PACE_SCALE).toBeLessThan(6000);
       // con soli computer al tavolo tutto si accorcia
       const bots = botTurns(players, 3, { speed: 'normale', onlyBots: true });
       expect(mean(bots.turns)).toBeLessThan(avg);
@@ -80,6 +81,7 @@ describe('ritmo: velocità e movimento ridotto', () => {
     expect(p.beats[1].at).toBeGreaterThan(p.beats[0].at);
     expect(p.total).toBe(Math.max(...p.beats.map((b) => b.at + b.ms)));
     expect(p.beats.every((b) => !b.skipped)).toBe(true);
+    expect(p.beats[0].ms).toBe(Math.round(beats[0].ms.normal / GAME_PACE_SCALE));
   });
 
   it('lenta dura di più, veloce salta le battute piccole, istantanea raggruppa', () => {
@@ -143,7 +145,7 @@ describe('ritmo: pause dei computer', () => {
     s.phase = 'endTurn';
     const first = thinkTime(s, { type: 'build', spaceId: 'borgo-1' }, { speed: 'normale' });
     s = applyAction(s, { type: 'build', spaceId: 'borgo-1' }, ctx);
-    expect(thinkTime(s, { type: 'build', spaceId: 'borgo-2' }, { speed: 'normale' })).toBe(SERIES_MS);
+    expect(thinkTime(s, { type: 'build', spaceId: 'borgo-2' }, { speed: 'normale' })).toBe(Math.round(SERIES_MS / GAME_PACE_SCALE));
     expect(first).toBeGreaterThan(SERIES_MS);
   });
 });

@@ -23,13 +23,23 @@
 .account-field { display: grid; gap: 4px; margin-block: var(--gap-s); font-weight: 600; }
 .account-field input { min-height: 44px; font-size: 1.1rem; }
 .account-error { color: var(--art-extras-surface-detail-101); font-weight: 700; margin: var(--gap-s) 0 0; }
-/* pulsante dell'account nella schermata iniziale */
-.account-bar { display: flex; justify-content: flex-end; margin-block: var(--gap-s) 0; }
-.setup .account-chip { display: inline-flex; align-items: center; gap: var(--gap-s); min-height: 44px; padding: 4px 14px 4px 4px; border-radius: var(--art-game-corner-11); font-weight: 700; max-width: 100%; }
-.account-chip small { opacity: .75; font-weight: 600; }
-.account-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-face { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--c); display: grid; place-items: center; overflow: hidden; box-shadow: var(--art-accounts-edge-detail-112); }
-.account-face img { width: 88%; height: 88%; object-fit: contain; }
+/* Riquadro del profilo sopra il riepilogo. */
+.account-bar {
+  display:grid;gap:6px;min-width:0;padding:10px 12px;
+  background:var(--art-setup-surface-10);color:var(--ink);
+  border:1px solid var(--line);border-radius:var(--radius-l);
+}
+.account-bar:empty {display:none}
+.account-heading {font-weight:850;font-size:.81rem}
+.setup .account-chip {
+  display:flex;align-items:center;text-align:start;gap:8px;min-height:44px;
+  width:100%;margin:0;padding:4px 8px;border-radius:var(--radius);
+}
+.account-chip small {margin-inline-start:auto;display:flex;align-items:center;gap:5px;font-weight:750}
+.account-chip small svg {width:15px;height:15px;flex:none}
+.account-chip-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.account-face {flex:none;width:36px;height:36px;border-radius:50%;background:var(--c);display:grid;place-items:center;overflow:hidden;box-shadow:var(--art-accounts-edge-detail-112)}
+.account-face img {width:88%;height:88%;object-fit:contain}
 /* copia in rete */
 .account-check { display: flex; gap: var(--gap-s); align-items: flex-start; font-weight: 600; margin-top: var(--gap-s); }
 .account-check input { width: 22px; height: 22px; flex: none; }
@@ -37,4 +47,3 @@
 .account-code { font-family: var(--font-mono); font-size: clamp(.9rem, 4.2vw, 1.3rem); white-space: nowrap; font-weight: 800; letter-spacing: .06em; text-align: center; padding: 12px; border-radius: var(--art-game-corner-8); background: var(--paper); border: 2px dashed var(--gold); user-select: all; overflow-wrap: anywhere; }
 .account-user, .account-secret { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .account-pulled { margin: 4px 0 0; font-weight: 700; font-size: .9rem; }
-.account-bar { flex-wrap: wrap; flex-direction: column; align-items: flex-end; }

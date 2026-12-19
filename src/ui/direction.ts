@@ -37,7 +37,7 @@ export function direct(script: StepPace, state: GameState) {
   const box = document.getElementById('beat-ribbon') ?? document.createElement('div');
   box.id = box.className = 'beat-ribbon';
   box.setAttribute('aria-hidden','true');
-  if (!box.isConnected) document.body.append(box);
+  document.querySelector('.operation-feedback')?.append(box);
   box.replaceChildren();
   const reduced = motionReduced();
   const effects: Animation[] = [];

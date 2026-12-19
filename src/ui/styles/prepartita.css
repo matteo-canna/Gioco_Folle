@@ -88,7 +88,7 @@ body:has(main.setup) .settings-dialog :is(h2,form[method=dialog]) {position:stic
 body:has(main.setup) .settings-dialog h2 {top:0}
 body:has(main.setup) .settings-dialog form[method=dialog] {bottom:0;text-align:right}
 @media(min-width:901px){
-  .setup .setup-summary {max-height:calc(100dvh - 34px);overflow:auto;scrollbar-width:thin}
+  .setup .setup-summary {max-height:max(230px, calc(100dvh - 132px));overflow:auto;scrollbar-width:thin}
   .setup .setup-summary button[type=submit] {position:sticky;bottom:0}
   .setup .modes-grid .card:only-child {height:100%}
 }

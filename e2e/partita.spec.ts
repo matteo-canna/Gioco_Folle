@@ -23,7 +23,7 @@ for (const vista of ['2d', '3d']) {
       .toBe(true);
     expect(errori).toEqual([]);
     // in 20 giri qualcuno ha pagato o incassato: gli avvisi brevi sono comparsi
-    await expect(page.locator('#avvisi')).toBeAttached();
+    await expect(page.locator('.operations #avvisi')).toBeAttached();
     await expect(page.locator('.money-delta, .air-coin, .moment, #avvisi > :not([data-receipt])')).toHaveCount(0);
     // ricaricando si riprende la stessa partita
     const prima = await stato(page);

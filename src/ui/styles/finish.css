@@ -42,3 +42,28 @@
 .game .operations li::marker {color:var(--ticket-foil);font-variant-numeric:tabular-nums}
 .game .operations .log li:first-child {color:var(--paper)}
 .game .operations .recent {font-weight:700}
+
+.game .operation-feedback {
+  display:grid;gap:6px;padding:0 var(--gap-m);min-width:0;
+}
+.game .operation-feedback:has(> :not(:empty)) {padding-bottom:8px}
+.game .operation-feedback > :empty {display:none}
+.game .operation-feedback > :is(#beat-ribbon, #avvisi, #momento):not(:empty) {
+  position:static;inset:auto;transform:none;width:auto;z-index:auto;
+  display:grid;gap:5px;align-items:stretch;justify-items:stretch;
+}
+.game .operation-feedback .notice,
+.game .operation-feedback .notice.drawn-card,
+.game .operation-feedback .moment,
+.game #beat-ribbon .beat-mark {
+  width:auto;max-width:none;min-height:0;padding:6px 8px;margin:0;
+  border:1px solid var(--ticket-foil);border-radius:var(--radius);
+  background:var(--ticket-paper);color:var(--ticket-ink);
+  box-shadow:none;font-size:.82rem;text-align:start;overflow-wrap:anywhere;
+}
+.game .operation-feedback .moment {display:flex;align-items:center;gap:6px}
+.game .operation-feedback .moment p {font:inherit;margin:0}
+.game .operation-feedback .moment-icon {font-size:1.15rem;animation:none}
+.game .operation-feedback .ticket-cover {display:none}
+.game .operation-feedback .ticket {border:0;padding:0;animation:none;background:transparent;box-shadow:none}
+.game .operation-feedback .ticket-back {display:none}

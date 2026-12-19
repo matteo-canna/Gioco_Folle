@@ -5,12 +5,13 @@
 // Puro: dipende solo da battute, stato e preferenze, mai dal frame rate o dall'orologio. Non è
 // esportato da engine/index.ts: si carica con import() insieme a beats.ts.
 import type { Beat, DecisionKind, PacedBeat, PaceOptions, PaceSpeed, StepPace } from '../contracts/cycle3';
+import { GAME_PACE_SCALE } from '../contracts/cycle3';
 import { actingPlayer, type Action } from './rules';
 import type { GameContext, GameState } from './state';
 
 export type { PaceOptions, StepPace };
 
-// Stessi fattori di SPEEDS (src/ui/prefs.ts): lenta 0,6, normale 1, veloce 2, istantanea ∞.
+// Fattori di base delle tre velocità animate e della modalità istantanea.
 export const SPEED_FACTOR: Record<PaceSpeed, number> = { lenta: 0.6, normale: 1, veloce: 2, istantanea: Infinity };
 
 // Un fotogramma: a velocità istantanea ogni gruppo di battute ne occupa uno.
@@ -29,9 +30,8 @@ const FOCUS_ORDER: Beat['type'][] = ['gameOver', 'bankrupt', 'groupComplete', 'h
 // Durata di una battuta alla velocità scelta (prima delle riduzioni).
 function baseMs(b: Beat, speed: PaceSpeed): number {
   if (speed === 'istantanea') return b.ms.instant;
-  if (speed === 'veloce') return b.ms.fast;
-  if (speed === 'lenta') return Math.round(b.ms.normal / SPEED_FACTOR.lenta);
-  return b.ms.normal;
+  const base = speed === 'veloce' ? b.ms.fast : b.ms.normal / SPEED_FACTOR[speed];
+  return base / GAME_PACE_SCALE;
 }
 
 // Tempi di ogni battuta, durata totale e momento importante. "think" = pausa prima della mossa
@@ -60,7 +60,7 @@ export function paceStep(beats: readonly Beat[], opts: PaceOptions, think = 0): 
     const prevOut = out[out.length - 1];
     // serie di battute uguali (caselle che passano di mano, pagamenti dello stesso tipo): a cascata
     if (prevOut && cascades(b, prevOut.beat)) {
-      const start = prevOut.at + CASCADE_MS;
+      const start = prevOut.at + Math.round(CASCADE_MS / GAME_PACE_SCALE);
       out.push({ beat: b, at: start, ms, skipped, group: prevOut.group });
       at = Math.max(at, start + ms);
       continue;
@@ -229,7 +229,7 @@ export function thinkTime(state: GameState, action: Action, opts: PaceOptions, c
     ms *= 1 + Math.min(0.6, size * 0.15);
   }
   if (kind === 'build' && me.money < 300) ms *= 1.3;
-  ms /= SPEED_FACTOR[opts.speed];
+  ms /= SPEED_FACTOR[opts.speed] * GAME_PACE_SCALE;
   if (opts.onlyBots) ms *= BOTS_ONLY_FACTOR;
   if (opts.reducedMotion) ms *= 0.8;
   return Math.round(Math.min(ms, MAX_THINK_MS));

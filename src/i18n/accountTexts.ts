@@ -7,6 +7,7 @@ const TEXTS = {
   'chip': ["Account: {name}. Cambia o crea un account", "Account: {name}. Switch or create an account", "Cuenta: {name}. Cambia o crea una cuenta"],
   'switch': ["Cambia", "Switch", "Cambiar"],
   'add': ["Apri", "Open", "Abrir"],
+  'manageChip': ["Gestisci", "Manage", "Gestionar"],
   'title': ["Account", "Accounts", "Cuentas"],
   'who': ["Chi gioca?", "Who's playing?", "¿Quién juega?"],
   'hint': ["Ognuno ha il suo personaggio, le sue impostazioni e la sua carriera, su questo dispositivo.", "Everyone has their own character, settings and career on this device.", "Cada uno tiene su personaje, sus ajustes y su carrera en este dispositivo."],

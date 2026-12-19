@@ -1,3 +1,4 @@
+import { GAME_PACE_SCALE } from '../contracts/cycle3';
 // Preferenze ricordate nel browser. Se l'archiviazione non funziona (navigazione privata,
 // spazio pieno) si gioca lo stesso: le funzioni non lanciano mai errori.
 import type { SkyMode } from './three/city';
@@ -66,9 +67,9 @@ export function removePref(key: string): void {
 
 // velocità di gioco: moltiplica animazioni e pause del computer
 export const SPEEDS = [
-  { id: 'lenta', icon: 'lenta', label: 'Lenta', factor: 0.6 },
-  { id: 'normale', icon: 'normale', label: 'Normale', factor: 1 },
-  { id: 'veloce', icon: 'veloce', label: 'Veloce', factor: 2 },
+  { id: 'lenta', icon: 'lenta', label: 'Lenta', factor: 0.6 * GAME_PACE_SCALE },
+  { id: 'normale', icon: 'normale', label: 'Normale', factor: GAME_PACE_SCALE },
+  { id: 'veloce', icon: 'veloce', label: 'Veloce', factor: 2 * GAME_PACE_SCALE },
   { id: 'istantanea', icon: 'istantanea', label: 'Istantanea', factor: Infinity },
 ] as const;
 export type Speed = (typeof SPEEDS)[number];

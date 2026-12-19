@@ -1373,6 +1373,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         <button class="link quit-link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
         <section class="operations" aria-label="${t('log.title')}">
           <header><strong>${t('log.title')}</strong><button type="button" class="link" data-action="copyLog">${t('log.copy')}</button></header>
+          <div class="operation-feedback" aria-hidden="true"></div>
           <ol class="log" reversed tabindex="0" aria-label="${t('table.lastMoves')}"></ol>
         </section>
       </aside>

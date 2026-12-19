@@ -73,11 +73,6 @@ body:has(.game) {
   .game .pop-call {font-size:.91rem;padding:3px 8px}
   .game .pop-speaker {gap:1px}
 }
-.game3d .roll-burst {
-  position:absolute;top:19%;left:var(--center-x,50%);translate:-50% 0;opacity:0;
-  white-space:nowrap;pointer-events:none;color:var(--paper);font:400 clamp(32px,4vw,70px)/1.2 var(--font-title);
-  -webkit-text-stroke:.13em var(--plum);paint-order:stroke;text-shadow:var(--art-game3d-text-shadow);
-}
 .game3d .district-flag {background:var(--plum);color:var(--paper);font-family:var(--font-title)}
 .game3d .view3d-reset {background:var(--paper);color:var(--plum);border-color:var(--plum)}
 .game3d .stage {background:var(--plum)}

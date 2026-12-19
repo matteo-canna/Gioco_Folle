@@ -38,14 +38,18 @@ export function moneyNotices(prev: GameState, next: GameState): Message[] {
 // ——— nella pagina ———
 
 function layer(id: string, cls: string): HTMLElement {
+  const parent = document.querySelector('.operation-feedback') ?? document.body;
   let el = document.getElementById(id);
-  if (el) return el;
+  if (el) {
+    if (el.parentElement !== parent) parent.append(el);
+    return el;
+  }
   el = document.createElement('div');
   el.id = id;
   el.className = cls;
   // il lettore di schermo le stesse frasi le sente già dagli annunci
   el.setAttribute('aria-hidden', 'true');
-  document.body.append(el);
+  parent.append(el);
   return el;
 }
 
@@ -117,7 +121,7 @@ export function clearMoveEffects(){
   });
 }
 
-// Avvisi brevi in alto, in fila: al massimo due insieme, gli altri arrivano uno dopo l'altro.
+// Avvisi brevi nel registro durante la partita: al massimo due insieme, gli altri arrivano uno dopo l'altro.
 export function showNotices(lines: Message[], durationFactor = 1): void {
   if (!Number.isFinite(durationFactor)) {
     // Conserva una ricevuta statica fino alla prossima mossa.
@@ -137,7 +141,7 @@ export function showNotices(lines: Message[], durationFactor = 1): void {
   if (!pumping) pump();
 }
 
-// Un momento forte: un cartello al centro per un paio di secondi.
+// Un momento forte evidenziato nel registro.
 export function showMoment(m: Moment, color: string, pace = 1): void {
   const box = layer('momento', 'moment-layer');
   box.replaceChildren();

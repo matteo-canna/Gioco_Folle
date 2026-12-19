@@ -1,5 +1,5 @@
 // Carica la grafica 3D solo quando serve (vista 3D o anteprima dei personaggi).
-// Chi gioca in 2D non scarica three.js.
+// Anche in 2D la presentazione iniziale usa le pedine 3D quando disponibili.
 type Module3D = typeof import('./three/index');
 let pending: Promise<Module3D> | null = null;
 

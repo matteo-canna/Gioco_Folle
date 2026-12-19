@@ -2,3 +2,5 @@
 export { Board3D } from './board3d';
 export { createPreview } from './preview';
 export { gallery } from './gallery';
+
+export { lineup } from './lineup';

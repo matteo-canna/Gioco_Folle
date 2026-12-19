@@ -34,7 +34,17 @@ test('un telefono si siede col QR e gioca il suo turno, lo schermo gioca gli alt
   await expect(schermo.locator('.phone-qr-list')).toContainText('Bea');
 
   await schermo.fill('input[name=p0]', 'Ada');
+  const presentazione=schermo.evaluate(()=>new Promise<string[]>(resolve=>{
+    const observer=new MutationObserver(()=>{
+      const rows=document.querySelectorAll('.match-load .ml-seat');
+      if(!rows.length)return;
+      observer.disconnect();
+      resolve([...rows].filter(row=>row.querySelector('svg')).map(row=>row.textContent??''));
+    });
+    observer.observe(document.body,{childList:true});
+  }));
   await schermo.click('#setup-form button[type=submit]');
+  expect(await presentazione).toEqual(['Bea']);
   await expect(schermo.locator('.game')).toBeVisible();
   await expect(telefono.locator('.game')).toBeVisible();
   await expect(schermo.locator('.saved')).toContainText(code);

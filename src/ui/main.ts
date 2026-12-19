@@ -556,7 +556,7 @@ window.addEventListener('pagehide', () => {
 });
 
 const bots = new BotScheduler(
-  () => !animating && !botThinking && botToPlay(),
+  () => !startingMatch && !animating && !botThinking && botToPlay(),
   // con la velocità istantanea il computer gioca senza pause
   () => (session.state!.phase === 'roll' ? 900 : 650) / speed.factor,
   () => {
@@ -719,7 +719,10 @@ function resumeSummary(s: GameState): string {
 
 let lastSetup: SetupChoice | null = null;
 
-function startGame(choice: SetupChoice, keepTournament = false): void {
+let startingMatch=false;
+let tableReady:(()=>void)|undefined;
+async function startGame(choice: SetupChoice, keepTournament = false): Promise<void> {
+  if(startingMatch)return;
   bots.cancel();
   destroy3d();
   lastSetup = choice;
@@ -746,20 +749,50 @@ function startGame(choice: SetupChoice, keepTournament = false): void {
   lastActorBot = false;
   // con dei telefoni seduti la partita la tiene questo schermo come un tavolo online
   const link = phones?.takeSeats(choice.players);
-  if (link) {
-    session.clear();
-    online = { role: 'host', room: link.room, code: link.code };
-    link.room.onLobby = null;
-    link.room.onChange = onTableChange;
-    link.room.onSaid = showSaid;
-    link.room.onRematch = () => render();
-    link.room.setBoard(currentBoard(), ctx.board);
-    link.room.startLocal(state, link.seats);
-    return;
+  startingMatch=true;
+  let loading:ReturnType<typeof import('./matchLoading').matchLoading>|undefined;
+  try {
+    // La nuova partita deve essere recuperabile anche durante la presentazione.
+    if(!link){
+      session.start(state);
+      session.save();
+    }
+    try {
+      const {matchLoading}=await import('./matchLoading');
+      loading=matchLoading(state,new Set(link?.seats.values()));
+      await loading.prepare();
+    } catch {
+      // La partita resta avviabile se mancano le risorse della presentazione.
+      loading?.close();
+      loading=undefined;
+    }
+    const ready=new Promise<void>(resolve=>{tableReady=resolve;});
+    if (link) {
+      session.clear();
+      online = { role: 'host', room: link.room, code: link.code };
+      link.room.onLobby = null;
+      link.room.onChange = onTableChange;
+      link.room.onSaid = showSaid;
+      link.room.onRematch = () => render();
+      link.room.setBoard(currentBoard(), ctx.board);
+      link.room.startLocal(state, link.seats);
+    } else {
+      render();
+    }
+    if(loading){
+      let timer:number|undefined;
+      const timeout=new Promise<false>(resolve=>{timer=window.setTimeout(()=>resolve(false),12000);});
+      const built=await Promise.race([ready.then(()=>true),timeout]);
+      clearTimeout(timer);
+      if(built)await loading.finish();
+    }
+  } finally {
+    tableReady=undefined;
+    startingMatch=false;
+    loading?.close();
+    restoreFocus('');
+    bots.schedule();
   }
-  session.start(state);
-  session.save();
-  render();
 }
 
 function startScenario(scenarioId: string, humanName: string): void {
@@ -1199,6 +1232,7 @@ function drawScreen(): void {
     animating = false;
     render2d(s);
   }
+  if(viewMode==='2d' || board3d)tableReady?.();
   restoreFocus(focus);
   bots.schedule();
 }
@@ -2413,6 +2447,7 @@ function confirmTwice(button: HTMLElement): boolean {
 
 // Scorciatoie da tastiera durante la partita: Esc, ?, O e comandi rapidi del turno.
 document.addEventListener('keydown', (e) => {
+  if(startingMatch)return;
   const s = session.state;
   if (!s || resumeOffered || (online && lobbyShown)) return;
   if (board3d?.cinema) {

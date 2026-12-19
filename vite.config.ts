@@ -20,7 +20,7 @@ function offline(): Plugin {
     apply: 'build',
     generateBundle(_options, bundle) {
       // subito in memoria: la pagina, il 2D e le figurine delle pedine. La grafica 3D (three.js) si salva
-      // la prima volta che si usa, così chi gioca in 2D non la scarica.
+      // al primo utilizzo. La presentazione funziona anche con le figurine offline.
       const staticChunks = new Set<string>();
       const visit = (name: string) => {
         const chunk = bundle[name];
@@ -31,7 +31,7 @@ function offline(): Plugin {
       Object.values(bundle).forEach((c) => c.type === 'chunk' && c.isEntry && visit(c.fileName));
       // Tutti i pacchetti di lingua, le regole e gli esercizi restano disponibili offline.
       for(const c of Object.values(bundle)){
-        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/(cityRules|beats|pace)\.ts|analysis\/forecast\.ts|ui\/(practice|direction)\.ts)$/.test(id)))visit(c.fileName);
+        if(c.type==='chunk' && Object.keys(c.modules).some(id=>/\/(i18n\/(en|es|packs)\.ts|data\/cards[^/]*\.(en|es)\.json|engine\/(cityRules|beats|pace)\.ts|analysis\/forecast\.ts|ui\/(practice|direction|matchLoading)\.ts)$/.test(id)))visit(c.fileName);
       }
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))

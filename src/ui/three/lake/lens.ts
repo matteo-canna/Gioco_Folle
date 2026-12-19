@@ -60,6 +60,19 @@ export class LakeLens {
           }
         }
       }
+      // Diffusion radiale desaturata nelle zone di luce.
+      vec2 toSun=vec2(.73,.88)-coord;
+      vec3 shafts=vec3(0.);
+      for(int j=1;j<=6;j++){
+        vec3 sampleLight=texture2D(image,coord+toSun*.021*float(j)).rgb;
+        shafts+=max(sampleLight-.74,0.);
+      }
+      c+=shafts*.027*(1.-night);
+      float twilight=4.*night*(1.-night);
+      if(max(abs(p.x),abs(p.z))<4.4 && abs(p.y-.09)<.013 && c.b>c.r){
+        c+=twilight*vec3(.23,.092,.032)*smoothstep(.2,1.,sin(p.z*58.+clock+p.x*4.));
+        c=mix(c,vec3(.68,.42,.49),.12*twilight);
+      }
       c*=vec3(1.04,1.012,.975)*(1.-.12*dot(coord-.5,coord-.5));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>

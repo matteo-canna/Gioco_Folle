@@ -5,9 +5,10 @@ export type CameraMode = 'follow' | 'overview';
 export const MIN_ZOOM = 0.45;
 export const MAX_ZOOM = 1.8;
 
-export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory' | 'auction' | 'duel'; lake?: boolean; progress: number };
+export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory' | 'auction' | 'duel' | 'card'; lake?: boolean; progress: number };
 
 export class CameraRig {
+  lakeTracking=false;
   cinema = false;
   private pan = 0;
   yaw = 0;
@@ -35,7 +36,7 @@ export class CameraRig {
     const sweep = kind === 'intro' ? -0.36 * (1 - phase)-1.12*fly : kind === 'victory' ? 0.44 * Math.sin(phase*Math.PI*2) : 0;
     if (this.cinema && !reduceMotion && !this.moved) this.pan = (this.pan + dt * 0.075) % (2*Math.PI);
     const bearing = this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
-    const elevation = this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : tracking ? 0.82 : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
+    const elevation = this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * (dice ? 8.5 : kind ? 4.7 : 5.8));
     this.orbit = turnTowards(this.orbit, bearing + this.yaw, k);
@@ -48,10 +49,11 @@ export class CameraRig {
       const focus = dice || kind ? 1 : 0.86;
       this.target.set(p.x * focus, dice ? 0.42 : kind === 'victory' ? 0.45 : 0.22, p.z * focus);
       if (dice) distance = 3.68;
+      else if(kind==='card') distance=4.3;
       else if (kind==='duel') distance=9.4;
       else if (kind==='auction') distance=5.2;
       else if (kind) distance = kind === 'victory' ? 2.85 : kind === 'purchase' ? 4.4 : 3.6;
-      else distance = tracking ? 6.65 : 5.7;
+      else distance = tracking ? (this.lakeTracking?5.25:6.65) : 5.7;
       if (this.camera.aspect * this.freeWidth < 0.65) distance += 0.42;
     } else {
       const half = 5.5 * this.spread + 1.09;

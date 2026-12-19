@@ -18,6 +18,7 @@ import { CHARACTER_HEIGHT, HOP_SECONDS, boardSide, boardSize, restYaw, spaceCent
 import { DICE_SECONDS, Dice3D } from './dice3d';
 import { CameraRig, type Shot, type CameraMode } from './camera';
 export type { CameraMode } from './camera';
+import {festival,season,lightning} from './lake/life';
 import { Lake } from './lake/lake';
 import type { Coast } from './coast';
 import { buildBoard, tileEdges } from './tiles';
@@ -38,6 +39,7 @@ export class Board3D {
   }
   private camera = new THREE.PerspectiveCamera(45, 1, 0.1, 140);
   private tiles: THREE.Mesh[] = [];
+  onFestival?:()=>void;
   private lake?: Lake;
   private coast!: Coast;
   private edges!: ReturnType<typeof tileEdges>;
@@ -203,7 +205,7 @@ export class Board3D {
 
     this.buildScene();
     this.applyQuality();
-    this.dice = new Dice3D(this.scene);
+    this.dice = new Dice3D(this.scene,currentBoard()==='lago');
     this.marker = makeMarker();
     this.scene.add(this.marker);
 
@@ -425,6 +427,11 @@ export class Board3D {
       this.projects.update(projects,this.city.ground);
     }
     this.shops.update(state);
+    if(this.lake && prev?.round!==state.round){
+      this.city.leafTone.value.setHex([0x8dd757,0x378238,0xef722e,0xe3f4ff][season(state.round)]);
+      this.city.seasonTint.value.setHex([0xfffaf7,0xffffef,0xffcf9a,0xdbefff][season(state.round)]);
+      if(prev && festival(state.round))this.onFestival?.();
+    }
     if(prev!==state) this.lake?.update(prev,state,!this.reduceMotion && Number.isFinite(this.speed));
     this.updateBuildings(state, prev !== null);
     this.setSelected(selected);
@@ -650,6 +657,11 @@ export class Board3D {
     this.sun.color.setHex(k.sunColor);
     this.sun.intensity = k.sun;
     this.sun.position.set(Math.cos(k.sunAngle + 0.9) * 10, 13-6*dusk, Math.sin(k.sunAngle + 0.9) * 10);
+    if(this.lake){
+      this.sun.position.y-=dusk*2.7;
+      if(!this.reduceMotion && Number.isFinite(this.speed) && weatherFor('lago',this.round,this.weather.mode)==='rain')
+        this.hemi.intensity+=lightning(this.lake.seconds)*1.1;
+    }
     this.rim.position.set(-this.sun.position.x,6,-this.sun.position.z);
     this.rim.color.copy(this.bounce).lerp(this.skyColor, k.night * 0.5);
     this.rim.intensity = 0.52 + 0.38*dusk + 0.28 * k.night;
@@ -724,6 +736,7 @@ export class Board3D {
           const seat=this.tokens.indexOf(t);
           const peer=trade && (trade.from===seat || trade.to===seat) ? this.tokens[trade.from===seat?trade.to:trade.from].mesh.position : null;
           const neighbour=this.lake && this.tokens.find(other=>other!==t && other.mesh.visible && other.shownPosition===t.shownPosition);
+          if(this.lake)t.character.social=!!neighbour && !still;
           const face = peer ?? neighbour?.mesh.position ?? (winner || t.character.reacting ? this.camera.position : null);
           const angle = face ? Math.atan2(face.x - t.mesh.position.x, face.z - t.mesh.position.z)
             : restYaw(t.mesh.position);
@@ -785,13 +798,15 @@ export class Board3D {
       }
     }
     if (allStill && this.pendingDraw) {
-      this.city.draw(this.pendingDraw);
+      const card=this.city.draw(this.pendingDraw);
+      if(this.lake && card && !this.shot && !this.cinema && !still && !this.rig.moved && this.cameraMode==='follow')
+        this.shot={kind:'card',subject:card,progress:0,duration:.85,lake:true};
       this.pendingDraw = null;
     }
-    const drawing = this.city.updateDraws(playDt, still);
+    const drawing = this.city.updateDraws(this.lake?playDt*.8:playDt, still);
     this.city.setStreetDetail(this.level!=='bassa' && this.rig.zoom<1.38);
     this.city.update(dt, still);
-    this.lake?.step(dt,playDt,still,this.night,this.level,this.tokens,this.lastState,weatherFor('lago',this.round,this.weather.mode)==='rain',moving);
+    this.lake?.step(dt,playDt*(this.lastState?.players[this.focusPlayer]?.isBot?1.45:1),still,this.night,this.level,this.tokens,this.lastState,weatherFor('lago',this.round,this.weather.mode)==='rain',moving,this.city,this.skyPhase,diceRolling?this.dice.diceObjects:[]);
     this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();
     else this.fx.update(playDt);
@@ -815,6 +830,7 @@ export class Board3D {
     if (this.shot && (this.shot.progress += playDt / this.shot.duration) >= 1) this.shot = null;
     const closeDice = diceRolling && !!follow && !this.rig.moved;
     const target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
+    this.rig.lakeTracking=!!this.lake;
     this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined, moving && !diceRolling);
     // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
     // basta ripresentare la scena quando cambia qualcosa.
@@ -983,6 +999,12 @@ export class Board3D {
       return;
     }
     const hit = this.tileAt(e.clientX, e.clientY);
+    const balloon=this.city.balloon;
+    if(this.lake && balloon?.visible && this.raycaster.intersectObject(balloon,true).length){
+      this.lake.pop(balloon.position);
+      this.wake();
+      return;
+    }
     if (hit) this.onSpaceClick(hit);
   };
 

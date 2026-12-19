@@ -379,6 +379,13 @@ export class AudioEngine {
 
   // ---------- effetti ----------
 
+  lakeFestival(){
+    if(!this.ctx || !this.musicGain || !this.musicOn)return;
+    const start=this.ctx.currentTime;
+    [392,494,587,784,659,587,494,587,784].forEach((f,i)=>
+      this.tone(f,start+i*.16,.28,'triangle',.11,undefined,this.musicGain!));
+  }
+
   private tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.3, slideTo?: number, out?: AudioNode): void {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator();

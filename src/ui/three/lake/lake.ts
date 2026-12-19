@@ -6,6 +6,8 @@ import type { QualityLevel } from '../../quality';
 import type { TokenView } from '../pieces';
 import { boardSide, spaceCenter, textRotation } from '../layout';
 import { shoreline } from './shore';
+import type {City} from '../city';
+import {village} from './life';
 import { LakeLens } from './lens';
 
 export function prosperity(s:Pick<GameState,'ownership'|'round'|'phase'>){
@@ -16,7 +18,7 @@ export function prosperity(s:Pick<GameState,'ownership'|'round'|'phase'>){
 }
 
 // Piccoli oggetti raggruppati per materiale, riutilizzati fra un turno e il successivo.
-function batch(shape:T.BufferGeometry,material:T.Material,capacity:number){
+export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number){
   const mesh=new T.InstancedMesh(shape,material,capacity);
   mesh.frustumCulled=false;
   const obj=new T.Object3D(), color=new T.Color();
@@ -38,15 +40,16 @@ function batch(shape:T.BufferGeometry,material:T.Material,capacity:number){
   };
 }
 
-type Cue={kind:'rent'|'buy'|'bid'|'pass'|'jail'|'case'|'district'|'work'|'win',at:number,point:T.Vector3,end?:T.Vector3};
-const cream=0xffebbd,red=0xc53222,gold=0xffbd3b,ink=0x20343c;
+type Cue={kind:'rent'|'buy'|'bid'|'pass'|'jail'|'case'|'district'|'work'|'win'|'pop'|'cash'|'wallet',at:number,point:T.Vector3,end?:T.Vector3};
+const white=0xffeed4,green=0x287459,cream=0xffebbd,red=0xc53222,gold=0xffbd3b,ink=0x20343c;
 export class Lake {
   private bank=shoreline(boardSide()+2.04);
   private fixtures=batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.6}),1100);
-  private actors=batch(new T.BoxGeometry(),new T.MeshLambertMaterial(),380);
+  private actors=batch(new T.BoxGeometry(),new T.MeshLambertMaterial(),900);
   private lights=batch(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({toneMapped:false}),580);
   private coins=batch(new T.CylinderGeometry(.5,.5,1,16),new T.MeshStandardMaterial({metalness:.4,roughness:.27,emissive:0x633100}),32);
-  private sets=[this.fixtures,this.actors,this.lights,this.coins];
+  private orbs=batch(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial(),420);
+  private sets=[this.orbs,this.fixtures,this.actors,this.lights,this.coins];
   private lens?:LakeLens;
   private activity=0;
   private time=0;
@@ -58,6 +61,7 @@ export class Lake {
   private previousRain=false;
   private rainbowUntil=0;
   private visibleLights=0;
+  private chimneys:T.Vector3[]=[];
   private readonly origin=new T.Vector3();
   private readonly spot=new T.Vector3();
   constructor(scene:T.Scene,private tiles:T.Mesh[]){
@@ -86,6 +90,7 @@ export class Lake {
       for(const p of s.players){
         const before=prev.players[p.id];
         if(!before)continue;
+        if(p.money!==before.money)this.cue(p.money>before.money?'cash':'wallet',spaceCenter(p.position));
         if(p.inJail&&!before.inJail)this.cue('jail',spaceCenter(p.position));
         if(p.bankrupt&&!before.bankrupt)this.cue('case',spaceCenter(p.position));
       }
@@ -97,6 +102,7 @@ export class Lake {
     }
     const b=this.fixtures;
     b.mesh.count=0;
+    this.chimneys.length=0;
     board.spaces.forEach((space,i)=>{
       const plot=s.ownership[space.id],old=prev?.ownership[space.id];
       const center=spaceCenter(i),angle=textRotation(i);
@@ -142,7 +148,10 @@ export class Lake {
         this.cue('buy',center);
         const district=board.spaces.filter(x=>x.type==='property'&&x.group===space.group);
         if(district.every(x=>s.ownership[x.id]?.owner===plot.owner)){
-          board.spaces.forEach((x,j)=>{if(district.includes(x))this.cue('district',spaceCenter(j));});
+          board.spaces.forEach((x,j)=>{if(district.includes(x)){
+            this.cue('district',spaceCenter(j));
+            this.cues[this.cues.length-1].at+=district.indexOf(x)*.16;
+          }});
         }
       }
       if(motion&&old&&plot.houses>old.houses){
@@ -153,7 +162,28 @@ export class Lake {
         add(plot.mortgaged?0x706c70:owner,side*.305,.039,.885,.136,.11,.21);
         add(cream,side*.305,.112,.885,.155,.035,.23);
       }
+      const districtIndex=board.groups.findIndex(g=>g.id===space.group);
+      const paint=board.groups[districtIndex]?.color??cream;
+      if(plot.houses>0){
+        const height=.18+districtIndex*.029;
+        add(cream,0,height*.5,.92,.39,height,.17);
+        add(paint,0,height,.92,.45,.048,.22);
+        for(let w=-1;w<=1;w++){
+          add(plot.mortgaged?ink:gold,w*.115,height*.6,.824,.064,.09,.024);
+          if(plot.mortgaged)add(0x513b36,w*.115,height*.6,.804,.091,.11,.015);
+        }
+        if(districtIndex%2)add(paint,.14,height+.068,.91,.086,.14,.088);
+        if(districtIndex>=4)add(cream,-.17,height+.043,.91,.063,.1,.062);
+        if(!plot.mortgaged){
+          this.chimneys.push(new T.Vector3(center.x+sin*.92,height+.12,center.z+cos*.92));
+          add(owner,0,.068,.68,plot.houses===5?.49:.25,.078,.115);
+          add(ink,0,.124,.68,.141,.04,.09);
+          add(cream,0,height*.41,.795,.43,.022,.069);
+          add(0xe19a68,.1,height*.55,.779,.043,.066,.042);
+        }
+      }
       if(plot.mortgaged){
+        for(let j=0;j<7;j++)add(0x767830,j*.07-.2,.045,.67,.029,.092+.066*Math.sin(j),.039);
         add(red,0,.3,.76,.36,.069,.03);
       }else if(plot.houses>=2){
         for(const side of [-1,1]){
@@ -161,11 +191,18 @@ export class Lake {
           if(plot.houses>=3)add(0x459450,side*.32,.355,.89,.052,.11,.055);
           if(plot.houses>=4)add(cream,side*.26,.24,.99,.038,.45,.037);
         }
-        if(plot.houses===5)add(gold,0,.49,.96,.6,.042,.08);
+        if(plot.houses===5){
+          add(cream,0,.45,.92,.55,.09,.26);
+          add(0x36d5dd,0,.501,.92,.39,.015,.19);
+          add(gold,0,.43,.777,.49,.052,.026);
+          for(let j=0;j<5;j++)add(cream,j*.092-.18,.46,.76,.026,.061,.02);
+        }
       }
     });
     b.finish();
   }
+  get seconds(){return this.time;}
+  pop(p:T.Vector3){this.cue('pop',p);}
   get active(){return this.cues.length>0 || this.depress.size>0;}
   land(index:number){
     this.depress.set(index,this.clock);
@@ -176,7 +213,7 @@ export class Lake {
     for(const i of this.depress.keys())this.tiles[i].position.y=-.068;
     this.depress.clear();
   }
-  step(dt:number,playDt:number,still:boolean,night:number,quality:QualityLevel,tokens:TokenView[],s:GameState|null,raining:boolean,moving=false){
+  step(dt:number,playDt:number,still:boolean,night:number,quality:QualityLevel,tokens:TokenView[],s:GameState|null,raining:boolean,moving=false,city?:City,phase=0,dice:T.Object3D[]=[]){
     if(!s)return;
     const low=quality==='bassa';
     if(still)this.skip();
@@ -184,7 +221,30 @@ export class Lake {
     if(this.previousRain&&!raining&&!still)this.rainbowUntil=this.time+10;
     this.previousRain=raining;
     const a=this.actors,l=this.lights,k=this.coins,time=this.time;
-    a.mesh.count=l.mesh.count=k.mesh.count=0;
+    a.mesh.count=l.mesh.count=k.mesh.count=this.orbs.mesh.count=0;
+    if(!low && city?.ground){
+      village(a,l,this.orbs,time,s.round,night,raining,still,city.ground,city.vessels,phase);
+      this.promenade(time,night);
+      if(!still)for(const p of this.chimneys)for(let j=0;j<3;j++){
+        const f=(time*.62+j/3)%1;
+        this.orbs.add(0xdbdad1,p.x+.14*f,p.y+.25*f,p.z,.033*(1-f),.034,.035);
+      }
+    }
+    if(!low && !still){
+      const cat=(time%36-12)/7;
+      if(cat>0 && cat<1)for(const token of tokens){
+        if(!token.queue.length && token.mesh.visible && !token.character.reacting &&
+           Math.hypot(token.mesh.position.x-(11*cat-5.5),token.mesh.position.z-5)<.29)
+          token.character.react('surprise');
+      }
+    }
+    for(const die of dice)if(!still){
+      const p=die.position;
+      for(let j=0;j<10;j++){
+        const angle=j*.628+time*5,r=p.y<.34?.32:.19;
+        l.add(gold,p.x+r*Math.cos(angle),p.y-.014*j,p.z+r*Math.sin(angle),.017,.017,.017);
+      }
+    }
     for(const [index,start] of this.depress){
       const u=Math.min(1,(this.clock-start)/.32);
       this.tiles[index].position.y=-.068-.029*Math.sin(u*Math.PI)*(1-u);
@@ -239,7 +299,36 @@ export class Lake {
       }
     }
     if(!still && !moving)this.effects(tokens,s,low);
-    for(const set of [a,l,k])set.finish();
+    for(const set of [a,l,k,this.orbs])set.finish();
+  }
+  private promenade(t:number,night:number){
+    const a=this.actors,l=this.lights,o=this.orbs;
+    for(const [i,p] of this.bank.lamps.entries()){
+      if(i%12<4)continue;
+      const yaw=Math.floor(i/12)*Math.PI/2+.09*(Math.floor(i/12)-1.5);
+      const x=Math.cos(yaw),z=-Math.sin(yaw);
+      for(const d of [-.068,.068])a.add(i%2?red:white,p.x+x*d,p.y,p.z+z*d,.033,.23,.023,yaw);
+      const offset=.04*Math.sin(t+i);
+      if(i%3===0)a.add(ink,p.x+x*offset,p.y,p.z+z*offset,.055,.16,.03,yaw);
+      else if(night>.35)l.add(i%2?0x91ceff:gold,p.x,p.y-.04,p.z,.054,.037,.023,yaw);
+    }
+    const p=this.bank.walks[0][0];
+    const y=p.y+.15;
+    o.add(green,p.x,y,p.z,.084,.13,.08);
+    o.add(white,p.x,y+.14,p.z,.073,.073,.073);
+    a.add(ink,p.x+.23,y+.15,p.z,.024,.59,.024,0,-.96);
+    const lift=Math.max(0,Math.sin(t*.38))**8;
+    a.add(ink,p.x+.48,y+.05+lift*.16,p.z,.009,.52-lift*.32,.009);
+    a.add(ink,p.x+.48,y-.24+lift*.32,p.z,.11,.08,.08);
+    a.add(ink,p.x+.45,y-.17+lift*.32,p.z,.06,.12,.08);
+    const u=(t%36-12)/7;
+    if(u>0 && u<1){
+      const x=11*u-5.5;
+      o.add(0xdb732a,x,.13,5,.155,.084,.073);
+      o.add(0xf39841,x+.13,.22,5,.092,.084,.082);
+      for(const d of [-1,1])a.add(ink,x+.13,.305,5+d*.05,.046,.069,.032);
+      a.add(0xdb732a,x-.165,.215,5,.035,.23,.039,0,.4*Math.sin(t*5));
+    }
   }
   private effects(tokens:TokenView[],s:GameState,low:boolean){
     const l=this.lights,a=this.actors;
@@ -247,9 +336,15 @@ export class Lake {
       const cue=this.cues[i],p=cue.point;
       const elapsed=this.clock-cue.at;
       const u=elapsed/(cue.kind==='win'?6:cue.kind==='case'?1.8:1.15);
+      if(u<0)continue;
       if(u>=1){this.cues.splice(i,1);continue;}
       const pulse=Math.sin(Math.PI*u);
       switch(cue.kind){
+        case 'cash':case 'wallet':
+          a.add(0x753820,p.x-.22,.48,p.z,.18,.12,.064);
+          for(let j=0;j<3;j++)
+            a.add(cue.kind==='cash'?0x67c86e:cream,p.x-.22+j*.054,.49+pulse*(.08+j*.06),p.z,.119,.065,.016,0,j*.22);
+          break;
         case 'rent': case 'pass':
           for(let j=0;j<9;j++){
             const t=u*1.5-j*.06;
@@ -261,6 +356,19 @@ export class Lake {
           }
           break;
         case 'district':case 'work':
+          if(cue.kind==='work'){
+            a.add(gold,p.x-.33,.48,p.z,.049,.96,.049);
+            a.add(gold,p.x,.92,p.z,.92,.056,.052);
+            a.add(ink,p.x+.23,.78-.21*u,p.z,.014,.28+.42*u,.014);
+            a.add(red,p.x+.23,.64-.42*u,p.z,.18,.124,.16);
+            for(const sign of [-1,1]){
+              a.add(ink,p.x+sign*.29,.24,p.z+.22,.026,.48,.026);
+              a.add(0x96603b,p.x,.28+.13*sign,p.z+.22,.61,.03,.105);
+              a.add(ink,p.x+sign*.33,.135,p.z-.2,.09,.18,.08);
+              a.add(gold,p.x+sign*.33,.251,p.z-.2,.12,.066,.12);
+            }
+            for(let j=0;j<6;j++)this.orbs.add(cream,p.x+.36*Math.sin(j),.07+u*.16,p.z+.33*Math.cos(j),.076*pulse,.05,.058);
+          }
           for(let j=0;j<10;j++){
             const angle=j*.628;
             l.add(gold,p.x+.43*Math.cos(angle),.08+pulse*(.35+.2*Math.cos(j)),p.z+.43*Math.sin(angle),.027,.058,.027);
@@ -277,14 +385,49 @@ export class Lake {
           a.add(0x803c26,p.x,.81+.23*pulse,p.z,.45,.054,.072,0,pulse);
           a.add(gold,p.x-.21*Math.cos(pulse),.81+.23*pulse-.21*Math.sin(pulse),p.z,.128,.26,.127,0,pulse);
           break;
-        case 'jail':
+        case 'jail':{
+          const x=p.x+1.6*Math.max(0,1-3*u),z=p.z-.56;
+          a.add(ink,x,.149,z,.63,.162,.26);
+          a.add(cream,x,.279,z,.35,.13,.238);
+          for(const d of [-1,1]){
+            a.add(ink,x+d*.19,.074,z,.115,.126,.31);
+            l.add(Math.sin(u*19)*d>0?red:0x559dff,x+d*.076,.37,z,.11,.064,.124);
+          }
           for(let j=-2;j<=2;j++)a.add(ink,p.x+j*.17,.39+1.25*Math.max(0,1-3*u),p.z+.41,.034,.78,.035);
           break;
+        }
         case 'case':
+          for(let j=0;j<3;j++)a.add(0xb58549,p.x-.27+j*.1,.126,p.z-.21,.092,.22,.141);
+          if(u>.3){
+            const x=(u-.3)*2.1-.7;
+            this.orbs.add(0xa5552a,x,.16,.12,.34,.114,.135);
+            a.add(ink,x,.31,.12,.117,.198,.1);
+            this.orbs.add(cream,x,.46,.12,.071,.071,.071);
+            a.add(cream,x+.09,.42,.12,.04,.19,.04,0,Math.sin(u*32));
+          }
           a.add(0x8e4a24,p.x,.11,p.z+.26,.43,.16,.29);
           a.add(0xc2763f,p.x,.21+.12*(1-u),p.z+.23,.44,.07,.29,0,1.3*(1-u));
           break;
+        case 'pop':
+          for(let j=0;j<54;j++){
+            const r=.8*Math.sqrt(u);
+            a.add([red,gold,cream,0x299e97][j%4],p.x+r*Math.sin(j),p.y-u*u*2+.28*Math.sin(j),p.z+r*Math.cos(j),.046,.072,.016,j,u*10);
+          }
+          break;
         case 'win':
+          for(let j=-1;j<=1;j++)a.add(j?cream:gold,j*.69,.52,0,.66,j?.37:.69,.6);
+          a.add(gold,0,1.04,0,.11,.38,.11);
+          this.orbs.add(gold,0,1.31,0,.29,.26,.29);
+          for(const j of [-1,1])this.orbs.add(gold,j*.26,1.35,0,.102,.127,.067);
+          for(let j=0;j<22;j++){
+            const angle=j*.286,x=1.38*Math.cos(angle),z=1.18*Math.sin(angle);
+            a.add([red,gold,ink][j%3],x,.55,z,.098,.21,.105);
+            this.orbs.add(cream,x,.72+.035*Math.sin(j+elapsed*8),z,.072,.077,.071);
+          }
+          for(let j=0;j<58;j++){
+            const q=(elapsed*.55+j*.133)%1;
+            a.add([red,gold,cream][j%3],2*Math.sin(j),2.6-q*2.3,1.55*Math.cos(j),.045,.066,.016,j,q*8);
+          }
           for(let j=0;j<4;j++){
             const t=(elapsed*.72+j*.25)%1;
             const x=Math.cos(j*2.7)*2.1,z=Math.sin(j*2.7)*1.8;

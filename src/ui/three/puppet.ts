@@ -33,7 +33,7 @@ const cone = new T.CylinderGeometry(0.74, 1, 1, 18);
 const box = new T.BoxGeometry();
 const hoop = new T.TorusGeometry(1, 0.11, 6, 24);
 
-export function puppet(look: Appearance) {
+export function puppet(look: Appearance,lake=false) {
   const id = characterDef(look.character).id;
   const [original, pants, hair, defaultHat, defaultProp, tempo] = styles[id];
   const gear=look.accessory;
@@ -57,6 +57,8 @@ export function puppet(look: Appearance) {
   const fabric=joint('fabric',chest,0,.22,-.21);
   const scarf=joint('scarf',chest,.13,.22,.26);
   const head = joint('head', chest, 0, 0.8);
+  const cheeks=lake?joint('cheeks',head,0,0):head;
+  const cap=lake?joint('cap',head,0,0):head;
   const eyes = joint('eyes', head, 0, 0.005, 0.411);
   const pupils = joint('pupils', eyes, 0, 0);
   const brows = [-1,1].map(s => joint('brow'+s, head, s*.185, .161, .386));
@@ -120,7 +122,7 @@ export function puppet(look: Appearance) {
     add(head, ball, skin, s * 0.472, -0.036, 0, 0.093, 0.122, 0.087);
     add(head, ball, hair, s * 0.417, long ? -0.09 : 0.12, 0.094, 0.094, long ? 0.336 : 0.18, 0.12);
     add(head, ball, hair, s * 0.213, 0.319, 0.276, 0.218, 0.123, 0.129, s * 0.22);
-    add(head, ball, 0xe28967, s * 0.288, -0.125, 0.337, 0.081, 0.047, 0.029);
+    add(cheeks, ball, 0xe28967, s * 0.288, -0.125, 0.337, 0.081, 0.047, 0.029);
     add(eyes, ball, ivory, s * 0.181, 0, 0.001, 0.111, 0.135, 0.047);
     add(pupils, ball, ink, s * 0.17, 0, 0.042, 0.065, 0.095, 0.03);
     add(pupils, ball, 0xffffff, s * 0.17 - 0.017, 0.038, 0.071, 0.022, 0.026, 0.012);
@@ -163,29 +165,29 @@ export function puppet(look: Appearance) {
     add(head,ball,gold,0,.03,.51,.075,.016,.018);
   }
   if(gear==='acc-corona'){
-    add(head,barrel,gold,0,.38,0,.46,.14,.45);
-    for(let i=0;i<9;i++) add(head,ball,gold,.4*Math.sin(i*.698),.49,.4*Math.cos(i*.698),.066,.15,.066);
+    add(cap,barrel,gold,0,.38,0,.46,.14,.45);
+    for(let i=0;i<9;i++) add(cap,ball,gold,.4*Math.sin(i*.698),.49,.4*Math.cos(i*.698),.066,.15,.066);
   } else if (look.hat || gear==='acc-cappello-paglia') {
     const col = hat === 'top' ? ink : hat === 'sun' && id === 'giardiniere' ? 0xe6b563
       : hat === 'sailor' || hat === 'nurse' || hat === 'chef' ? ivory : coat;
     if (hat === 'top' || hat === 'fedora' || hat === 'sun') {
       const r = hat === 'sun' ? 0.73 : 0.596;
-      add(head, barrel, col, 0, 0.361, 0, r, 0.069, r * 0.93, -0.069);
-      add(head, cone, col, 0, hat === 'top' ? 0.59 : 0.489, 0, 0.47, hat === 'top' ? 0.455 : 0.285, 0.442);
-      add(head, barrel, hat === 'sun' ? red : gold, 0, 0.434, 0, 0.465, 0.079, 0.44);
+      add(cap, barrel, col, 0, 0.361, 0, r, 0.069, r * 0.93, -0.069);
+      add(cap, cone, col, 0, hat === 'top' ? 0.59 : 0.489, 0, 0.47, hat === 'top' ? 0.455 : 0.285, 0.442);
+      add(cap, barrel, hat === 'sun' ? red : gold, 0, 0.434, 0, 0.465, 0.079, 0.44);
     } else if (hat === 'chef') {
-      add(head, barrel, ivory, 0, 0.436, 0, 0.49, 0.243, 0.465);
-      for (let i = -1; i < 2; i++) add(head, ball, ivory, i * 0.295, 0.615 - i*i*0.08, 0, 0.266, 0.26, 0.439);
+      add(cap, barrel, ivory, 0, 0.436, 0, 0.49, 0.243, 0.465);
+      for (let i = -1; i < 2; i++) add(cap, ball, ivory, i * 0.295, 0.615 - i*i*0.08, 0, 0.266, 0.26, 0.439);
     } else if (hat === 'band') {
-      add(head, barrel, gold, 0, 0.258, 0, 0.502, 0.095, 0.47);
+      add(cap, barrel, gold, 0, 0.258, 0, 0.502, 0.095, 0.47);
     } else {
-      add(head, ball, col, 0, 0.34, 0, 0.551, 0.303, 0.489);
-      add(head, barrel, hat === 'hard' ? gold : ink, 0, 0.244, 0, 0.528, 0.063, 0.474);
+      add(cap, ball, col, 0, 0.34, 0, 0.551, 0.303, 0.489);
+      add(cap, barrel, hat === 'hard' ? gold : ink, 0, 0.244, 0, 0.528, 0.063, 0.474);
       if (['cap','hard','sailor'].includes(hat))
-        add(head, ball, ink, 0, 0.234, 0.36, 0.415, 0.042, 0.287, 0, 0.1);
-      add(head, ball, hat === 'nurse' ? red : gold, 0, 0.397, 0.479, 0.085, 0.093, 0.031);
+        add(cap, ball, ink, 0, 0.234, 0.36, 0.415, 0.042, 0.287, 0, 0.1);
+      add(cap, ball, hat === 'nurse' ? red : gold, 0, 0.397, 0.479, 0.085, 0.093, 0.031);
       if (hat === 'pilot' || hat === 'helmet')
-        for (const s of [-1,1]) add(head, ball, 0x326984, 0.182*s, 0.28, 0.463, 0.179, 0.104, 0.053);
+        for (const s of [-1,1]) add(cap, ball, 0x326984, 0.182*s, 0.28, 0.463, 0.179, 0.104, 0.053);
     }
   }
   if (gear==='acc-ombrello' || (look.item !== 'empty' && look.item !== 'capeOnly')) {
@@ -251,5 +253,5 @@ export function puppet(look: Appearance) {
   mesh.bind(new T.Skeleton(bones));
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4);
   mesh.castShadow = mesh.receiveShadow = true;
-  return { id, mesh, root, fabric, scarf, head, eyes, pupils, brows, smile, chest, limbs, tempo, prop };
+  return { id, mesh, cheeks, cap, root, fabric, scarf, head, eyes, pupils, brows, smile, chest, limbs, tempo, prop };
 }

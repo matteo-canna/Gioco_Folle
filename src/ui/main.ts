@@ -1521,6 +1521,7 @@ function create3d(Board3DClass: typeof Board3D): void {
   board3d.cameraMode = cameraMode;
   board3d.skyMode = skyMode;
   board3d.speed = speed.factor;
+  if(currentBoard()==='lago')board3d.onFestival=()=>audio.lakeFestival();
   board3d.onEnvironment=env=>audio.setEnvironment(env);
   board3d.onHop = () => audio.play('hop');
 }

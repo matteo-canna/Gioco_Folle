@@ -601,6 +601,8 @@ export class City {
   private readonly boardId: string;
   private lampMat = new THREE.MeshStandardMaterial({ color: 0xfff5d6, emissive: 0xffcc66, emissiveIntensity: 0.15, roughness: 0.2 });
   private haloMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false });
+  readonly leafTone={value:new THREE.Color()};
+  readonly seasonTint={value:new THREE.Color()};
   private groundMat?: THREE.MeshStandardMaterial;
   private wakes: THREE.Mesh[] = [];
   private waterMat: THREE.MeshStandardMaterial;
@@ -629,6 +631,8 @@ export class City {
   // tabelloni illustrati: dove girano le barche, mulini in più, pezzi che si muovono da soli
   private boatOrbit = { x: LAKE.x, z: LAKE.z, radii: [LAKE.r * 0.58, LAKE.r * 0.42, LAKE.r * 0.26] };
   private boatPaths: THREE.CatmullRomCurve3[] = [];
+  get vessels(){return this.boats;}
+  get balloon(){return this.balloonGroup;}
   private terrain: Terrain | null = null;
   private draws: { mesh: THREE.Mesh; start: THREE.Vector3; progress: number }[] = [];
   private dayWater: number;
@@ -804,13 +808,14 @@ export class City {
       if(boardId==='lago'){
         this.groundMat.onBeforeCompile=shader=>{
           shader.uniforms.lakeWind=this.breeze;
+          shader.uniforms.seasonTint=this.seasonTint;
           shader.vertexShader='varying vec2 lakeGround;\n'+shader.vertexShader.replace(
             '#include <begin_vertex>', '#include <begin_vertex>\n lakeGround=position.xz;');
-          shader.fragmentShader='varying vec2 lakeGround; uniform float lakeWind;\n'+shader.fragmentShader.replace(
+          shader.fragmentShader='varying vec2 lakeGround; uniform vec3 seasonTint; uniform float lakeWind;\n'+shader.fragmentShader.replace(
             '#include <opaque_fragment>', `
               vec2 v=lakeGround+lakeWind*vec2(.12,.06);
               float cloud=sin(v.x+.6*sin(v.y))+cos(v.y*1.35)+.3*cos(2.4*v.x-v.y);
-              outgoingLight*=1.-.14*smoothstep(.35,1.8,cloud);
+              outgoingLight*=seasonTint; outgoingLight*=1.-.14*smoothstep(.35,1.8,cloud);
               #include <opaque_fragment>
             `);
         };
@@ -949,7 +954,7 @@ export class City {
       for (const branch of tree.children.slice(1)) {
         const mesh = branch as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
         const mat = mesh.material;
-        if (!this.foliage.has(mat)) this.foliage.set(mat, foliage(mat, this.breeze, boardId));
+        if (!this.foliage.has(mat)) this.foliage.set(mat, foliage(mat, this.breeze, boardId, this.leafTone));
         mesh.material = this.foliage.get(mat)!;
       }
       tree.position.set(x, t.groundUnder(x, z, 0.03) - 0.01, z);
@@ -985,9 +990,10 @@ export class City {
     }
   }
 
-  draw(deck: 'sorte' | 'quartiere'): void {
+  draw(deck: 'sorte' | 'quartiere'): THREE.Mesh | undefined {
     const card = this.draws[deck === 'sorte' ? 1 : 0];
     if (card) card.progress = 0;
+    return card?.mesh;
   }
 
   updateDraws(dt: number, still: boolean): boolean {
@@ -1002,6 +1008,12 @@ export class City {
       mesh.position.y += lift * 0.64;
       mesh.position.x -= Math.sign(card.start.x) * lift * 0.24;
       mesh.rotation.set(lift * 0.32, lift * 0.24, Math.sin(u * Math.PI * 2) * 0.16);
+      if(this.boardId==='lago'){
+        mesh.position.y+=lift*.94;
+        mesh.rotation.x+=lift*.88;
+        mesh.rotation.y+=u*Math.PI*2;
+        mesh.scale.setScalar(1+lift*.28);
+      }
       active ||= mesh.visible;
     }
     return active;
@@ -2756,6 +2768,10 @@ export class City {
     this.sunMesh.visible = sy > -2;
     this.moonMesh.position.set(-sx, -sy, sz);
     this.moonMesh.visible = -sy > -2;
+    if(this.boardId==='lago'){
+      this.sunMesh.visible=n<.1;
+      this.moonMesh.visible=false;
+    }
   }
 
   // ---------- Animazioni continue ----------

@@ -31,6 +31,7 @@ export interface Piece {
   play(pose: Pose, fade?: number): void;
   setBase(pose: Pose, fade?: number, interrupt?: boolean): void;
   react(reaction: Reaction): void;
+  social?:boolean;
   intensity?: number;
   land(): void;
   update(dt: number): void;
@@ -51,9 +52,10 @@ class Figure implements Piece {
   private landing = 1;
   private shadow?: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
 
+  social=false;
   intensity=1;
   constructor(look: Appearance, height: number,private lake=false) {
-    this.model = puppet(look);
+    this.model = puppet(look,lake);
     const body = new THREE.Group();
     body.scale.setScalar(height * 0.53);
     body.add(this.model.mesh);
@@ -135,6 +137,9 @@ class Figure implements Piece {
     const happy = pose === 'cheer' || pose === 'collect';
     const idleGesture=this.lake && !still && pose==='idle' && (t*tempo+tempo*4)%7<1.3;
     const strength=this.lake && !still ? this.intensity : 1;
+    const hello=this.social && pose==='idle' && !still && t%4<1.3;
+    const stretch=idleGesture && !hello && Math.floor(t/7)%2===0;
+    const yawn=idleGesture && !hello && !stretch;
     const flourish = !still && (idleGesture || happy || pose === 'build') ? signature(this.model.id,t*tempo) : null;
     const seated = pose === 'sit' || pose === 'defeat';
     const k = still ? 1 : 1 - Math.exp(-dt * (pose === 'defeat' ? 5 : speed ? 36 : 20));
@@ -154,10 +159,15 @@ class Figure implements Piece {
     chest.position.y = 0.23 + bob * 0.017;
     head.rotation.x = mix(head.rotation.x, hurt ? 0.3 : happy || surprised ? -0.46 : -0.31 + 0.04 * bob);
     head.rotation.y = mix(head.rotation.y, speed ? stride*.07 : happy || surprised ? 0 : bob*.08 + gaze*.25);
+    if(this.lake){
+      this.model.cheeks.position.y=mix(this.model.cheeks.position.y,happy?.037:hurt?-.018:0);
+      this.model.cap.position.y=mix(this.model.cap.position.y,.045*Math.abs(stride)+.062*weight);
+      this.model.cap.rotation.z=.052*bob;
+    }
     const cloth=still ? 1 : 1-Math.exp(-dt*8);
     const {fabric,scarf}=this.model;
     fabric.rotation.x += (.024*speed+.09*wave+.15*weight-fabric.rotation.x)*cloth;
-    scarf.rotation.z += (.22*stride+.08*wave-scarf.rotation.z)*cloth;
+    scarf.rotation.z += (.22*stride+.08*wave+(this.lake?.11*bob:0)-scarf.rotation.z)*cloth;
     scarf.rotation.x += (-.017*speed-.12*weight-scarf.rotation.x)*cloth;
     head.rotation.z = mix(head.rotation.z, happy ? wave * 0.13 : pose === 'idle' ? 0.07 * bob : 0);
     // Le palpebre si chiudono più rapidamente di quanto si riaprano.
@@ -175,11 +185,11 @@ class Figure implements Piece {
       brow.rotation.z=mix(brow.rotation.z,side*(hurt ? -.42 : pose==='build' ? .44 : surprised ? .12 : .08*gaze));
     }
     smile.scale.x = mix(smile.scale.x, surprised ? .59 : happy ? 1.23 : hurt ? .74 : 1);
-    smile.scale.y = mix(smile.scale.y, surprised ? 1.62 : happy ? 1.34+.16*accent : hurt ? .48 : 1);
+    smile.scale.y = mix(smile.scale.y, yawn ? 2 : surprised ? 1.62 : happy ? 1.34+.16*accent : hurt ? .48 : 1);
     smile.rotation.z = hurt ? Math.PI : 0;
     for (const {thigh, calf, arm, elbow, hand, s} of limbs) {
       const swing = stride * s * (pose === 'run' ? 0.93 : 0.61);
-      const raised = surprised || happy || pose === 'jump';
+      const raised = stretch || surprised || happy || pose === 'jump';
       const holding = s === 1;
       // Le professioni reagiscono con il loro oggetto: lo mostrano, lo fanno
       // oscillare o portano la mano alla visiera durante il saluto.
@@ -189,8 +199,8 @@ class Figure implements Piece {
       const gesture = prop === 'wand' || prop === 'flag' || prop === 'cup' ? 0.36 : 0.12;
       thigh.rotation.x = mix(thigh.rotation.x, seated ? -1.42 : raised ? -0.49 + s * 0.28 : swing - weight * 0.24);
       calf.rotation.x = mix(calf.rotation.x, seated ? 1.24 : raised ? 0.72 : Math.max(0, swing) * 0.88 + weight * 0.53);
-      arm.rotation.x = mix(arm.rotation.x, show ? -1.32 + wave * (present ? 0.22 : 0.59) : hurt ? -0.83 : -swing * 0.87);
-      arm.rotation.z = mix(arm.rotation.z, (!holding && flourish ? s*flourish[1] : 0) + s * (salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
+      arm.rotation.x = mix(arm.rotation.x, hello && s<0 ? -1.53 : yawn && s<0 ? -1.17 : show ? -1.32 + wave * (present ? 0.22 : 0.59) : hurt ? -0.83 : -swing * 0.87);
+      arm.rotation.z = mix(arm.rotation.z, (!holding && flourish ? s*flourish[1] : 0) + s * (hello && s<0 ? 1.28+.5*wave : salute && !holding ? 1.54 : raised && !show ? 2.26 + wave * 0.33 : 0.21 + (holding ? gesture : 0.03 * bob)));
       elbow.rotation.x = mix(elbow.rotation.x, salute && !holding ? -1.82 : holding ? -0.72 + bob * gesture + (flourish?.[2] ?? 0) : pose === 'run' ? -1.05 : -0.27);
       const plant=speed?Math.max(0,-s*Math.cos(t*speed*tempo)):0;
       calf.rotation.z=mix(calf.rotation.z,-root.rotation.z*plant);

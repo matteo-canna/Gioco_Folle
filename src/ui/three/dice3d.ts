@@ -35,6 +35,7 @@ interface DiceAnim {
 
 export class Dice3D {
   readonly focus = new THREE.Object3D();
+  get diceObjects(){return this.meshes;}
   private meshes: THREE.Group[];
   private anim: (DiceAnim | null)[] = [null, null];
   private hideAt = 0;
@@ -49,7 +50,7 @@ export class Dice3D {
     return this.hideAt;
   }
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene,private lake=false) {
     const shared = createSharedDiceAssets();
     this.meshes = [makeDie(shared), makeDie(shared)];
     for (const m of this.meshes) scene.add(m);
@@ -94,7 +95,7 @@ export class Dice3D {
       if (!a) return;
       const die = this.meshes[i];
       a.t = reduceMotion || !Number.isFinite(speed) ? 1 : Math.min(a.t + (dt * speed) / DICE_SECONDS, 1);
-      const u = a.t;
+      const u = this.lake ? a.t+.36*a.t*a.t*(1-a.t) : a.t;
       const first = 0.51 + i * 0.045;
       const second = first + 0.26;
       const arc = (v: number) => 4 * v * (1 - v);

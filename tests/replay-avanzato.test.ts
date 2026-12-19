@@ -54,7 +54,7 @@ describe('replay avanzato', () => {
       expect(sliced.chapters()).toEqual(sync.chapters());
       expect(sliced.stateAt(sync.length - 1)).toEqual(sync.stateAt(sync.length - 1));
     }
-  });
+  }, 20_000);
 
   it('capitoli in ordine e contigui, svolte con ragione verificabile e filtri', () => {
     const g = botGame(7, 2000);

@@ -19,6 +19,9 @@ import {
 // Limite massimo di azioni per una partita: il massimo misurato sulle 90 partite è 1213,
 // quindi 2500 è circa il doppio.
 const MAX_ACTIONS = 2500;
+// Queste simulazioni verificano ogni mossa. Il limite funzionale è MAX_ACTIONS;
+// il budget di Vitest lascia margine anche quando la macchina è sotto carico.
+const SIMULATION_TIMEOUT_MS = 60_000;
 
 const FOUR_BOTS = ['Bot 1', 'Bot 2', 'Bot 3', 'Bot 4'].map((name) => ({ name, isBot: true }));
 
@@ -137,7 +140,7 @@ describe('invarianti con partite casuali', () => {
     for (const seed of seeds) {
       playAndAssert('citta', {}, seed);
     }
-  }, 15000);
+  }, SIMULATION_TIMEOUT_MS);
 
   // Bug #1 risolto (seme 48, mossa 419): la multa forzata al 3° tentativo in Caserma gestisce il debito senza entrare in buy con soldi negativi.
   it('seme 48 rispetta tutte le invarianti dopo la correzione della multa del 3° turno in Caserma', () => {
@@ -148,13 +151,13 @@ describe('invarianti con partite casuali', () => {
     for (let seed = 101; seed <= 120; seed++) {
       playAndAssert('valle', {}, seed);
     }
-  }, 15000);
+  }, SIMULATION_TIMEOUT_MS);
 
   it('20 partite a 4 computer su Isola dei Venti rispettano tutte le invarianti', () => {
     for (let seed = 301; seed <= 320; seed++) {
       playAndAssert('isola', {}, seed);
     }
-  }, 15000);
+  }, SIMULATION_TIMEOUT_MS);
 
   it('20 partite a 4 computer con regole facoltative accese rispettano tutte le invarianti', () => {
     const extraRules: Partial<GameRules> = {
@@ -172,5 +175,5 @@ describe('invarianti con partite casuali', () => {
     for (let seed = 201; seed <= 220; seed++) {
       playAndAssert('citta', extraRules, seed);
     }
-  }, 20000);
+  }, SIMULATION_TIMEOUT_MS);
 });

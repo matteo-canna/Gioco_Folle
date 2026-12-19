@@ -1,5 +1,6 @@
 import { printCard } from './printCard';
-import { seal } from './mapTools';
+import { toolIcon } from './mapTools';
+import { operationStyle } from './operationStyle';
 // Soldi che si muovono, avvisi brevi e momenti forti dopo una mossa.
 // Le funzioni che guardano lo stato sono pure (si provano in tests/momenti.test.ts);
 // quelle in fondo mettono gli avvisi nella pagina.
@@ -75,13 +76,18 @@ let pumping: ReturnType<typeof setTimeout> | null = null;
 function noticeElement(m: Message): HTMLElement {
   const el = document.createElement('div');
   el.className = `notice ${noticeWeight(m)}`;
+  const { category, icon } = operationStyle(m);
+  el.dataset.operation = category;
+  const badge = document.createElement('span');
+  badge.className = 'operation-icon';
+  badge.setAttribute('aria-hidden', 'true');
+  badge.innerHTML = toolIcon(icon);
+  const content = document.createElement('span');
   if (m.k === 'log.draws') {
     el.classList.add('drawn-card');
-    el.innerHTML = printCard(String(m.p?.card ?? ''),text(m));
-  } else if (m.k === 'log.auctionWon' || m.k === 'log.buys') {
-    el.innerHTML = seal(m.k === 'log.auctionWon' ? 'auction' : 'house');
-    el.append(document.createTextNode(' ' + text(m)));
-  } else el.textContent = text(m);
+    content.innerHTML = printCard(String(m.p?.card ?? ''), text(m));
+  } else content.textContent = text(m);
+  el.append(badge, content);
   // le frasi del cronista hanno un aspetto loro
   if (String(m.k).startsWith('cron.')) el.classList.add('cronista');
   return el;
@@ -150,7 +156,10 @@ export function showMoment(m: Moment, color: string, pace = 1): void {
   el.style.setProperty('--c', color);
   const icon = document.createElement('span');
   icon.className = 'moment-icon';
-  icon.innerHTML = seal(m.msg.k === 'moment.bankrupt' ? 'mortgage' : m.msg.k === 'moment.hotel' ? 'hotel' : 'overview');
+  const style = operationStyle(m.msg);
+  el.dataset.operation = style.category;
+  icon.classList.add('operation-icon');
+  icon.innerHTML = toolIcon(style.icon);
   const p = document.createElement('p');
   p.textContent = text(m.msg);
   el.append(icon, p);

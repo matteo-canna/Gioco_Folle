@@ -43,7 +43,7 @@ export class LakeLens {
         soft+=tap;
         glow+=max(tap-vec3(.78),0.);
       }
-      c=mix(c,soft*.125,.045+blur*.72)*(1.-.027*occ);
+      c=mix(c,soft*.125,.045+blur*.72)*(1.-.035*occ);
       c+=glow*(.026+.07*night);
       // Attraversamento del raggio riflesso sul piano del lago.
       if(max(abs(p.x),abs(p.z))<4.5 && abs(p.y-.09)<.011 && c.b>c.r){
@@ -69,6 +69,9 @@ export class LakeLens {
       }
       c+=shafts*.027*(1.-night);
       float twilight=4.*night*(1.-night);
+      c+=shafts*vec3(.055,.027,.008)*twilight;
+      float horizon=smoothstep(8.,18.,length(p.xz))*(1.-smoothstep(3.,7.,p.y));
+      c=mix(c,mix(vec3(.82,.83,.94),vec3(.11,.15,.32),night),horizon*.22);
       if(max(abs(p.x),abs(p.z))<4.4 && abs(p.y-.09)<.013 && c.b>c.r){
         c+=twilight*vec3(.23,.092,.032)*smoothstep(.2,1.,sin(p.z*58.+clock+p.x*4.));
         c=mix(c,vec3(.68,.42,.49),.12*twilight);
@@ -79,12 +82,15 @@ export class LakeLens {
       #include <colorspace_fragment>
     }`
   }));
-  constructor(){this.scene.add(this.quad);}
+  constructor(readonly ultra=false){
+    this.target.samples=ultra?4:2;
+    this.scene.add(this.quad);
+  }
   render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,time:number,night:number,focus:number){
     renderer.getDrawingBufferSize(this.size);
     const {x,y}=this.size;
     if(!x||!y)return;
-    const scale=Math.min(1,2000/Math.max(x,y));
+    const scale=Math.min(1,(this.ultra?3200:2000)/Math.max(x,y));
     this.target.setSize(Math.round(x*scale),Math.round(y*scale));
     const u=this.uniforms;
     u.pixel.value.set(1/this.target.width,1/this.target.height);

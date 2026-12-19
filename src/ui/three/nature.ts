@@ -24,9 +24,14 @@ export function foliage(material: T.Material, clock: T.IUniform<number>, id: str
 
 // La mappa dei bassifondi contiene la distanza dalla riva. La luce riflessa dipende
 // dalla normale increspata e dalla direzione dello sguardo, senza un secondo render.
-export function waves(material: T.MeshStandardMaterial, clock: T.IUniform<number>) {
+export function waves(material: T.MeshStandardMaterial, clock: T.IUniform<number>,rain?:T.IUniform<number>) {
+  if(rain)material.customProgramCacheKey=()=>'lake-surface';
   material.onBeforeCompile = shader => {
     shader.uniforms.waterTime = clock;
+    if(rain){
+      shader.uniforms.shower=rain;
+      shader.fragmentShader='uniform float shower;\n'+shader.fragmentShader;
+    }
     shader.vertexShader = 'uniform float waterTime; varying vec2 lake;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       lake = position.xz;
@@ -47,6 +52,26 @@ export function waves(material: T.MeshStandardMaterial, clock: T.IUniform<number
       float foam = shore*smoothstep(-0.74,0.86,breaker*.58+ripple*.53+sin(lake.x*31.0)*0.32);
       float light = clamp(diffuseColor.g*1.75,0.18,1.0);
       outgoingLight += vec3(0.65,0.9,1.0)*light*(foam*0.9 + glitter*0.54 + fresnel*0.4);
+      ${rain?`
+      vec2 bed=lake*19.+.22*sin(lake.yx*12.);
+      float seed=fract(sin(dot(floor(bed),vec2(13.13,71.19)))*1345.);
+      vec2 pebble=fract(bed)-.5;
+      float stone=1.-smoothstep(.15,.38,length(pebble*vec2(1.,1.4)));
+      float reed=1.-smoothstep(.02,.09,abs(pebble.x+.12*sin(pebble.y*5.+waterTime)));
+      vec3 floorTint=mix(vec3(.48,.69,.58),vec3(.13,.56,.27),step(.71,seed));
+      outgoingLight*=mix(vec3(.57,1.05,.78),vec3(.82,1.09,1.09),shallows);
+      outgoingLight=mix(outgoingLight,floorTint*light,.44*shallows*mix(stone,reed,step(.71,seed)));
+      float caustic=sin(lake.x*41.+waterTime*1.7+2.7*sin(lake.y*11.+lake.x*7.-waterTime));
+      float flash=smoothstep(.35,1.,sin(dot(lake,vec2(5.,-7.))+waterTime*.9));
+      outgoingLight+=vec3(1.,.92,.68)*light*pow(max(0.,ripple),18.)*smoothstep(.68,1.,caustic)*flash;
+      if(shower>.5){
+        vec2 cell=lake*3.;
+        float id=fract(sin(dot(floor(cell),vec2(17.,31.)))*913.);
+        float age=fract(waterTime*1.7+id);
+        float radius=length(fract(cell)-.5);
+        float ring=1.-smoothstep(.008,.045,abs(radius-age*.46));
+        outgoingLight+=vec3(.37,.63,.79)*light*ring*(1.-age)*step(.38,id);
+      }`:''}
       #include <opaque_fragment>
     `);
   };

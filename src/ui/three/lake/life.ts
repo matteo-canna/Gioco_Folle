@@ -51,7 +51,7 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
     const x=p.x,z=p.z,y=terrain.heightAt(x,z)+.045;
     const part=(c:number,dx:number,dy:number,w:number,h:number,b:number)=>
       a.add(c,x+dx*Math.cos(yaw),y+dy,z-dx*Math.sin(yaw),w,h,b,yaw);
-    const bus=i===4,bike=i===2;
+    const bus=i===4,bike=i===2||i===6;
     if(i===3){
       part(0x9a592f,0,.03,.13,.06,.05);
       part(0xab6438,.065,.078,.055,.06,.054);
@@ -64,6 +64,13 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
       part(bike?red:ink,0,.104,length*.76,.066,bike?.044:.1);
       part(white,0,.144,bike?.056:length*.84,.025,bike?.056:.12);
       for(const sign of [-1,1])part(ink,sign*length*.34,0,.059,.059,bike?.025:.124);
+      if(bike){
+        part(i===6?red:green,0,.142,.061,.118,.053);
+        part(white,0,.224,.073,.064,.066);
+        part(ink,.055,.098,.013,.124,.021);
+        if(i===6)part(0x429ead,-.04,.061,.107,.079,.049);
+        else part(ink,.018*Math.sin(t*7),.051,.023,.067,.042);
+      }
       if(bus)for(let j=-1;j<=1;j++)part(white,j*.074,.106,.01,.067,.107);
     }
     const v=road.getPointAt(.48,point),h=terrain.heightAt(v.x,v.z);
@@ -78,12 +85,12 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
     o.add(leaf,v.x+q*.5,h+.13+(1-q)*.65,v.z+.26*Math.sin(t+i),.039,.012,.021,t);
     if(s<2)for(const sign of [-1,1])o.add(i%2?gold:red,v.x+sign*.032,h+.4+.08*Math.sin(t+i),v.z,.036,.009,.041,0,sign*Math.sin(t*12));
   }
-  for(const b of boats)if(b.visible)for(let j=0;j<7;j++){
-    const u=(j+t*3)%7/7;
+  for(const b of boats)if(b.visible && (b.userData.wakeSpeed??1)>.02)for(let j=0;j<10;j++){
+    const u=(j+t*4)%10/10;
     for(const sign of [-1,1]){
       const x=b.position.x-Math.cos(b.rotation.y)*u*.6+sign*Math.sin(b.rotation.y)*u*.21;
       const z=b.position.z+Math.sin(b.rotation.y)*u*.6+sign*Math.cos(b.rotation.y)*u*.21;
-      if(terrain.isWater(x,z))o.add(0xbdeff6,x,.102,z,.061,.009,.022*(1-u),b.rotation.y);
+      if(terrain.isWater(x,z))o.add(j%3?0xbdeff6:0xfffbe7,x,terrain.waterY(x,z)+.011,z,.061,.009,(.028+.009*Math.sin(t*4+j))*(1-u),b.rotation.y);
     }
   }
   // Il tratto centrale è libero dai moli.

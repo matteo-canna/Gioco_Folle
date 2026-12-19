@@ -13,6 +13,7 @@ import { isProtected, readText, safeRemove, safeWrite } from '../progression/saf
 // Le chiavi tengono il prefisso del vecchio nome ("sdrogopoli-"): cambiarle farebbe perdere
 // partite e preferenze già salvate.
 export const KEYS = {
+  lakeUltra:'sdrogopoli-lago-ultra',
   finish: 'sdrogopoli-cornice',
   rewards: 'sdrogopoli-ricompense',
   climate: 'sdrogopoli-meteo',

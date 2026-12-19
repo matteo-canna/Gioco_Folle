@@ -33,7 +33,7 @@ export class CameraRig {
     const tracking = travelling && p && !kind && !dice && !reduceMotion && !this.moved;
     const fly = shot?.lake && kind==='intro' ? 1-THREE.MathUtils.smoothstep(phase,0,1) : 0;
     const reveal = shot?.lake && kind==='victory' ? THREE.MathUtils.smoothstep(phase,.56,.98) : 0;
-    const sweep = kind === 'intro' ? -0.36 * (1 - phase)-1.12*fly : kind === 'victory' ? 0.44 * Math.sin(phase*Math.PI*2) : 0;
+    const sweep = kind === 'intro' ? -0.36 * (1 - phase)-1.12*fly : kind === 'victory' ? shot?.lake ? .94*Math.sin(phase*Math.PI*1.5) : 0.44 * Math.sin(phase*Math.PI*2) : 0;
     if (this.cinema && !reduceMotion && !this.moved) this.pan = (this.pan + dt * 0.075) % (2*Math.PI);
     const bearing = this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
     const elevation = this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : kind==='exit' ? .34+.48*phase : kind==='jail' ? .43 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;

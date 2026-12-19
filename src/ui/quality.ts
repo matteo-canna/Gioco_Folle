@@ -2,7 +2,7 @@
 // La scelta sta nelle impostazioni; "automatica" la decide il dispositivo e si abbassa da sola
 // se il gioco va a scatti. Qui tutto è puro, così si prova senza browser (tests/qualita.test.ts).
 
-export const QUALITIES = [{ id: 'auto' }, { id: 'bassa' }, { id: 'media' }, { id: 'alta' }] as const;
+export const QUALITIES = [{ id: 'auto' }, { id: 'bassa' }, { id: 'media' }, { id: 'alta' }, { id: 'ultra' }] as const;
 export type Quality = (typeof QUALITIES)[number]['id'];
 // la qualità vera, dopo aver sciolto "automatica"
 export type QualityLevel = 'bassa' | 'media' | 'alta';
@@ -54,7 +54,7 @@ export function deviceInfo(): DeviceInfo {
 }
 
 export function resolveQuality(choice: Quality, info: DeviceInfo): QualityLevel {
-  return choice === 'auto' ? autoQuality(info) : choice;
+  return choice === 'ultra' ? 'alta' : choice === 'auto' ? autoQuality(info) : choice;
 }
 
 // Guarda quanti fotogrammi al secondo escono: con "automatica", se restano pochi si scende di un gradino.

@@ -109,7 +109,7 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     scene.add(center);
   }
 
-  const geo = new RoundedBoxGeometry(TILE, id==='lago'?.142:.094, TILE, 2, id==='lago'?.046:.038);
+  const geo = new RoundedBoxGeometry(TILE, id==='lago'?.142:.094, TILE, id==='lago'?3:2, id==='lago'?.054:.038);
   geo.clearGroups();
   geo.addGroup(0, geo.attributes.position.count / 3, 0);
   geo.addGroup(geo.attributes.position.count / 3, geo.attributes.position.count / 6, 1);
@@ -121,6 +121,12 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     const top = new THREE.MeshStandardMaterial({
       map: tex, roughness: 0.57, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.08,
     });
+    if(id==='lago'){
+      top.bumpMap=tex;
+      top.bumpScale=.0018;
+      top.roughness=.46;
+      tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    }
     const tile = new THREE.Mesh(geo, [gold, top]);
     tile.position.copy(spaceCenter(i)).setY(id==='lago'?-.068:-.044);
     tile.receiveShadow = true;

@@ -752,6 +752,11 @@ async function startGame(choice: SetupChoice, keepTournament = false): Promise<v
   startingMatch=true;
   let loading:ReturnType<typeof import('./matchLoading').matchLoading>|undefined;
   try {
+    // La nuova partita deve essere recuperabile anche durante la presentazione.
+    if(!link){
+      session.start(state);
+      session.save();
+    }
     try {
       const {matchLoading}=await import('./matchLoading');
       loading=matchLoading(state,new Set(link?.seats.values()));
@@ -772,8 +777,6 @@ async function startGame(choice: SetupChoice, keepTournament = false): Promise<v
       link.room.setBoard(currentBoard(), ctx.board);
       link.room.startLocal(state, link.seats);
     } else {
-      session.start(state);
-      session.save();
       render();
     }
     if(loading){

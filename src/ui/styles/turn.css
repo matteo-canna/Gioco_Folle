@@ -47,3 +47,8 @@ html:is([data-motion=ridotto],[data-pace=istantanea]) .game > .card-slot .space-
 @media (prefers-reduced-motion: reduce) {
   .game > .card-slot .space-card { animation: none }
 }
+
+/* Un puntatore sul bordo non deve far spostare il comando sotto il dito. */
+.game :is(.hud, .action-bar) .actions button:not(:disabled):is(:hover, :active) {
+  transform: none;
+}

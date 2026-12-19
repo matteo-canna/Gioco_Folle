@@ -6,8 +6,11 @@ import {Lake,prosperity} from '../src/ui/three/lake/lake';
 import {shoreline} from '../src/ui/three/lake/shore';
 
 it('mantiene le quattro passeggiate e i moli fuori dal telaio del Lago',()=>{
-  const {mesh,walks,lamps}=shoreline(13);
+  const {mesh,walks,lamps,cafes,piers}=shoreline(13);
   expect(walks).toHaveLength(4);
+  expect(cafes).toHaveLength(8);
+  expect(piers).toHaveLength(4);
+  expect(new Set(mesh.geometry.getAttribute('finish').array).size).toBe(5);
   expect(lamps.length).toBeGreaterThan(4);
   const p=mesh.geometry.getAttribute('position');
   let edge=Infinity;

@@ -131,10 +131,19 @@ export class Board3D {
   // vero quando "automatica" ha abbassato la qualità da sola (per dirlo nelle impostazioni)
   lowered = false;
   onQualityChange: ((level: QualityLevel, lowered: boolean) => void) | null = null;
+  celebrateLake(){
+    if(!this.lake || this.winner===null || this.reduceMotion || !Number.isFinite(this.speed))return;
+    this.lake.skip();
+    this.lake.celebrate();
+    this.frameShot('victory',this.tokens[this.winner]?.mesh??null,6);
+    this.wake();
+  }
   get quality(): Quality {
     return this.qualityChoice;
   }
   set quality(q: Quality) {
+    if(q==='ultra' && !this.lake)q='auto';
+    if(this.lake)this.lake.ultra=q==='ultra';
     this.qualityChoice = q;
     this.lowered = false;
     this.level = resolveQuality(q, deviceInfo());
@@ -412,6 +421,13 @@ export class Board3D {
         this.focusPlayer = p.id;
       }
     });
+    if(this.lake && prev && prev!==state && !this.reduceMotion && Number.isFinite(this.speed)){
+      const deal=state.players.find(p=>p.money-(prev.players[p.id]?.money??p.money)>=500);
+      if(deal)for(const [id,view] of this.tokens.entries()){
+        if(id!==deal.id && !view.wasBankrupt && !view.pendingReaction && !view.inJail)
+          view.pendingReaction='surprise';
+      }
+    }
     if (!this.tokens.some((t) => t.queue.length)) this.focusPlayer = state.current;
     this.currentPlayer = state.phase === 'gameOver' && state.winner !== null ? state.winner : state.current;
     if (state.phase === 'gameOver') this.focusPlayer = this.currentPlayer;
@@ -423,7 +439,7 @@ export class Board3D {
       winPos.y += 0.65;
       if(this.lake && this.tokens[this.winner])this.tokens[this.winner].character.celebration='winner';
       this.fx.burstVictory(winPos);
-      this.frameShot('victory',this.tokens[this.winner]?.mesh ?? null,4.2);
+      this.frameShot('victory',this.tokens[this.winner]?.mesh ?? null,this.lake?6:4.2);
     } else if (this.winner === null) {
       this.celebratedWinner = null;
     }
@@ -617,7 +633,7 @@ export class Board3D {
       const pulse = still ? 1 : 0.8 + 0.2 * Math.sin(this.clock.elapsedTime*5 - ahead*0.68);
       const decision = this.lastState?.phase === 'buy' || this.lastState?.phase === 'cardChoice';
       const trail = !still && this.lastStep === i && this.stepUntil > this.clock.elapsedTime;
-      const opacity = (decision && !next && i === active) || focus || auction || trail ? 1 : ahead > 0 ? 0.87*pulse : district ? pulse : i === active ? (still ? 1 : 0.87 + 0.13 * Math.sin(this.clock.elapsedTime * 4)) : 0;
+      const opacity = (decision && !next && i === active) || focus || auction || trail ? 1 : ahead > 0 ? (this.lake ? .94/(1+.24*ahead) : .87)*pulse : district ? pulse : i === active ? (still ? 1 : 0.87 + 0.13 * Math.sin(this.clock.elapsedTime * 4)) : 0;
       mat.opacity += (opacity - mat.opacity) * k;
       mat.color.setHex(trail && this.arrived ? 0xfff0ae : trail ? 0xffd57a : focus ? 0x42f7ef : auction ? 0xb389ff : ahead >= 0 ? 0xffc421 : district && eventColor ? eventColor : 0xffc421);
       edge.visible = mat.opacity > 0.01;
@@ -629,7 +645,7 @@ export class Board3D {
   // ---------- qualità grafica ----------
 
   private applyQuality(): void {
-    const q = QUALITY_SETTINGS[this.level];
+    const q = this.lake?.ultra ? {...QUALITY_SETTINGS.alta,shadowMap:Math.min(4096,this.renderer.capabilities.maxTextureSize)} : QUALITY_SETTINGS[this.level];
     this.renderer.setPixelRatio(this.lowResolution ? .65 : Math.min(window.devicePixelRatio, q.pixelRatio));
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
@@ -681,6 +697,10 @@ export class Board3D {
     this.scene.environmentIntensity = 0.36 - 0.27 * k.night;
     this.city.setNight(k.night, k.sunAngle);
     this.weather.update(dt, this.round, this.reduceMotion, this.level === 'bassa', this.skyColor, this.fog, this.sun, k.night);
+    if(this.lake){
+      this.fog.density+=.004+.005*dusk;
+      this.fog.color.lerp(this.bounce,.16*dusk);
+    }
   }
 
   // ---------- ciclo di animazione ----------
@@ -720,6 +740,13 @@ export class Board3D {
         t.hideAt = 0;
       }
       const hop = t.queue[0];
+      if(this.lake){
+        t.character.anticipate=diceRolling && !!hop && !still;
+        const die=this.dice.diceObjects[0].position;
+        const dx=die.x-t.mesh.position.x,dz=die.z-t.mesh.position.z;
+        const side=dx*Math.cos(t.mesh.rotation.y)-dz*Math.sin(t.mesh.rotation.y);
+        t.character.diceGaze=diceRolling && !still ? Math.tanh(side*1.6) : undefined;
+      }
       if (!hop || diceRolling) {
         if (hop) moving = true;
         // fermo: guarda verso l'esterno; il vincitore esulta, in Caserma si siede
@@ -801,7 +828,7 @@ export class Board3D {
     this.coast.update(this.reduceMotion ? 0 : dt, this.night);
     this.updateEdges(dt, still);
     // con "automatica", se il gioco va a scatti si scende di un gradino (una volta sola)
-    if (this.qualityChoice === 'auto' && moving) {
+    if (this.qualityChoice === 'auto' && (moving || (!!this.lake && !still && !document.hidden && elapsed<.25))) {
       const lower = this.watch.tick(dt, this.level);
       if (lower) {
         this.level = lower;
@@ -818,6 +845,10 @@ export class Board3D {
     const drawing = this.city.updateDraws(this.lake?playDt*.8:playDt, still);
     this.city.setStreetDetail(this.level!=='bassa' && this.rig.zoom<1.38);
     this.city.update(dt, still);
+    if(this.lake){
+      this.lake.near=this.camera.position.length()<14 || this.lake.ultra;
+      this.city.lakeRain.value=weatherFor('lago',this.round,this.weather.mode)==='rain' && !still && this.level!=='bassa'?1:0;
+    }
     this.lake?.step(dt,playDt*(this.lastState?.players[this.focusPlayer]?.isBot?1.45:1),still,this.night,this.level,this.tokens,this.lastState,weatherFor('lago',this.round,this.weather.mode)==='rain',moving,this.city,this.skyPhase,diceRolling?this.dice.diceObjects:[]);
     this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();

@@ -2018,6 +2018,7 @@ app.addEventListener('click', (e) => {
       return render();
     case 'finalHide':
       finalHidden = state;
+      board3d?.celebrateLake();
       return render();
     case 'finalShow':
       finalHidden = null;

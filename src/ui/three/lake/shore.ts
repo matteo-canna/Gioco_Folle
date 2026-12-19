@@ -8,6 +8,7 @@ export function shoreline(span:number) {
   const post=new T.CylinderGeometry(1,1,1,8).toNonIndexed();
   const pieces:T.BufferGeometry[]=[];
   const frame=new T.Matrix4(), matrix=new T.Matrix4(), color=new T.Color();
+  const cafes:T.Vector3[]=[],piers:T.Vector3[]=[];
   const lamps:T.Vector3[]=[], walks:T.Vector3[][]=[];
   function part(geo:T.BufferGeometry,hex:number,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0){
     matrix.makeRotationFromEuler(new T.Euler(rx,ry,0)).scale(new T.Vector3(w,h,d)).setPosition(x,y,z).premultiply(frame);
@@ -17,6 +18,10 @@ export function shoreline(span:number) {
     color.setHex(hex);
     for(let i=0;i<rgb.count;i++)rgb.setXYZ(i,color.r,color.g,color.b);
     g.setAttribute('color',rgb);
+    // Una sola geometria, con finitura per vertice (legno, vetro, metallo, tetto e pietra).
+    const kind=[0x9a5633,0xd78e50,0x573828,0x603620].includes(hex)?1:
+      hex===0x29484d||hex===0x31c8cf?2:hex===0x284344?3:hex===0xab4025?4:0;
+    g.setAttribute('finish',new T.BufferAttribute(new Float32Array(rgb.count).fill(kind),1));
     pieces.push(g);
   }
   for(let i=0;i<4;i++){
@@ -44,6 +49,7 @@ export function shoreline(span:number) {
         lamps.push(point(x,.85,-.8));
       }
     }
+    piers.push(point(1.22,.21,-1.69));
     walks.push([point(-3,.32,-.53),point(3,.32,-.53)]);
     // Villa a persiane, doppia falda, terrazza e pergolato.
     const villa=i%2 ? 1.65 : -1.32;
@@ -64,6 +70,7 @@ export function shoreline(span:number) {
     part(box,stone,cafe,.48,.71,1.7,.12,.84);
     part(box,0x31c8cf,cafe,.546,.71,1.54,.02,.69);
     for(const x of [cafe-.57,cafe+.36]){
+      cafes.push(point(x,.48,-.13));
       part(post,0x603620,x,.59,-.13,.019,.55,.019);
       part(post,stone,x,.48,-.13,.15,.035,.15);
       part(canopy,accent,x,.83,-.13,.39,.2,.39);
@@ -88,5 +95,25 @@ export function shoreline(span:number) {
   for(const g of [...pieces,box,rock,post,canopy])g.dispose();
   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.78}));
   mesh.receiveShadow=true;
-  return {mesh,lamps,walks};
+  mesh.material.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float finish; varying float surface; varying vec3 localPos;\n'+
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n surface=finish; localPos=position;');
+    shader.fragmentShader='varying float surface; varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
+      #include <metalnessmap_fragment>
+      if(surface<.5){
+        diffuseColor.rgb*=.965+.035*sin(dot(localPos,vec3(73.,101.,82.)));
+      }else if(surface<1.5){
+        roughnessFactor=.63;
+        diffuseColor.rgb*=.91+.09*sin(localPos.z*115.+3.*sin(localPos.x*12.));
+      }else if(surface<2.5){
+        roughnessFactor=.16;
+        diffuseColor.rgb+=vec3(.04,.08,.09);
+      }else if(surface<3.5){
+        metalnessFactor=.64;
+        roughnessFactor=.29;
+      }else{
+        diffuseColor.rgb*=.83+.17*smoothstep(.03,.16,fract(localPos.y*23.));
+      }`);
+  };
+  return {mesh,lamps,walks,cafes,piers};
 }

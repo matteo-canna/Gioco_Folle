@@ -3,6 +3,7 @@ import { toolIcon } from './mapTools';
 // e si applicano subito, sia nella schermata iniziale sia in partita.
 import { KEYS, readPref, writePref } from './prefs';
 import { loadLang, detectLang, getLang, LANGS, setLang, t, type Lang, type MsgKey } from '../i18n';
+import { currentBoard } from '../data';
 import { QUALITIES, type Quality } from './quality';
 import { DESKTOP } from './platform';
 import { BACKGROUNDS, DEFAULT_BACKGROUND, type BackgroundId } from './setupBackground';
@@ -71,11 +72,15 @@ export function parseSettings(raw: string | null): Settings {
 }
 
 export function loadSettings(): Settings {
-  return parseSettings(readPref(KEYS.settings));
+  const settings=parseSettings(readPref(KEYS.settings));
+  if(currentBoard()==='lago' && readPref(KEYS.lakeUltra)==='1')settings.quality='ultra';
+  return settings;
 }
 
 export function saveSettings(s: Settings): void {
-  writePref(KEYS.settings, JSON.stringify(s));
+  if(currentBoard()==='lago')writePref(KEYS.lakeUltra,s.quality==='ultra'?'1':'0');
+  const quality=s.quality==='ultra'?parseSettings(readPref(KEYS.settings)).quality:s.quality;
+  writePref(KEYS.settings, JSON.stringify({...s,quality}));
 }
 
 export function resolveLang(choice: LangChoice, languages: readonly string[] = navigator.languages ?? [navigator.language]): Lang {
@@ -134,8 +139,8 @@ function dialogHtml(s: Settings): string {
       <fieldset><legend>${t('settings.background')}</legend>${radios('background', BACKGROUNDS.map((b) => ({ id: b, label: t(`settings.background.${b}` as MsgKey) })), s.background)}</fieldset>
       <fieldset><legend>${t('settings.quality')}</legend>${radios(
         'quality',
-        QUALITIES.map((q) => ({ id: q.id, label: t(`settings.quality.${q.id}` as MsgKey) })),
-        s.quality,
+        QUALITIES.filter(q=>q.id!=='ultra'||currentBoard()==='lago').map((q) => ({ id: q.id, label: q.id==='ultra'?'Ultra':t(`settings.quality.${q.id}` as MsgKey) })),
+        s.quality==='ultra' && currentBoard()!=='lago'?'auto':s.quality,
       )}
         <p class="hint" data-quality-hint>${t('settings.qualityHint')}</p></fieldset>
       <fieldset><legend>${t('settings.volumes')}</legend>

@@ -605,6 +605,7 @@ export class City {
   readonly seasonTint={value:new THREE.Color()};
   private groundMat?: THREE.MeshStandardMaterial;
   private wakes: THREE.Mesh[] = [];
+  readonly lakeRain={value:0};
   private waterMat: THREE.MeshStandardMaterial;
   readonly signGroup = new THREE.Group();
   private signSparks: THREE.Mesh[] = [];
@@ -815,7 +816,7 @@ export class City {
             '#include <opaque_fragment>', `
               vec2 v=lakeGround+lakeWind*vec2(.12,.06);
               float cloud=sin(v.x+.6*sin(v.y))+cos(v.y*1.35)+.3*cos(2.4*v.x-v.y);
-              outgoingLight*=seasonTint; outgoingLight*=1.-.14*smoothstep(.35,1.8,cloud);
+              outgoingLight*=seasonTint; outgoingLight*=1.-.18*smoothstep(.35,1.8,cloud+.21*sin(v.y*3.+lakeWind*.19));
               #include <opaque_fragment>
             `);
         };
@@ -825,7 +826,7 @@ export class City {
       wm.normalMap = waterNormals();
       wm.normalScale.set(0.29, 0.29);
       wm.map = shoals(t);
-      waves(wm, this.breeze);
+      waves(wm, this.breeze,boardId==='lago'?this.lakeRain:undefined);
       wm.roughness = 0.305;
       wm.metalness = 0.05;
       wm.opacity = boardId === 'alpi' ? 0.72 : 0.71;
@@ -2813,6 +2814,10 @@ export class City {
           b.position.set(p.x, wy - 0.012 + Math.sin(this.time * 2.4 + i) * 0.006, p.z);
           b.rotation.y = -Math.atan2(tg.z, tg.x);
           b.rotation.z = Math.sin(this.time * 2.1 + i) * 0.05 * (service?.speed ?? 1);
+          if(this.boardId==='lago'){
+            b.rotation.x=.046*Math.sin(this.time*1.68+i*2.7);
+            b.userData.wakeSpeed=service?.speed??1;
+          }
           if(this.boardId==='venti') b.children[2].rotation.y=.24*Math.sin(this.breeze.value+i);
           return;
         }

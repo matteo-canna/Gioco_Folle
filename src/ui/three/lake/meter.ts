@@ -1,3 +1,4 @@
+import {readPower,type Power} from './timing';
 import type {WebGLRenderer} from 'three';
 
 export function stats(ms:number[]){
@@ -6,6 +7,17 @@ export function stats(ms:number[]){
   return {frames:ms.length,seconds:total/1000,fps:total?ms.length*1000/total:0,
     meanMs:total/(ms.length||1),p95:sorted[Math.ceil(ms.length*.95)-1]??0,
     over50:ms.filter(v=>v>50).length};
+}
+
+export function drift(ms:number[]){
+  if(ms.reduce((a,b)=>a+b,0)<120000)return null;
+  function minute(i:number,step:number){
+    let t=0,n=0;
+    while(t<60000){t+=ms[i];i+=step;n++;}
+    return n*1000/t;
+  }
+  const first=minute(0,1),last=minute(ms.length-1,-1);
+  return {first,last,dropPercent:100*(first-last)/first};
 }
 
 export class LakeMeter {
@@ -28,6 +40,14 @@ export class LakeMeter {
   private run=document.createElement('button');
   private report={};
   private complete=false;
+  private duration=60;
+  private long=document.createElement('button');
+  private history:object[]=[];
+  private power:Power|null=null;
+  private nextProbe=0;
+  private generation=0;
+  private elapsed=0;
+  private slice=0;
   running=false;
   constructor(private renderer:WebGLRenderer,private wake:()=>void){
     this.gl=renderer.getContext() as WebGL2RenderingContext;
@@ -38,32 +58,41 @@ export class LakeMeter {
     this.output.style.cssText='font:12px/1.45 monospace;margin:4px 0;color:white';
     const save=document.createElement('button'),close=document.createElement('button');
     this.run.textContent='Test 60 s';
-    this.run.onclick=()=>{
-      if(this.running){this.running=false;this.run.textContent='Test 60 s';return;}
-      this.reset();this.running=true;this.run.textContent='Stop';this.wake();
+    this.long.textContent='15 min';
+    const start=(duration:number)=>{
+      if(this.running){this.finish();return;}
+      this.reset();this.duration=duration;
+      this.running=true;this.run.textContent='Stop';this.long.hidden=true;this.wake();
     };
+    this.run.onclick=()=>start(60);
+    this.long.onclick=()=>start(900);
     save.textContent='JSON';
     save.onclick=()=>{
       const link=document.createElement('a');
       link.download='lago-fps.json';
-      link.href=URL.createObjectURL(new Blob([JSON.stringify({...this.report,...stats(this.samples),intervalsMs:this.samples})],{type:'application/json'}));
+      link.href=URL.createObjectURL(new Blob([JSON.stringify({duration:this.duration,drift:drift(this.samples),softwareRenderer:/swiftshader|llvmpipe|software renderer|softpipe/i.test(this.device),history:this.history,...this.report,...stats(this.samples),intervalsMs:this.samples})],{type:'application/json'}));
       link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
     };
     close.textContent='×';close.setAttribute('aria-label','Chiudi');
     close.onclick=()=>this.hide();
-    this.panel.append(this.graph,this.output,this.run,save,close);
+    this.panel.append(this.graph,this.output,this.run,this.long,save,close);
     document.body.append(this.panel);
     document.addEventListener('toggle',this.settings,true);
     document.addEventListener('visibilitychange',this.visibility);
   }
+  private finish(){
+    this.complete=true;this.running=false;this.long.hidden=false;
+    this.run.textContent='↻ 60 s';
+  }
   private reset(){
+    this.generation++;this.elapsed=this.slice=this.nextProbe=0;this.history=[];this.power=null;
     this.maxPressure=0;this.minPixels=Infinity;
     this.complete=false;this.samples.length=0;this.previous=this.refresh=this.start=0;
     this.cpu=0;this.gpu=null;this.report={};
   }
   private visibility=()=>{if(document.hidden)this.hide();};
   private hide(){
-    this.running=false;this.panel.hidden=true;this.run.textContent='Test 60 s';
+    this.generation++;this.long.hidden=false;this.running=false;this.panel.hidden=true;this.run.textContent='Test 60 s';
     if(this.pending)this.gl.deleteQuery(this.pending);
     this.pending=undefined;
   }
@@ -103,22 +132,38 @@ export class LakeMeter {
     if(this.measuring){this.gl.endQuery(this.timer!.TIME_ELAPSED_EXT);this.measuring=false;}
     const now=this.start;this.start=0;
     this.cpu=performance.now()-now;
-    if(this.previous)this.samples.push(now-this.previous);
+    if(this.previous){
+      this.samples.push(now-this.previous);
+      this.elapsed+=now-this.previous;
+    }
     this.previous=now;
     const {width,height}=this.renderer.domElement;
     this.maxPressure=Math.max(this.maxPressure,pressure);
     this.minPixels=Math.min(this.minPixels,width*height);
-    if(now<this.refresh)return;
-    this.refresh=now+300;
+    const done=this.running && this.elapsed>=this.duration*1000;
+    if(!done && now<this.refresh)return;
+    this.refresh=now+400;
     if(!this.running && this.samples.length>600)this.samples.splice(0,this.samples.length-600);
-    const s=stats(this.samples);
-    if(this.running && s.seconds>=60){this.complete=true;this.running=false;this.run.textContent='↻ 60 s';}
+    // Finestra mobile durante la prova, riepilogo completo una sola volta.
+    const s=stats(done?this.samples:this.samples.slice(-300));
+    if(done)this.finish();
+    if(now>=this.nextProbe){
+      const epoch=this.generation;
+      this.nextProbe=now+3000;
+      void readPower().then(p=>{if(epoch===this.generation)this.power=p;});
+    }
     const {render,memory}=this.renderer.info;
-    this.report={maxPressure:this.maxPressure,minPixels:this.minPixels,device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
+    if((this.running||done) && (done || this.elapsed>=this.history.length*5000)){
+      this.history.push({at:this.elapsed/1000,...stats(this.samples.slice(this.slice)),width,height,quality,pressure,
+        cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,power:this.power});
+      this.slice=this.samples.length;
+    }
+    this.report={power:this.power,maxPressure:this.maxPressure,minPixels:this.minPixels,device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
     this.output.textContent=[
-      s.fps.toFixed(1)+' FPS · '+s.meanMs.toFixed(1)+' ms · '+s.seconds.toFixed(1)+' s',
+      s.fps.toFixed(1)+' FPS · '+s.meanMs.toFixed(1)+' ms · '+(this.elapsed/1000).toFixed(1)+' s',
       'P95 '+s.p95.toFixed(1)+' ms · >50 ms × '+s.over50,
       'CPU '+this.cpu.toFixed(1)+' ms · GPU '+(this.gpu?.toFixed(1)??'—')+' ms',
+      ...(this.power?['Mac · '+(this.power.thermal??'—')+' · CPU '+(this.power.speed??'—')+'% · sched. '+(this.power.scheduler??'—')+'%']:[]),
       render.calls+' draw · '+render.triangles+' △',
       width+'×'+height+' · '+quality+' · L'+pressure+(this.maxPressure>pressure?' (max '+this.maxPressure+')':'')
     ].join('\n');

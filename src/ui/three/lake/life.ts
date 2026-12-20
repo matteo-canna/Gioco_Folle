@@ -9,6 +9,9 @@ export const season=(round:number)=>Math.floor(Math.max(0,round-1)/4)%4;
 export const festival=(round:number)=>round%6===5;
 export const lightning=(t:number)=>Math.max(0,1-Math.abs(t%13-4)*4);
 const roads=streets('lago').slice(0,8);
+// Campionamento ad arco costante, condiviso fra le partite.
+const steps=512;
+const paths=roads.map(road=>road.getSpacedPoints(steps));
 const occupied=roads.map(()=>new T.Vector3());
 const stops=new WeakMap<Terrain,ReturnType<typeof roadside>>();
 function roadside(terrain:Terrain){
@@ -24,7 +27,8 @@ function roadside(terrain:Terrain){
 }
 const hills=Array.from({length:42},(_,i)=>{
   const angle=i*2.4,r=i%2?14:19;
-  return {angle,x:Math.cos(angle)*r,z:Math.sin(angle)*r,h:1.6+1.4*Math.sin(i*37)+(i%2?0:1.6)};
+  const x=Math.cos(angle)*r,z=Math.sin(angle)*r;
+  return {angle,x,z,bounds:new T.Sphere(new T.Vector3(x,0,z),6),h:1.6+1.4*Math.sin(i*37)+(i%2?0:1.6)};
 });
 function conflict(p:T.Vector3,count:number){
   for(let i=0;i<count;i++)if(occupied[i].distanceToSquared(p)<.12)return true;
@@ -32,20 +36,33 @@ function conflict(p:T.Vector3,count:number){
 }
 const point=new T.Vector3(),dir=new T.Vector3();
 const palette=[0xff99b2,0x77ae42,0xd46629,0xe5faff];
+type Prefix=ReturnType<Parts['prefix']>;
+const horizon=new WeakMap<Parts,{key:number,a:Prefix,l:Prefix,o:Prefix}>();
+export function invalidateHills(a:Parts){horizon.delete(a);}
 export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:number,rain:boolean,
-  still:boolean,terrain:Terrain,boats:T.Object3D[],phase:number){
+  still:boolean,terrain:Terrain,boats:T.Object3D[],phase:number,frustum?:T.Frustum){
   const s=season(round),leaf=palette[s],wind=Math.sin(t*1.7);
   const dawn=Math.max(0,1-Math.abs(phase-3)),sunset=Math.max(0,1-Math.abs(phase-1));
   // Fondale a due distanze e piccoli borghi in quota.
-  for(let i=0;i<42;i++){
-    const {angle,x,z,h}=hills[i];
-    o.add(i%2?0x489581:0x7584a3,x,-1,z,3,h,3,angle);
-    if(s===3||h>4)o.add(0xe5effc,x,h*.68-1,z,1.58,h*.36,1.58,angle);
-    if(i%2 && h>1){
-      a.add(white,x,h-.97,z,.42,.45,.4);
-      a.add(red,x,h-.71,z,.5,.1,.49);
+  // I primi slot dei tre buffer rimangono sulla GPU finché il fondale è invariato.
+  let mask=0;
+  for(let i=0;i<hills.length;i++)if(!frustum||frustum.intersectsSphere(hills[i].bounds))mask+=2**i;
+  const key=mask*8+s+(night>.6?4:0),saved=horizon.get(a);
+  if(saved?.key===key){
+    a.reuse(saved.a);l.reuse(saved.l);o.reuse(saved.o);
+  }else{
+    for(let i=0;i<42;i++){
+      if(Math.floor(mask/2**i)%2===0)continue;
+      const {angle,x,z,h}=hills[i];
+      o.add(i%2?0x489581:0x7584a3,x,-1,z,3,h,3,angle);
+      if(s===3||h>4)o.add(0xe5effc,x,h*.68-1,z,1.58,h*.36,1.58,angle);
+      if(i%2 && h>1){
+        a.add(white,x,h-.97,z,.42,.45,.4);
+        a.add(red,x,h-.71,z,.5,.1,.49);
+      }
+      if(night>.6)l.add(white,x*.77,3+Math.sin(i*3.1),z*.77,.028,.028,.028);
     }
-    if(night>.6)l.add(white,x*.77,3+Math.sin(i*3.1),z*.77,.028,.028,.028);
+    horizon.set(a,{key,a:a.prefix(),l:l.prefix(),o:o.prefix()});
   }
   if(night>.55){
     l.add(0xfff0ce,-4,3.8,-10,.65,.65,.65);
@@ -62,7 +79,9 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
     // Le fermate centrali sui due sensi di marcia sono sfalsate.
     const leg=u<.5?u*2:2-2*u;
     const k=leg<.43?leg/.86:leg<.57?.5:1-(1-leg)/.86;
-    const p=road.getPointAt(k,point),d=road.getTangentAt(k,dir);
+    const path=paths[i],f=k*steps,j=Math.min(steps-1,Math.floor(f));
+    const p=point.lerpVectors(path[j],path[j+1],f-j);
+    const d=dir.subVectors(path[Math.min(steps,j+2)],path[Math.max(0,j-1)]);
     const yaw=Math.atan2(-d.z,d.x)+(u>.5?Math.PI:0);
     if(terrain.isWater(p.x,p.z))continue;
     // Precedenza al mezzo già sulla giunzione. Il secondo resta sul suo ramo.

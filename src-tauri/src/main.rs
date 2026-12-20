@@ -5,11 +5,27 @@
 
 mod update;
 
+#[tauri::command]
+fn lake_power() -> [i32; 3] {
+    #[cfg(target_os = "macos")]
+    {
+        extern "C" {
+            fn lake_thermal(speed: *mut i32, scheduler: *mut i32) -> i32;
+        }
+        let (mut speed, mut scheduler) = (-1, -1);
+        // Il bridge scrive solo nei due interi locali e non trattiene i puntatori.
+        let state = unsafe { lake_thermal(&mut speed, &mut scheduler) };
+        [state, speed, scheduler]
+    }
+    #[cfg(not(target_os = "macos"))]
+    { [-1; 3] }
+}
+
 fn main() {
     tauri::Builder::default()
         // apre i link esterni (segnalazioni, crediti) nel browser di sistema
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![update::check_update, update::install_update])
+        .invoke_handler(tauri::generate_handler![lake_power, update::check_update, update::install_update])
         .run(tauri::generate_context!())
         .expect("errore all'avvio di Gioco Folle!");
 }

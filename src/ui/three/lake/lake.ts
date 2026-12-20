@@ -83,10 +83,10 @@ export class Lake {
   private bank=shoreline(boardSide()+2.04);
   private bands=batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.36,metalness:.16}),64);
   private fixtures=batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.6}),1900);
-  private actors=batch(new T.BoxGeometry(),new T.MeshLambertMaterial(),900);
-  private lights=batch(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({toneMapped:false}),580);
+  private actors=batch(new T.BoxGeometry(),new T.MeshLambertMaterial(),1080);
+  private lights=batch(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({toneMapped:false}),760);
   private coins=batch(new T.CylinderGeometry(.5,.5,1,16),new T.MeshStandardMaterial({metalness:.4,roughness:.27,emissive:0x633100}),32);
-  private orbs=batch(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),420);
+  private orbs=batch(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),540);
   private sets=[this.bands,this.orbs,this.fixtures,this.actors,this.lights,this.coins];
   private lens?:LakeLens;
   private activity=0;
@@ -95,7 +95,9 @@ export class Lake {
   private cues:Cue[]=[];
   private depress=new Map<number,number>();
 
-  private world=realm(boardSide());
+  private secondsSky={value:0};
+  private darkness={value:0};
+  private world=realm(boardSide(),this.secondsSky,this.darkness);
   private group=new T.Group();
   private insects=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xffef91,toneMapped:false}),44);
   private cycle={value:new T.Vector2()};
@@ -317,6 +319,7 @@ export class Lake {
     else {this.time+=dt;this.clock+=playDt; if(moving) for(const cue of this.cues)cue.at+=playDt;}
     if(this.previousRain&&!raining&&!still)this.rainbowUntil=this.time+10;
     this.previousRain=raining;
+    this.secondsSky.value=this.time;this.darkness.value=night;
     const a=this.actors,l=this.lights,k=this.coins,time=this.time;
     a.mesh.count=l.mesh.count=k.mesh.count=this.orbs.mesh.count=0;
     if(!low && city?.ground){
@@ -336,6 +339,10 @@ export class Lake {
           for(let j=0;j<28;j++){
             const t=j*2.4,r=(1-Math.exp(-u*2.6))*(1.15+.28*Math.sin(j));
             const size=.048*(1-u/1.6);
+            if(u>.1)for(let k=1;k<=2;k++){
+              const v=u-.04*k,d=(1-Math.exp(-v*2.6))*(1.15+.28*Math.sin(j));
+              l.add(0xffbd83,-7+side*3+d*Math.cos(t),2.1+d*Math.sin(t)-v*v*.44,-7-side*3+d*Math.sin(j),size*.55,size*.55,size*.55);
+            }
             l.add(side>0?0xffcd6c:0xff9fef,-7+side*3+r*Math.cos(t),2.1+r*Math.sin(t)-u*u*.44,-7-side*3+r*Math.sin(j),size,size,size);
           }
         }
@@ -346,7 +353,34 @@ export class Lake {
         a.add(j?0x32475b:0xab302a,x,1.08,z,.40,.19,.19,angle);
         a.add(0xe4dbcd,x,1.19,z,.405,.045,.205,angle);
         a.add(0xffcb71,x,1.105,z,.31,.053,.198,angle);
+        for(const sign of [-1,1]){
+          const d=angle+sign*.032;
+          a.add(ink,3.54*Math.sin(d),1.007,3.54*Math.cos(d),.079,.079,.218,d,-time*30);
+          a.add(0xffdf8d,3.54*Math.sin(d),1.11,3.54*Math.cos(d),.055,.052,.205,d);
+        }
+        if(!j)a.add(ink,x+.12*Math.cos(angle),1.26,z-.12*Math.sin(angle),.065,.16,.065,angle);
         if(!j)l.add(0xffefb9,x+.20*Math.cos(angle),1.09,z-.20*Math.sin(angle),.042,.042,.042);
+      }
+      // Salto d'acqua nella gola, con spruzzi e schiuma alla foce.
+      for(let j=0;j<16;j++){
+        const f=(time*1.35+j*.277)%1;
+        const z=-1.52+.19*Math.sin(j*4);
+        this.orbs.add(j%3?0x65bddd:0xe1ffff,2.25-.82*f,1.05-.91*f*f,z,.096,.155,.052,0,.4+f);
+        this.orbs.add(0xbbfaff,1.42-.26*f,.14+.095*Math.sin(f*Math.PI),z,.072,.054,.072);
+      }
+      for(let i=0;i<9;i++){
+        const f=(time*.64+i/9)%1;
+        l.add(0xff9827,.8+.48*f,1.33-f*1.04,2.82+.19*f,.036,.067,.036);
+        const t=time*.43+i*.14;
+        const x=6*Math.sin(t),z=-6*Math.cos(t);
+        for(const k of [-1,1])a.add(i===0?0xc585ff:0x302943,x+.083*k,3.8+.28*Math.sin(i)+.08*Math.sin(6*time+i),z,.19,.026,.068,t,k*.63*Math.sin(6*time+i));
+      }
+      const flight=time*.085;
+      this.orbs.add(0xb64335,8*Math.cos(flight),3.4,-8*Math.sin(flight),.84,.32,.32,flight);
+      a.add(0x653227,8*Math.cos(flight),3.05,-8*Math.sin(flight),.55,.14,.23,flight);
+      for(let i=0;i<11;i++){
+        const u=(time*.6+i*.32)%1;
+        l.add(0x9bfdff,-1.64+.29*Math.sin(i*2.4)*Math.sqrt(i),.6+u*.85,-1.42+.29*Math.cos(i*2.4)*Math.sqrt(i),.026,.041,.026);
       }
       if(this.near)this.promenade(time);
       if(s.phase==='gameOver')for(const vessel of city.vessels)if(vessel.visible){

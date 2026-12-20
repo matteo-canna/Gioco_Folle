@@ -558,7 +558,10 @@ export function mergeStatic(root: THREE.Object3D, moving = new Set<THREE.Object3
     const mesh = new THREE.Mesh(merged, b.mat);
     mesh.castShadow = b.cast;
     mesh.receiveShadow = true;
-    if(lake){mesh.updateMatrix();mesh.matrixAutoUpdate=false;}
+    if(lake){
+      mesh.updateMatrix();mesh.matrixAutoUpdate=false;
+      mesh.userData.fixedLake=!b.mat.transparent && !keep.has(b.mat) && b.mat.onBeforeCompile===THREE.Material.prototype.onBeforeCompile;
+    }
     root.add(mesh);
   }
   // i gruppi rimasti vuoti si tolgono

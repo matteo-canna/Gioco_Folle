@@ -1,3 +1,4 @@
+import {StillLayer} from './still';
 import {Reflections,trace} from './reflections';
 import * as T from 'three';
 
@@ -5,6 +6,7 @@ import * as T from 'three';
 // I riflessi si interrompono al margine dell'immagine, senza un secondo render della città.
 export class LakeLens {
   private target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1),samples:2});
+  private cache?:StillLayer;
   private size=new T.Vector2();
   private scene=new T.Scene();
   private ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -56,6 +58,7 @@ export class LakeLens {
       float blur=focus>0.?smoothstep(1.3,6.,abs(distanceToEye-focus)):0.;
       if(focus>0.)blur=max(blur,.57*smoothstep(.22,.51,abs(coord.y-.47)));
       float occ=0.;
+      blur=max(blur,.36*smoothstep(.32,.5,abs(coord.y-.51))*smoothstep(12.,20.,distanceToEye));
       vec3 soft=vec3(0.), glow=vec3(0.);
       for(int i=0;i<4;i++){
         vec2 dir=i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(-1,0):vec2(0,-1);
@@ -68,7 +71,7 @@ export class LakeLens {
       }
       // Antialias sui contorni ad alto contrasto a densità Retina.
       float edge=length(c-soft*.25);
-      c=mix(c,soft*.25,.045+blur*.72+.16*smoothstep(.12,.6,edge)*(1.-blur))*(1.-.035*occ);
+      c=mix(c,soft*.25,.045+blur*.72+.16*smoothstep(.12,.6,edge)*(1.-blur))*(1.-.062*occ);
       c+=glow*(.026+.07*night);
       // Attraversamento del raggio riflesso sul piano del lago.
       if(max(abs(p.x),abs(p.z))<4.5 && abs(p.y-.09)<.011 && c.b>c.r){
@@ -93,12 +96,12 @@ export class LakeLens {
       float twilight=4.*night*(1.-night);
       c+=shafts*vec3(.055,.027,.008)*twilight;
       float horizon=smoothstep(8.,18.,length(p.xz))*(1.-smoothstep(3.,7.,p.y));
-      c=mix(c,mix(vec3(.82,.83,.94),vec3(.11,.15,.32),night),horizon*.22);
+      c=mix(c,mix(vec3(.82,.83,.94),vec3(.11,.15,.32),night),horizon*.31);
       if(max(abs(p.x),abs(p.z))<4.4 && abs(p.y-.09)<.013 && c.b>c.r){
         c+=twilight*vec3(.23,.092,.032)*smoothstep(.2,1.,sin(p.z*58.+clock+p.x*4.));
         c=mix(c,vec3(.68,.42,.49),.12*twilight);
       }
-      c*=vec3(1.04,1.012,.975)*(1.-.12*dot(coord-.5,coord-.5));
+      c*=mix(vec3(1.075,1.008,.935),vec3(.92,.98,1.09),night)*(1.-.12*dot(coord-.5,coord-.5));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -129,7 +132,10 @@ export class LakeLens {
     u.offset.value.set(m[12],m[13]);
     u.eye.value.copy(camera.position);
     renderer.setRenderTarget(this.target);
-    try {renderer.render(scene,camera);} finally {renderer.setRenderTarget(null);}
+    try {
+      if(this.ultra)(this.cache??=new StillLayer()).render(renderer,scene,camera,this.target);
+      else renderer.render(scene,camera);
+    } finally {renderer.setRenderTarget(null);}
     u.vp.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     u.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
     // Il conteggio della scena deve includere anche il passaggio finale.
@@ -140,5 +146,5 @@ export class LakeLens {
       renderer.render(this.scene,this.ortho);
     } finally {renderer.info.autoReset=reset;}
   }
-  dispose(){this.reflections?.dispose();this.target.dispose();this.quad.geometry.dispose();this.quad.material.dispose();}
+  dispose(){this.cache?.dispose();this.reflections?.dispose();this.target.dispose();this.quad.geometry.dispose();this.quad.material.dispose();}
 }

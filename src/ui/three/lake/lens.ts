@@ -43,6 +43,13 @@ export class LakeLens {
     }
     ${trace}
     void main(){
+      // Il fondale senza profondità non richiede occlusione, riflessi o sfocatura.
+      if(texture2D(depthMap,coord).r>=1.){
+        gl_FragColor=texture2D(image,coord);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        return;
+      }
       vec3 p=world(coord);
       float distanceToEye=length(eye-p);
       vec3 c=texture2D(image,coord).rgb;
@@ -59,7 +66,9 @@ export class LakeLens {
         soft+=tap;
         glow+=max(tap-vec3(.78),0.);
       }
-      c=mix(c,soft*.25,.045+blur*.72)*(1.-.035*occ);
+      // Antialias sui contorni ad alto contrasto a densità Retina.
+      float edge=length(c-soft*.25);
+      c=mix(c,soft*.25,.045+blur*.72+.16*smoothstep(.12,.6,edge)*(1.-blur))*(1.-.035*occ);
       c+=glow*(.026+.07*night);
       // Attraversamento del raggio riflesso sul piano del lago.
       if(max(abs(p.x),abs(p.z))<4.5 && abs(p.y-.09)<.011 && c.b>c.r){
@@ -109,6 +118,8 @@ export class LakeLens {
     const {x,y}=this.size;
     if(!x||!y)return;
     const scale=this.ultra?1:Math.min(1,2000/Math.max(x,y));
+    const samples=this.ultra && renderer.getPixelRatio()<1.8?2:0;
+    if(this.target.samples!==samples){this.target.dispose();this.target.samples=samples;}
     this.target.setSize(Math.round(x*scale),Math.round(y*scale));
     const u=this.uniforms;
     u.pixel.value.set(1/this.target.width,1/this.target.height);

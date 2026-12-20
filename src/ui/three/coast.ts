@@ -98,7 +98,7 @@ export class Coast {
     }));
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = -0.5;
-    scene.add(sea);
+    if(boardId!=='lago')scene.add(sea);else {sea.geometry.dispose();sea.material.dispose();}
   }
 
   update(dt: number, night: number): void {

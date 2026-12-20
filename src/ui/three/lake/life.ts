@@ -54,12 +54,8 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
     for(let i=0;i<42;i++){
       if(Math.floor(mask/2**i)%2===0)continue;
       const {angle,x,z,h}=hills[i];
-      o.add(i%2?0x489581:0x7584a3,x,-1,z,3,h,3,angle);
-      if(s===3||h>4)o.add(0xe5effc,x,h*.68-1,z,1.58,h*.36,1.58,angle);
-      if(i%2 && h>1){
-        a.add(white,x,h-.97,z,.42,.45,.4);
-        a.add(red,x,h-.71,z,.5,.1,.49);
-      }
+      // Nuvole sotto le isole, fuori dalla superficie di gioco.
+      o.add(i%2?0xa9aaca:0xd9cfe3,x,-4.8+h*.45,z,3.8,h*.32,3.2,angle);
       if(night>.6)l.add(white,x*.77,3+Math.sin(i*3.1),z*.77,.028,.028,.028);
     }
     horizon.set(a,{key,a:a.prefix(),l:l.prefix(),o:o.prefix()});

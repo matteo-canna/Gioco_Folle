@@ -244,10 +244,23 @@ export function waterMaterial(hex: number, opacity: number): THREE.MeshStandardM
 }
 
 // L'acqua: un pelo piatto per lago e mare, una lama che segue il suolo per torrenti e cascate
-export function waterMesh(t: Terrain, mat: THREE.Material): THREE.Mesh {
+export function waterMesh(t: Terrain, mat: THREE.Material, trim=false): THREE.Mesh {
   if (t.level !== null) {
     const geo = new THREE.PlaneGeometry(2 * HALF - 0.01, 2 * HALF - 0.01, 96, 96);
     geo.rotateX(-Math.PI / 2);
+    if(trim){
+      // Mantieni ogni cella che può emergere, comprese le creste e il bordo.
+      const indices=geo.index!.array, visible:number[]=[];
+      const scale=(t.n-1)/96;
+      for(let z=0;z<96;z++)for(let x=0;x<96;x++){
+        let keep=false;
+        for(let i=Math.max(0,Math.floor(z*scale)-1);!keep && i<=Math.min(t.n-1,Math.ceil((z+1)*scale)+1);i++)
+          for(let j=Math.max(0,Math.floor(x*scale)-1);j<=Math.min(t.n-1,Math.ceil((x+1)*scale)+1);j++)
+            if(t.h[i*t.n+j]<=t.level+.008){keep=true;break;}
+        if(keep)for(let k=0;k<6;k++)visible.push(indices[(96*z+x)*6+k]);
+      }
+      geo.setIndex(visible);
+    }
     const m = new THREE.Mesh(geo, mat);
     m.position.y = t.level;
     m.receiveShadow = true;

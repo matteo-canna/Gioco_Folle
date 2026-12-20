@@ -1409,6 +1409,7 @@ const operationLog = new WeakMap<HTMLOListElement, {
   state: GameState; language: ReturnType<typeof getLang>; newsFrom: number; rows: string;
 }>();
 
+const playerMarkup=new WeakMap<Element,string>();
 function fillPanels(s: GameState): void {
   const phone = phoneQuery.matches;
   const game = app.querySelector<HTMLElement>('.game')!;
@@ -1459,7 +1460,12 @@ function fillPanels(s: GameState): void {
     }
   }
   game.classList.toggle('compact-players',compact);
-  app.querySelector('.players-list')!.innerHTML = `<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s, forecastSeat(s));
+  const list=game.querySelector('.players-list')!;
+  const markup=`<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s, forecastSeat(s));
+  if(currentBoard()!=='lago'||viewMode!=='3d'||playerMarkup.get(list)!==markup){
+    list.innerHTML=markup;
+    playerMarkup.set(list,markup);
+  }
   for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = panel.open || openPanels.has(panel.dataset.panel!);
   board3d?.setStyle(readStyle());
   // sul telefono, nel 2D, i comandi della vista stanno nel cassetto

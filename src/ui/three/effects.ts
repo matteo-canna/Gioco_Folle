@@ -44,6 +44,23 @@ export class BurstFX {
     new THREE.MeshBasicMaterial({ color: 0xffdc73, transparent: true, depthWrite: false, toneMapped: false }),
   );
   private impactAge = 1;
+  private pool?:Particle[];
+  private particle(geo:THREE.BufferGeometry,mat:THREE.Material):Particle{
+    return {mesh:new THREE.Mesh(geo,mat),vel:new THREE.Vector3(),spin:new THREE.Vector3(),age:0,life:0,gravity:0,baseScale:1};
+  }
+  prepare(renderer:THREE.WebGLRenderer,camera:THREE.Camera,scene:THREE.Scene){
+    if(this.pool)return;
+    const pool=this.pool=[] as Particle[];
+    const preview=new THREE.Group();
+    for(let i=0;i<32;i++){
+      const p=this.particle(i===0?PUFF_GEO:i===1?CONFETTO_GEO:i===2?SPARK_GEO:COIN_GEO,
+        i===0?PUFF_MAT:i===1?CONFETTI_MATS[0]:GOLD_MAT);
+      pool.push(p);
+      if(i<4)preview.add(p.mesh);
+    }
+    renderer.compile(preview,camera,scene);
+    preview.clear();
+  }
 
   land(point: THREE.Vector3): void {
     this.impactAge = 0;
@@ -76,21 +93,19 @@ export class BurstFX {
     if (this.particles.length > 140) {
       const old = this.particles.shift()!;
       this.group.remove(old.mesh);
+      this.pool?.push(old);
     }
-    const mesh = new THREE.Mesh(geo, mat);
+    const p=this.pool?.pop()??this.particle(geo,mat);
+    const mesh=p.mesh;
+    mesh.geometry=geo;mesh.material=mat;
     mesh.position.copy(origin);
     mesh.scale.setScalar(scale);
     mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
     this.group.add(mesh);
-    this.particles.push({
-      mesh,
-      vel: new THREE.Vector3(vx, vy, vz),
-      spin: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 11, (Math.random() - 0.5) * 9),
-      age: 0,
-      life,
-      gravity,
-      baseScale: scale,
-    });
+    p.vel.set(vx,vy,vz);
+    p.spin.set((Math.random()-.5)*9,(Math.random()-.5)*11,(Math.random()-.5)*9);
+    p.age=0;p.life=life;p.gravity=gravity;p.baseScale=scale;
+    this.particles.push(p);
   }
 
   // Esplosione di monete dorate e scintille (acquisto via / incasso affitto)
@@ -163,6 +178,7 @@ export class BurstFX {
       p.age += dt;
       if (p.age >= p.life) {
         this.group.remove(p.mesh);
+        this.pool?.push(p);
         this.particles.splice(i, 1);
         continue;
       }
@@ -186,7 +202,7 @@ export class BurstFX {
   clear(): void {
     this.impactAge = 1;
     this.impact.removeFromParent();
-    for (const p of this.particles) this.group.remove(p.mesh);
+    for (const p of this.particles){this.group.remove(p.mesh);this.pool?.push(p);}
     this.particles.length = 0;
   }
 }

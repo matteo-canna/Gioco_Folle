@@ -19,6 +19,7 @@ test('musica · MP3, impostazioni, pressione lunga e interruttore',async({page})
   });
   await expect.poll(playing,{timeout:15000}).toBe(true);
   await page.click('[data-action=settings]');
+  await page.locator('#option-audio').click();
   const track=page.locator('select[name=track]');
   await expect(track).toHaveValue('passion');
   await track.selectOption('classic');

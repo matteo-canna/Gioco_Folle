@@ -1,9 +1,13 @@
 import {test,expect} from '@playwright/test';
 import {apri,nuovaPartita} from './aiuti';
 
+test.use({deviceScaleFactor:process.env.LAKE_RETINA?2:1});
 test('Lago · monitor, campionamento e rapporto',async({page})=>{
+  const errors:string[]=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(/shader error|VALIDATE_STATUS|GL_INVALID|WebGL: INVALID|program not valid/i.test(m.text()))errors.push(m.text());});
   await page.setViewportSize({width:1280,height:800});
-  await apri(page,{'sdrogopoli-vista':'3d','sdrogopoli-lago-ultra':'1'});
+  await apri(page,{'sdrogopoli-musica':'0','sdrogopoli-vista':'3d','sdrogopoli-lago-ultra':'1'});
   await nuovaPartita(page);
   await page.locator('.board3d canvas').waitFor();
   const panel=page.locator('.lake-meter');
@@ -21,7 +25,15 @@ test('Lago · monitor, campionamento e rapporto',async({page})=>{
   for await(const part of stream)json+=part;
   const {intervalsMs,...report}=JSON.parse(json);
   expect(report.frames).toBe(intervalsMs.length);
-  if(process.env.LAKE_LONG){console.log(report);expect(report.seconds).toBeGreaterThanOrEqual(60);}
+  if(process.env.LAKE_LONG){
+    console.log(report);
+    expect(report.seconds).toBeGreaterThanOrEqual(60);
+    if(process.env.LAKE_RETINA){
+      expect(report.maxPressure).toBe(0);
+      expect(report.minPixels).toBeGreaterThan(2900000);
+    }
+  }
+  expect(errors).toEqual([]);
   await panel.getByRole('button',{name:'Chiudi'}).click();
   await expect(panel).toBeHidden();
 });

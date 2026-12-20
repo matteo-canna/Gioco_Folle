@@ -109,3 +109,49 @@ it('ricicla le particelle dopo un effetto completo e dopo il salto',()=>{
   fx.clear();
   expect(fx.group.children).toHaveLength(0);
 });
+
+import {LakeShadows} from '../src/ui/three/lake/shadows';
+it('riutilizza le ombre immobili solo a sole stabile e ripristina le ombre dopo Ultra',()=>{
+  const city=new T.Group(),scene=new T.Scene(),sun=new T.DirectionalLight();
+  const house=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial());
+  const actor=new T.Mesh(new T.SphereGeometry(),new T.MeshStandardMaterial());
+  actor.castShadow=house.castShadow=sun.castShadow=true;
+  house.matrixAutoUpdate=false;
+  scene.add(city,sun);city.add(house,actor);
+  const cache=new LakeShadows(city,scene);
+  let frames=0;
+  const renderer={getRenderTarget:()=>null,setRenderTarget:()=>{},render:()=>frames++,shadowMap:{}} as unknown as T.WebGLRenderer;
+  cache.update(renderer,sun,true);
+  cache.update(renderer,sun,true);
+  expect(frames).toBe(1);
+  expect(house.castShadow).toBe(false);
+  expect(actor.castShadow).toBe(true);
+  sun.position.x+=1;
+  cache.update(renderer,sun,true);
+  expect(frames).toBe(2);
+  cache.update(renderer,sun,false);
+  expect(house.castShadow).toBe(true);
+  cache.dispose();
+  expect(scene.children.length).toBe(2);
+});
+
+import {Reflections} from '../src/ui/three/lake/reflections';
+it('aggiorna i riflessi nel rettangolo visibile e invalida la copia in movimento',()=>{
+  let renders=0;
+  const renderer={getRenderTarget:()=>null,setRenderTarget:()=>{},render:()=>renders++} as unknown as T.WebGLRenderer;
+  const camera=new T.PerspectiveCamera(52,1.8,.1,140);
+  camera.position.set(0,12,16);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  const vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  const r=new Reflections({});
+  const step=(t:number)=>r.update(renderer,camera,vp,2000,1111,t);
+  step(0);step(.2);step(.216);
+  expect(renders).toBe(1);
+  expect(r.uniforms.fade.value).toBeCloseTo(.48);
+  expect(r.uniforms.area.value.z).toBeLessThan(1);
+  step(.235);
+  expect(renders).toBe(2);
+  vp.elements[12]+=.1;
+  step(.27);
+  expect(r.uniforms.fade.value).toBe(-1);
+  r.dispose();
+});

@@ -44,3 +44,11 @@
 .lake-studio section[hidden]{display:none}
 
 .game.lake-hud.cinema :is(.players-list,.operations,.lake-tools){display:none!important}
+.lake-hud .player-head {background:linear-gradient(90deg,var(--c),#ff9973) left bottom/var(--wealth) 3px no-repeat;padding-bottom:5px}
+.lake-hud .lake-tools button:last-child {flex:0 0 34px}
+.lake-hud .operations .log[hidden]{display:none!important}
+.lake-hud :is(.players-list,.operations){zoom:var(--hud-scale,1)}
+@media (hover:hover) and (pointer:fine){
+ .lake-hud.lake-auto :is(.players-list,.operations){transition:opacity .2s}
+ .lake-hud.lake-auto :is(.players-list,.operations):not(:hover):not(:focus-within){opacity:.22}
+}

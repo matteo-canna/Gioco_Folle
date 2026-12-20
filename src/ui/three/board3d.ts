@@ -1,3 +1,4 @@
+import {lakePrefs} from '../lakePrefs';
 import {FrameGate} from './lake/timing';
 import {LakeFaces} from './lake/faces';
 import {LakeShadows} from './lake/shadows';
@@ -122,7 +123,7 @@ export class Board3D {
   private frameShot(kind: Shot['kind'], subject: THREE.Object3D | null, duration: number) {
     if(this.lake && this.shot?.kind==='exit' && kind!=='victory')return;
     if (!this.lake && !this.majorCue && kind !== 'intro' && kind !== 'victory') return;
-    if (this.cameraMode !== 'follow' || this.reduceMotion || this.rig.moved || !Number.isFinite(this.speed)) return;
+    if ((this.lake&&!lakePrefs.camera) || this.cameraMode !== 'follow' || this.reduceMotion || this.rig.moved || !Number.isFinite(this.speed)) return;
     this.shot = { kind, subject, duration: kind === 'auction' || kind === 'duel' ? duration * 1.25 : duration, lake:!!this.lake, progress: 0 };
   }
   private selected: string | null = null;
@@ -688,7 +689,12 @@ export class Board3D {
   // ---------- qualità grafica ----------
 
   private applyQuality(): void {
-    const q = QUALITY_SETTINGS[this.lake && this.budget.level===3?'bassa':this.level];
+    const q = {...QUALITY_SETTINGS[this.lake && this.budget.level===3?'bassa':this.level]};
+    if(this.lake){
+      q.shadows=q.shadows && lakePrefs.shadows>0;
+      if(lakePrefs.shadows===50)q.shadowMap/=2;
+      this.gate.reset();
+    }
     if(!this.lake)this.renderer.setPixelRatio(this.lowResolution ? .65 : Math.min(window.devicePixelRatio, q.pixelRatio));
     this.shadowAge=1;
     this.renderer.shadowMap.enabled = q.shadows;
@@ -768,7 +774,7 @@ export class Board3D {
   private loop = (timestamp?:number): void => {
     if(this.lake && document.hidden){this.sleeping=true;return;}
     this.frame = requestAnimationFrame(this.loop);
-    if(this.lake && timestamp!==undefined && !this.gate.accept(timestamp))return;
+    if(this.lake && timestamp!==undefined && !this.gate.accept(timestamp,lakePrefs.energy?30:lakePrefs.fps))return;
     this.meter?.begin();
     const elapsed=this.clock.getDelta();
     const dt = Math.min(elapsed, this.lake ? .16 : .1);
@@ -976,10 +982,11 @@ export class Board3D {
       target=this.lead;
     }
     this.rig.lakeTracking=!!this.lake;
+    if(this.lake&&!this.cinema&&!lakePrefs.camera&&!this.rig.moved)target=null;
     this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined, moving && !diceRolling);
     if(this.studio?.street)this.studio.update(this.camera,dt);
     if(this.lake)this.lake.view(this.camera);
-    this.lake?.step(dt,playDt*(this.lastState?.players[this.focusPlayer]?.isBot?1.45:1),still,this.night,this.level,this.tokens,this.lastState,weatherFor('lago',this.round,this.weather.mode)==='rain',moving,this.city,this.skyPhase,diceRolling?this.dice.diceObjects:this.noDice);
+    this.lake?.step(dt*lakePrefs.motion/100,playDt*(this.lastState?.players[this.focusPlayer]?.isBot?1.45:1),still,this.night,this.level,this.tokens,this.lastState,weatherFor('lago',this.round,this.weather.mode)==='rain',moving,this.city,this.skyPhase,diceRolling?this.dice.diceObjects:this.noDice);
     // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
     // basta ripresentare la scena quando cambia qualcosa.
     if(this.meter?.running || this.studio || !still || this.dirty || this.skyMoving || moving || !this.rig.settled || !this.dice.visibleUntil){
@@ -996,7 +1003,7 @@ export class Board3D {
         this.faces?.sync();
         this.shadowAge+=elapsed;
         this.renderer.shadowMap.autoUpdate=false;
-        if(this.dirty || ((!still || moving || this.skyMoving || this.popAnims.length) && this.shadowAge>=(moving?.045:.125))){
+        if(this.dirty || ((!still || moving || this.skyMoving || this.popAnims.length) && this.shadowAge>=(moving?.045:this.lake&&!this.skyMoving?.33:.125))){
           this.baked?.update(this.renderer,this.sun,this.lake.ultra && !this.skyMoving && this.budget.level===0);
           this.renderer.shadowMap.needsUpdate=true;
           this.shadowAge=0;
@@ -1098,7 +1105,7 @@ export class Board3D {
     const h = this.container.clientHeight || 1;
     if(this.lake){
       const max=this.lowResolution?.65:Math.min(window.devicePixelRatio,QUALITY_SETTINGS[this.level].pixelRatio);
-      const ratio=this.budget.ratio(w,h,max,this.lake.ultra);
+      const ratio=this.budget.ratio(w,h,max,this.lake.ultra)*lakePrefs.scale/100;
       if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio);
     }
     this.renderer.setSize(w, h, false);

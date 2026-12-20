@@ -5,9 +5,12 @@ import * as T from 'three';
 export const trace=`
 vec4 reflectionAt(vec3 p){
   vec3 r=reflect(normalize(p-eye),normalize(vec3(.026*sin(p.z*37.+clock),1.,.017*cos(p.x*48.-clock))));
+  // Proiezione affine del raggio in coordinate omogenee.
+  vec4 origin=vp*vec4(p,1.);
+  vec4 stepClip=vp*vec4(r,0.);
   for(int i=1;i<=8;i++){
     vec3 q=p+r*(.036*float(i*i));
-    vec4 clip=vp*vec4(q,1.);
+    vec4 clip=origin+stepClip*(.036*float(i*i));
     vec2 uv=clip.xy/clip.w*.5+.5;
     if(clip.w<=0.||min(uv.x,uv.y)<.005||max(uv.x,uv.y)>.995)break;
     vec3 hit=world(uv);

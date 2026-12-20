@@ -38,6 +38,7 @@ export class LakeMeter {
   private measuring=false;
   private device='';
   private run=document.createElement('button');
+  private save=document.createElement('button');
   private report={};
   private complete=false;
   private duration=60;
@@ -56,7 +57,7 @@ export class LakeMeter {
     this.panel.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:12px;max-width:95vw;background:#162433f5;color:white;padding:10px;border-radius:12px;z-index:5000';
     this.graph.width=280;this.graph.height=38;
     this.output.style.cssText='font:12px/1.45 monospace;margin:4px 0;color:white';
-    const save=document.createElement('button'),close=document.createElement('button');
+    const save=this.save,close=document.createElement('button');
     this.run.textContent='Test 60 s';
     this.long.textContent='15 min';
     const start=(duration:number)=>{
@@ -85,6 +86,9 @@ export class LakeMeter {
     this.run.textContent='↻ 60 s';
   }
   private reset(){
+    this.output.textContent='…';
+    this.graph.getContext('2d')?.clearRect(0,0,280,38);
+    this.save.disabled=true;
     this.generation++;this.elapsed=this.slice=this.nextProbe=0;this.history=[];this.power=null;
     this.maxPressure=0;this.minPixels=Infinity;
     this.complete=false;this.samples.length=0;this.previous=this.refresh=this.start=0;
@@ -140,6 +144,7 @@ export class LakeMeter {
     const {width,height}=this.renderer.domElement;
     this.maxPressure=Math.max(this.maxPressure,pressure);
     this.minPixels=Math.min(this.minPixels,width*height);
+    if(!this.samples.length)return;
     const done=this.running && this.elapsed>=this.duration*1000;
     if(!done && now<this.refresh)return;
     this.refresh=now+400;
@@ -159,6 +164,7 @@ export class LakeMeter {
       this.slice=this.samples.length;
     }
     this.report={power:this.power,maxPressure:this.maxPressure,minPixels:this.minPixels,device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
+    this.save.disabled=false;
     this.output.textContent=[
       s.fps.toFixed(1)+' FPS · '+s.meanMs.toFixed(1)+' ms · '+(this.elapsed/1000).toFixed(1)+' s',
       'P95 '+s.p95.toFixed(1)+' ms · >50 ms × '+s.over50,

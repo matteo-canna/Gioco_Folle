@@ -1009,7 +1009,7 @@ export const es: Record<MsgKey, string> = {
   'credits.intro': 'Gioco Folle! es un juego original y gratuito: sin publicidad, sin compras, sin cuenta. Las partidas y preferencias se quedan solo en este dispositivo; online, la partida pasa directamente entre los dispositivos de la mesa.',
   'credits.inside': 'Qué lleva dentro',
   'credits.originalTitle': 'Fichas, tablero, nombres, cartas, iconos, sonidos y música',
-  'credits.original': 'originales de Gioco Folle! Los sonidos y la música se generan al vuelo en el navegador.',
+  'credits.original': 'originales de Gioco Folle! Tema externo predeterminado · La Passion Medley With Rectangle – Tanzen Vision.',
   'credits.graphicsTitle': 'Gráficos 3D',
   'credits.mit': 'licencia MIT.',
   'credits.onlineTitle': 'Juego online',

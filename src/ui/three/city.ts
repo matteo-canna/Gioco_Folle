@@ -9,7 +9,7 @@ import { foliage, waves } from './nature';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  cardDeckTexture,
+  cardDeckTexture, paintDraw,
   clockTowerTex,
   floatingSignTextures,
   hotelSignTex,
@@ -1008,7 +1008,7 @@ export class City {
       const start = geometry.boundingBox!.getCenter(new THREE.Vector3());
       const card = new THREE.Mesh(geometry.center(), back);
       if(this.boardId==='lago'){
-        const front=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xffe6c6,side:THREE.BackSide}));
+        const front=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.BackSide}));
         card.add(front);
       }
       card.castShadow = true;
@@ -1018,9 +1018,18 @@ export class City {
     }
   }
 
-  draw(deck: 'sorte' | 'quartiere'): THREE.Mesh | undefined {
+  draw(deck: 'sorte' | 'quartiere',id?:string): THREE.Mesh | undefined {
     const card = this.draws[deck === 'sorte' ? 1 : 0];
-    if (card) card.progress = 0;
+    if (card) {
+      card.progress = 0;
+      const front=card.mesh.children[0];
+      if(front instanceof THREE.Mesh && front.material instanceof THREE.MeshBasicMaterial){
+        const mat=front.material;
+        const first=!mat.map;
+        mat.map=paintDraw(deck,id,mat.map as THREE.CanvasTexture|null);
+        if(first)mat.needsUpdate=true;
+      }
+    }
     return card?.mesh;
   }
 

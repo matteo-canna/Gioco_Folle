@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { groupSymbol } from '../view';
 import { board } from '../../data';
 import type { Space } from '../../engine';
-import { deckName, spaceName } from '../../i18n';
+import { cardText, deckName, spaceName } from '../../i18n';
 import { boardArt } from '../boardArt';
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -913,4 +913,35 @@ export function hotelSignTex(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+// Una sola superficie per mazzo, ridisegnata prima di ogni pescata.
+export function paintDraw(deck:'sorte'|'quartiere',id?:string,previous?:THREE.CanvasTexture|null){
+  const canvas:HTMLCanvasElement=previous?.image??document.createElement('canvas');
+  canvas.width=512;canvas.height=768;
+  const ctx=canvas.getContext('2d')!;
+  const ink=deck==='sorte'?'#ca302b':'#006e74';
+  ctx.fillStyle=ink;ctx.fillRect(0,0,512,768);
+  ctx.fillStyle='#fffaee';ctx.fillRect(15,132,482,620);
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='900 48px system-ui';ctx.fillText(deckName(deck).toUpperCase(),256,67,446);
+  ctx.fillStyle=ink;ctx.beginPath();ctx.arc(256,234,74,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle='white';ctx.font='900 116px system-ui';ctx.fillText(deck==='sorte'?'?':'!',256,227);
+  ctx.fillStyle='#282039';
+  let lines:string[],size=56;
+  do{
+    ctx.font='800 '+size+'px system-ui';
+    lines=wrapText(ctx,id?cardText(id):deckName(deck),426);
+    if(lines.length*size*1.18<=344)break;
+    size-=2;
+  }while(size>12);
+  lines.forEach((line,i)=>ctx.fillText(line,256,505+(i-(lines.length-1)/2)*size*1.18,426));
+  ctx.fillStyle=ink;ctx.font='900 28px system-ui';ctx.fillText('GIOCO FOLLE!',256,712);
+  const texture=previous??new THREE.CanvasTexture(canvas);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=8;
+  // Vista dal retro della geometria dopo la rotazione attorno a X.
+  texture.repeat.y=-1;texture.offset.y=1;
+  texture.needsUpdate=true;
+  return texture;
 }

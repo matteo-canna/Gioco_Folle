@@ -1,0 +1,27 @@
+dialog.settings-dialog[aria-labelledby="settings-title"]:modal {
+  --berry:#bc2732;
+  color-scheme:light;color:#30253d;background:#fff6ed;
+  border:3px solid white;border-radius:26px;padding:0;
+  width:min(920px,95vw);max-width:95vw;max-height:90dvh;
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 10px 0 #7b2336,0 24px 70px #240e3780;
+  &::backdrop{background:#21162bb3}
+  & h2{flex:none;padding:17px 24px 11px;margin:0;font:900 clamp(22px,4vw,32px) var(--font-title);color:white;background:linear-gradient(115deg,#c52232,#f54b35);text-shadow:0 2px #922337}
+  & nav{display:flex;flex:none;gap:7px;overflow:auto;background:linear-gradient(115deg,#c52232,#f54b35);padding:6px 16px 14px}
+  & nav button,& .lake-fps{flex:none;background:white;color:var(--berry);font-weight:800;border:0;border-radius:22px;padding:9px 14px;box-shadow:0 3px #80173455;font-size:.88rem}
+  & form[data-settings]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;align-items:start;overflow:auto;padding:16px;scroll-padding:16px;overscroll-behavior:contain}
+  & form[data-settings] fieldset{margin:0;display:flex;flex-wrap:wrap;gap:7px;align-content:start;background:white;border:1px solid #efd6cf;box-shadow:0 3px #f4ded6;border-radius:18px;padding:12px;min-width:0}
+  & legend{color:#44273b;font:800 1.05rem var(--font-title);background:white;border-radius:12px;padding:4px 10px}
+  & form[data-settings] .check{flex:1 1 auto;justify-content:center;min-height:42px;padding:7px 10px;cursor:pointer;background:#f6f2f6;border-radius:13px;font-size:.92rem;color:#443249;font-weight:700}
+  & form[data-settings] .check:has(input:checked){background:#ffe5de;color:#9e1728;box-shadow:inset 0 0 0 2px #ee483c}
+  & input{accent-color:var(--berry);min-width:0}
+  & .hint{width:100%;margin:4px;color:#675564;font-size:.86rem}
+  & .range{width:100%;grid-template-columns:auto auto minmax(48px,1fr) auto}
+  & output{color:var(--berry);font-weight:900}
+  & label:has(select){width:100%;min-width:0}
+  & select{display:block;width:100%;max-width:100%;background:#fff4ec;color:#40213b;border:1px solid #edc8bd;border-radius:12px;padding:10px}
+  & form[method=dialog]{flex:none;margin:0;padding:10px 18px;background:white;border-top:1px solid #efdad4}
+  & button.primary{background:#d32c32;color:white;border:0;border-radius:18px;min-width:min(100%,180px);padding:10px 24px;box-shadow:0 4px #972332}
+  & :focus-visible{outline:3px solid #177d79;outline-offset:2px}
+  & button:hover{filter:brightness(.95)}
+}

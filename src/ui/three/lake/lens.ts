@@ -51,8 +51,7 @@ export class LakeLens {
       float occ=0.;
       vec3 soft=vec3(0.), glow=vec3(0.);
       for(int i=0;i<4;i++){
-        float a=float(i)*1.570796;
-        vec2 dir=vec2(cos(a),sin(a));
+        vec2 dir=i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(-1,0):vec2(0,-1);
         vec2 nearUV=coord+pixel*dir*3.;
         float dz=distanceToEye-eyeDistance(nearUV);
         occ+=smoothstep(.025,.11,dz)*(1.-smoothstep(.14,.48,dz));
@@ -121,7 +120,7 @@ export class LakeLens {
     renderer.setRenderTarget(this.target);
     try {renderer.render(scene,camera);} finally {renderer.setRenderTarget(null);}
     u.vp.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    u.inverseVP.value.copy(u.vp.value).invert();
+    u.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
     // Il conteggio della scena deve includere anche il passaggio finale.
     const reset=renderer.info.autoReset;
     renderer.info.autoReset=false;

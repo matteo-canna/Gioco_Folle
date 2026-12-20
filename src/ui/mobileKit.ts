@@ -9,6 +9,8 @@ import { applyAction, heroBuildCost, HOTEL, ownsWholeGroup, type GameContext, ty
 import { getLang, groupName, spaceName, type Lang } from '../i18n';
 import { balancePreview, escapeHtml, projectedRent } from './view';
 import { t } from '../i18n';
+import './styles/board2d.css';
+import './trackMenu';
 import './styles/turn.css';
 
 // Testi nelle tre lingue (qui e non nei cataloghi, per non appesantire l'avvio).

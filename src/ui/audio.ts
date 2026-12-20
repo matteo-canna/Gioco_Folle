@@ -1,5 +1,4 @@
-// Suoni e musica generati al momento con la Web Audio API: nessun file audio,
-// tutto originale e gratuito. Il browser permette l'audio solo dopo un tocco dell'utente.
+// Effetti e colonna sonora originale in Web Audio, brano MP3 in streaming. Il browser permette l'audio solo dopo un tocco dell'utente.
 // In più: paesaggio sonoro per mappa (setScene), musica che cambia con la partita (setMood) e
 // posizione stereo e distanza facoltative degli effetti (play con il secondo argomento).
 // Senza Web Audio (o in un test) tutto diventa silenzioso e il gioco funziona lo stesso.
@@ -95,6 +94,15 @@ export class AudioEngine {
   private nextBeat = 0;
   private beat = 0;
   sfxOn = readPref(PREF_SFX, true);
+  passion=readPref('sdrogopoli-passion',true);
+  private song?:HTMLAudioElement;
+  private unavailable=false;
+  choose(passion:boolean){
+    this.stopMusic();
+    writePref('sdrogopoli-passion',this.passion=passion);
+    this.unavailable=false;
+    this.unlock();
+  }
   musicOn = readPref(PREF_MUSIC, true);
   // volumi da 0 a 1 (impostazioni): 1 è il livello di sempre
   private sfxLevel = 1;
@@ -207,7 +215,7 @@ export class AudioEngine {
     this.musicLevel = Math.min(Math.max(music, 0), 100) / 100;
     if (!this.ctx || !this.master || !this.musicGain) return;
     this.master.gain.setTargetAtTime(Math.max(0.6 * this.sfxLevel, 0.0001), this.ctx.currentTime, 0.05);
-    if (this.musicTimer) this.musicGain.gain.setTargetAtTime(this.musicVolume(), this.ctx.currentTime, 0.05);
+    if (this.musicPlaying) this.musicGain.gain.setTargetAtTime(this.musicVolume(), this.ctx.currentTime, 0.05);
     if (this.ambientGain) this.ambientGain.gain.setTargetAtTime(this.ambientVolume(), this.ctx.currentTime, 0.05);
   }
 
@@ -583,7 +591,7 @@ export class AudioEngine {
   private duck(sfx: Sfx, t: number): void {
     const d = this.lib?.mix.duckFor(sfx);
     if (!d || !this.musicGain || !this.ambientGain) return;
-    const music = this.musicTimer ? this.musicVolume() : 0.0001;
+    const music = this.musicPlaying ? this.musicVolume() : 0.0001;
     for (const [g, vol] of [[this.musicGain, music], [this.ambientGain, this.ambientVolume()]] as const) {
       if (vol <= 0.0001) continue;
       g.gain.setTargetAtTime(Math.max(vol * d.factor, 0.0001), t, 0.03);
@@ -613,7 +621,23 @@ export class AudioEngine {
   private static readonly VICTORY = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]];
 
   private startMusic(): void {
-    if (!this.ctx || this.musicTimer || !this.lib) return;
+    if (!this.ctx || this.musicTimer) return;
+    if(this.passion && typeof Audio!=='undefined' && !this.unavailable){
+      if(!this.song){
+        const song=this.song=new Audio(import.meta.env.BASE_URL+'la-passion.mp3');
+        song.loop=true;
+        this.ctx.createMediaElementSource(song).connect(this.musicGain!);
+      }
+      this.musicGain!.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.musicGain!.gain.setTargetAtTime(this.musicVolume(),this.ctx.currentTime,.04);
+      if(this.song.paused)void this.song.play().catch(e=>{
+        if(e.name==='AbortError'||!this.musicOn||!this.passion)return;
+        this.unavailable=true;
+        this.startMusic();
+      });
+      return;
+    }
+    if(!this.lib)return;
     const { MOOD_STYLES } = this.lib.scenes;
     this.musicGain!.gain.cancelScheduledValues(this.ctx.currentTime);
     this.musicGain!.gain.setValueAtTime(this.musicVolume(), this.ctx.currentTime);
@@ -629,6 +653,7 @@ export class AudioEngine {
   }
 
   private stopMusic(): void {
+    this.song?.pause();
     if (this.musicTimer) clearInterval(this.musicTimer);
     this.musicTimer = null;
     if (this.ctx && this.musicGain) {
@@ -637,7 +662,7 @@ export class AudioEngine {
   }
 
   get musicPlaying(): boolean {
-    return this.musicTimer !== null;
+    return this.musicTimer !== null || this.song?.paused===false;
   }
 
   private schedule(): void {

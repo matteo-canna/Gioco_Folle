@@ -74,8 +74,10 @@ test('impostazioni: testo, movimento e volumi si salvano e valgono subito', asyn
   await page.click('[data-settings]');
   const finestra = page.locator('.settings-dialog');
   await expect(finestra).toBeVisible();
+  await page.locator('#option-access').click();
   await finestra.getByLabel('Molto grande').check();
   await finestra.getByLabel('Ridotto').check();
+  await page.locator('#option-audio').click();
   await finestra.locator('input[name=musicVolume]').fill('30');
   const radice = page.locator('html');
   await expect(radice).toHaveAttribute('data-text', 'enorme');

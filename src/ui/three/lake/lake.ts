@@ -1,3 +1,4 @@
+import {realm} from './realm';
 import * as T from 'three';
 import { board } from '../../../data';
 import type { GameState } from '../../../engine';
@@ -94,6 +95,7 @@ export class Lake {
   private cues:Cue[]=[];
   private depress=new Map<number,number>();
 
+  private world=realm(boardSide());
   private group=new T.Group();
   private insects=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xffef91,toneMapped:false}),44);
   private cycle={value:new T.Vector2()};
@@ -112,7 +114,7 @@ export class Lake {
   private readonly origin=new T.Vector3();
   private readonly spot=new T.Vector3();
   constructor(scene:T.Scene,private tiles:T.Mesh[]){
-    this.group.add(this.bank.mesh,...this.sets.map(s=>s.mesh));
+    this.group.add(this.world,this.bank.mesh,...this.sets.map(s=>s.mesh));
     const insects=this.insects;
     insects.visible=false;
     insects.boundingSphere=new T.Sphere(new T.Vector3(),6);
@@ -322,6 +324,30 @@ export class Lake {
     }else invalidateHills(a);
     borgo(this.bank.frames,a,this.orbs,l,time,night,festival(s.round),this.near && !low,this.visible);
     if(!low && city?.ground){
+      if(!still){
+        for(let i=0;i<8;i++){
+          const f=(time*.42+i/8)%1,r=.065+.16*f;
+          this.orbs.add(i%2?0x918387:0xb8a5a2,.8-f*.44,1.36+f*.95,2.52+.08*Math.sin(i+time),r,r*.83,r);
+        }
+        // Due fuochi sfalsati all'orizzonte con traiettoria balistica.
+        for(const side of [-1,1]){
+          const u=(time+side*1.1)%6;
+          if(u<0||u>1.6)continue;
+          for(let j=0;j<28;j++){
+            const t=j*2.4,r=(1-Math.exp(-u*2.6))*(1.15+.28*Math.sin(j));
+            const size=.048*(1-u/1.6);
+            l.add(side>0?0xffcd6c:0xff9fef,-7+side*3+r*Math.cos(t),2.1+r*Math.sin(t)-u*u*.44,-7-side*3+r*Math.sin(j),size,size,size);
+          }
+        }
+      }
+      // Stessa circonferenza e quota del viadotto statico.
+      for(let j=0;j<6;j++){
+        const angle=time*.34-j*.123,x=3.54*Math.sin(angle),z=3.54*Math.cos(angle);
+        a.add(j?0x32475b:0xab302a,x,1.08,z,.40,.19,.19,angle);
+        a.add(0xe4dbcd,x,1.19,z,.405,.045,.205,angle);
+        a.add(0xffcb71,x,1.105,z,.31,.053,.198,angle);
+        if(!j)l.add(0xffefb9,x+.20*Math.cos(angle),1.09,z-.20*Math.sin(angle),.042,.042,.042);
+      }
       if(this.near)this.promenade(time);
       if(s.phase==='gameOver')for(const vessel of city.vessels)if(vessel.visible){
         const p=vessel.position;
@@ -634,6 +660,7 @@ export class Lake {
     this.lens.render(renderer,scene,camera,this.time,night,cinema?camera.position.length():focus);
   }
   dispose(){
+    this.world.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose();}});
     this.group.removeFromParent();
     this.insects.geometry.dispose();this.insects.material.dispose();this.insects.dispose();
     this.bank.mesh.geometry.dispose();this.bank.mesh.material.dispose();

@@ -90,7 +90,7 @@ function offline(): Plugin {
         '',
         '-'.repeat(60),
         '',
-        "Pedine illustrate, icone, tabellone, testi, suoni e musica sono originali di Gioco Folle!",
+        "Pedine illustrate, icone, tabellone, testi, suoni e musica generativa sono originali di Gioco Folle! Brano esterno escluso dalla licenza del progetto · La Passion Medley With Rectangle – Tanzen Vision.",
         '',
       ].join('\n');
       this.emitFile({ type: 'asset', fileName: 'licenze.txt', source: licenses });

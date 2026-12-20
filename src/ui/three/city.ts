@@ -513,13 +513,16 @@ export function mergeStatic(root: THREE.Object3D, moving = new Set<THREE.Object3
     const m = o as THREE.Mesh;
     if (m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && !Array.isArray(m.material) && m.visible) {
       const src = m.geometry;
-      let g = src.index ? src.toNonIndexed() : src.clone();
+      const indexed=lake && src.attributes.normal && m.matrixWorld.determinant()>=0;
+      let g = src.index && !indexed ? src.toNonIndexed() : src.clone();
       for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
       if (!g.attributes.normal) g.computeVertexNormals();
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
       g.morphAttributes = {};
       g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
       if (m.matrixWorld.determinant() < 0) g = flipWinding(g);
+      // Mantieni gli indici originali. Uniforma i buffer piatti nello stesso lotto.
+      if(lake && !g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
       const mat=m.material;
       const tint=lake && mat instanceof THREE.MeshStandardMaterial && !keep.has(mat)
         && !mat.transparent && !mat.map && !mat.vertexColors && mat.onBeforeCompile===THREE.Material.prototype.onBeforeCompile;

@@ -27,7 +27,7 @@ it('salvaguarda anche il rendering con fotogrammi sopra un secondo',()=>{
 
 import * as T from 'three';
 import {LakeRims} from '../src/ui/three/lake/performance';
-import {stats} from '../src/ui/three/lake/meter';
+import {drift,stats} from '../src/ui/three/lake/meter';
 import {batch} from '../src/ui/three/lake/lake';
 
 it('misura anche i blocchi e il percentile senza riordinare i campioni',()=>{
@@ -154,4 +154,35 @@ it('aggiorna i riflessi nel rettangolo visibile e invalida la copia in movimento
   step(.27);
   expect(r.uniforms.fade.value).toBe(-1);
   r.dispose();
+});
+
+import {FrameGate,powerSample} from '../src/ui/three/lake/timing';
+it('sincronizza 60, 90, 120 e 144 Hz senza recuperi a raffica',()=>{
+  for(const hz of [60,90,120,144]){
+    const gate=new FrameGate();
+    let frames=0;
+    for(let i=0;i<hz*10;i++)if(gate.accept(1000*i/hz))frames++;
+    expect(frames).toBe(600);
+    expect(gate.accept(20000)).toBe(true);
+    expect(gate.accept(20001)).toBe(false);
+  }
+});
+it('non inventa limiti di potenza mancanti',()=>{
+  expect(powerSample([2,20,40])).toEqual({thermal:'serious',speed:20,scheduler:40});
+  expect(powerSample([-1,-1,-1])).toEqual({thermal:null,speed:null,scheduler:null});
+});
+
+it('confronta due minuti interi anche a frequenze diverse',()=>{
+  expect(drift([16,17])).toBeNull();
+  expect(drift([...Array(3000).fill(20),...Array(1500).fill(40)])).toEqual({first:50,last:25,dropPercent:50});
+});
+
+it('mantiene la trasformazione YXZ originale delle istanze',()=>{
+  const b=batch(new T.BoxGeometry(),new T.MeshBasicMaterial(),1);
+  b.add(0xffffff,1,2,3,4,5,6,.71,-.43);
+  const reference=new T.Object3D();
+  reference.position.set(1,2,3);reference.scale.set(4,5,6);
+  reference.rotation.set(0,.71,-.43,'YXZ');reference.updateMatrix();
+  reference.matrix.elements.forEach((v,i)=>expect(b.mesh.instanceMatrix.array[i]).toBeCloseTo(v,5));
+  b.dispose();
 });

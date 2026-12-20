@@ -8,7 +8,7 @@ import { boardSide, spaceCenter, textRotation } from '../layout';
 import { shoreline } from './shore';
 import type {City} from '../city';
 import {borgo} from './borgo';
-import {festival,village} from './life';
+import {festival,village,invalidateHills} from './life';
 import { LakeLens } from './lens';
 
 export function prosperity(s:Pick<GameState,'ownership'|'round'|'phase'>){
@@ -22,7 +22,7 @@ export function prosperity(s:Pick<GameState,'ownership'|'round'|'phase'>){
 export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number){
   const mesh=new T.InstancedMesh(shape,material,capacity);
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  const obj=new T.Object3D(), color=new T.Color();
+  const matrix=new T.Matrix4(), color=new T.Color();
   mesh.setColorAt(0,color);
   const attrs=[mesh.instanceMatrix,mesh.instanceColor!.setUsage(T.DynamicDrawUsage)];
   const first=[capacity,capacity],last=[-1,-1];
@@ -33,10 +33,9 @@ export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number
     mesh,
     add(c:number|string,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0,tilt=0){
       if(mesh.count>=capacity)return;
-      obj.position.set(x,y,z);
-      obj.rotation.set(0,yaw,tilt,'YXZ');
-      obj.scale.set(w,h,d);
-      obj.updateMatrix();
+      // Rotazione YXZ con X nullo. Evita la conversione in quaternione.
+      const cy=Math.cos(yaw),r=Math.sin(yaw),u=Math.cos(tilt),v=Math.sin(tilt);
+      matrix.set(cy*u*w,-cy*v*h,r*d,x, v*w,u*h,0,y, -r*u*w,r*v*h,cy*d,z, 0,0,0,1);
       const i=mesh.count++;
       radius=Math.max(radius,Math.max(Math.abs(x),Math.abs(y),Math.abs(z))+Math.max(w,h,d));
       color.set(c);
@@ -45,12 +44,14 @@ export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number
         mesh.setColorAt(i,color);
         first[1]=Math.min(first[1],i);last[1]=i;
       }
-      for(let j=0;j<16;j++)if(attrs[0].array[i*16+j]!==Math.fround(obj.matrix.elements[j])){
-        mesh.setMatrixAt(i,obj.matrix);
+      for(let j=0;j<16;j++)if(attrs[0].array[i*16+j]!==Math.fround(matrix.elements[j])){
+        mesh.setMatrixAt(i,matrix);
         first[0]=Math.min(first[0],i);last[0]=i;
         break;
       }
     },
+    prefix(){return {count:mesh.count,radius};},
+    reuse(saved:{count:number,radius:number}){mesh.count=saved.count;radius=saved.radius;},
     finish(){
       if(!mesh.count)return;
       bounds.radius=radius*Math.sqrt(3);
@@ -316,9 +317,11 @@ export class Lake {
     this.previousRain=raining;
     const a=this.actors,l=this.lights,k=this.coins,time=this.time;
     a.mesh.count=l.mesh.count=k.mesh.count=this.orbs.mesh.count=0;
+    if(!low && city?.ground){
+      village(a,l,this.orbs,time,s.round,night,raining,still,city.ground,city.vessels,phase,this.frustum);
+    }else invalidateHills(a);
     borgo(this.bank.frames,a,this.orbs,l,time,night,festival(s.round),this.near && !low,this.visible);
     if(!low && city?.ground){
-      village(a,l,this.orbs,time,s.round,night,raining,still,city.ground,city.vessels,phase);
       if(this.near)this.promenade(time);
       if(s.phase==='gameOver')for(const vessel of city.vessels)if(vessel.visible){
         const p=vessel.position;

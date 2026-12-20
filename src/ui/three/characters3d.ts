@@ -7,6 +7,13 @@ import { motionReduced } from '../motion';
 export type Pose = 'idle' | 'run' | 'walk' | 'jump' | 'cheer' | 'defeat' | 'sit' | 'hit' | 'collect' | 'build' | 'surprise';
 export type Reaction = 'cheer' | 'hit' | 'collect' | 'build' | 'surprise';
 
+// Un ciclo comune interpolato, mantenendo fase e tempo individuali.
+const cycle=Float64Array.from({length:4097},(_,i)=>Math.sin(i*Math.PI/2048));
+function poseWave(angle:number){
+  const u=angle*(2048/Math.PI),i=Math.floor(u),j=i&4095;
+  return cycle[j]+(cycle[j+1]-cycle[j])*(u-i);
+}
+
 let sharedContactShadow: THREE.CanvasTexture | null = null;
 function contactShadowTex(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -40,7 +47,7 @@ export interface Piece {
   social?:boolean;
   intensity?: number;
   land(): void;
-  update(dt: number,distant?:boolean): void;
+  update(dt: number,distant?:boolean,reduced?:boolean): void;
   dispose(): void;
 }
 
@@ -130,10 +137,10 @@ class Figure implements Piece {
   }
 
   private faceTime=0;
-  update(dt: number,distant=false): void {
+  update(dt: number,distant=false,reduced?:boolean): void {
     this.time += dt;
     this.poseTime += dt;
-    const still = motionReduced();
+    const still = reduced??motionReduced();
     if (this.reactionUntil && (still || this.time >= this.reactionUntil)) {
       this.reactionUntil = 0;
       this.play(this.basePose);
@@ -144,9 +151,10 @@ class Figure implements Piece {
     const speed = pose === 'run' ? 18 : pose === 'walk' ? 12 : 0;
     const style=this.lake ? THREE.MathUtils.clamp((tempo-1)*1.6,-.26,.46) : 0;
     const windup=this.anticipate && !still ? .12 : 0;
-    const stride = Math.sin(t * speed * tempo)*(1+style*.34);
-    const bob = Math.sin(t * 3 * tempo);
-    const wave = Math.sin(t * 9 * tempo);
+    const oscillate=this.lake?poseWave:Math.sin;
+    const stride = oscillate(t * speed * tempo)*(1+style*.34);
+    const bob = oscillate(t * 3 * tempo);
+    const wave = oscillate(t * 9 * tempo);
     const surprised = pose === 'surprise';
     const hurt = pose === 'hit' || pose === 'defeat';
     const happy = pose === 'cheer' || pose === 'collect';

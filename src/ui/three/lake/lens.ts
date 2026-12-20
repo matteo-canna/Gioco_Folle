@@ -10,6 +10,7 @@ export class LakeLens {
   private ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
   private uniforms={
     image:{value:this.target.texture}, depthMap:{value:this.target.depthTexture},
+    projection:{value:new T.Vector4()}, offset:{value:new T.Vector2()},
     pixel:{value:new T.Vector2()}, clock:{value:0}, night:{value:0}, focus:{value:0},
     inverseVP:{value:new T.Matrix4()}, vp:{value:new T.Matrix4()}, eye:{value:new T.Vector3()},
   };
@@ -27,12 +28,14 @@ export class LakeLens {
     #endif
     uniform mat4 inverseVP,vp;
     uniform vec3 eye;
-    uniform vec2 pixel;
+    uniform vec2 pixel,offset;
+    uniform vec4 projection;
     uniform float clock,night,focus;
     float eyeDistance(vec2 uv){
-      vec4 view=inverseVP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);
-      vec3 delta=view.xyz-eye*view.w;
-      return length(delta)/abs(view.w);
+      // Prospettiva inversa in spazio camera, senza trasformare ogni vicino nel mondo.
+      float z=texture2D(depthMap,uv).r*2.-1.;
+      vec2 ray=(uv*2.-1.)*projection.xy+offset;
+      return sqrt(1.+dot(ray,ray))/abs(z*projection.z+projection.w);
     }
     vec3 world(vec2 uv){
       vec4 p=inverseVP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);
@@ -111,6 +114,9 @@ export class LakeLens {
     const u=this.uniforms;
     u.pixel.value.set(1/this.target.width,1/this.target.height);
     u.clock.value=time; u.night.value=night; u.focus.value=focus;
+    const m=camera.projectionMatrixInverse.elements;
+    u.projection.value.set(m[0],m[5],m[11],m[15]);
+    u.offset.value.set(m[12],m[13]);
     u.eye.value.copy(camera.position);
     renderer.setRenderTarget(this.target);
     try {renderer.render(scene,camera);} finally {renderer.setRenderTarget(null);}

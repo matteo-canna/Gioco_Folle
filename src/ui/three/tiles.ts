@@ -68,7 +68,7 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const coast = new Coast(scene, g + 2.04, id);
   const gold = new THREE.MeshStandardMaterial({ color: 0xffdebc, metalness: 0.32, roughness: 0.29, emissive: 0x59320a });
   const enamel = new THREE.MeshStandardMaterial({
-    color: id === 'alpi' ? 0x98203c : id === 'venti' ? 0xe73a20 : 0xc9221c,
+    color: id === 'alpi' ? 0x98203c : id === 'venti' ? 0xe73a20 : 0x393246,
     roughness: id==='lago'?.26:.42, metalness: 0.22,
     ...(id==='lago'?{bumpMap:woodTex('walnut'),bumpScale:.013}:{}),
   });
@@ -114,7 +114,7 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     const band = new THREE.Mesh(strip, rail);
     band.rotation.y = i * Math.PI / 2;
     band.position.set(0, -0.036, g / 2 + 0.45).applyQuaternion(band.quaternion);
-    scene.add(band);
+    if(id!=='lago')scene.add(band);
   }
 
   if (!dioramaData(id)) {

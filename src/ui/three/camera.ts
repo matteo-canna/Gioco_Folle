@@ -35,8 +35,9 @@ export class CameraRig {
     const reveal = shot?.lake && kind==='victory' ? THREE.MathUtils.smoothstep(phase,.56,.98) : 0;
     const sweep = kind === 'intro' ? -0.36 * (1 - phase)-1.12*fly : kind === 'victory' ? shot?.lake ? .94*Math.sin(phase*Math.PI*1.5) : 0.44 * Math.sin(phase*Math.PI*2) : 0;
     if (this.cinema && !reduceMotion && !this.moved) this.pan = (this.pan + dt * 0.075) % (2*Math.PI);
-    const bearing = this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
-    const elevation = this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : kind==='exit' ? .34+.48*phase : kind==='jail' ? .43 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
+    const wide=this.lakeTracking && !this.cinema && !kind && !dice && !travelling && (!this.moved || !p || Math.abs(this.yaw)<.001);
+    const bearing = wide ? Math.PI/4 : this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
+    const elevation = wide ? .62 : this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : kind==='exit' ? .34+.48*phase : kind==='jail' ? .43 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * (dice ? 8.5 : kind ? 4.7 : 5.8));
     const orbitEase=this.lakeTracking && !reduceMotion && this.initialized ? Math.min(k,dt*1.35) : k;
@@ -46,6 +47,9 @@ export class CameraRig {
     if (this.cinema) {
       this.target.set(0,0.27,0);
       distance = this.spread * (9.1 + 1.15*Math.sin(this.pan*2) + Math.max(0,1-this.camera.aspect)*4);
+    } else if(wide){
+      distance=this.spread*Math.max(17.5,20.8/(this.camera.aspect*this.freeWidth));
+      this.target.set(1.55,0,1.55);
     } else if (p) {
       const focus = dice || kind ? 1 : 0.86;
       this.target.set(p.x * focus, dice ? 0.42 : kind === 'victory' ? 0.45 : 0.22, p.z * focus);

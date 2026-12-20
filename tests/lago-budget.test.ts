@@ -8,8 +8,8 @@ it('Lago riduce progressivamente il carico e recupera solo con margine stabile',
   expect(b.level).toBe(0);
   for(let i=0;i<40;i++)b.sample(.08);
   expect(b.level).toBe(3);
-  const ratio=b.ratio(1920,1080,2,true);
-  expect(1920*1080*ratio*ratio).toBeLessThanOrEqual(930001);
+  const ratio=b.ratio(1920,1080,2,false);
+  expect(1920*1080*ratio*ratio).toBeLessThanOrEqual(635501);
   for(let i=0;i<120;i++)b.sample(1/60);
   expect(b.level).toBe(3);
   for(let i=0;i<1000;i++)b.sample(1/60);
@@ -73,12 +73,14 @@ it('evita trasferimenti identici lasciando invariata la tinta quando un attore s
   b.dispose();
 });
 
-it('Ultra conserva la risoluzione nei picchi brevi e interviene in caso di blocco persistente',()=>{
+it('Ultra manuale mantiene dettagli e Retina anche dopo blocchi consecutivi',()=>{
   const b=new LakeBudget();
   for(let i=0;i<100;i++)b.sample(.04,true);
   expect(b.level).toBe(0);
   for(let i=0;i<3;i++)b.sample(.2,true);
-  expect(b.level).toBe(3);
+  expect(b.level).toBe(0);
+  expect(b.ratio(1280,692,2,true)).toBe(2);
+  expect(b.ratio(1728,1117,2,true)).toBe(2);
 });
 
 import {mergeStatic} from '../src/ui/three/city';

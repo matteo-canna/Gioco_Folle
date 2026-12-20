@@ -27,13 +27,15 @@ const styles: Record<string, Uniform> = {
   giardiniere: [0x568139, 0x264944, 0x66371c, 'sun', 'flower', 0.99],
 };
 
-const ball = new T.SphereGeometry(1, 16, 11);
+const sphere = new T.SphereGeometry(1,16,11);
+const smallSphere = new T.SphereGeometry(1,9,6);
 const barrel = new T.CylinderGeometry(1, 1, 1, 20);
 const cone = new T.CylinderGeometry(0.74, 1, 1, 18);
 const box = new T.BoxGeometry();
 const hoop = new T.TorusGeometry(1, 0.11, 6, 24);
 
 export function puppet(look: Appearance,lake=false) {
+  const ball=lake?smallSphere:sphere;
   const id = characterDef(look.character).id;
   const [original, pants, hair, defaultHat, defaultProp, tempo] = styles[id];
   const gear=look.accessory;
@@ -58,6 +60,7 @@ export function puppet(look: Appearance,lake=false) {
   const scarf=joint('scarf',chest,.13,.22,.26);
   const head = joint('head', chest, 0, 0.8);
   const cheeks=lake?joint('cheeks',head,0,0):head;
+  const locks=lake?joint('locks',head,0,0):head;
   const cap=lake?joint('cap',head,0,0):head;
   const eyes = joint('eyes', head, 0, 0.005, 0.411);
   const pupils = joint('pupils', eyes, 0, 0);
@@ -112,15 +115,21 @@ export function puppet(look: Appearance,lake=false) {
     add(arm, ball, coat, 0, -0.116, 0, 0.13, 0.229, 0.135);
     add(elbow, barrel, coat, 0, -0.084, 0, 0.105, 0.216, 0.112);
     add(elbow, barrel, gold, 0, -0.166, 0, 0.11, 0.045, 0.114);
+    if(lake){
+      for(let j=-1;j<=1;j++)add(hand,ball,skin,j*.059,-.079,.062,.039,.079,.062);
+      add(calf,ball,ivory,0,-.309,.149,.143,.066,.132);
+      add(arm,ball,coat,0,-.021,0,.147,.122,.148);
+      add(elbow,ball,gold,0,-.151,.105,.038,.038,.022);
+    }
     add(hand, ball, skin, 0, 0, 0, 0.119, 0.136, 0.123);
     add(hand, ball, skin, -s * 0.076, 0.028, 0.068, 0.056, 0.076, 0.056);
   }
-  add(head, ball, skin, 0, 0, 0, 0.492, 0.484, 0.447);
-  add(head, ball, hair, 0, 0.124, -0.088, 0.519, 0.461, 0.46);
+  add(head, sphere, skin, 0, 0, 0, 0.492, 0.484, 0.447);
+  add(head, sphere, hair, 0, 0.124, -0.088, 0.519, 0.461, 0.46);
   const long = ['dottoressa','signora','pasticcera','giornalista'].includes(id);
   for (const s of [-1, 1]) {
     add(head, ball, skin, s * 0.472, -0.036, 0, 0.093, 0.122, 0.087);
-    add(head, ball, hair, s * 0.417, long ? -0.09 : 0.12, 0.094, 0.094, long ? 0.336 : 0.18, 0.12);
+    add(locks, ball, hair, s * 0.417, long ? -0.09 : 0.12, 0.094, 0.094, long ? 0.336 : 0.18, 0.12);
     add(head, ball, hair, s * 0.213, 0.319, 0.276, 0.218, 0.123, 0.129, s * 0.22);
     add(cheeks, ball, 0xe28967, s * 0.288, -0.125, 0.337, 0.081, 0.047, 0.029);
     add(eyes, ball, ivory, s * 0.181, 0, 0.001, 0.111, 0.135, 0.047);
@@ -253,5 +262,5 @@ export function puppet(look: Appearance,lake=false) {
   mesh.bind(new T.Skeleton(bones));
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4);
   mesh.castShadow = mesh.receiveShadow = true;
-  return { id, mesh, cheeks, cap, root, fabric, scarf, head, eyes, pupils, brows, smile, chest, limbs, tempo, prop };
+  return { id, mesh, cheeks, cap, locks, root, fabric, scarf, head, eyes, pupils, brows, smile, chest, limbs, tempo, prop };
 }

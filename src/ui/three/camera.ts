@@ -5,7 +5,7 @@ export type CameraMode = 'follow' | 'overview';
 export const MIN_ZOOM = 0.45;
 export const MAX_ZOOM = 1.8;
 
-export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory' | 'auction' | 'duel' | 'card' | 'jail' | 'exit'; lake?: boolean; progress: number };
+export type Shot = { kind: 'intro' | 'purchase' | 'build' | 'victory' | 'auction' | 'duel' | 'portrait' | 'card' | 'jail' | 'exit'; lake?: boolean; progress: number };
 
 export class CameraRig {
   lakeTracking=false;
@@ -53,6 +53,7 @@ export class CameraRig {
       else if(kind==='exit') distance=3.1+phase*2;
       else if(kind==='jail') distance=3.3;
       else if(kind==='card') distance=4.3;
+      else if(kind==='portrait') distance=2.85;
       else if (kind==='duel') distance=9.4;
       else if (kind==='auction') distance=5.2;
       else if (kind) distance = kind === 'victory' ? 2.85 : kind === 'purchase' ? 4.4 : 3.6;
@@ -68,7 +69,11 @@ export class CameraRig {
       const shift = extent * depth / distance;
       this.target.set(sin * shift, 0, cos * shift);
     }
-    if(!this.cinema && fly) distance=THREE.MathUtils.lerp(distance,8.5,fly);
+    if(!this.cinema && fly){
+      this.target.multiplyScalar(1-fly);
+      this.target.y+=fly*.64;
+      distance=THREE.MathUtils.lerp(5.4,11.8,fly);
+    }
     if(!this.cinema && reveal){
       this.target.multiplyScalar(1-reveal);
       distance=THREE.MathUtils.lerp(distance,19*this.spread/Math.min(1,this.camera.aspect),reveal);

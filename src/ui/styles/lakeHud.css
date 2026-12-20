@@ -36,3 +36,9 @@
 .lake-hud .card-slot .details h3 {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .lake-hud .card-slot .details .owner-line {padding:8px;border-radius:12px;background:#ed70451a}
 .lake-hud:not(.lake-motion) .auction .gavel g {animation:none}
+.game.cinema .lake-studio {position:absolute;top:16px;left:12px;z-index:15;max-width:min(235px,58vw);max-height:70dvh;overflow:auto;background:#41172fee;color:#fff4db;border:2px solid #ffd1a3;border-radius:18px;padding:10px 14px;box-shadow:0 6px 16px #25062544}
+.lake-studio summary {cursor:pointer;font-weight:800}
+.lake-studio label {display:block;margin:10px 0}
+.lake-studio input {display:block;width:100%;accent-color:#ff8869}
+.lake-studio :is(button,select){min-height:36px;font-size:.85rem;padding:5px 8px;color:#42172c;background:#fff2dc;border-radius:10px;touch-action:none}
+.lake-studio section[hidden]{display:none}

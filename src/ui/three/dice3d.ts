@@ -38,6 +38,8 @@ export class Dice3D {
   get diceObjects(){return this.meshes;}
   private meshes: THREE.Group[];
   private anim: (DiceAnim | null)[] = [null, null];
+  private double=false;
+  private rings:THREE.Mesh<THREE.RingGeometry,THREE.MeshBasicMaterial>[]=[];
   private hideAt = 0;
   private rail = new THREE.Vector3();
   private rotation = new THREE.Matrix4();
@@ -51,13 +53,21 @@ export class Dice3D {
   }
 
   constructor(scene: THREE.Scene,private lake=false) {
-    const shared = createSharedDiceAssets();
+    const shared = createSharedDiceAssets(lake);
+    if(lake)for(let i=0;i<2;i++){
+      const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1,36),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));
+      ring.rotation.x=-Math.PI/2;
+      ring.visible=false;
+      scene.add(ring);
+      this.rings.push(ring);
+    }
     this.meshes = [makeDie(shared), makeDie(shared)];
     for (const m of this.meshes) scene.add(m);
   }
 
   // Lancia i dadi vicino al punto "at"; restano visibili fino a "hideAt".
   roll(values: [number, number], at: THREE.Vector3, hideAt: number): void {
+    this.double=this.lake && values[0]===values[1];
     const eastWest = Math.abs(at.x) > Math.abs(at.z);
     const along = eastWest ? at.z : at.x;
     const edge = boardSide() / 2;
@@ -87,6 +97,7 @@ export class Dice3D {
   }
 
   finish(): void {
+    for(const ring of this.rings)ring.visible=false;
     for (const a of this.anim) if (a) a.t = 1;
   }
 
@@ -96,14 +107,15 @@ export class Dice3D {
       const die = this.meshes[i];
       a.t = reduceMotion || !Number.isFinite(speed) ? 1 : Math.min(a.t + (dt * speed) / DICE_SECONDS, 1);
       const u = this.lake ? a.t+.36*a.t*a.t*(1-a.t) : a.t;
-      const first = 0.51 + i * 0.045;
+      const first = 0.51 + (this.double?0:i * 0.045);
       const second = first + 0.26;
       const arc = (v: number) => 4 * v * (1 - v);
       const height = u < first
         ? (a.start.y - a.end.y) * (1 - (u / first) ** 2)
         : u < second ? 0.33 * arc((u - first) / 0.26) : 0.075 * arc((u - second) / (1 - second));
       const spin = (1 - u) ** 1.65;
-      die.rotation.set(a.final.x + a.spin.x * spin, a.final.y + a.spin.y * spin, a.final.z + a.spin.z * spin);
+      const kick=this.lake ? Math.sin(Math.PI*THREE.MathUtils.smoothstep(u,.49,.82))*(i?1:-1):0;
+      die.rotation.set(a.final.x + a.spin.x * spin, a.final.y + a.spin.y * spin+.39*kick, a.final.z + a.spin.z * spin);
       const m = this.rotation.makeRotationFromQuaternion(die.quaternion).elements;
       const support = 0.061 + 0.119 * (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9]));
       die.position.lerpVectors(a.start, a.end, 1 - (1 - u) ** 1.55);
@@ -111,8 +123,18 @@ export class Dice3D {
       const axis = this.rail.x ? 0 : 2;
       const radius = .061 + .119*(Math.abs(m[axis])+Math.abs(m[axis+4])+Math.abs(m[axis+8]));
       const gap = u < .56 ? .43-.45*u : .178+.132*(1-((1-u)/.44)**3);
-      die.position.addScaledVector(this.rail,(i ? 1 : -1)*(Math.max(radius,gap)-.31));
+      die.position.addScaledVector(this.rail,(i ? 1 : -1)*(Math.max(radius,gap+.051*Math.abs(kick))-.31));
       die.position.y = a.end.y + support + height;
+      if(this.lake){
+        const ring=this.rings[i];
+        const age=(u-(u>=second?second:first))/.22;
+        ring.visible=age>=0 && age<1 && u<1;
+        ring.position.copy(die.position).setY(.027);
+        ring.scale.setScalar(.144+age*(this.double?.39:.24));
+        ring.material.color.setHex(this.double?0xffc42c:0xfff0ce);
+        ring.material.opacity=.86*(1-age);
+        if(this.double)die.position.y+=.109*Math.sin(Math.PI*THREE.MathUtils.smoothstep(u,second,1));
+      }
       if (u >= 1) this.anim[i] = null;
     });
     if (this.rolling) this.hideAt = Math.max(this.hideAt, now + 0.85);
@@ -138,11 +160,34 @@ interface DiceAssets {
   goldMat: THREE.Material;
 }
 
-function createSharedDiceAssets(): DiceAssets {
+function createSharedDiceAssets(lake:boolean): DiceAssets {
+  const geo=new RoundedBoxGeometry(.35,.35,.35,lake?15:4,lake?.067:.056);
+  if(lake){
+    const attr=geo.attributes.position;
+    const point=new THREE.Vector3(),local=new THREE.Vector3();
+    for(let i=0;i<attr.count;i++){
+      point.fromBufferAttribute(attr,i);
+      for(const [key,rot] of Object.entries(FACE_UP)){
+        const face=Number(key);
+        local.copy(point).applyEuler(rot);
+        if(local.y<.17)continue;
+        const radius=face===1?.043:.032;
+        for(const [x,z] of PIP_LAYOUT[face]){
+          const r=Math.hypot(local.x-x*.165,local.z-z*.165);
+          if(r<radius){
+            local.y-=.014*(1-THREE.MathUtils.smoothstep(r,radius*.54,radius));
+            point.copy(local).applyQuaternion(new THREE.Quaternion().setFromEuler(rot).invert());
+            attr.setXYZ(i,point.x,point.y,point.z);
+          }
+        }
+      }
+    }
+    geo.computeVertexNormals();
+  }
   return {
-    bodyGeo: new RoundedBoxGeometry(0.35, 0.35, 0.35, 4, 0.056),
+    bodyGeo: geo,
     bodyMat: new THREE.MeshPhysicalMaterial({
-      color: 0xfff7ed,
+      color: 0xfff7ed, transparent:lake,opacity:lake?.955:1,
       roughness: 0.16,
       metalness: 0.02,
       clearcoat: 0.92,
@@ -178,7 +223,7 @@ function makeDie(a: DiceAssets): THREE.Group {
   body.receiveShadow = true;
   group.add(body);
 
-  const half = 0.174;
+  const half = a.bodyMat.transparent?.164:.174;
   const spread = 0.165;
 
   // Mappa delle 6 facce coerente con FACE_UP: +Y=1, -Y=6, +Z=2, -Z=5, +X=3, -X=4

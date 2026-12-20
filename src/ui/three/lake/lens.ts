@@ -31,10 +31,11 @@ export class LakeLens {
       float distanceToEye=length(eye-p);
       vec3 c=texture2D(image,coord).rgb;
       float blur=focus>0.?smoothstep(1.3,6.,abs(distanceToEye-focus)):0.;
+      if(focus>0.)blur=max(blur,.57*smoothstep(.22,.51,abs(coord.y-.47)));
       float occ=0.;
       vec3 soft=vec3(0.), glow=vec3(0.);
-      for(int i=0;i<8;i++){
-        float a=float(i)*.785398;
+      for(int i=0;i<4;i++){
+        float a=float(i)*1.570796;
         vec2 dir=vec2(cos(a),sin(a));
         vec2 nearUV=coord+pixel*dir*3.;
         float dz=distanceToEye-length(eye-world(nearUV));
@@ -43,12 +44,12 @@ export class LakeLens {
         soft+=tap;
         glow+=max(tap-vec3(.78),0.);
       }
-      c=mix(c,soft*.125,.045+blur*.72)*(1.-.035*occ);
+      c=mix(c,soft*.25,.045+blur*.72)*(1.-.035*occ);
       c+=glow*(.026+.07*night);
       // Attraversamento del raggio riflesso sul piano del lago.
       if(max(abs(p.x),abs(p.z))<4.5 && abs(p.y-.09)<.011 && c.b>c.r){
         vec3 r=reflect(normalize(p-eye),normalize(vec3(.026*sin(p.z*37.+clock),1.,.017*cos(p.x*48.-clock))));
-        for(int i=1;i<=12;i++){
+        for(int i=1;i<=8;i++){
           vec3 q=p+r*(.036*float(i*i));
           vec4 clip=vp*vec4(q,1.);
           vec2 uv=clip.xy/clip.w*.5+.5;
@@ -63,7 +64,7 @@ export class LakeLens {
       // Diffusion radiale desaturata nelle zone di luce.
       vec2 toSun=vec2(.73,.88)-coord;
       vec3 shafts=vec3(0.);
-      for(int j=1;j<=6;j++){
+      for(int j=1;j<=4;j++){
         vec3 sampleLight=texture2D(image,coord+toSun*.021*float(j)).rgb;
         shafts+=max(sampleLight-.74,0.);
       }
@@ -83,7 +84,7 @@ export class LakeLens {
     }`
   }));
   constructor(readonly ultra=false){
-    this.target.samples=ultra?4:2;
+    this.target.samples=ultra?2:0;
     this.scene.add(this.quad);
   }
   render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,time:number,night:number,focus:number){

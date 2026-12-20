@@ -109,7 +109,7 @@ export class LakeLens {
     renderer.getDrawingBufferSize(this.size);
     const {x,y}=this.size;
     if(!x||!y)return;
-    const scale=Math.min(1,(this.ultra?3200:2000)/Math.max(x,y));
+    const scale=this.ultra?1:Math.min(1,2000/Math.max(x,y));
     this.target.setSize(Math.round(x*scale),Math.round(y*scale));
     const u=this.uniforms;
     u.pixel.value.set(1/this.target.width,1/this.target.height);

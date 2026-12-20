@@ -3,7 +3,7 @@
 // texture + bump tegole (cotto/ardesia), orologio campanile, insegna Grand Hotel e scritta aerea "Gioco FOLLE!".
 import * as THREE from 'three';
 import { groupSymbol } from '../view';
-import { board } from '../../data';
+import { board, currentBoard } from '../../data';
 import type { Space } from '../../engine';
 import { cardText, deckName, spaceName } from '../../i18n';
 import { boardArt } from '../boardArt';
@@ -191,8 +191,8 @@ export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE
       : space.type === 'card' ? (space.deck === 'sorte' ? '#de6838' : '#167aab')
       : space.type === 'tax' || space.type === 'goToJail' ? '#ac3841' : '#165363';
     const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, '#fffdf0');
-    grad.addColorStop(1, '#edd9ae');
+    grad.addColorStop(0, currentBoard()==='lago'?'#f4f7dc':'#fffdf0');
+    grad.addColorStop(1, currentBoard()==='lago'?'#c5d6b7':'#edd9ae');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
     printStock(ctx);

@@ -1,27 +1,47 @@
 dialog.settings-dialog[aria-labelledby="settings-title"]:modal {
   --berry:#bc2732;
-  color-scheme:light;color:#30253d;background:#fff6ed;
+  color-scheme:light;color:#30253d;background:#fff9f3;
   border:3px solid white;border-radius:26px;padding:0;
-  width:min(920px,95vw);max-width:95vw;max-height:90dvh;
-  display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 10px 0 #7b2336,0 24px 70px #240e3780;
+  width:min(920px,95vw);max-width:95vw;height:min(570px,90dvh);max-height:90dvh;
+  display:grid;grid-template-columns:clamp(195px,25%,245px) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
+  box-shadow:0 8px 0 #7b2336,0 24px 70px #240e3780;
   &::backdrop{background:#21162bb3}
-  & h2{flex:none;padding:17px 24px 11px;margin:0;font:900 clamp(22px,4vw,32px) var(--font-title);color:white;background:linear-gradient(115deg,#c52232,#f54b35);text-shadow:0 2px #922337}
-  & nav{display:flex;flex:none;gap:7px;overflow:auto;background:linear-gradient(115deg,#c52232,#f54b35);padding:6px 16px 14px}
-  & nav button,& .lake-fps{flex:none;background:white;color:var(--berry);font-weight:800;border:0;border-radius:22px;padding:9px 14px;box-shadow:0 3px #80173455;font-size:.88rem}
-  & form[data-settings]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px;align-items:start;overflow:auto;padding:16px;scroll-padding:16px;overscroll-behavior:contain}
-  & form[data-settings] fieldset{margin:0;display:flex;flex-wrap:wrap;gap:7px;align-content:start;background:white;border:1px solid #efd6cf;box-shadow:0 3px #f4ded6;border-radius:18px;padding:12px;min-width:0}
-  & legend{color:#44273b;font:800 1.05rem var(--font-title);background:white;border-radius:12px;padding:4px 10px}
-  & form[data-settings] .check{flex:1 1 auto;justify-content:center;min-height:42px;padding:7px 10px;cursor:pointer;background:#f6f2f6;border-radius:13px;font-size:.92rem;color:#443249;font-weight:700}
+  & #settings-title{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:18px 24px;margin:0;font:900 clamp(22px,4vw,32px) var(--font-title);color:white;background:linear-gradient(115deg,#c52232,#f54b35);text-shadow:0 2px #922337}
+  & #settings-title svg{width:1em;height:1em}
+  & [role=tablist]{grid-row:2/4;display:flex;flex-direction:column;gap:9px;overflow:auto;background:#ffede4;border-right:1px solid #f4d2c8;padding:20px 12px}
+  & [role=tab]{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;padding:14px 12px;min-height:50px;flex:none;color:#542c40;background:transparent;border:0;border-radius:15px;box-shadow:none;text-shadow:none;text-align:left;font:800 1rem/1.2 var(--font-title);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+  & [role=tab] svg{flex:none;color:var(--berry)}
+  & [role=tab]:hover{background:#ffdbcf}
+  & [role=tab][aria-selected=true]{background:linear-gradient(110deg,#c31f32,#e23b29);color:white;box-shadow:0 4px #9a1d32}
+  & [aria-selected=true] svg{color:white}
+  & form[data-settings]{display:block;min-width:0;overflow:auto;padding:20px;scroll-padding:16px;overscroll-behavior:contain}
+  & [role=tabpanel]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+  & [role=tabpanel][hidden]{display:none}
+  & form[data-settings] fieldset{margin:0;display:flex;flex-wrap:wrap;gap:9px;align-content:start;background:white;border:1px solid #efd6cf;box-shadow:0 3px #f4ded6;border-radius:18px;padding:16px;min-width:0}
+  & legend{max-width:100%;color:#44273b;font:800 1.15rem var(--font-title);background:white;border-radius:12px;padding:4px 10px}
+  & form[data-settings] .check{flex:1 1 auto;justify-content:center;min-height:44px;padding:8px 12px;cursor:pointer;background:#f6f2f6;border-radius:13px;font-size:.94rem;color:#443249;font-weight:700;overflow-wrap:anywhere}
   & form[data-settings] .check:has(input:checked){background:#ffe5de;color:#9e1728;box-shadow:inset 0 0 0 2px #ee483c}
   & input{accent-color:var(--berry);min-width:0}
-  & .hint{width:100%;margin:4px;color:#675564;font-size:.86rem}
+  & .hint{width:100%;margin:4px;color:#675564;font-size:.9rem;line-height:1.45}
   & .range{width:100%;grid-template-columns:auto auto minmax(48px,1fr) auto}
   & output{color:var(--berry);font-weight:900}
   & label:has(select){width:100%;min-width:0}
   & select{display:block;width:100%;max-width:100%;background:#fff4ec;color:#40213b;border:1px solid #edc8bd;border-radius:12px;padding:10px}
-  & form[method=dialog]{flex:none;margin:0;padding:10px 18px;background:white;border-top:1px solid #efdad4}
-  & button.primary{background:#d32c32;color:white;border:0;border-radius:18px;min-width:min(100%,180px);padding:10px 24px;box-shadow:0 4px #972332}
+  & form[method=dialog]{grid-column:2;margin:0;padding:12px 20px 16px;background:white;border-top:1px solid #efdad4}
+  & button.primary,& .lake-fps{background:#cf2932;color:white;border:0;border-radius:16px;min-width:min(100%,160px);padding:11px 20px;box-shadow:0 4px #972332}
   & :focus-visible{outline:3px solid #177d79;outline-offset:2px}
-  & button:hover{filter:brightness(.95)}
+  @media(max-width:680px){
+    height:min(680px,90dvh);grid-template-columns:27% minmax(0,1fr);
+    & #settings-title{padding:12px 16px}
+    & [role=tablist]{padding:10px 4px}
+    & [role=tab]{flex-direction:column;gap:5px;font-size:clamp(12px,3vw,15px);padding:10px 1px;text-align:center;border-radius:10px}
+    & form[data-settings]{padding:10px}
+    & form[data-settings] fieldset{padding:9px;gap:6px}
+    & form[data-settings] .check{flex-basis:100%;justify-content:start;padding:7px}
+    & .range{grid-template-columns:auto 1fr auto}
+    & .range input{grid-row:2;grid-column:1/-1}
+    & legend{font-size:1rem}
+    & form[method=dialog]{padding:9px 12px 13px}
+  }
 }

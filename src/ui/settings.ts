@@ -123,6 +123,7 @@ function dialogHtml(s: Settings): string {
   const langs = [{ id: 'auto', label: t('settings.langAuto') }, ...LANGS];
   return `
     <h2 id="settings-title">${toolIcon('settings')} ${t('settings.title')}</h2>
+    <nav>${(["quality","volumes","lang","motion"] as const).map(k=>`<button type="button" data-jump="${k}">${t(`settings.${k}`)}</button>`).join("")}</nav>
     <form data-settings>
       <fieldset><legend>${t('settings.lang')}</legend>${radios('lang', langs, s.lang)}</fieldset>
       <fieldset><legend>${t('settings.text')}</legend>${radios('text', TEXT_SIZES.map((x) => ({ id: x.id, label: t(`settings.text.${x.id}` as MsgKey) })), s.text)}</fieldset>
@@ -159,10 +160,12 @@ export const LANG_EVENT = 'sdrogopoli-lingua';
 
 // Finestra delle impostazioni. Ogni modifica si salva e si applica subito (onChange).
 export function openSettings(onChange: (s: Settings) => void): void {
+  void import("./styles/options.css");
   document.querySelector('.settings-dialog')?.remove();
   const back = document.activeElement as HTMLElement | null;
   const dialog = document.createElement('dialog');
   dialog.className = 'settings-dialog';
+  dialog.onclick=e=>{const key=(e.target as HTMLElement).dataset.jump;if(key)dialog.querySelector<HTMLInputElement>(`[name="${key==="volumes"?"sfxVolume":key}"]`)?.closest("fieldset")?.scrollIntoView({block:"start"});};
   dialog.setAttribute('aria-labelledby', 'settings-title');
   dialog.innerHTML = dialogHtml(loadSettings());
   document.body.append(dialog);

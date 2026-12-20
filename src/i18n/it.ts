@@ -1012,7 +1012,7 @@ export const it = {
   'credits.intro': 'Gioco Folle! è un gioco originale e gratuito: niente pubblicità, niente acquisti, niente account. Le partite e le preferenze restano solo su questo dispositivo; online, la partita passa direttamente tra i dispositivi al tavolo.',
   'credits.inside': "Cosa c'è dentro",
   'credits.originalTitle': 'Pedine, tabellone, nomi, carte, icone, suoni e musica',
-  'credits.original': 'originali di Gioco Folle! I suoni e la musica si generano al momento nel browser.',
+  'credits.original': 'originali di Gioco Folle! Brano esterno predefinito · La Passion Medley With Rectangle – Tanzen Vision.',
   'credits.graphicsTitle': 'Grafica 3D',
   'credits.mit': 'licenza MIT.',
   'credits.onlineTitle': 'Gioco online',

@@ -1,3 +1,4 @@
+import {audio} from './audio';
 import { toolIcon } from './mapTools';
 // Impostazioni di comodità: lingua, dimensione del testo, movimento e volumi. Si salvano nel browser
 // e si applicano subito, sia nella schermata iniziale sia in partita.
@@ -145,6 +146,7 @@ function dialogHtml(s: Settings): string {
         <p class="hint" data-quality-hint>${t('settings.qualityHint')}</p></fieldset>
       <fieldset><legend>${t('settings.volumes')}</legend>
         <label class="range">${toolIcon('sound')} ${t('tools.sfxShort')} <input type="range" name="sfxVolume" min="0" max="100" step="5" value="${s.sfxVolume}"><output>${s.sfxVolume}%</output></label>
+        <label>${t('tools.music')} <select name="track"><option value="passion">La Passion · Tanzen Vision</option><option value="classic" ${audio.passion?'':'selected'}>Gioco Folle! · Original</option></select></label>
         <label class="range">${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
       </fieldset>
       ${DESKTOP ? '<fieldset data-app-update></fieldset>' : ''}
@@ -175,6 +177,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
     const form = dialog.querySelector<HTMLFormElement>('[data-settings]')!;
     const next = parseSettings(JSON.stringify(Object.fromEntries(new FormData(form))));
     const input = e.target as HTMLInputElement;
+    if(input.name==='track'){audio.choose(input.value==='passion');return;}
     if (input.matches('[data-haptics]')) {
       const on = input.checked;
       void import('./haptics').then((m) => m.sharedHaptics().setEnabled(on));

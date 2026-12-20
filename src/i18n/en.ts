@@ -1019,7 +1019,7 @@ export const en: Record<MsgKey, string> = {
   'credits.intro': 'Gioco Folle! is an original free game: no ads, no purchases, no account. Games and preferences stay on this device only; online, the game goes directly between the devices at the table.',
   'credits.inside': "What's inside",
   'credits.originalTitle': 'Tokens, board, names, cards, icons, sounds and music',
-  'credits.original': 'original to Gioco Folle! Sounds and music are generated on the fly in the browser.',
+  'credits.original': 'original to Gioco Folle! External default track · La Passion Medley With Rectangle – Tanzen Vision.',
   'credits.graphicsTitle': '3D graphics',
   'credits.mit': 'MIT licence.',
   'credits.onlineTitle': 'Online play',

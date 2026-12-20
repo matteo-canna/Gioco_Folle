@@ -34,6 +34,21 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Safari chiede anche porzioni del brano salvato offline.
+  const range=req.headers.get('range')?.match(/^bytes=(\d+)-(\d*)$/);
+  if(range && new URL(req.url).pathname.endsWith('/la-passion.mp3')){
+    event.respondWith(caches.match(req.url).then(async hit=>{
+      if(!hit)return fetch(req);
+      const data=await hit.blob();
+      const start=Number(range[1]),end=range[2]?Math.min(Number(range[2]),data.size-1):data.size-1;
+      if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+data.size}});
+      return new Response(data.slice(start,end+1),{status:206,headers:{
+        'Accept-Ranges':'bytes','Content-Type':'audio/mpeg','Content-Length':String(end-start+1),
+        'Content-Range':`bytes ${start}-${end}/${data.size}`
+      }});
+    }));
+    return;
+  }
   // la pagina: prima la rete (per vedere subito una versione nuova), se manca quella salvata
   if (req.mode === 'navigate') {
     // cache: 'no-cache' scavalca la copia del browser (GitHub Pages la tiene 10 minuti)

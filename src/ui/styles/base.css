@@ -782,10 +782,10 @@ main.setup, body:has(main.setup) dialog {
   --ticket-paper:#fff7e8; --ticket-ink:#39182b; --ticket-edge:#8a3743;
   --ticket-shadow:0 3px 0 #522036,0 8px 18px #24112038;
   --ticket-foil:#ffcc90; --ticket-harbour:#13625d; --ticket-site:#743c21;
-  --ticket-deal:460ms; --ticket-turn:230ms; --ticket-seal:50%;
+  --ticket-deal:657ms; --ticket-turn:329ms; --ticket-seal:50%;
 }
-html[data-pace=veloce]{--ticket-deal:240ms;--ticket-turn:120ms}
-html[data-pace=lenta]{--ticket-deal:720ms;--ticket-turn:360ms}
+html[data-pace=veloce]{--ticket-deal:343ms;--ticket-turn:171ms}
+html[data-pace=lenta]{--ticket-deal:1029ms;--ticket-turn:514ms}
 
 :root {
   --art-extras-surface-detail-101: #b3261e;

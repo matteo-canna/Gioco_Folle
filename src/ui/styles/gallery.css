@@ -365,7 +365,7 @@ dialog.atlas, dialog.gallery {
 .replay-dialog .replay-bar button { min-height:44px }
 @media(prefers-reduced-motion:no-preference) {
   html:not([data-motion=ridotto],[data-pace=istantanea]) :is(.final-podium>div,.summary .awards li) {
-    animation-name:prize-entry; animation-duration:var(--prize-time,var(--art-final-podium-time)); animation-timing-function:var(--art-game-curve-2); animation-fill-mode:backwards;
+    animation-name:prize-entry; animation-duration:calc(var(--prize-time,var(--art-final-podium-time)) / .7); animation-timing-function:var(--art-game-curve-2); animation-fill-mode:backwards;
   }
   .summary .awards li:nth-child(2) { animation-delay:var(--art-summary-time-2) }
   .summary .awards li:nth-child(3) { animation-delay:var(--art-district-flag-time) }

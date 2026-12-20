@@ -75,6 +75,9 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const layer = (span: number, y: number, h: number, mat: THREE.Material) => {
     const mesh = new THREE.Mesh(new RoundedBoxGeometry(span, h, span, 3, Math.min(0.09, h * 0.45)), mat);
     mesh.position.y = y;
+    // Le superfici opache delle caselle e della città coprono quasi tutta
+    // la base. Disegnando il legno per ultimo il depth test evita gli strati nascosti.
+    if(id==='lago')mesh.renderOrder=10-y;
     mesh.receiveShadow = true;
     scene.add(mesh);
   };
@@ -145,6 +148,7 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     }
     const tile = new THREE.Mesh(geo, [gold, top]);
     tile.position.copy(spaceCenter(i)).setY(id==='lago'?-.068:-.044);
+    if(id==='lago')tile.renderOrder=1;
     tile.receiveShadow = true;
     tile.userData.spaceId = space.id;
     scene.add(tile);

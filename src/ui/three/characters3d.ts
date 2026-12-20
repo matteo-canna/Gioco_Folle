@@ -40,7 +40,7 @@ export interface Piece {
   social?:boolean;
   intensity?: number;
   land(): void;
-  update(dt: number): void;
+  update(dt: number,distant?:boolean): void;
   dispose(): void;
 }
 
@@ -129,7 +129,8 @@ class Figure implements Piece {
     this.landing = 0;
   }
 
-  update(dt: number): void {
+  private faceTime=0;
+  update(dt: number,distant=false): void {
     this.time += dt;
     this.poseTime += dt;
     const still = motionReduced();
@@ -197,19 +198,27 @@ class Figure implements Piece {
     const blink = (this.time * tempo + 1) % 3.7;
     const aperture = still || surprised ? 1 : Math.min(1, Math.abs(blink-.055)/(blink < .055 ? .055 : .105));
     eyes.scale.y = (.09+.91*aperture) * (hurt ? .64 : surprised ? 1.16 : happy ? .86 : 1);
-    pupils.position.x = mix(pupils.position.x, .031*gaze);
-    pupils.position.y = mix(pupils.position.y, this.diceGaze!==undefined && !still ? -.022 : hurt ? -.022 : happy ? .018 : pose==='build' ? -.025 : 0);
-    pupils.scale.y = mix(pupils.scale.y, surprised ? .78 : 1);
-    const accent = still ? 0 : Math.exp(-7*t)*Math.sin(15*t);
-    for(let i=0;i<2;i++){
-      const brow=brows[i], side=i===0?-1:1;
-      const raise=surprised ? .059 : hurt ? .006 : happy ? .028 : .019*side*gaze;
-      brow.position.y=mix(brow.position.y,.161+raise+.025*accent*strength);
-      brow.rotation.z=mix(brow.rotation.z,side*(hurt ? -.42 : pose==='build' ? .44 : surprised ? .12 : .08*gaze));
+    // Per le pedine lontane in attesa, aggiorna i dettagli sotto il pixel
+    // con il tempo accumulato. Palpebre, corpo e reazioni restano a ogni frame.
+    this.faceTime+=dt;
+    if(!distant || pose!=='idle' || this.faceTime>=1/30){
+      const blend=distant?1-Math.exp(-20*this.faceTime):k;
+      const faceMix=(a:number,b:number)=>a+(b-a)*blend;
+      this.faceTime=0;
+      pupils.position.x = faceMix(pupils.position.x, .031*gaze);
+      pupils.position.y = faceMix(pupils.position.y, this.diceGaze!==undefined && !still ? -.022 : hurt ? -.022 : happy ? .018 : pose==='build' ? -.025 : 0);
+      pupils.scale.y = faceMix(pupils.scale.y, surprised ? .78 : 1);
+      const accent = still ? 0 : Math.exp(-7*t)*Math.sin(15*t);
+      for(let i=0;i<2;i++){
+        const brow=brows[i], side=i===0?-1:1;
+        const raise=surprised ? .059 : hurt ? .006 : happy ? .028 : .019*side*gaze;
+        brow.position.y=faceMix(brow.position.y,.161+raise+.025*accent*strength);
+        brow.rotation.z=faceMix(brow.rotation.z,side*(hurt ? -.42 : pose==='build' ? .44 : surprised ? .12 : .08*gaze));
+      }
+      smile.scale.x = faceMix(smile.scale.x, surprised ? .59 : happy ? 1.23 : hurt ? .74 : 1);
+      smile.scale.y = faceMix(smile.scale.y, yawn ? 2 : surprised ? 1.62 : happy ? 1.34+.16*accent : hurt ? .48 : 1);
+      smile.rotation.z = hurt ? Math.PI : 0;
     }
-    smile.scale.x = mix(smile.scale.x, surprised ? .59 : happy ? 1.23 : hurt ? .74 : 1);
-    smile.scale.y = mix(smile.scale.y, yawn ? 2 : surprised ? 1.62 : happy ? 1.34+.16*accent : hurt ? .48 : 1);
-    smile.rotation.z = hurt ? Math.PI : 0;
     for (const {thigh, calf, arm, elbow, hand, s} of limbs) {
       const swing = stride * s * (pose === 'run' ? 0.93 : 0.61);
       const raised = stretch || surprised || happy || pose === 'jump';
@@ -241,6 +250,7 @@ class Figure implements Piece {
   }
 
   dispose(): void {
+    this.model.mesh.customDepthMaterial?.dispose();
     this.model.mesh.skeleton.dispose();
     this.root.traverse((m) => {
       if (m instanceof THREE.Mesh) {

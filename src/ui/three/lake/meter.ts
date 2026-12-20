@@ -13,6 +13,8 @@ export class LakeMeter {
   private graph=document.createElement('canvas');
   private output=document.createElement('pre');
   private samples:number[]=[];
+  private maxPressure=0;
+  private minPixels=Infinity;
   private previous=0;
   private refresh=0;
   private start=0;
@@ -55,6 +57,7 @@ export class LakeMeter {
     document.addEventListener('visibilitychange',this.visibility);
   }
   private reset(){
+    this.maxPressure=0;this.minPixels=Infinity;
     this.complete=false;this.samples.length=0;this.previous=this.refresh=this.start=0;
     this.cpu=0;this.gpu=null;this.report={};
   }
@@ -102,20 +105,22 @@ export class LakeMeter {
     this.cpu=performance.now()-now;
     if(this.previous)this.samples.push(now-this.previous);
     this.previous=now;
+    const {width,height}=this.renderer.domElement;
+    this.maxPressure=Math.max(this.maxPressure,pressure);
+    this.minPixels=Math.min(this.minPixels,width*height);
     if(now<this.refresh)return;
     this.refresh=now+300;
     if(!this.running && this.samples.length>600)this.samples.splice(0,this.samples.length-600);
     const s=stats(this.samples);
     if(this.running && s.seconds>=60){this.complete=true;this.running=false;this.run.textContent='↻ 60 s';}
-    const {width,height}=this.renderer.domElement;
     const {render,memory}=this.renderer.info;
-    this.report={device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
+    this.report={maxPressure:this.maxPressure,minPixels:this.minPixels,device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
     this.output.textContent=[
       s.fps.toFixed(1)+' FPS · '+s.meanMs.toFixed(1)+' ms · '+s.seconds.toFixed(1)+' s',
       'P95 '+s.p95.toFixed(1)+' ms · >50 ms × '+s.over50,
       'CPU '+this.cpu.toFixed(1)+' ms · GPU '+(this.gpu?.toFixed(1)??'—')+' ms',
       render.calls+' draw · '+render.triangles+' △',
-      width+'×'+height+' · '+quality+' · L'+pressure
+      width+'×'+height+' · '+quality+' · L'+pressure+(this.maxPressure>pressure?' (max '+this.maxPressure+')':'')
     ].join('\n');
     const ctx=this.graph.getContext('2d')!;
     ctx.clearRect(0,0,280,38);

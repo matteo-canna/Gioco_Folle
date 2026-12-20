@@ -1,3 +1,4 @@
+import {Reflections,trace} from './reflections';
 import * as T from 'three';
 
 // Il profilo alto legge il colore e la profondità dello stesso fotogramma.
@@ -12,12 +13,18 @@ export class LakeLens {
     pixel:{value:new T.Vector2()}, clock:{value:0}, night:{value:0}, focus:{value:0},
     inverseVP:{value:new T.Matrix4()}, vp:{value:new T.Matrix4()}, eye:{value:new T.Vector3()},
   };
+  private reflections?:Reflections;
   private quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:this.uniforms, depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 coord;
     void main(){coord=uv; gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:`varying vec2 coord;
     uniform sampler2D image,depthMap;
+    #ifdef LAKE_REFLECTIONS
+      uniform sampler2D oldLight,newLight;
+      uniform float fade;
+      uniform vec4 area;
+    #endif
     uniform mat4 inverseVP,vp;
     uniform vec3 eye;
     uniform vec2 pixel;
@@ -31,6 +38,7 @@ export class LakeLens {
       vec4 p=inverseVP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);
       return p.xyz/p.w;
     }
+    ${trace}
     void main(){
       vec3 p=world(coord);
       float distanceToEye=length(eye-p);
@@ -53,18 +61,15 @@ export class LakeLens {
       c+=glow*(.026+.07*night);
       // Attraversamento del raggio riflesso sul piano del lago.
       if(max(abs(p.x),abs(p.z))<4.5 && abs(p.y-.09)<.011 && c.b>c.r){
-        vec3 r=reflect(normalize(p-eye),normalize(vec3(.026*sin(p.z*37.+clock),1.,.017*cos(p.x*48.-clock))));
-        for(int i=1;i<=8;i++){
-          vec3 q=p+r*(.036*float(i*i));
-          vec4 clip=vp*vec4(q,1.);
-          vec2 uv=clip.xy/clip.w*.5+.5;
-          if(clip.w<=0.||min(uv.x,uv.y)<.005||max(uv.x,uv.y)>.995)break;
-          vec3 hit=world(uv);
-          if(hit.y>.11 && dot(hit-eye,hit-eye)<dot(q-eye,q-eye) && dot(hit-q,hit-q)<.2304){
-            c=mix(c,texture2D(image,uv).rgb,.39*(1.-smoothstep(7.,13.,float(i))));
-            break;
-          }
-        }
+        vec4 reflection;
+        #ifdef LAKE_REFLECTIONS
+          if(fade>=0.){
+            vec2 uv=(coord-area.xy)/area.zw;
+            reflection=mix(texture2D(oldLight,uv),texture2D(newLight,uv),fade);
+          }else
+        #endif
+        reflection=reflectionAt(p);
+        c=c*(1.-reflection.a)+reflection.rgb;
       }
       // Diffusion radiale desaturata nelle zone di luce.
       vec2 toSun=vec2(.73,.88)-coord;
@@ -90,6 +95,11 @@ export class LakeLens {
   }));
   constructor(readonly ultra=false){
     this.target.samples=ultra?2:0;
+    if(ultra){
+      this.reflections=new Reflections(this.uniforms);
+      Object.assign(this.uniforms,this.reflections.uniforms);
+      this.quad.material.defines.LAKE_REFLECTIONS=1;
+    }
     this.scene.add(this.quad);
   }
   render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,time:number,night:number,focus:number){
@@ -109,7 +119,10 @@ export class LakeLens {
     // Il conteggio della scena deve includere anche il passaggio finale.
     const reset=renderer.info.autoReset;
     renderer.info.autoReset=false;
-    try {renderer.render(this.scene,this.ortho);} finally {renderer.info.autoReset=reset;}
+    try {
+      this.reflections?.update(renderer,this.ortho,u.vp.value,this.target.width,this.target.height,time);
+      renderer.render(this.scene,this.ortho);
+    } finally {renderer.info.autoReset=reset;}
   }
-  dispose(){this.target.dispose();this.quad.geometry.dispose();this.quad.material.dispose();}
+  dispose(){this.reflections?.dispose();this.target.dispose();this.quad.geometry.dispose();this.quad.material.dispose();}
 }

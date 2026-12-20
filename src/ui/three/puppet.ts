@@ -258,6 +258,18 @@ export function puppet(look: Appearance,lake=false) {
   geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(skinIndex, 4));
   geo.setAttribute('skinWeight', new T.Float32BufferAttribute(skinWeight, 4));
   const mesh = new T.SkinnedMesh(geo, new T.MeshStandardMaterial({vertexColors:true, roughness:0.62}));
+  if(lake){
+    // add() lega ogni vertice a un solo osso con peso 1, anche nelle ombre.
+    const rigid:T.Material['onBeforeCompile']=shader=>{
+      shader.vertexShader=shader.vertexShader
+        .replace('#include <skinbase_vertex>', 'mat4 rigidBone=bindMatrixInverse*getBoneMatrix(skinIndex.x)*bindMatrix;')
+        .replace('#include <skinnormal_vertex>', 'objectNormal=mat3(rigidBone)*objectNormal;')
+        .replace('#include <skinning_vertex>', 'transformed=(rigidBone*vec4(transformed,1.)).xyz;');
+    };
+    mesh.material.onBeforeCompile=rigid;
+    mesh.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+    mesh.customDepthMaterial.onBeforeCompile=rigid;
+  }
   mesh.add(root);
   mesh.bind(new T.Skeleton(bones));
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4);

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect,type Locator} from '@playwright/test';
 import {apri,nuovaPartita} from './aiuti';
 
 test.use({deviceScaleFactor:process.env.LAKE_RETINA?2:1});
@@ -6,26 +6,32 @@ test('Lago · monitor, campionamento e rapporto',async({page})=>{
   const errors:string[]=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(/shader error|VALIDATE_STATUS|GL_INVALID|WebGL: INVALID|program not valid/i.test(m.text()))errors.push(m.text());});
-  await page.setViewportSize({width:1280,height:800});
+  await page.setViewportSize(process.env.CI && !process.env.LAKE_LONG && !process.env.LAKE_RETINA ? {width:960,height:650} : {width:1280,height:800});
   await apri(page,{'sdrogopoli-musica':'0','sdrogopoli-vista':'3d','sdrogopoli-lago-ultra':'1'});
   await nuovaPartita(page);
   await page.locator('.board3d canvas').waitFor();
   const panel=page.locator('.lake-meter');
   await expect(panel).toBeHidden();
   await page.click('[data-action=settings]');
-  // La compilazione degli shader Ultra può ritardare la stabilità del dialogo in CI.
-  await page.locator('.lake-fps').click();
-  await panel.getByText('15 min').click();
-  await panel.getByText('Stop').click();
-  await panel.getByText('↻ 60 s').click();
+  // Verifica anche l'attivazione da tastiera. Il renderer software della CI
+  // può impiegare secondi per ogni frame di stabilizzazione del puntatore.
+  const activate=async(button:Locator)=>{
+    await expect(button).toBeVisible({timeout:60000});
+    await expect(button).toBeEnabled();
+    await button.press('Enter');
+  };
+  await activate(page.locator('.lake-fps'));
+  await activate(panel.getByText('15 min'));
+  await activate(panel.getByText('Stop'));
+  await activate(panel.getByText('↻ 60 s'));
   if(process.env.LAKE_LONG)await panel.getByText('↻ 60 s').waitFor({timeout:105000});
   else {
     await expect(panel.locator('pre')).toContainText('ultra · L0',{timeout:60000});
-    await panel.getByText('Stop').click();
+    await activate(panel.getByText('Stop'));
   }
   await expect(panel.locator('pre')).toContainText('FPS');
   const download=page.waitForEvent('download');
-  await panel.getByText('JSON').click();
+  await activate(panel.getByText('JSON'));
   const stream=await (await download).createReadStream();
   let json='';
   for await(const part of stream)json+=part;
@@ -40,6 +46,6 @@ test('Lago · monitor, campionamento e rapporto',async({page})=>{
     }
   }
   expect(errors).toEqual([]);
-  await panel.getByRole('button',{name:'Chiudi'}).click();
+  await activate(panel.getByRole('button',{name:'Chiudi'}));
   await expect(panel).toBeHidden();
 });

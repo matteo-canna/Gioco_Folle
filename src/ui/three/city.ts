@@ -744,6 +744,7 @@ export class City {
   private bakeStatic(): void {
     const moving = new Set<THREE.Object3D>([
       this.signGroup,
+      ...(this.boardId==='lago'?this.group.children.filter(o=>o.name==='diorama-terreno'||o.name==='lake-water'):[]),
       this.sunMesh,
       this.moonMesh,
       ...this.boats,
@@ -844,6 +845,7 @@ export class City {
       }
       wm.depthWrite = boardId==='lago';
       const water = waterMesh(t, wm);
+      if(boardId==='lago')water.name='lake-water';
       this.group.add(water);
       this.buildDioramaHouses(data, boardId);
       this.buildDioramaTrees(village, boardId);
@@ -976,7 +978,8 @@ export class City {
         const paper=new THREE.MeshStandardMaterial({color:0xfff0cc,side:THREE.DoubleSide});
         for(let i=1;i<=5;i++){
           const sheet=new THREE.Mesh(face.geometry,paper);
-          sheet.position.set(.007*Math.sin(i*4),-.021*i,.009*Math.cos(i));
+          sheet.rotation.y=.019*Math.sin(i*1.3);
+          sheet.position.set(.011*Math.sin(i*4),-.021*i,.009*Math.cos(i));
           stack.add(sheet);
         }
       }
@@ -1569,6 +1572,22 @@ export class City {
   // Battello a vapore bianco con il fumaiolo nero e rosso
   private makeSteamer(): THREE.Object3D {
     const g = new THREE.Group();
+    if(this.boardId==='lago'){
+      for(const side of [-1,1]){
+        const wheel=new THREE.Group();
+        wheel.position.set(-.047,.062,side*.091);
+        const paint=new THREE.MeshStandardMaterial({color:0xb32621});
+        wheel.add(new THREE.Mesh(new THREE.TorusGeometry(.079,.009,6,18),paint));
+        const paddle=new THREE.BoxGeometry(.016,.16,.039);
+        for(let j=0;j<5;j++){
+          const blade=new THREE.Mesh(paddle,paint);
+          blade.rotation.z=j*Math.PI/5;
+          wheel.add(blade);
+        }
+        g.add(wheel);
+      }
+      g.scale.setScalar(1.38);
+    }
     const hull = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.14), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.45 }));
     hull.position.y = 0.04;
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.425, 0.02, 0.145), new THREE.MeshStandardMaterial({ color: 0x9c2a22, roughness: 0.5 }));
@@ -2817,6 +2836,7 @@ export class City {
           if(this.boardId==='lago'){
             b.rotation.x=.046*Math.sin(this.time*1.68+i*2.7);
             b.userData.wakeSpeed=service?.speed??1;
+            if(i===0)for(const wheel of b.children.slice(0,2))wheel.rotation.z-=dt*4*b.userData.wakeSpeed;
           }
           if(this.boardId==='venti') b.children[2].rotation.y=.24*Math.sin(this.breeze.value+i);
           return;

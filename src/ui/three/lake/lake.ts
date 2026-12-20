@@ -7,7 +7,8 @@ import type { TokenView } from '../pieces';
 import { boardSide, spaceCenter, textRotation } from '../layout';
 import { shoreline } from './shore';
 import type {City} from '../city';
-import {village} from './life';
+import {borgo} from './borgo';
+import {festival,village} from './life';
 import { LakeLens } from './lens';
 
 export function prosperity(s:Pick<GameState,'ownership'|'round'|'phase'>){
@@ -35,7 +36,14 @@ export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number
       mesh.setMatrixAt(mesh.count,obj.matrix);
       mesh.setColorAt(mesh.count++,color.set(c));
     },
-    finish(){mesh.instanceMatrix.needsUpdate=true; mesh.instanceColor!.needsUpdate=true;},
+    finish(){
+      if(!mesh.count)return;
+      for(const attr of [mesh.instanceMatrix,mesh.instanceColor!]){
+        attr.clearUpdateRanges();
+        attr.addUpdateRange(0,mesh.count*attr.itemSize);
+        attr.needsUpdate=true;
+      }
+    },
     dispose(){mesh.dispose();shape.dispose();material.dispose();}
   };
 }
@@ -43,6 +51,7 @@ export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number
 type Cue={kind:'opening'|'rent'|'buy'|'bid'|'pass'|'jail'|'case'|'district'|'work'|'win'|'pop'|'cash'|'wallet',at:number,point:T.Vector3,end?:T.Vector3};
 const white=0xffeed4,green=0x287459,cream=0xffebbd,red=0xc53222,gold=0xffbd3b,ink=0x20343c;
 export class Lake {
+  pressure=0;
   ultra=false;
   near=true;
   private bank=shoreline(boardSide()+2.04);
@@ -51,7 +60,7 @@ export class Lake {
   private actors=batch(new T.BoxGeometry(),new T.MeshLambertMaterial(),900);
   private lights=batch(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({toneMapped:false}),580);
   private coins=batch(new T.CylinderGeometry(.5,.5,1,16),new T.MeshStandardMaterial({metalness:.4,roughness:.27,emissive:0x633100}),32);
-  private orbs=batch(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial(),420);
+  private orbs=batch(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),420);
   private sets=[this.bands,this.orbs,this.fixtures,this.actors,this.lights,this.coins];
   private lens?:LakeLens;
   private activity=0;
@@ -251,13 +260,14 @@ export class Lake {
   }
   step(dt:number,playDt:number,still:boolean,night:number,quality:QualityLevel,tokens:TokenView[],s:GameState|null,raining:boolean,moving=false,city?:City,phase=0,dice:T.Object3D[]=[]){
     if(!s)return;
-    const low=quality==='bassa';
+    const low=quality==='bassa' || this.pressure===3;
     if(still)this.skip();
     else {this.time+=dt;this.clock+=playDt; if(moving) for(const cue of this.cues)cue.at+=playDt;}
     if(this.previousRain&&!raining&&!still)this.rainbowUntil=this.time+10;
     this.previousRain=raining;
     const a=this.actors,l=this.lights,k=this.coins,time=this.time;
     a.mesh.count=l.mesh.count=k.mesh.count=this.orbs.mesh.count=0;
+    borgo(this.bank.frames,a,this.orbs,l,time,night,festival(s.round),this.near && !low);
     if(!low && city?.ground){
       village(a,l,this.orbs,time,s.round,night,raining,still,city.ground,city.vessels,phase);
       if(this.near)this.promenade(time);
@@ -329,6 +339,7 @@ export class Lake {
         const colors=[0xf68b77,0xffcb76,0xffedb5,0x8cdfbc,0x7dc7f2,0xbcabea];
         for(let j=0;j<40;j++)for(let m=0;m<6;m++){
           const u=j*Math.PI/39,r=2.1-.044*m;
+          if(j%2===0)l.add(colors[m],Math.cos(u)*1.12,.112,.3*Math.sin(u)+.025*m+.016*Math.sin(time*5+j),.047,.005,.014);
           l.add(colors[m],Math.cos(u)*r,.4+Math.sin(u)*r,-7.3,.12,.026,.026,0,u-Math.PI/2);
         }
       }
@@ -343,6 +354,15 @@ export class Lake {
           6.27*Math.cos(angle)-x*Math.sin(angle),.048,.05,.048);
       }
     }
+    if(!low)board.spaces.forEach((space,i)=>{
+      if(space.type!=='station' && space.type!=='utility' && space.type!=='start')return;
+      const pos=this.tiles[i].position,angle=textRotation(i);
+      const x=pos.x+.88*Math.sin(angle),z=pos.z+.88*Math.cos(angle);
+      if(space.type==='utility')for(let j=0;j<3;j++)
+        a.add(cream,x,.36,z,.034,.29,.017,angle,time+j*Math.PI/3);
+      if(space.type==='station')a.add(red,x+.25*Math.sin(time*2),.079,z,.143,.078,.099,angle);
+      if(space.type==='start')l.add(gold,x+.72,.569,z-.16,.052+.021*Math.sin(time*4),.065,.065);
+    });
     if(!still && !moving)this.effects(tokens,s,low);
     for(const set of [a,l,k,this.orbs])set.finish();
   }
@@ -554,7 +574,7 @@ export class Lake {
     });
   }
   render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,quality:QualityLevel,night:number,cinema:boolean,focus=0){
-    if(quality!=='alta'){
+    if(quality!=='alta' || this.pressure>=2){
       this.lens?.dispose();this.lens=undefined;
       renderer.render(scene,camera);
       return;

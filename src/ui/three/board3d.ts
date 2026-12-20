@@ -19,6 +19,8 @@ import { DICE_SECONDS, Dice3D } from './dice3d';
 import { CameraRig, type Shot, type CameraMode } from './camera';
 export type { CameraMode } from './camera';
 import {festival,season,lightning} from './lake/life';
+import { LakeBudget,LakeDetail } from './lake/performance';
+import { LakeStudio } from './lake/studio';
 import { Lake } from './lake/lake';
 import type { Coast } from './coast';
 import { buildBoard, tileEdges } from './tiles';
@@ -144,6 +146,7 @@ export class Board3D {
   set quality(q: Quality) {
     if(q==='ultra' && !this.lake)q='auto';
     if(this.lake)this.lake.ultra=q==='ultra';
+    this.budget=new LakeBudget();
     this.qualityChoice = q;
     this.lowered = false;
     this.level = resolveQuality(q, deviceInfo());
@@ -171,6 +174,12 @@ export class Board3D {
   private city = new City(currentBoard());
   private fx = new BurstFX();
   private popAnims: { obj: THREE.Object3D; t: number; layers?: THREE.Object3D[] }[] = [];
+  private detail=new LakeDetail();
+  private budget=new LakeBudget();
+  private shadowAge=1;
+  private studio?:LakeStudio;
+  private salute?:{from:number;to:number;start:number};
+  private beforeStudio?:{phase:number;weather:Climate};
   private skyPhase = -1;
   private skyTarget = 0;
   private sky: SkyMode = 'cycle';
@@ -300,6 +309,8 @@ export class Board3D {
     const at = token ? token.position.clone().setY(0) : new THREE.Vector3();
     const fast = this.reduceMotion || !Number.isFinite(this.speed);
     this.shot = null;
+    if(this.lake && !fast && token && (this.lastState?.players[playerId].inJail || values[0]===values[1]))
+      this.frameShot('portrait',token,.32);
     this.dice.roll(values, at, this.clock.elapsedTime + (fast ? 2 : DICE_SECONDS / this.speed + 2.2));
     if (fast) this.dice.finish();
   }
@@ -354,12 +365,15 @@ export class Board3D {
       this.lastState = null;
     }
     const prev = this.lastState;
+    if(this.lake && prev?.trade && !state.trade && state.log.slice(-3).some(row=>typeof row!=='string' && row.k==='log.accepts')){
+      this.salute={from:prev.trade.from,to:prev.trade.to,start:this.clock.elapsedTime};
+    }
     if (prev && prev !== state && !this.reduceMotion && Number.isFinite(this.speed)) {
       for (const deck of ['sorte', 'quartiere'] as const) {
         if (prev.decks[deck][0] !== state.decks[deck][0]) this.pendingDraw = deck;
       }
     }
-    if (!prev && state.round === 1 && state.phase !== 'gameOver') this.frameShot('intro',null,this.lake?5.6:1.35);
+    if (!prev && state.round === 1 && state.phase !== 'gameOver') this.frameShot('intro',this.lake?this.tokens[0]?.mesh??null:null,this.lake?5.6:1.35);
     if(this.lake && prev && prev!==state && this.shot?.kind==='intro') this.shot=null;
     if(prev && !this.shot && !this.cinema && this.clock.elapsedTime-this.lastDecision>3){
       const prior=visibleProjects(prev);
@@ -645,8 +659,9 @@ export class Board3D {
   // ---------- qualità grafica ----------
 
   private applyQuality(): void {
-    const q = this.lake?.ultra ? {...QUALITY_SETTINGS.alta,shadowMap:Math.min(4096,this.renderer.capabilities.maxTextureSize)} : QUALITY_SETTINGS[this.level];
-    this.renderer.setPixelRatio(this.lowResolution ? .65 : Math.min(window.devicePixelRatio, q.pixelRatio));
+    const q = QUALITY_SETTINGS[this.lake && this.budget.level===3?'bassa':this.level];
+    if(!this.lake)this.renderer.setPixelRatio(this.lowResolution ? .65 : Math.min(window.devicePixelRatio, q.pixelRatio));
+    this.shadowAge=1;
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
     if (q.shadows && this.sun.shadow.mapSize.width !== q.shadowMap) {
@@ -654,7 +669,8 @@ export class Board3D {
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
     }
-    this.scene.environment = this.level === 'alta' ? getStudioEnvMap(this.renderer) : null;
+    if(this.lake)this.detail.set(this.budget.level===3,this.city.group,this.tiles);
+    this.scene.environment = this.level === 'alta' && this.budget.level<2 ? getStudioEnvMap(this.renderer) : null;
     this.city.setDetail(q);
     this.resize();
     this.onQualityChange?.(this.level, this.lowered);
@@ -664,7 +680,11 @@ export class Board3D {
 
   // Ogni giro la giornata avanza di una tappa (giorno, tramonto, notte, alba); oppure resta fissa.
   private updateSky(dt: number): void {
-    this.skyTarget = this.weather.mode === 'sunset' ? 1 : this.skyMode === 'day' ? 0 : this.skyMode === 'night' ? 2 : (this.round - 1) % SKY_STEPS;
+    if(this.studio){
+      this.skyPhase=this.studio.phase;
+      this.weather.mode=this.studio.weather;
+    }
+    this.skyTarget = this.studio?.phase ?? (this.weather.mode === 'sunset' ? 1 : this.skyMode === 'day' ? 0 : this.skyMode === 'night' ? 2 : (this.round - 1) % SKY_STEPS);
     // prima di conoscere la partita si aspetta (update() fissa l'ora giusta)
     if (this.skyPhase < 0) return;
     this.skyMoving = false;
@@ -708,7 +728,7 @@ export class Board3D {
   private loop = (): void => {
     this.frame = requestAnimationFrame(this.loop);
     const elapsed=this.clock.getDelta();
-    const dt = Math.min(elapsed, 0.1);
+    const dt = Math.min(elapsed, this.lake ? .16 : .1);
     // In automatico si riduce solo il buffer WebGL se anche il livello minimo
     // resta sotto 10 fps. Le scritte HTML conservano la risoluzione nativa.
     if(this.qualityChoice==='auto' && this.level==='bassa' && !this.lowResolution){
@@ -718,6 +738,10 @@ export class Board3D {
         this.dirty=true;
         this.applyQuality();
       }
+    }
+    if(this.lake && !document.hidden && this.budget.sample(elapsed)){
+      this.applyQuality();
+      this.dirty=true;
     }
     let moving = false;
     const still = this.reduceMotion || !Number.isFinite(this.speed);
@@ -741,6 +765,16 @@ export class Board3D {
       }
       const hop = t.queue[0];
       if(this.lake){
+        const age=this.salute?(this.clock.elapsedTime-this.salute.start)*this.speed:2;
+        const seat=this.tokens.indexOf(t);
+        const partner=age<1.3 && !still && this.salute ? seat===this.salute.from?this.salute.to:seat===this.salute.to?this.salute.from:-1:-1;
+        t.character.five=partner>=0?Math.sin(Math.PI*age/1.3):0;
+        t.character.lean=0;
+        if(!hop){
+          const crowded=this.tokens.some(peer=>peer!==t && peer.mesh.visible && peer.shownPosition===t.shownPosition);
+          const step=crowded && !still ? .043*Math.sin(this.clock.elapsedTime*3+seat):0;
+          t.character.root.position.x+=(step-t.character.root.position.x)*turnK;
+        }
         t.character.anticipate=diceRolling && !!hop && !still;
         const die=this.dice.diceObjects[0].position;
         const dx=die.x-t.mesh.position.x,dz=die.z-t.mesh.position.z;
@@ -772,7 +806,8 @@ export class Board3D {
             t.character.social=!!neighbour && !still;
             t.character.reply=!!neighbour && seat>this.tokens.indexOf(neighbour);
           }
-          const face = peer ?? neighbour?.mesh.position ?? (winner || t.character.reacting ? this.camera.position : null);
+          const friend=t.character.five && this.salute ? this.tokens[this.salute.from===seat?this.salute.to:this.salute.from].mesh.position:null;
+          const face = friend ?? peer ?? neighbour?.mesh.position ?? (winner || t.character.reacting ? this.camera.position : null);
           const angle = face ? Math.atan2(face.x - t.mesh.position.x, face.z - t.mesh.position.z)
             : restYaw(t.mesh.position);
           t.mesh.rotation.y=turnTowards(t.mesh.rotation.y,angle,still?1:turnK);
@@ -787,7 +822,13 @@ export class Board3D {
       const dur = hop.seconds ?? (big ? HOP_SECONDS * 3 : HOP_SECONDS);
       const u = Math.min(t.hopTime / dur, 1);
       const progress = u * u * (3 - 2 * u);
-      t.mesh.position.lerpVectors(hop.from, hop.to, big ? progress : u * 0.62 + progress * 0.38);
+      t.mesh.position.lerpVectors(hop.from, hop.to, big || this.lake && (t.queue.length===1 || u<.01) ? progress : u * 0.62 + progress * 0.38);
+      if(this.lake){
+        const next=t.queue[1];
+        const bend=next?(hop.to.x-hop.from.x)*(next.to.z-hop.to.z)-(hop.to.z-hop.from.z)*(next.to.x-hop.to.x):0;
+        t.character.lean=Math.sign(bend)*.23*Math.sin(Math.PI*u);
+        t.character.root.position.x*=1-turnK;
+      }
       t.mesh.position.y = 4 * u * (1 - u) * hop.height;
       // cammina guardando dove va (il salto verso la Caserma è un salto vero)
       t.character.setBase(big ? 'jump' : t.queue.length > 3 ? 'run' : 'walk', 0.12, true);
@@ -843,10 +884,10 @@ export class Board3D {
       this.pendingDraw = null;
     }
     const drawing = this.city.updateDraws(this.lake?playDt*.8:playDt, still);
-    this.city.setStreetDetail(this.level!=='bassa' && this.rig.zoom<1.38);
+    this.city.setStreetDetail(this.budget.level<3 && this.level!=='bassa' && this.rig.zoom<1.38);
     this.city.update(dt, still);
     if(this.lake){
-      this.lake.near=this.camera.position.length()<14 || this.lake.ultra;
+      this.lake.near=this.budget.level<2 && (this.camera.position.length()<14 || this.lake.ultra);
       this.city.lakeRain.value=weatherFor('lago',this.round,this.weather.mode)==='rain' && !still && this.level!=='bassa'?1:0;
     }
     this.lake?.step(dt,playDt*(this.lastState?.players[this.focusPlayer]?.isBot?1.45:1),still,this.night,this.level,this.tokens,this.lastState,weatherFor('lago',this.round,this.weather.mode)==='rain',moving,this.city,this.skyPhase,diceRolling?this.dice.diceObjects:[]);
@@ -874,7 +915,7 @@ export class Board3D {
     const follow = this.cameraMode === 'follow' ? this.tokens[this.focusPlayer]?.mesh ?? null : null;
     if (still || this.rig.moved || !follow) this.shot = null;
     if (this.shot && (this.shot.progress += playDt / this.shot.duration) >= 1) this.shot = null;
-    const closeDice = diceRolling && !!follow && !this.rig.moved;
+    const closeDice = diceRolling && !(this.lake && this.shot?.kind==='portrait') && !!follow && !this.rig.moved;
     let target = closeDice ? this.dice.focus : this.shot ? this.shot.subject : follow;
     const next=this.tokens[this.focusPlayer]?.queue[0];
     if(this.lake && follow && next && !closeDice && !this.shot && !this.rig.moved && !still){
@@ -883,9 +924,10 @@ export class Board3D {
     }
     this.rig.lakeTracking=!!this.lake;
     this.rig.update(moving && !this.cinema ? Math.max(playDt, dt) : dt, target, still, closeDice, this.shot ?? undefined, moving && !diceRolling);
+    if(this.studio?.street)this.studio.update(this.camera,dt);
     // Con velocità istantanea, mentre si aspetta solo la scomparsa dei dadi,
     // basta ripresentare la scena quando cambia qualcosa.
-    if(!still || this.dirty || this.skyMoving || moving || !this.rig.settled || !this.dice.visibleUntil){
+    if(this.studio || !still || this.dirty || this.skyMoving || moving || !this.rig.settled || !this.dice.visibleUntil){
       if(this.onEnvironment && this.clock.elapsedTime>=this.nextMix){
         this.nextMix=this.clock.elapsedTime+.24;
         const p=this.camera.position;
@@ -893,6 +935,15 @@ export class Board3D {
         const storm=climate==='rain'||climate==='snow';
         this.onEnvironment({distance:p.length(),x:-p.x,z:-p.z,dayPhase:(this.skyPhase*.25+.5)%1,
           wind:storm?.88:currentBoard()==='venti'?.68:.27,rain:storm?.85:0});
+      }
+      if(this.lake){
+        this.shadowAge+=elapsed;
+        this.renderer.shadowMap.autoUpdate=false;
+        if(this.dirty || this.shadowAge>=(moving?.045:.125)){
+          this.renderer.shadowMap.needsUpdate=true;
+          this.shadowAge=0;
+        }
+        this.lake.pressure=this.budget.level;
       }
       if(this.lake) this.lake.render(this.renderer,this.scene,this.camera,this.level,this.night,this.cinema,
         !closeDice && this.shot?.subject ? this.camera.position.distanceTo(this.shot.subject.getWorldPosition(this.focalPoint)) : 0);
@@ -907,7 +958,7 @@ export class Board3D {
     this.projectEvent();
     // tutto fermo da qualche secondo (pedine, dadi, camera, cielo, reazioni, particelle): ci si ferma
     const calm =
-      (!this.cinema || still || this.rig.moved) &&
+      !this.studio?.street && (!this.cinema || still || this.rig.moved) &&
       !moving &&
       this.stepUntil <= this.clock.elapsedTime &&
       !this.shot &&
@@ -961,6 +1012,16 @@ export class Board3D {
   setCinema(active: boolean): void {
     if (active === this.cinema) return;
     if (active) this.priorCamera = { yaw: this.rig.yaw, zoom: this.rig.zoom };
+    if(this.lake && active){
+      this.beforeStudio={phase:this.skyPhase,weather:this.weather.mode};
+      this.studio=new LakeStudio(this.container.parentElement!,Math.max(0,this.skyPhase),this.weather.mode,()=>this.wake());
+    }else if(this.beforeStudio){
+      this.skyPhase=this.beforeStudio.phase;
+      this.weather.mode=this.beforeStudio.weather;
+      this.beforeStudio=undefined;
+      this.studio?.dispose();
+      this.studio=undefined;
+    }
     this.rig.cinema = active;
     this.container.closest('.game')?.classList.toggle('cinema',active);
     this.shot = null;
@@ -975,6 +1036,11 @@ export class Board3D {
   private resize(): void {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
+    if(this.lake){
+      const max=this.lowResolution?.65:Math.min(window.devicePixelRatio,QUALITY_SETTINGS[this.level].pixelRatio);
+      const ratio=this.budget.ratio(w,h,max,this.lake.ultra);
+      if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio);
+    }
     this.renderer.setSize(w, h, false);
     if (this.cinema) return this.rig.resize(w,h);
     const styles = getComputedStyle(this.container);
@@ -1027,7 +1093,8 @@ export class Board3D {
       if (!this.dragged && Math.hypot(now.x - this.down.x, now.y - this.down.y) <= 6) return;
       this.dragged = true;
       this.setHovered(null);
-      this.rig.rotate(-(now.x - before.x) * 0.008);
+      if(this.studio?.street)this.studio.turn(now.x-before.x);
+      else this.rig.rotate(-(now.x - before.x) * 0.008);
     } else {
       // due dita: pizzico per avvicinarsi, rotazione per girare
       const o = others[0];
@@ -1178,6 +1245,8 @@ export class Board3D {
     this.shops.dispose();
     this.fair.dispose();
     this.weather.dispose();
+    this.studio?.dispose();
+    this.detail.restore();
     this.lake?.dispose();
     this.renderer.dispose();
     // restituisce subito il contesto WebGL al browser (altrimenti resta occupato fino alla pulizia della memoria)

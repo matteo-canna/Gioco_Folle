@@ -22,7 +22,12 @@ function engraving(): THREE.CanvasTexture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '52px Titan, sans-serif';
-  ctx.fillText(boardTitle(currentBoard(), board).toUpperCase(), 1024, 74, 746);
+  if(currentBoard()==='lago'){
+    ctx.shadowColor='#572114';
+    ctx.shadowOffsetY=5;
+    ctx.fillText('GIOCO FOLLE!',1024,74,746);
+    ctx.shadowOffsetY=0;
+  }else ctx.fillText(boardTitle(currentBoard(), board).toUpperCase(), 1024, 74, 746);
   for (let side = 0; side < 2; side++) {
     ctx.save();
     if (side) { ctx.translate(2048, 0); ctx.scale(-1, 1); }
@@ -64,7 +69,8 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const gold = new THREE.MeshStandardMaterial({ color: 0xffdebc, metalness: 0.32, roughness: 0.29, emissive: 0x59320a });
   const enamel = new THREE.MeshStandardMaterial({
     color: id === 'alpi' ? 0x98203c : id === 'venti' ? 0xe73a20 : 0xc9221c,
-    roughness: 0.42, metalness: 0.22,
+    roughness: id==='lago'?.26:.42, metalness: 0.22,
+    ...(id==='lago'?{bumpMap:woodTex('walnut'),bumpScale:.013}:{}),
   });
   const layer = (span: number, y: number, h: number, mat: THREE.Material) => {
     const mesh = new THREE.Mesh(new RoundedBoxGeometry(span, h, span, 3, Math.min(0.09, h * 0.45)), mat);
@@ -89,6 +95,16 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
       .scale(new THREE.Vector3(.155,.096,.155)));
   }
   scene.add(rails,caps);
+  if(id==='lago'){
+    const brass=new THREE.MeshStandardMaterial({color:0xe7a33b,metalness:.72,roughness:.27});
+    const brackets=new THREE.InstancedMesh(new RoundedBoxGeometry(.65,.069,.136,2,.031),brass,8);
+    for(let i=0;i<4;i++)for(let j=0;j<2;j++){
+      const corner=new THREE.Matrix4().makeRotationY(i*Math.PI/2);
+      corner.multiply(new THREE.Matrix4().makeTranslation(g/2+(j?.74:.48),-.011,g/2+(j?.48:.74)));
+      brackets.setMatrixAt(i*2+j,corner.multiply(new THREE.Matrix4().makeRotationY(j*Math.PI/2)));
+    }
+    scene.add(brackets);
+  }
   const rail = new THREE.MeshBasicMaterial({ map: engraving(), transparent: true, depthWrite: false, toneMapped: false });
   const strip = new THREE.PlaneGeometry(g - 0.32, 0.76).rotateX(-Math.PI / 2);
   for (let i = 0; i < 4; i++) {

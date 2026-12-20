@@ -18,6 +18,16 @@ for (const width of [390, 1280]) {
     await page.locator('[data-cover=settings]').click();
     const settings = page.locator('.settings-dialog');
     await expect(settings).toHaveCSS('color-scheme', 'light');
+    const tabs=settings.getByRole('tab');
+    await expect(tabs.first()).toHaveAttribute('aria-selected','true');
+    for(const tab of await tabs.all()){
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-selected','true');
+      await expect(settings.getByRole('tabpanel')).toHaveCount(1);
+      expect(await settings.locator('form[data-settings]').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    await tabs.last().press('Home');
+    await expect(tabs.first()).toBeFocused();
     await expect(settings.locator('button.primary')).toBeInViewport();
     await settings.locator('button.primary').click();
     for (const tab of ['friends','about','modes']) {

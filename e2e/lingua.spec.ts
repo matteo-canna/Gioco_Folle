@@ -20,6 +20,7 @@ test.describe('con il browser in inglese', () => {
     await page.click('[data-action=settings]');
     const finestra = page.locator('.settings-dialog');
     await expect(finestra).toContainText('Language');
+    await page.locator('#option-language').click();
     await finestra.locator('input[name=lang][value=it]').check();
     await expect(finestra).toContainText('Lingua');
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');

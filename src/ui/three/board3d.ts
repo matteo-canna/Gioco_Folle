@@ -46,6 +46,8 @@ export class Board3D {
   private lake?: Lake;
   private meter?:LakeMeter;
   private rims?:LakeRims;
+  private readonly seats=new Int16Array(board.spaces.length);
+  private readonly neighbours=new Int16Array(board.spaces.length);
   private readonly pointer=new THREE.Vector2();
   private readonly route=new Int16Array(board.spaces.length);
   private readonly noDice:THREE.Object3D[]=[];
@@ -364,7 +366,7 @@ export class Board3D {
     this.majorCue = major(state);
     this.wake();
     // crea le pedine alla prima chiamata (o se cambia la partita)
-    const key = JSON.stringify(state.players.map((p) => appearanceOf(p)));
+    const key = this.lake && state===this.lastState ? this.tokensKey : JSON.stringify(state.players.map((p) => appearanceOf(p)));
     if (key !== this.tokensKey) {
       this.tokensKey = key;
       for (const t of this.tokens) {
@@ -373,6 +375,7 @@ export class Board3D {
       }
       this.playerCount = state.players.length;
       this.tokens = state.players.map((p) => this.createTokenView(state, p.id));
+      if(this.lake)this.fx.prepare(this.renderer,this.camera,this.scene);
       this.lastState = null;
     }
     const prev = this.lastState;
@@ -770,8 +773,19 @@ export class Board3D {
     const turnK = 1 - Math.exp(-dt * 10);
     // le reazioni partono quando tutti sono fermi (chi incassa aspetta che arrivi chi paga)
     const allStill = !diceRolling && !this.tokens.some((t) => t.queue.length);
-    for (const t of this.tokens) {
-
+    if(this.lake){
+      this.seats.fill(-1);this.neighbours.fill(-1);
+      for(let i=this.tokens.length-1;i>=0;i--){
+        const t=this.tokens[i];
+        if(!t.mesh.visible)continue;
+        this.neighbours[t.shownPosition]=this.seats[t.shownPosition];
+        this.seats[t.shownPosition]=i;
+      }
+    }
+    for (let seat=0;seat<this.tokens.length;seat++) {
+      const t=this.tokens[seat];
+      const other=this.seats[t.shownPosition];
+      const neighbour=this.lake && this.tokens[other===seat?this.neighbours[t.shownPosition]:other];
       if(this.lake && !t.mesh.visible && t.wasBankrupt && !t.queue.length && !t.hideAt)continue;
       if(this.lake && t.hideAt){
         const exit=1-THREE.MathUtils.clamp((t.hideAt-this.clock.elapsedTime)*this.speed/1.8,0,1);
@@ -785,12 +799,11 @@ export class Board3D {
       const hop = t.queue[0];
       if(this.lake){
         const age=this.salute?(this.clock.elapsedTime-this.salute.start)*this.speed:2;
-        const seat=this.tokens.indexOf(t);
         const partner=age<1.3 && !still && this.salute ? seat===this.salute.from?this.salute.to:seat===this.salute.to?this.salute.from:-1:-1;
         t.character.five=partner>=0?Math.sin(Math.PI*age/1.3):0;
         t.character.lean=0;
         if(!hop){
-          const crowded=this.tokens.some(peer=>peer!==t && peer.mesh.visible && peer.shownPosition===t.shownPosition);
+          const crowded=!!neighbour;
           const step=crowded && !still ? .043*Math.sin(this.clock.elapsedTime*3+seat):0;
           t.character.root.position.x+=(step-t.character.root.position.x)*turnK;
         }
@@ -804,7 +817,7 @@ export class Board3D {
         if (hop) moving = true;
         // fermo: guarda verso l'esterno; il vincitore esulta, in Caserma si siede
         if (!t.wasBankrupt) {
-          const winner = this.winner === this.tokens.indexOf(t);
+          const winner = this.winner === seat;
           t.character.setBase(winner ? 'cheer' : t.inJail ? 'sit' : 'idle');
           if (allStill && t.pendingReaction) {
             if (!still && !winner) {
@@ -818,9 +831,7 @@ export class Board3D {
             t.pendingReaction = null;
           }
           const trade=this.lastState?.trade;
-          const seat=this.tokens.indexOf(t);
           const peer=trade && (trade.from===seat || trade.to===seat) ? this.tokens[trade.from===seat?trade.to:trade.from].mesh.position : null;
-          const neighbour=this.lake && this.tokens.find(other=>other!==t && other.mesh.visible && other.shownPosition===t.shownPosition);
           if(this.lake){
             t.character.social=!!neighbour && !still;
             t.character.reply=!!neighbour && seat>this.tokens.indexOf(neighbour);

@@ -80,3 +80,32 @@ it('Ultra conserva la risoluzione nei picchi brevi e interviene in caso di blocc
   for(let i=0;i<3;i++)b.sample(.2,true);
   expect(b.level).toBe(3);
 });
+
+import {mergeStatic} from '../src/ui/three/city';
+import {BurstFX} from '../src/ui/three/effects';
+
+it('conserva i colori dei due edifici nella stessa geometria del Lago',()=>{
+  const group=new T.Group();
+  for(const color of [0xff0000,0x0000ff])
+    group.add(new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color})));
+  mergeStatic(group,new Set(),new Set(),true);
+  expect(group.children.length).toBe(1);
+  const mesh=group.children[0] as T.Mesh;
+  const colors=mesh.geometry.attributes.color;
+  expect(colors.getX(0)).toBe(1);
+  expect(colors.getZ(colors.count-1)).toBe(1);
+});
+
+it('ricicla le particelle dopo un effetto completo e dopo il salto',()=>{
+  const fx=new BurstFX();
+  fx.prepare({compile:()=>new Set()} as unknown as T.WebGLRenderer,new T.Camera(),new T.Scene());
+  const point=new T.Vector3();
+  fx.burstCoins(point,1);
+  const mesh=fx.group.children[0];
+  fx.update(20);
+  expect(fx.active).toBe(false);
+  fx.burstCoins(point,1);
+  expect(fx.group.children[0]).toBe(mesh);
+  fx.clear();
+  expect(fx.group.children).toHaveLength(0);
+});

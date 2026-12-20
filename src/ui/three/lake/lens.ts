@@ -22,6 +22,11 @@ export class LakeLens {
     uniform vec3 eye;
     uniform vec2 pixel;
     uniform float clock,night,focus;
+    float eyeDistance(vec2 uv){
+      vec4 view=inverseVP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);
+      vec3 delta=view.xyz-eye*view.w;
+      return length(delta)/abs(view.w);
+    }
     vec3 world(vec2 uv){
       vec4 p=inverseVP*vec4(uv*2.-1.,texture2D(depthMap,uv).r*2.-1.,1.);
       return p.xyz/p.w;
@@ -38,7 +43,7 @@ export class LakeLens {
         float a=float(i)*1.570796;
         vec2 dir=vec2(cos(a),sin(a));
         vec2 nearUV=coord+pixel*dir*3.;
-        float dz=distanceToEye-length(eye-world(nearUV));
+        float dz=distanceToEye-eyeDistance(nearUV);
         occ+=smoothstep(.025,.11,dz)*(1.-smoothstep(.14,.48,dz));
         vec3 tap=texture2D(image,coord+pixel*dir*(1.1+blur*4.)).rgb;
         soft+=tap;

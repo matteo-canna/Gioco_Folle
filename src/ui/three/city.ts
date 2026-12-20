@@ -488,12 +488,12 @@ interface RoadCar {
 }
 
 // Chiave di un materiale: due materiali con gli stessi valori (creati uguali in punti diversi) si disegnano insieme.
-function matKey(mat: THREE.Material, keep: Set<THREE.Material>): string {
+function matKey(mat: THREE.Material, keep: Set<THREE.Material>, tint=false): string {
   const m = mat as THREE.MeshPhysicalMaterial;
   if (keep.has(mat) || !(m.isMeshStandardMaterial || (mat as THREE.MeshBasicMaterial).isMeshBasicMaterial)) return mat.uuid;
   const tex = (t: THREE.Texture | null | undefined) => t?.uuid ?? '';
   return [
-    m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.clearcoat, m.clearcoatRoughness,
+    m.type, tint?'rgb':m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.clearcoat, m.clearcoatRoughness,
     m.transparent, m.opacity, m.side, m.depthWrite, m.flatShading, tex(m.map), tex(m.bumpMap), m.bumpScale, tex(m.emissiveMap),
     tex(m.normalMap), tex(m.roughnessMap), tex(m.alphaMap), m.envMapIntensity, m.toneMapped,
   ].join(',');
@@ -502,7 +502,7 @@ function matKey(mat: THREE.Material, keep: Set<THREE.Material>): string {
 // Unisce i pezzi fermi di un gruppo in una geometria per materiale (stessa resa, molte meno chiamate
 // di disegno). Gli oggetti in "moving" (e quello che contengono) restano come sono; i materiali in
 // "keep" e quelli che si accendono di notte non vengono scambiati con altri dagli stessi valori.
-export function mergeStatic(root: THREE.Object3D, moving = new Set<THREE.Object3D>(), keep = new Set<THREE.Material>()): void {
+export function mergeStatic(root: THREE.Object3D, moving = new Set<THREE.Object3D>(), keep = new Set<THREE.Material>(), lake=false): void {
   for (const m of nightMaterials) keep.add(m);
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
@@ -520,9 +520,24 @@ export function mergeStatic(root: THREE.Object3D, moving = new Set<THREE.Object3
       g.morphAttributes = {};
       g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
       if (m.matrixWorld.determinant() < 0) g = flipWinding(g);
-      const key = `${matKey(m.material, keep)}|${m.castShadow}`;
+      const mat=m.material;
+      const tint=lake && mat instanceof THREE.MeshStandardMaterial && !keep.has(mat)
+        && !mat.transparent && !mat.map && !mat.vertexColors && mat.onBeforeCompile===THREE.Material.prototype.onBeforeCompile;
+      if(tint){
+        const rgb=new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*3),3);
+        for(let i=0;i<rgb.count;i++)rgb.setXYZ(i,mat.color.r,mat.color.g,mat.color.b);
+        g.setAttribute('color',rgb);
+      }
+      const key = `${matKey(m.material, keep,tint)}|${m.castShadow}`;
       let b = buckets.get(key);
-      if (!b) buckets.set(key, (b = { mat: m.material, cast: m.castShadow, geos: [] }));
+      if (!b){
+        const shared=tint?mat.clone():mat;
+        if(tint && shared instanceof THREE.MeshStandardMaterial){
+          shared.color.setScalar(1);
+          shared.vertexColors=true;
+        }
+        buckets.set(key,b={mat:shared,cast:m.castShadow,geos:[]});
+      }
       b.geos.push(g);
       baked.push(m);
     }
@@ -540,6 +555,7 @@ export function mergeStatic(root: THREE.Object3D, moving = new Set<THREE.Object3
     const mesh = new THREE.Mesh(merged, b.mat);
     mesh.castShadow = b.cast;
     mesh.receiveShadow = true;
+    if(lake){mesh.updateMatrix();mesh.matrixAutoUpdate=false;}
     root.add(mesh);
   }
   // i gruppi rimasti vuoti si tolgono
@@ -779,7 +795,7 @@ export class City {
     if (this.balloonBurnerMat) keep.add(this.balloonBurnerMat);
     if (this.policeBeacons) keep.add(this.policeBeacons.blue).add(this.policeBeacons.red);
     if (this.trafficLights) keep.add(this.trafficLights.red).add(this.trafficLights.amber).add(this.trafficLights.green);
-    mergeStatic(this.group, moving, keep);
+    mergeStatic(this.group, moving, keep,this.boardId==='lago');
   }
 
 

@@ -37,3 +37,20 @@ for (const width of [390, 1280]) {
     }
   });
 }
+
+test('Lago · conserva limite FPS e dimensioni HUD',async({page})=>{
+  await apri(page);
+  for(let i=0;i<2;i++){
+    await page.locator('[data-cover=settings]').click();
+    await page.locator('#option-performance').click();
+    const fps=page.locator('[data-lake=fps]');
+    const hud=page.locator('[data-lake=hud]');
+    if(!i){
+      await fps.selectOption('30');
+      await hud.press('ArrowLeft');
+    }
+    await expect(fps).toHaveValue('30');
+    await expect(hud).toHaveValue('95');
+    await page.locator('.settings-dialog button.primary').click();
+  }
+});

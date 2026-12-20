@@ -45,3 +45,7 @@ dialog.settings-dialog[aria-labelledby="settings-title"]:modal {
     & form[method=dialog]{padding:9px 12px 13px}
   }
 }
+dialog.settings-dialog:modal [data-lake]{accent-color:#c52232}
+dialog.settings-dialog:modal .lake-slider.range{grid-template-columns:1fr auto;gap:4px}
+dialog.settings-dialog:modal .lake-slider.range input{grid-row:2;grid-column:1/-1}
+dialog.settings-dialog:modal .lake-slider.range output{grid-row:1;grid-column:2}

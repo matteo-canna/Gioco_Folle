@@ -1,3 +1,4 @@
+import {lakePrefs} from '../../lakePrefs'; import {getLang} from '../../../i18n';
 import {readPower,type Power} from './timing';
 import type {WebGLRenderer} from 'three';
 
@@ -50,7 +51,13 @@ export class LakeMeter {
   private elapsed=0;
   private slice=0;
   running=false;
+  private badge=document.createElement('output');
+  private count=0;
+  private since=0;
   constructor(private renderer:WebGLRenderer,private wake:()=>void){
+    this.badge.style.cssText='position:absolute;top:68px;left:50%;transform:translateX(-50%);background:#312237dc;color:white;padding:3px 9px;border-radius:12px;pointer-events:none;z-index:3';
+    this.badge.hidden=true;
+    renderer.domElement.parentElement?.append(this.badge);
     this.gl=renderer.getContext() as WebGL2RenderingContext;
     this.panel.hidden=true;
     this.panel.className='lake-meter';
@@ -118,6 +125,19 @@ export class LakeMeter {
     hint.after(button);
   };
   begin(){
+    if(this.badge.hidden===!!lakePrefs.counter){
+      this.badge.hidden=!lakePrefs.counter;
+      this.since=performance.now();this.count=0;
+      this.badge.textContent='… FPS';
+    }
+    if(lakePrefs.counter){
+      const now=performance.now();
+      if(now-this.since>=1000){
+        this.badge.textContent=Math.round(1000*this.count/(now-this.since))+' FPS';
+        this.since=now;this.count=0;
+      }
+      this.count++;
+    }
     if(this.panel.hidden||this.complete)return;
     this.start=performance.now();
     const gl=this.gl,t=this.timer;
@@ -166,6 +186,7 @@ export class LakeMeter {
     this.report={power:this.power,maxPressure:this.maxPressure,minPixels:this.minPixels,device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
     this.save.disabled=false;
     this.output.textContent=[
+      ...(done?[({it:'Limite consigliato',en:'Suggested cap',es:'Límite recomendado'})[getLang()]+' · '+(s.p95<=17?60:s.p95<=22?45:30)+' FPS'+(s.p95>34?' ⚠':'')]:[]),
       s.fps.toFixed(1)+' FPS · '+s.meanMs.toFixed(1)+' ms · '+(this.elapsed/1000).toFixed(1)+' s',
       'P95 '+s.p95.toFixed(1)+' ms · >50 ms × '+s.over50,
       'CPU '+this.cpu.toFixed(1)+' ms · GPU '+(this.gpu?.toFixed(1)??'—')+' ms',
@@ -181,7 +202,7 @@ export class LakeMeter {
     });
   }
   dispose(){
-    this.hide();this.panel.remove();
+    this.badge.remove();this.hide();this.panel.remove();
     document.removeEventListener('toggle',this.settings,true);
     document.removeEventListener('visibilitychange',this.visibility);
   }

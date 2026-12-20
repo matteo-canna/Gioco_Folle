@@ -1,3 +1,4 @@
+import {lakePrefs} from '../lakePrefs';
 import * as THREE from 'three';
 import { turnTowards } from './layout';
 
@@ -39,6 +40,7 @@ export class CameraRig {
     const bearing = wide ? Math.PI/4 : this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
     const elevation = wide ? .565 : this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : kind==='exit' ? .34+.48*phase : kind==='jail' ? .43 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    if(this.lakeTracking && !this.moved)dt*=.45+.55*lakePrefs.camera/100;
     const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * (dice ? 8.5 : kind ? 4.7 : 5.8));
     const orbitEase=this.lakeTracking && !reduceMotion && this.initialized ? Math.min(k,dt*1.35) : k;
     this.orbit = turnTowards(this.orbit, bearing + this.yaw, orbitEase);

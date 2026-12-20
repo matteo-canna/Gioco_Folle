@@ -1,3 +1,4 @@
+import {lakePrefs} from '../../lakePrefs';
 import * as T from 'three';
 
 // Il bersaglio contiene solo il rettangolo del lago, con un campione per
@@ -91,7 +92,7 @@ export class Reflections{
     if(time-this.since<.18)return;
     const init=this.last<0;
     if(init&&!this.crop(w,h)){this.since=time;return;}
-    if(init || time-this.last>=1/30){
+    if(init || time-this.last>=100/(30*lakePrefs.water)){
       const temp=this.first;this.first=this.second;this.second=temp;
       const previous=renderer.getRenderTarget();
       try{
@@ -102,7 +103,7 @@ export class Reflections{
       u.oldLight.value=init?this.second.texture:this.first.texture;
       this.last=time;
     }
-    u.fade.value=Math.min(1,(time-this.last)*30);
+    u.fade.value=Math.min(1,(time-this.last)*30*lakePrefs.water/100);
   }
   dispose(){
     this.first.dispose();this.second.dispose();this.quad.geometry.dispose();this.quad.material.dispose();

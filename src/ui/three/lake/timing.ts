@@ -2,8 +2,9 @@
 export class FrameGate {
   private due=0;
   reset(){this.due=0;}
-  accept(now:number){
-    const step=1000/60;
+  accept(now:number,limit=60){
+    if(!limit)return true;
+    const step=1000/limit;
     if(now+1<this.due)return false;
     this.due=this.due===0||now-this.due>=step?now+step:this.due+step;
     return true;

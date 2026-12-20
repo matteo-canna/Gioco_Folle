@@ -332,6 +332,10 @@ export class Lake {
           const f=(time*.42+i/8)%1,r=.065+.16*f;
           this.orbs.add(i%2?0x918387:0xb8a5a2,.8-f*.44,1.36+f*.95,2.52+.08*Math.sin(i+time),r,r*.83,r);
         }
+        for(let i=0;i<10;i++){
+          const f=(time*1.6+i*.1)%1,angle=i*2.4,r=.036*(1-f);
+          l.add(i%2?0xffbe55:0xff6935,.8+.32*f*Math.cos(angle),1.37+1.85*f*(1-f),2.52+.32*f*Math.sin(angle),r,r*1.5,r);
+        }
         // Due fuochi sfalsati all'orizzonte con traiettoria balistica.
         for(const side of [-1,1]){
           const u=(time+side*1.1)%6;
@@ -359,6 +363,10 @@ export class Lake {
           a.add(0xffdf8d,3.54*Math.sin(d),1.11,3.54*Math.cos(d),.055,.052,.205,d);
         }
         if(!j)a.add(ink,x+.12*Math.cos(angle),1.26,z-.12*Math.sin(angle),.065,.16,.065,angle);
+        if(!j&&!still)for(let k=0;k<6;k++){
+          const f=(time*.95+k/6)%1,d=angle+.034-.36*f,r=.047+.084*f;
+          this.orbs.add(0xe5e2dc,3.54*Math.sin(d),1.37+.51*f,3.54*Math.cos(d),r,r*.84,r);
+        }
         if(!j)l.add(0xffefb9,x+.20*Math.cos(angle),1.09,z-.20*Math.sin(angle),.042,.042,.042);
       }
       // Salto d'acqua nella gola, con spruzzi e schiuma alla foce.

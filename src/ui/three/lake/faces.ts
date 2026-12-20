@@ -14,17 +14,27 @@ export class LakeFaces {
     this.tops=tiles.map(t=>(t.material as T.MeshStandardMaterial[])[1]);
     const n=tiles.length;
     const size=512;
-    const bytes=new Uint8Array(size*size*4*n);
+
     this.gain=new T.InstancedBufferAttribute(new Float32Array(n),1).setUsage(T.DynamicDrawUsage);
     this.axis=new T.InstancedBufferAttribute(new Float32Array(n*2),2);
     for(let i=0;i<n;i++){
       const map=this.tops[i].map!;
-      const canvas=map.image as HTMLCanvasElement;
-      const ctx=canvas.getContext('2d')!;
-      bytes.set(ctx.getImageData(0,0,size,size).data,i*size*size*4);
       this.axis.setXY(i,Math.cos(map.rotation),Math.sin(map.rotation));
     }
-    const maps=this.maps=new T.DataArrayTexture(bytes,size,size,n);
+    // I canvas sono già la sorgente senza perdita. Conserva la copia RGBA
+    // contigua solo durante il trasferimento (40 MiB per 40 caselle).
+    const pack=()=>{
+      const data=new Uint8Array(size*size*4*n);
+      for(let i=0;i<n;i++){
+        const canvas=this.tops[i].map!.image as HTMLCanvasElement;
+        data.set(canvas.getContext('2d')!.getImageData(0,0,size,size).data,i*size*size*4);
+      }
+      return data;
+    };
+    const maps=this.maps=new T.DataArrayTexture(null,size,size,n);
+    let staging:Uint8Array|undefined;
+    Object.defineProperty(maps.image,'data',{enumerable:true,get:()=>staging??=pack()});
+    maps.onUpdate=()=>{staging=undefined;};
     maps.colorSpace=T.SRGBColorSpace;
     maps.generateMipmaps=true;
     maps.minFilter=T.LinearMipmapLinearFilter;

@@ -1,3 +1,4 @@
+import {FrameGate} from './lake/timing';
 import {LakeFaces} from './lake/faces';
 import {LakeShadows} from './lake/shadows';
 import {LakeMeter} from './lake/meter';
@@ -268,6 +269,7 @@ export class Board3D {
     this.eventFlag.setAttribute('aria-hidden','true');
     container.append(this.tag, this.resetBtn, this.eventFlag);
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
+    if(this.lake)document.addEventListener('visibilitychange',this.visibility);
     this.loop();
   }
 
@@ -727,25 +729,24 @@ export class Board3D {
     if(this.lake)this.skyKeys??=Array.from({length:SKY_STEPS},(_,i)=>skyAt(i));
     const k = this.skyKeys?.[this.skyPhase]??skyAt(this.skyPhase);
     this.skyColor.setHex(k.bg);
-    this.fog.color.setHex(k.bg);
-    this.hemi.color.setHex(k.hemiSky);
     const dusk = 4*k.night*(1-k.night);
-    this.hemi.groundColor.setHex(k.hemiGround).lerp(this.bounce,.16*(1-k.night));
-    this.hemi.intensity = k.hemi * 0.84;
-    this.sun.color.setHex(k.sunColor);
-    this.sun.intensity = k.sun;
-    this.sun.position.set(Math.cos(k.sunAngle + 0.9) * 10, 13-6*dusk, Math.sin(k.sunAngle + 0.9) * 10);
-    if(this.lake){
-      this.sun.position.y-=dusk*2.7;
-      if(!this.reduceMotion && Number.isFinite(this.speed) && weatherFor('lago',this.round,this.weather.mode)==='rain')
-        this.hemi.intensity+=lightning(this.lake.seconds)*1.1;
+    if(!this.lake || this.previousPhase!==this.skyPhase || this.dirty){
+      this.hemi.color.setHex(k.hemiSky);
+      this.hemi.groundColor.setHex(k.hemiGround).lerp(this.bounce,.16*(1-k.night));
+      this.sun.color.setHex(k.sunColor);
+      this.sun.position.set(Math.cos(k.sunAngle + 0.9) * 10, 13-6*dusk, Math.sin(k.sunAngle + 0.9) * 10);
+      if(this.lake)this.sun.position.y-=dusk*2.7;
+      this.rim.position.set(-this.sun.position.x,6,-this.sun.position.z);
+      this.rim.color.copy(this.bounce).lerp(this.skyColor, k.night * 0.5);
+      this.rim.intensity = 0.52 + 0.38*dusk + 0.28 * k.night;
+      this.night = k.night;
+      this.scene.environmentIntensity = 0.36 - 0.27 * k.night;
+      this.city.setNight(k.night,k.sunAngle);
     }
-    this.rim.position.set(-this.sun.position.x,6,-this.sun.position.z);
-    this.rim.color.copy(this.bounce).lerp(this.skyColor, k.night * 0.5);
-    this.rim.intensity = 0.52 + 0.38*dusk + 0.28 * k.night;
-    this.night = k.night;
-    this.scene.environmentIntensity = 0.36 - 0.27 * k.night;
-    if(!this.lake || this.previousPhase!==this.skyPhase || this.dirty)this.city.setNight(k.night,k.sunAngle);
+    this.sun.intensity=k.sun;
+    this.hemi.intensity=k.hemi*.84;
+    if(this.lake && !this.reduceMotion && Number.isFinite(this.speed) && weatherFor('lago',this.round,this.weather.mode)==='rain')
+      this.hemi.intensity+=lightning(this.lake.seconds)*1.1;
     this.previousPhase=this.skyPhase;
     this.weather.update(dt, this.round, this.reduceMotion, this.level === 'bassa', this.skyColor, this.fog, this.sun, k.night);
     if(this.lake){
@@ -756,8 +757,18 @@ export class Board3D {
 
   // ---------- ciclo di animazione ----------
 
-  private loop = (): void => {
+  private gate=new FrameGate();
+  private visibility=()=>{
+    this.gate.reset();
+    if(document.hidden){
+      cancelAnimationFrame(this.frame);
+      this.sleeping=true;
+    }else this.wake();
+  };
+  private loop = (timestamp?:number): void => {
+    if(this.lake && document.hidden){this.sleeping=true;return;}
     this.frame = requestAnimationFrame(this.loop);
+    if(this.lake && timestamp!==undefined && !this.gate.accept(timestamp))return;
     this.meter?.begin();
     const elapsed=this.clock.getDelta();
     const dt = Math.min(elapsed, this.lake ? .16 : .1);
@@ -855,7 +866,7 @@ export class Board3D {
         }
         const distant=!!this.lake && !still && seat!==this.focusPlayer && !diceRolling &&
           !t.character.reacting && this.camera.position.distanceToSquared(t.mesh.position)>225;
-        t.character.update(playDt,distant);
+        t.character.update(playDt,distant,this.reduceMotion);
         continue;
       }
       moving = true;
@@ -1019,7 +1030,7 @@ export class Board3D {
       this.dice.visibleUntil === 0 &&
       !this.tokens.some((t) => t.pendingReaction || t.character.reacting);
     this.stillFor = calm ? this.stillFor + dt : 0;
-    if (this.stillFor > (still ? 0 : 4)) {
+    if (this.stillFor > (still ? 0 : this.lake ? 1.5 : 4)) {
       this.sleeping = true;
       cancelAnimationFrame(this.frame);
     }
@@ -1029,7 +1040,8 @@ export class Board3D {
   wake(): void {
     this.dirty=true;
     this.stillFor = 0;
-    if (!this.sleeping || this.disposed) return;
+    if (!this.sleeping || this.disposed || (this.lake && document.hidden)) return;
+    this.gate.reset();
     this.sleeping = false;
     this.clock.getDelta();
     this.frame = requestAnimationFrame(this.loop);
@@ -1295,6 +1307,7 @@ export class Board3D {
     this.weather.dispose();
     this.studio?.dispose();
     this.detail.restore();
+    document.removeEventListener('visibilitychange',this.visibility);
     this.meter?.dispose();
     this.baked?.dispose();
     this.faces?.dispose();

@@ -42,7 +42,7 @@ export function waves(material: T.MeshStandardMaterial, clock: T.IUniform<number
       float glitter = pow(max(dot(r, normalize(vec3(0.33,0.59,0.75))),0.0),52.0);
       float fresnel = pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0);
       float ripple = sin(lake.y*47.0 + waterTime*2.3 + sin(lake.x*17.0-waterTime));
-      vec3 depthColor = texture2D(map, vMapUv).rgb;
+      vec3 depthColor = ${rain?'sampledDiffuseColor':'texture2D(map, vMapUv)'}.rgb;
       float shore = smoothstep(0.17,0.68,depthColor.r);
       float shallows = smoothstep(0.4,0.89,depthColor.g);
       float bands = sin(depthColor.g*53.0-waterTime*1.7+ripple*0.42);

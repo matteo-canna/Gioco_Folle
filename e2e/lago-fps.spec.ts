@@ -14,7 +14,9 @@ test('Lago · monitor, campionamento e rapporto',async({page})=>{
   await expect(panel).toBeHidden();
   await page.click('[data-action=settings]');
   await page.locator('.lake-fps').click({timeout:15000});
-  await panel.getByText('Test 60 s').click();
+  await panel.getByText('15 min').click();
+  await panel.getByText('Stop').click();
+  await panel.getByText('↻ 60 s').click();
   if(process.env.LAKE_LONG)await panel.getByText('↻ 60 s').waitFor({timeout:105000});
   else await panel.getByText('Stop').click();
   await expect(panel.locator('pre')).toContainText('FPS');

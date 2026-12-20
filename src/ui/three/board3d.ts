@@ -1308,6 +1308,7 @@ export class Board3D {
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.eventFlag.remove();
+    this.city.disposeFlock();
     this.projects.dispose();
     this.shops.dispose();
     this.fair.dispose();

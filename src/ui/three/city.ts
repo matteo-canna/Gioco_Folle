@@ -649,6 +649,11 @@ export class City {
   private balloonGroup: THREE.Group | null = null;
   private balloonBurnerMat: THREE.MeshStandardMaterial | null = null;
   private birds: SkyBird[] = [];
+  private flock?: { bodies: THREE.InstancedMesh; wings: THREE.InstancedMesh };
+  disposeFlock(){
+    this.flock?.bodies.dispose();
+    this.flock?.wings.dispose();
+  }
   private clouds: CloudCluster[] = [];
   private cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, transparent: true, opacity: 0.86 });
   private smokePuffs: SmokePuff[] = [];
@@ -764,6 +769,15 @@ export class City {
 
   // La città ha centinaia di pezzi fermi: disegnarli uno per uno rallenta molto i dispositivi deboli.
   // Si uniscono in una sola geometria per materiale; restano a parte le cose che si muovono.
+  private rigidParts(root:THREE.Object3D, moving:THREE.Object3D[]=[], keep:THREE.Material[]=[]){
+    // Questi componenti non ricevono ombre e si spostano con il loro genitore.
+    mergeStatic(root,new Set(moving),new Set(keep),true);
+    for(const child of root.children)if(child instanceof THREE.Mesh){
+      child.receiveShadow=false;
+      child.userData.fixedLake=false;
+    }
+  }
+
   private bakeStatic(): void {
     const moving = new Set<THREE.Object3D>([
       this.signGroup,
@@ -877,6 +891,14 @@ export class City {
     if (boardId === 'venti') this.buildVenti();
     else if (boardId === 'alpi') this.buildAlpi();
     else this.buildLagoPieces();
+    if(boardId==='lago'){
+      // Le ruote hanno assi indipendenti. La scia viene montata dopo la fusione.
+      this.boats.forEach((boat,i)=>{
+        const wheels=i===0?boat.children.slice(0,2):[];
+        for(const wheel of wheels)this.rigidParts(wheel);
+        this.rigidParts(boat,wheels);
+      });
+    }
     this.wakes = this.boats.map(boat => {
       const wake = boatWake();
       boat.add(wake);
@@ -2414,6 +2436,7 @@ export class City {
     bg.add(skirt, flame, basket);
     bg.position.set(-2.4, 3.05, 2.2);
     if (this.terrain) bg.scale.setScalar(0.72);
+    if(this.boardId==='lago')this.rigidParts(bg,[],[burnerMat]);
     this.balloonGroup = bg;
     this.group.add(bg);
   }
@@ -2432,8 +2455,17 @@ export class City {
       const leftWing = new THREE.Mesh(wingGeo, birdMat);
       leftWing.rotation.y = Math.PI;
       const rightWing = new THREE.Mesh(wingGeo, birdMat);
-      root.add(body, leftWing, rightWing);
-      this.group.add(root);
+      if(this.boardId!=='lago'){
+        root.add(body, leftWing, rightWing);
+        this.group.add(root);
+      }else if(!this.flock){
+        this.flock={bodies:new THREE.InstancedMesh(bodyGeo,birdMat,6),wings:new THREE.InstancedMesh(wingGeo,birdMat,12)};
+        for(const mesh of [this.flock.bodies,this.flock.wings]){
+          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          mesh.frustumCulled=false;
+          this.group.add(mesh);
+        }
+      }
       this.birds.push({
         root,
         leftWing,
@@ -2793,6 +2825,7 @@ export class City {
     for (const l of this.lamps) l.visible = d.lamps;
     for (const b of this.boats) b.visible = d.boats;
     for (const c of this.cars) c.mesh.visible = d.boats;
+    if(this.flock)this.flock.bodies.visible=this.flock.wings.visible=d.boats;
     for (const b of this.birds) b.root.visible = d.boats;
     for (const cl of this.clouds) cl.group.visible = d.boats;
     for (const f of this.fountainDrops) f.mesh.visible = d.boats;
@@ -2873,7 +2906,7 @@ export class City {
           if(this.boardId==='lago'){
             b.rotation.x=.046*Math.sin(this.time*1.68+i*2.7);
             b.userData.wakeSpeed=service?.speed??1;
-            if(i===0)for(const wheel of b.children.slice(0,2))wheel.rotation.z-=dt*4*b.userData.wakeSpeed;
+            if(i===0)for(let w=0;w<2;w++)b.children[w].rotation.z-=dt*4*b.userData.wakeSpeed;
           }
           if(this.boardId==='venti') b.children[2].rotation.y=.24*Math.sin(this.breeze.value+i);
           return;
@@ -2935,6 +2968,7 @@ export class City {
 
     // 6. Stormo di uccelli che volteggiano con battito d'ali
     if (this.birds[0]?.root.visible) {
+      let index=0;
       for (const b of this.birds) {
         const a = this.time * b.speed + b.phase;
         b.root.position.set(
@@ -2946,6 +2980,19 @@ export class City {
         const flap = Math.sin(this.time * 9.5 + b.phase * 4) * 0.52;
         b.leftWing.rotation.z = -flap;
         b.rightWing.rotation.z = flap;
+        if(this.flock){
+          b.root.updateMatrix();
+          this.flock.bodies.setMatrixAt(index,b.root.matrix);
+          b.leftWing.updateMatrix();
+          b.rightWing.updateMatrix();
+          this.flock.wings.setMatrixAt(2*index,b.leftWing.matrix.premultiply(b.root.matrix));
+          this.flock.wings.setMatrixAt(2*index+1,b.rightWing.matrix.premultiply(b.root.matrix));
+          index++;
+        }
+      }
+      if(this.flock){
+        this.flock.bodies.instanceMatrix.needsUpdate=true;
+        this.flock.wings.instanceMatrix.needsUpdate=true;
       }
     }
 

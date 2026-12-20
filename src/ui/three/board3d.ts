@@ -1,3 +1,5 @@
+import {LakeFaces} from './lake/faces';
+import {LakeShadows} from './lake/shadows';
 import {LakeMeter} from './lake/meter';
 import { major, route, travelMs } from '../movePath';
 import { Projects3D } from './projects3d';
@@ -45,6 +47,8 @@ export class Board3D {
   onFestival?:()=>void;
   private lake?: Lake;
   private meter?:LakeMeter;
+  private baked?:LakeShadows;
+  private faces?:LakeFaces;
   private rims?:LakeRims;
   private readonly seats=new Int16Array(board.spaces.length);
   private readonly neighbours=new Int16Array(board.spaces.length);
@@ -305,8 +309,15 @@ export class Board3D {
     this.tiles = tiles;
     if(currentBoard()==='lago'){
       this.lake=new Lake(this.scene,tiles);
+      this.baked=new LakeShadows(this.city.group,this.scene);
       this.rims=new LakeRims(tiles);
       this.scene.add(this.rims.mesh);
+      if(this.renderer.capabilities.maxTextures>=8){
+        try {
+          this.faces=new LakeFaces(tiles,this.rims.mesh);
+          this.scene.add(this.faces.mesh);
+        }catch{/* Il disegno per singola casella resta disponibile se il canvas non è leggibile. */}
+      }
       this.meter=new LakeMeter(this.renderer,()=>this.wake());
     }
     this.buildings = buildings;
@@ -842,7 +853,9 @@ export class Board3D {
             : restYaw(t.mesh.position);
           t.mesh.rotation.y=turnTowards(t.mesh.rotation.y,angle,still?1:turnK);
         }
-        t.character.update(playDt);
+        const distant=!!this.lake && !still && seat!==this.focusPlayer && !diceRolling &&
+          !t.character.reacting && this.camera.position.distanceToSquared(t.mesh.position)>225;
+        t.character.update(playDt,distant);
         continue;
       }
       moving = true;
@@ -969,9 +982,11 @@ export class Board3D {
       }
       if(this.lake){
         this.rims?.sync();
+        this.faces?.sync();
         this.shadowAge+=elapsed;
         this.renderer.shadowMap.autoUpdate=false;
         if(this.dirty || ((!still || moving || this.skyMoving || this.popAnims.length) && this.shadowAge>=(moving?.045:.125))){
+          this.baked?.update(this.renderer,this.sun,this.lake.ultra && !this.skyMoving && this.budget.level===0);
           this.renderer.shadowMap.needsUpdate=true;
           this.shadowAge=0;
         }
@@ -1281,6 +1296,8 @@ export class Board3D {
     this.studio?.dispose();
     this.detail.restore();
     this.meter?.dispose();
+    this.baked?.dispose();
+    this.faces?.dispose();
     this.rims?.dispose();
     this.lake?.dispose();
     this.renderer.dispose();

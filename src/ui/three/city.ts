@@ -824,6 +824,7 @@ export class City {
       this.groundMat = land.material as THREE.MeshStandardMaterial;
       villageLighting(village, this.groundMat, local.positions);
       if(boardId==='lago'){
+        land.renderOrder=2;
         this.groundMat.onBeforeCompile=shader=>{
           shader.uniforms.lakeWind=this.breeze;
           shader.uniforms.seasonTint=this.seasonTint;

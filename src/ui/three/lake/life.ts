@@ -8,7 +8,28 @@ const white=0xffeed4,red=0xe64532,gold=0xffbb39,ink=0x203649,green=0x287459;
 export const season=(round:number)=>Math.floor(Math.max(0,round-1)/4)%4;
 export const festival=(round:number)=>round%6===5;
 export const lightning=(t:number)=>Math.max(0,1-Math.abs(t%13-4)*4);
-const roads=streets('lago');
+const roads=streets('lago').slice(0,8);
+const occupied=roads.map(()=>new T.Vector3());
+const stops=new WeakMap<Terrain,ReturnType<typeof roadside>>();
+function roadside(terrain:Terrain){
+  return roads.map(road=>{
+    const v=road.getPointAt(.48),h=terrain.heightAt(v.x,v.z);
+    const stems:T.Vector3[]=[];
+    for(let j=0;j<6;j++){
+      const x=v.x+.19+j*.038,z=v.z+.18;
+      if(!terrain.isWater(x,z))stems.push(new T.Vector3(x,terrain.heightAt(x,z),z));
+    }
+    return {v,h,stems};
+  });
+}
+const hills=Array.from({length:42},(_,i)=>{
+  const angle=i*2.4,r=i%2?14:19;
+  return {angle,x:Math.cos(angle)*r,z:Math.sin(angle)*r,h:1.6+1.4*Math.sin(i*37)+(i%2?0:1.6)};
+});
+function conflict(p:T.Vector3,count:number){
+  for(let i=0;i<count;i++)if(occupied[i].distanceToSquared(p)<.12)return true;
+  return false;
+}
 const point=new T.Vector3(),dir=new T.Vector3();
 const palette=[0xff99b2,0x77ae42,0xd46629,0xe5faff];
 export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:number,rain:boolean,
@@ -17,8 +38,7 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
   const dawn=Math.max(0,1-Math.abs(phase-3)),sunset=Math.max(0,1-Math.abs(phase-1));
   // Fondale a due distanze e piccoli borghi in quota.
   for(let i=0;i<42;i++){
-    const angle=i*2.4,r=i%2?14:19,x=Math.cos(angle)*r,z=Math.sin(angle)*r;
-    const h=1.6+1.4*Math.sin(i*37)+(i%2?0:1.6);
+    const {angle,x,z,h}=hills[i];
     o.add(i%2?0x489581:0x7584a3,x,-1,z,3,h,3,angle);
     if(s===3||h>4)o.add(0xe5effc,x,h*.68-1,z,1.58,h*.36,1.58,angle);
     if(i%2 && h>1){
@@ -33,8 +53,11 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
   }else if(dawn+sunset>.15){
     l.add(dawn>sunset?0xffefbb:0xff7858,4,1.6+2*(1-dawn-sunset),-11,.66,.66,.66);
   }
-  const occupied:T.Vector3[]=[];
-  for(const [i,road] of roads.slice(0,8).entries()){
+  let count=0;
+  let verge=stops.get(terrain);
+  if(!verge){verge=roadside(terrain);stops.set(terrain,verge);}
+  for(let i=0;i<roads.length;i++){
+    const road=roads[i];
     const u=(t/(18+i)+i*.213)%1;
     // Le fermate centrali sui due sensi di marcia sono sfalsate.
     const leg=u<.5?u*2:2-2*u;
@@ -43,14 +66,15 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
     const yaw=Math.atan2(-d.z,d.x)+(u>.5?Math.PI:0);
     if(terrain.isWater(p.x,p.z))continue;
     // Precedenza al mezzo già sulla giunzione. Il secondo resta sul suo ramo.
-    if(occupied.some(v=>v.distanceToSquared(p)<.12)){
+    if(conflict(p,count)){
       const hold=road.getPointAt(k<.5?.16:.84,point);
-      if(occupied.some(v=>v.distanceToSquared(hold)<.12))continue;
+      if(conflict(hold,count))continue;
     }
-    occupied.push(p.clone());
+    occupied[count++].copy(p);
+    const cos=Math.cos(yaw),sin=Math.sin(yaw);
     const x=p.x,z=p.z,y=terrain.heightAt(x,z)+.045;
     const part=(c:number,dx:number,dy:number,w:number,h:number,b:number)=>
-      a.add(c,x+dx*Math.cos(yaw),y+dy,z-dx*Math.sin(yaw),w,h,b,yaw);
+      a.add(c,x+dx*cos,y+dy,z-dx*sin,w,h,b,yaw);
     const bus=i===4,bike=i===2||i===6;
     if(i===3){
       part(0x9a592f,0,.03,.13,.06,.05);
@@ -73,11 +97,9 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
       }
       if(bus)for(let j=-1;j<=1;j++)part(white,j*.074,.106,.01,.067,.107);
     }
-    const v=road.getPointAt(.48,point),h=terrain.heightAt(v.x,v.z);
+    const {v,h,stems}=verge[i];
     if(rain)o.add(0x65b0cb,v.x,h+.008,v.z,.18,.009,.08,yaw);
-    for(let j=0;j<6;j++){
-      const bx=v.x+.19+j*.038,bz=v.z+.18,by=terrain.heightAt(bx,bz);
-      if(terrain.isWater(bx,bz))continue;
+    for(const {x:bx,y:by,z:bz} of stems){
       a.add(green,bx,by+.045,bz,.014,.1,.014,0,.22*wind);
       o.add(leaf,bx-.012*wind,by+.101,bz,.024,.021,.024);
     }

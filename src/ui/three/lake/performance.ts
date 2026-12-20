@@ -7,6 +7,9 @@ export class LakeBudget {
   private fast=0;
   private stalls=0;
   sample(dt:number,ultra=false){
+    // Ultra è una scelta esplicita: neanche i blocchi di compilazione
+    // iniziali devono ridurre dettagli, ombre o risoluzione della partita.
+    if(ultra)return false;
     if(dt>.18){
       if(++this.stalls===3 && this.level<3){
         this.frames=this.seconds=this.fast=0;
@@ -14,9 +17,6 @@ export class LakeBudget {
         return true;
       }
     }else this.stalls=0;
-    // Ultra conserva il profilo scelto anche durante la compilazione iniziale.
-    // Rimane la protezione contro tre blocchi consecutivi oltre 180 ms.
-    if(ultra && this.level===0)return false;
     if(dt<=0 || dt>.75)return false;
     this.seconds+=dt;
     if(++this.frames<8 || this.seconds<.85)return false;
@@ -29,7 +29,8 @@ export class LakeBudget {
     return before!==this.level;
   }
   ratio(width:number,height:number,dpr:number,ultra:boolean){
-    const limit=(ultra?3000000:2050000)*[1,.74,.5,.31][this.level];
+    if(ultra)return dpr;
+    const limit=2050000*[1,.74,.5,.31][this.level];
     return Math.min(dpr*[1,.88,.74,.53][this.level],Math.sqrt(limit/Math.max(1,width*height)));
   }
 }

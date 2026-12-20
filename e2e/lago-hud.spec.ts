@@ -30,6 +30,12 @@ test('Lago a dodici, schede leggibili e registro espandibile',async({page})=>{
   await expect(list.locator('.player-meta').last()).toBeVisible();
   await list.locator('[data-fold]').click();
   await expect(list.locator('.player-meta').first()).toBeVisible();
-  await page.locator('.lake-tools button').click();
+  await page.locator('.lake-tools').getByRole('button',{name:'Espandi',exact:true}).click();
+  await expect(page.locator('.operations .log')).toHaveClass(/long/);
+  const fold=page.locator('.lake-tools button[aria-label]');
+  await fold.click();
+  await expect(page.locator('.operations .log')).toBeHidden();
+  await fold.click();
+  await expect(page.locator('.operations .log')).toBeVisible();
   await expect(page.locator('.operations .log')).toHaveClass(/long/);
 });

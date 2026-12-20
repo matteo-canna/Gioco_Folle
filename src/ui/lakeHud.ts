@@ -1,4 +1,6 @@
-import { board } from '../data';
+import {lakePrefs} from './lakePrefs';
+import {netWorth} from '../engine';
+import { board,cards } from '../data';
 import type { GameState } from '../engine';
 import { getLang, t } from '../i18n';
 import { motionReduced } from './motion';
@@ -27,7 +29,17 @@ function journal(game:HTMLElement) {
     const expand=document.createElement('button');
     expand.type='button';
     expand.onclick=()=>{log.classList.toggle('long');journal(game)};
-    tools.append(filter,expand);
+    const fold=document.createElement('button');
+    fold.type='button';
+    fold.ariaLabel=t('log.title');
+    const sync=()=>{
+      fold.textContent=log.hidden?'＋':'−';
+      fold.setAttribute('aria-expanded',String(!log.hidden));
+      expand.disabled=log.hidden;
+    };
+    fold.onclick=()=>{log.hidden=!log.hidden;sync()};
+    sync();
+    tools.append(filter,expand,fold);
   }
   const expanded=log.classList.contains('long');
   const button=tools.querySelector('button')!;
@@ -52,6 +64,10 @@ function journal(game:HTMLElement) {
 
 export function lakeHud(game:HTMLElement,s:GameState,pace:number,selected?:string|null){
   game.classList.add('lake-hud');
+  game.style.setProperty('--hud-scale',String(lakePrefs.hud/100));
+  game.classList.toggle('lake-auto',!!lakePrefs.immersive);
+  const wealth=s.players.map((_,i)=>Math.max(0,netWorth(s,{board,cards},i)));
+  const max=Math.max(1,...wealth);
   const list=game.querySelector<HTMLElement>('.players-list')!;
   if(!memory.has(game)) memory.set(game,{seat:-1,open:new Set(),manual:false});
   const m=memory.get(game)!;
@@ -88,6 +104,7 @@ export function lakeHud(game:HTMLElement,s:GameState,pace:number,selected?:strin
       info.setAttribute('aria-expanded',String(m.open.has(seat)));
     };
     info.onclick=()=>{if(m.open.has(seat))m.open.delete(seat);else m.open.add(seat);sync()};
+    head.style.setProperty('--wealth',100*wealth[seat]/max+'%');
     head.after(info);
     sync();
     head.querySelector('strong')!.title=p.name;

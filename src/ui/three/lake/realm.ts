@@ -100,7 +100,8 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
     for(let j=0;j<pos.count;j++){
       const u=(pos.getY(j)-.18)/h,ny=ridge.attributes.normal.getY(j);
       const snow=T.MathUtils.smoothstep(u+ny*.48+.09*Math.cos(17*pos.getX(j)),.56,.84);
-      const col=new T.Color(0x536079).multiplyScalar(.9+.15*Math.sin(42*u)).lerp(new T.Color(0xf6fbff),snow);
+      const seam=Math.sin(42*u+pos.getX(j)*5+pos.getZ(j)*3);
+      const col=new T.Color(0x536079).multiplyScalar(.84+.14*seam+.1*ny).lerp(new T.Color(0xf6fbff),snow);
       tint.setXYZ(j,col.r,col.g,col.b);
     }
     ridge.setAttribute('color',tint);solid.push(ridge);
@@ -116,6 +117,13 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
     add(0,0x334364,x,h/2,z,.28,h,.29,false,.75);
     for(let j=0;j<4;j++)add(0,gems[(i+j)%5],x+.173*Math.sin(.75+j*1.57),h*.55,z+.173*Math.cos(.75+j*1.57),.028,h*.76,.028,true,.75);
     for(let j=0;j<3;j++)add(0,gems[i%5],x,h*(.78+j*.08),z,.29,.042,.3,true,.75);
+    // Bande di finestre integrate nei lotti statici.
+    for(let j=0;j<4;j++){
+      const a=.75+j*Math.PI/2;
+      for(let f=1;f<=4;f++){
+        add(0,(i+j+f)%3?0xffd791:0x567695,x+.146*Math.sin(a),h*(.15+f*.115),z+.146*Math.cos(a),.18,.026,.008,true,a);
+      }
+    }
     add(2,0xbcecff,x,h+.13,z,.16,.29,.16,true);
   }
   floating=true;

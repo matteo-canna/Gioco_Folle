@@ -78,6 +78,8 @@ export const SCENES: Record<SceneKey, SceneConfig> = {
     key: 'lago',
     bed: { lowpass: 380, vol: 0.07, swell: [9, 0.45] },
     layers: [
+      { id: 'vapore', kind: 'noise', every: [17, 20], freqs: [1150, 1360], dur: 0.21, vol: 0.045, attack: 0.025, repeat: 5, gap: 0.3, pan: -0.55, plane: 'attivita' },
+      { id: 'fischio', kind: 'chirp', every: [40, 64], freqs: [698], dur: 0.63, vol: 0.024, attack: 0.1, slide: 1.07, pan: -0.45, plane: 'attivita' },
       // attività: gli approdi (remi e anatre)
       { id: 'remi', kind: 'noise', every: [7, 13], freqs: [700, 900], dur: 0.35, vol: 0.12, attack: 0.08, repeat: 3, gap: 1.1, pan: 0.5, plane: 'attivita' },
       { id: 'anatre', kind: 'chirp', every: [16, 30], freqs: [520, 610], dur: 0.16, vol: 0.06, slide: 0.8, repeat: 2, gap: 0.2, pan: 0.7, plane: 'attivita' },

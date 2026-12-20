@@ -1,3 +1,5 @@
+import {lakeControls} from './lakeControls';
+import {changeLake,type LakeKey} from './lakePrefs';
 import './styles/options.css';
 import {audio} from './audio';
 import {toolIcon} from './mapTools';
@@ -14,6 +16,7 @@ const categories = [
   ['game','flag','Partita','Gameplay','Partida'],
   ['access','help','Accessibilità','Accessibility','Accesibilidad'],
   ['language','online','Lingua','Language','Idioma'],
+  ['performance','career','Prestazioni','Performance','Rendimiento'],
   ['updates','save','Aggiornamenti','Updates','Actualizaciones'],
 ] as const;
 
@@ -41,7 +44,7 @@ function hapticsHtml(): string {
 
 function dialogHtml(s: Settings): string {
   const langs = [{ id: 'auto', label: t('settings.langAuto') }, ...LANGS];
-  const groups = categories.filter(([id])=>id!=='updates'||DESKTOP);
+  const groups = categories.filter(([id])=>id==='performance'?currentBoard()==='lago':id!=='updates'||DESKTOP);
   const titleIndex = {it:2,en:3,es:4} as const;
   const tabs=groups.map(group=>{
     const [id,icon]=group;
@@ -68,6 +71,7 @@ function dialogHtml(s: Settings): string {
         <label>${t('tools.music')} <select name="track"><option value="passion">La Passion · Tanzen Vision</option><option value="classic" ${audio.passion?'':'selected'}>Gioco Folle! · Original</option></select></label>
         <label class="range">${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
       </fieldset>
+      ${currentBoard()==='lago'?`<fieldset><legend>${t('settings.volumes')} · 3D</legend>${lakeControls(['ambient','characters'])}</fieldset>`:''}
       <fieldset><legend>${t('settings.commentator')}</legend>${radios('commentator', [{ id: 'on', label: t('settings.commentator.on') }, { id: 'off', label: t('settings.commentator.off') }], s.commentator)}
         <p class="hint">${t('settings.commentatorHint')}</p></fieldset>
       </section>
@@ -88,6 +92,12 @@ function dialogHtml(s: Settings): string {
       ${panel('language')}
       <fieldset><legend>${t('settings.lang')}</legend>${radios('lang', langs, s.lang)}</fieldset>
       </section>
+      ${currentBoard()==='lago'?panel('performance')+`
+      <fieldset><legend>${tabs.length && groups.find(g=>g[0]==='performance')![titleIndex[getLang()]]} · 3D</legend>
+        ${lakeControls(['fps','energy','counter','scale','shadows','water','trees'])}
+      </fieldset>
+      <fieldset><legend>HUD · ${t('settings.motion')}</legend>${lakeControls(['hud','immersive','camera','motion','tempo'])}</fieldset>
+      </section>`:''}
       ${DESKTOP ? panel('updates')+'<fieldset data-app-update></fieldset></section>' : ''}
     </form>
     <form method="dialog"><button class="primary">${t('btn.done')}</button></form>`;
@@ -144,6 +154,12 @@ export function openSettings(onChange: (s: Settings) => void): void {
     const form = dialog.querySelector<HTMLFormElement>('[data-settings]')!;
     const next = parseSettings(JSON.stringify(Object.fromEntries(new FormData(form))));
     const input = e.target as HTMLInputElement;
+    if(input.dataset.lake){
+      changeLake(input.dataset.lake as LakeKey,input.type==='checkbox'?Number(input.checked):Number(input.value));
+      if(input.type==='range')input.nextElementSibling!.textContent=input.value+'%';
+      onChange(next);
+      return;
+    }
     if(input.name==='track'){audio.choose(input.value==='passion');return;}
     if (input.matches('[data-haptics]')) {
       const on = input.checked;

@@ -112,7 +112,7 @@ export class Dice3D {
       const arc = (v: number) => 4 * v * (1 - v);
       const height = u < first
         ? (a.start.y - a.end.y) * (1 - (u / first) ** 2)
-        : u < second ? 0.33 * arc((u - first) / 0.26) : 0.075 * arc((u - second) / (1 - second));
+        : u < second ? (this.lake?(i?.37:.31):.33) * arc((u - first) / 0.26) : (this.lake?(i?.09:.065):.075) * arc((u - second) / (1 - second));
       const spin = (1 - u) ** 1.65;
       const kick=this.lake ? Math.sin(Math.PI*THREE.MathUtils.smoothstep(u,.49,.82))*(i?1:-1):0;
       die.rotation.set(a.final.x + a.spin.x * spin, a.final.y + a.spin.y * spin+.39*kick, a.final.z + a.spin.z * spin);

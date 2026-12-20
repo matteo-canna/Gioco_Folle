@@ -3,12 +3,14 @@ import * as T from 'three';
 // Il vento si calcola per vertice anche dopo aver raggruppato tutte le chiome.
 export function foliage(material: T.Material, clock: T.IUniform<number>, id: string, tint?:T.IUniform<T.Color>) {
   const mat = material.clone();
+  if(id==='lago')mat.customProgramCacheKey=()=>mat.userData.simple?'leaves-static':'leaves-wind';
   mat.onBeforeCompile = shader => {
     if(id==='lago' && tint){
       shader.uniforms.leafTone=tint;
       shader.fragmentShader='uniform vec3 leafTone;\n'+shader.fragmentShader.replace('#include <color_fragment>',
         '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,leafTone,.42);');
     }
+    if(id==='lago'&&mat.userData.simple)return;
     shader.uniforms.windTime = clock;
     shader.uniforms.bend = {value:id==='venti' ? .028 : id==='alpi' ? .011 : .019};
     shader.vertexShader = 'uniform float windTime, bend;\n' + shader.vertexShader.replace('#include <begin_vertex>', `

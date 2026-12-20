@@ -61,7 +61,7 @@ export class Dice3D {
       scene.add(ring);
       this.rings.push(ring);
     }
-    this.meshes = [makeDie(shared), makeDie(shared)];
+    this.meshes = [makeDie(shared,lake), makeDie(shared,lake)];
     for (const m of this.meshes) scene.add(m);
   }
 
@@ -187,7 +187,7 @@ function createSharedDiceAssets(lake:boolean): DiceAssets {
   return {
     bodyGeo: geo,
     bodyMat: new THREE.MeshPhysicalMaterial({
-      color: 0xfff7ed, transparent:lake,opacity:lake?.955:1,
+      color: 0xfff7ed,
       roughness: 0.16,
       metalness: 0.02,
       clearcoat: 0.92,
@@ -196,13 +196,13 @@ function createSharedDiceAssets(lake:boolean): DiceAssets {
     pipGeo: new THREE.CylinderGeometry(0.026, 0.023, 0.01, 16),
     aceGeo: new THREE.CylinderGeometry(0.038, 0.035, 0.01, 20),
     aceRingGeo: new THREE.TorusGeometry(0.044, 0.0055, 8, 24),
-    pipMat: new THREE.MeshPhysicalMaterial({
+    pipMat: lake ? new THREE.MeshBasicMaterial({color:0x100e18}) : new THREE.MeshPhysicalMaterial({
       color: 0x381429,
       roughness: 0.14,
       metalness: 0.05,
       clearcoat: 0.85,
     }),
-    aceMat: new THREE.MeshPhysicalMaterial({
+    aceMat: lake ? new THREE.MeshBasicMaterial({color:0x100e18}) : new THREE.MeshPhysicalMaterial({
       color: 0xe52b1d,
       roughness: 0.12,
       metalness: 0.08,
@@ -216,14 +216,18 @@ function createSharedDiceAssets(lake:boolean): DiceAssets {
   };
 }
 
-function makeDie(a: DiceAssets): THREE.Group {
+function makeDie(a: DiceAssets,lake:boolean): THREE.Group {
   const group = new THREE.Group();
   const body = new THREE.Mesh(a.bodyGeo, a.bodyMat);
   body.castShadow = true;
   body.receiveShadow = true;
   group.add(body);
 
-  const half = a.bodyMat.transparent?.164:.174;
+  // La superficie piana è a 0.175. La calotta deve sporgere anche
+  // dove il reticolo del dado non intercetta l'incavo.
+  const half = .174;
+  const dots=lake?new THREE.InstancedMesh(a.pipGeo,a.pipMat,21):null;
+  let index=0;
   const spread = 0.165;
 
   // Mappa delle 6 facce coerente con FACE_UP: +Y=1, -Y=6, +Z=2, -Z=5, +X=3, -X=4
@@ -239,11 +243,16 @@ function makeDie(a: DiceAssets): THREE.Group {
   for (const f of faces) {
     const faceG = new THREE.Group();
     faceG.rotation.set(...f.rot);
+    faceG.updateMatrix();
     for (const [px, pz] of PIP_LAYOUT[f.value]) {
       const isAce = f.value === 1;
       const pip = new THREE.Mesh(isAce ? a.aceGeo : a.pipGeo, isAce ? a.aceMat : a.pipMat);
       pip.position.set(px * spread, half, pz * spread);
-      faceG.add(pip);
+      if(dots){
+        if(isAce)pip.scale.set(1.42,1,1.42);
+        pip.updateMatrix();
+        dots.setMatrixAt(index++,pip.matrix.premultiply(faceG.matrix));
+      }else faceG.add(pip);
       if (isAce) {
         const halo = new THREE.Mesh(a.aceRingGeo, a.goldMat);
         halo.rotation.x = Math.PI / 2;
@@ -251,9 +260,10 @@ function makeDie(a: DiceAssets): THREE.Group {
         faceG.add(halo);
       }
     }
-    group.add(faceG);
+    if(faceG.children.length)group.add(faceG);
   }
 
+  if(dots)group.add(dots);
   group.visible = false;
   // prima si porta in alto la faccia giusta (X e Z), poi si gira attorno all'asse verticale (Y)
   group.rotation.order = 'YXZ';

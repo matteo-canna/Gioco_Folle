@@ -183,7 +183,7 @@ export class Board3D {
   private sun = new THREE.DirectionalLight(0xfffaf0, 2.3);
   private bounce = new THREE.Color(currentBoard()==='alpi'?0xc6deff:currentBoard()==='venti'?0x71ebd7:0xffc686);
   private rim = new THREE.DirectionalLight(0xc8e4ff, 0.55);
-  private pendingDraw: 'sorte' | 'quartiere' | null = null;
+  private pendingDraw: {deck:'sorte'|'quartiere',id:string} | null = null;
   private city = new City(currentBoard());
   private fx = new BurstFX();
   private popAnims: { obj: THREE.Object3D; t: number; layers?: THREE.Object3D[] }[] = [];
@@ -397,7 +397,7 @@ export class Board3D {
     }
     if (prev && prev !== state && !this.reduceMotion && Number.isFinite(this.speed)) {
       for (const deck of ['sorte', 'quartiere'] as const) {
-        if (prev.decks[deck][0] !== state.decks[deck][0]) this.pendingDraw = deck;
+        if (prev.decks[deck][0] !== state.decks[deck][0]) this.pendingDraw = {deck,id:prev.decks[deck][0]};
       }
     }
     if (!prev && state.round === 1 && state.phase !== 'gameOver') this.frameShot('intro',this.lake?this.tokens[0]?.mesh??null:null,this.lake?5.6:1.35);
@@ -932,7 +932,7 @@ export class Board3D {
       }
     }
     if (allStill && this.pendingDraw) {
-      const card=this.city.draw(this.pendingDraw);
+      const card=this.city.draw(this.pendingDraw.deck,this.pendingDraw.id);
       if(this.lake && card && !this.shot && !this.cinema && !still && !this.rig.moved && this.cameraMode==='follow')
         this.shot={kind:'card',subject:card,progress:0,duration:.85,lake:true};
       this.pendingDraw = null;

@@ -61,6 +61,8 @@ export function waves(material: T.MeshStandardMaterial, clock: T.IUniform<number
       vec3 floorTint=mix(vec3(.48,.69,.58),vec3(.13,.56,.27),step(.71,seed));
       outgoingLight*=mix(vec3(.57,1.05,.78),vec3(.82,1.09,1.09),shallows);
       outgoingLight=mix(outgoingLight,floorTint*light,.44*shallows*mix(stone,reed,step(.71,seed)));
+      float current=sin(21.*lake.x+5.*sin(4.*lake.y)-waterTime*3.);
+      outgoingLight+=vec3(.025,.079,.09)*smoothstep(.88,1.,current)*shallows;
       float caustic=sin(lake.x*41.+waterTime*1.7+2.7*sin(lake.y*11.+lake.x*7.-waterTime));
       float flash=smoothstep(.35,1.,sin(dot(lake,vec2(5.,-7.))+waterTime*.9));
       outgoingLight+=vec3(1.,.92,.68)*light*pow(max(0.,ripple),18.)*smoothstep(.68,1.,caustic)*flash;

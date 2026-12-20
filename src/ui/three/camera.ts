@@ -37,7 +37,7 @@ export class CameraRig {
     if (this.cinema && !reduceMotion && !this.moved) this.pan = (this.pan + dt * 0.075) % (2*Math.PI);
     const wide=this.lakeTracking && !this.cinema && !kind && !dice && !travelling && (!this.moved || !p || Math.abs(this.yaw)<.001);
     const bearing = wide ? Math.PI/4 : this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
-    const elevation = wide ? .62 : this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : kind==='exit' ? .34+.48*phase : kind==='jail' ? .43 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
+    const elevation = wide ? .565 : this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : kind==='exit' ? .34+.48*phase : kind==='jail' ? .43 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * (dice ? 8.5 : kind ? 4.7 : 5.8));
     const orbitEase=this.lakeTracking && !reduceMotion && this.initialized ? Math.min(k,dt*1.35) : k;
@@ -76,12 +76,14 @@ export class CameraRig {
     if(!this.cinema && fly){
       this.target.multiplyScalar(1-fly);
       this.target.y+=fly*.64;
-      distance=THREE.MathUtils.lerp(5.4,11.8,fly);
+      distance=THREE.MathUtils.lerp(5.4,20.8,fly);
     }
     if(!this.cinema && reveal){
       this.target.multiplyScalar(1-reveal);
       distance=THREE.MathUtils.lerp(distance,19*this.spread/Math.min(1,this.camera.aspect),reveal);
     }
+    if(this.lakeTracking && !reduceMotion && (kind==='purchase'||kind==='build'))
+      distance*=1-.14*Math.sin(Math.PI*phase)**2;
     distance *= this.zoom;
     this.lookAt.lerp(this.target, k);
     this.distance += (distance - this.distance) * k;

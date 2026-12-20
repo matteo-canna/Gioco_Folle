@@ -42,3 +42,5 @@
 .lake-studio input {display:block;width:100%;accent-color:#ff8869}
 .lake-studio :is(button,select){min-height:36px;font-size:.85rem;padding:5px 8px;color:#42172c;background:#fff2dc;border-radius:10px;touch-action:none}
 .lake-studio section[hidden]{display:none}
+
+.game.lake-hud.cinema :is(.players-list,.operations,.lake-tools){display:none!important}

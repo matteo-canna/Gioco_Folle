@@ -1,13 +1,16 @@
 import {test,expect,type Locator} from '@playwright/test';
 import {apri,nuovaPartita} from './aiuti';
 
-test.use({deviceScaleFactor:process.env.LAKE_RETINA?2:1});
+// Il runner Linux rasterizza via CPU. Solo la prova di interazione usa
+// un buffer ridotto. La prova degli shader e i benchmark restano a piena scala.
+const smoke=process.env.CI && !process.env.LAKE_LONG && !process.env.LAKE_RETINA;
+test.use({deviceScaleFactor:process.env.LAKE_RETINA?2:smoke?.5:1});
 test('Lago · monitor, campionamento e rapporto',async({page})=>{
   const errors:string[]=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(/shader error|VALIDATE_STATUS|GL_INVALID|WebGL: INVALID|program not valid/i.test(m.text()))errors.push(m.text());});
-  await page.setViewportSize(process.env.CI && !process.env.LAKE_LONG && !process.env.LAKE_RETINA ? {width:960,height:650} : {width:1280,height:800});
-  await apri(page,{'sdrogopoli-musica':'0','sdrogopoli-vista':'3d','sdrogopoli-lago-ultra':'1'});
+  await page.setViewportSize(smoke ? {width:960,height:650} : {width:1280,height:800});
+  await apri(page,{...(smoke?{'sdrogopoli-velocita':'istantanea'}:{}),'sdrogopoli-musica':'0','sdrogopoli-vista':'3d','sdrogopoli-lago-ultra':'1'});
   await nuovaPartita(page);
   await page.locator('.board3d canvas').waitFor();
   const panel=page.locator('.lake-meter');

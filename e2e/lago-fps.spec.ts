@@ -13,12 +13,16 @@ test('Lago · monitor, campionamento e rapporto',async({page})=>{
   const panel=page.locator('.lake-meter');
   await expect(panel).toBeHidden();
   await page.click('[data-action=settings]');
-  await page.locator('.lake-fps').click({timeout:15000});
+  // La compilazione degli shader Ultra può ritardare la stabilità del dialogo in CI.
+  await page.locator('.lake-fps').click();
   await panel.getByText('15 min').click();
   await panel.getByText('Stop').click();
   await panel.getByText('↻ 60 s').click();
   if(process.env.LAKE_LONG)await panel.getByText('↻ 60 s').waitFor({timeout:105000});
-  else await panel.getByText('Stop').click();
+  else {
+    await expect(panel.locator('pre')).toContainText('ultra · L0',{timeout:60000});
+    await panel.getByText('Stop').click();
+  }
   await expect(panel.locator('pre')).toContainText('FPS');
   const download=page.waitForEvent('download');
   await panel.getByText('JSON').click();
@@ -26,12 +30,12 @@ test('Lago · monitor, campionamento e rapporto',async({page})=>{
   let json='';
   for await(const part of stream)json+=part;
   const {intervalsMs,...report}=JSON.parse(json);
+  expect(report.maxPressure).toBe(0);
   expect(report.frames).toBe(intervalsMs.length);
   if(process.env.LAKE_LONG){
     console.log(report);
     expect(report.seconds).toBeGreaterThanOrEqual(60);
     if(process.env.LAKE_RETINA){
-      expect(report.maxPressure).toBe(0);
       expect(report.minPixels).toBeGreaterThan(2900000);
     }
   }

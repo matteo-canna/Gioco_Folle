@@ -844,7 +844,7 @@ export class City {
         wm.opacity = 1;
       }
       wm.depthWrite = boardId==='lago';
-      const water = waterMesh(t, wm);
+      const water = waterMesh(t, wm,boardId==='lago');
       if(boardId==='lago')water.name='lake-water';
       this.group.add(water);
       this.buildDioramaHouses(data, boardId);

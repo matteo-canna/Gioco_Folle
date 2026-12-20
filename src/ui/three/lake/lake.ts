@@ -21,9 +21,13 @@ export function prosperity(s:Pick<GameState,'ownership'|'round'|'phase'>){
 // Piccoli oggetti raggruppati per materiale, riutilizzati fra un turno e il successivo.
 export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number){
   const mesh=new T.InstancedMesh(shape,material,capacity);
-  mesh.frustumCulled=false;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const obj=new T.Object3D(), color=new T.Color();
   mesh.setColorAt(0,color);
+  const attrs=[mesh.instanceMatrix,mesh.instanceColor!.setUsage(T.DynamicDrawUsage)];
+  const first=[capacity,capacity],last=[-1,-1];
+  const bounds=mesh.boundingSphere=new T.Sphere();
+  let radius=0;
   mesh.count=0;
   return {
     mesh,
@@ -33,14 +37,34 @@ export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number
       obj.rotation.set(0,yaw,tilt,'YXZ');
       obj.scale.set(w,h,d);
       obj.updateMatrix();
-      mesh.setMatrixAt(mesh.count,obj.matrix);
-      mesh.setColorAt(mesh.count++,color.set(c));
+      const i=mesh.count++;
+      radius=Math.max(radius,Math.max(Math.abs(x),Math.abs(y),Math.abs(z))+Math.max(w,h,d));
+      color.set(c);
+      const rgb=attrs[1].array;
+      if(rgb[i*3]!==Math.fround(color.r)||rgb[i*3+1]!==Math.fround(color.g)||rgb[i*3+2]!==Math.fround(color.b)){
+        mesh.setColorAt(i,color);
+        first[1]=Math.min(first[1],i);last[1]=i;
+      }
+      for(let j=0;j<16;j++)if(attrs[0].array[i*16+j]!==Math.fround(obj.matrix.elements[j])){
+        mesh.setMatrixAt(i,obj.matrix);
+        first[0]=Math.min(first[0],i);last[0]=i;
+        break;
+      }
     },
     finish(){
       if(!mesh.count)return;
-      for(const attr of [mesh.instanceMatrix,mesh.instanceColor!]){
+      bounds.radius=radius*Math.sqrt(3);
+      radius=0;
+      for(let j=0;j<2;j++){
+        if(last[j]<0)continue;
+        const attr=attrs[j];
+        const start=first[j]*attr.itemSize,end=(last[j]+1)*attr.itemSize;
+        const pending=attr.updateRanges[0];
+        const lo=pending?Math.min(start,pending.start):start;
+        const hi=pending?Math.max(end,pending.start+pending.count):end;
         attr.clearUpdateRanges();
-        attr.addUpdateRange(0,mesh.count*attr.itemSize);
+        attr.addUpdateRange(lo,hi-lo);
+        first[j]=capacity;last[j]=-1;
         attr.needsUpdate=true;
       }
     },
@@ -70,6 +94,17 @@ export class Lake {
   private depress=new Map<number,number>();
 
   private group=new T.Group();
+  private insects=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xffef91,toneMapped:false}),44);
+  private cycle={value:new T.Vector2()};
+  private frustum=new T.Frustum();
+  private vp=new T.Matrix4();
+  private sectors=this.bank.frames.map(f=>new T.Sphere(new T.Vector3(0,1,0).applyMatrix4(f),6));
+  private visible=[true,true,true,true];
+  view(camera:T.Camera){
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(let i=0;i<4;i++)this.visible[i]=this.frustum.intersectsSphere(this.sectors[i]);
+  }
   private previousRain=false;
   private rainbowUntil=0;
   private chimneys:T.Vector3[]=[];
@@ -77,6 +112,20 @@ export class Lake {
   private readonly spot=new T.Vector3();
   constructor(scene:T.Scene,private tiles:T.Mesh[]){
     this.group.add(this.bank.mesh,...this.sets.map(s=>s.mesh));
+    const insects=this.insects;
+    insects.visible=false;
+    insects.boundingSphere=new T.Sphere(new T.Vector3(),6);
+    insects.material.onBeforeCompile=shader=>{
+      shader.uniforms.cycle=this.cycle;
+      shader.vertexShader='uniform vec2 cycle;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        float j=float(gl_InstanceID);
+        float t=cycle.x;
+        float radius=.017*cycle.y*(.55+.45*sin(t*2.7+j));
+        vec3 transformed=position*radius+vec3(3.8*sin(j*18.6)+.19*sin(t+j),
+          .48+.12*sin(t*1.83+j),3.9*cos(j*2.38));
+      `);
+    };
+    this.group.add(insects);
     scene.add(this.group);
   }
   private cue(kind:Cue['kind'],point:T.Vector3,end?:T.Vector3){
@@ -267,7 +316,7 @@ export class Lake {
     this.previousRain=raining;
     const a=this.actors,l=this.lights,k=this.coins,time=this.time;
     a.mesh.count=l.mesh.count=k.mesh.count=this.orbs.mesh.count=0;
-    borgo(this.bank.frames,a,this.orbs,l,time,night,festival(s.round),this.near && !low);
+    borgo(this.bank.frames,a,this.orbs,l,time,night,festival(s.round),this.near && !low,this.visible);
     if(!low && city?.ground){
       village(a,l,this.orbs,time,s.round,night,raining,still,city.ground,city.vessels,phase);
       if(this.near)this.promenade(time);
@@ -309,8 +358,11 @@ export class Lake {
       const p=lamps[i];
       l.add(i%3?0xffdf8d:0xffaf63,p.x,p.y,p.z,.065,isWindow ? .108 : .076,.065);
     }
+    this.insects.visible=!low && night>.35;
+    this.cycle.value.set(time,night);
     if(!low){
       for(const [i,route] of this.bank.walks.entries()){
+        if(!this.visible[i])continue;
         const count=2+Math.floor(this.activity*7);
         for(let j=0;j<count;j++){
           const meet=(time+i*4)%24;
@@ -324,11 +376,6 @@ export class Lake {
         }
       }
       if(night>.35){
-        for(let j=0;j<44;j++){
-          const x=Math.sin(j*18.6)*3.8,z=Math.cos(j*2.38)*3.9;
-          const r=.017*night*(.55+.45*Math.sin(time*2.7+j));
-          l.add(0xffef91,x+.19*Math.sin(time+j),.48+.12*Math.sin(time*1.83+j),z,r,r,r);
-        }
         const star=(time%16)-6;
         if(star>0 && star<1.6)for(let j=0;j<16;j++){
           const x=star-j*.022;
@@ -585,6 +632,7 @@ export class Lake {
   }
   dispose(){
     this.group.removeFromParent();
+    this.insects.geometry.dispose();this.insects.material.dispose();this.insects.dispose();
     this.bank.mesh.geometry.dispose();this.bank.mesh.material.dispose();
     for(const set of this.sets)set.dispose();
     this.lens?.dispose();

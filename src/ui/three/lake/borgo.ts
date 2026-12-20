@@ -5,8 +5,9 @@ const stone=0xffeed4, lake=0x5eceef, gold=0xffb836, red=0xcf3020, dark=0x21363a;
 const p=new T.Vector3();
 
 // Tutti i piccoli elementi mobili usano le stesse geometrie istanziate del lungolago.
-export function borgo(frames:T.Matrix4[],a:Parts,o:Parts,l:Parts,t:number,night:number,party:boolean,near:boolean){
+export function borgo(frames:T.Matrix4[],a:Parts,o:Parts,l:Parts,t:number,night:number,party:boolean,near:boolean,visible?:boolean[]){
   for(const [i,frame] of frames.entries()){
+    if(visible && !visible[i])continue;
     const yaw=i*Math.PI/2+.09*(i-1.5);
     function draw(parts:Parts,c:number,x:number,y:number,z:number,w:number,h:number,d:number,angle=0){
       p.set(x,y,z).applyMatrix4(frame);

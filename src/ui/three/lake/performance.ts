@@ -6,7 +6,7 @@ export class LakeBudget {
   private seconds=0;
   private fast=0;
   private stalls=0;
-  sample(dt:number){
+  sample(dt:number,ultra=false){
     if(dt>.18){
       if(++this.stalls===3 && this.level<3){
         this.frames=this.seconds=this.fast=0;
@@ -14,6 +14,9 @@ export class LakeBudget {
         return true;
       }
     }else this.stalls=0;
+    // Ultra conserva il profilo scelto anche durante la compilazione iniziale.
+    // Rimane la protezione contro tre blocchi consecutivi oltre 180 ms.
+    if(ultra && this.level===0)return false;
     if(dt<=0 || dt>.75)return false;
     this.seconds+=dt;
     if(++this.frames<8 || this.seconds<.85)return false;
@@ -99,5 +102,52 @@ export class LakeDetail {
     this.lightTile=undefined;
     this.tiles.clear();
     this.originals.clear();
+  }
+}
+
+// Lascia le superfici originali al raycaster, anche lungo i bordi curvi.
+export class LakeRims {
+  private hidden=new T.MeshBasicMaterial({visible:false});
+  private source?:T.BufferGeometry;
+  readonly mesh:T.InstancedMesh;
+  constructor(private tiles:T.Mesh[]){
+    this.mesh=new T.InstancedMesh(new T.BufferGeometry(),(tiles[0].material as T.Material[])[0],tiles.length);
+    this.mesh.receiveShadow=true;
+    this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    for(const tile of tiles)(tile.material as T.Material[])[0]=this.hidden;
+    this.sync();
+  }
+  sync(){
+    const geo=this.tiles[0].geometry;
+    const init=geo!==this.source;
+    if(init){
+      this.source=geo;
+      const sides=geo.clone();
+      sides.clearGroups();
+      const indices:number[]=[];
+      for(const g of geo.groups)if(g.materialIndex===0)
+        for(let i=g.start;i<g.start+g.count;i++)indices.push(i);
+      sides.setIndex(indices);
+      this.mesh.geometry.dispose();
+      this.mesh.geometry=sides;
+    }
+    const attr=this.mesh.instanceMatrix;
+    for(let i=0;i<this.tiles.length;i++){
+      const tile=this.tiles[i];
+      if(!init && attr.array[i*16+13]===Math.fround(tile.position.y))continue;
+      tile.updateMatrix();
+      this.mesh.setMatrixAt(i,tile.matrix);
+      attr.addUpdateRange(i*16,16);
+      attr.needsUpdate=true;
+    }
+    if(init){
+      this.mesh.computeBoundingSphere();
+      this.mesh.boundingSphere!.radius+=.05;
+    }
+  }
+  dispose(){
+    this.mesh.dispose();
+    this.mesh.geometry.dispose();
+    this.hidden.dispose();
   }
 }

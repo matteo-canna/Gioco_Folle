@@ -230,7 +230,7 @@ export class Board3D {
     // chiamata se il browser spegne la grafica (per esempio con poca memoria): la scena va ricreata
     private onLost: () => void = () => {},
   ) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference:currentBoard()==='lago'?'high-performance':'default' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: currentBoard()!=='lago' || window.devicePixelRatio<1.8, powerPreference:currentBoard()==='lago'?'high-performance':'default' });
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // colori da pellicola

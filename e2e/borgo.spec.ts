@@ -1,11 +1,14 @@
 import {test,expect} from '@playwright/test';
 import {apri,nuovaPartita} from './aiuti';
 
+const smoke=process.env.CI && !process.env.LAKE_BENCH;
+test.use({deviceScaleFactor:smoke?.5:1});
+
 test('Lago · studio fotografico e ritorno al tavolo',async({page})=>{
   const errors:string[]=[];
   page.on('pageerror',err=>errors.push(err.message));
   await page.setViewportSize({width:1280,height:800});
-  await apri(page,{'sdrogopoli-vista':'3d','sdrogopoli-lago-ultra':'1'});
+  await apri(page,{...(smoke?{'sdrogopoli-velocita':'istantanea'}:{}),'sdrogopoli-vista':'3d','sdrogopoli-lago-ultra':'1'});
   await nuovaPartita(page);
   await page.locator('.board3d canvas').waitFor();
   await page.locator('.view-buttons [data-action=cinema]:visible').first().click();

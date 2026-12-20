@@ -40,6 +40,7 @@ test('Lago · monitor, campionamento e rapporto',async({page})=>{
   for await(const part of stream)json+=part;
   const {intervalsMs,...report}=JSON.parse(json);
   expect(report.maxPressure).toBe(0);
+  expect(report.frames).toBeGreaterThan(0);
   expect(report.frames).toBe(intervalsMs.length);
   if(process.env.LAKE_LONG){
     console.log(report);

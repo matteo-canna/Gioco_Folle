@@ -1,3 +1,4 @@
+import {lakePrefs} from '../lakePrefs';
 import { gardens, balconies } from './gardens';
 import { crossing, lakeRoutes, pier, railPath, railway, windPhase } from './transit';
 import { alpineRiver, paintLand, scenery, streets, streetLife, woodland } from './landscape';
@@ -1049,11 +1050,11 @@ export class City {
       mesh.position.x -= Math.sign(card.start.x) * lift * 0.24;
       mesh.rotation.set(lift * 0.32, lift * 0.24, Math.sin(u * Math.PI * 2) * 0.16);
       if(this.boardId==='lago'){
-        mesh.position.y+=lift*.94;
+        mesh.position.y+=lift*1.06;
         mesh.rotation.x+=lift*.88+Math.PI*THREE.MathUtils.smoothstep(u,.13,.55);
         mesh.position.z+=lift*.52;
         mesh.rotation.y+=lift*.47;
-        mesh.scale.setScalar(1+lift*.28);
+        mesh.scale.setScalar(1+lift*.42);
       }
       active ||= mesh.visible;
     }
@@ -2782,6 +2783,10 @@ export class City {
 
   // Quanta città si vede: con la qualità bassa niente lampioni, barche né animazioni secondarie
   setDetail(d: { trees: number; lamps: boolean; boats: boolean }): void {
+    if(this.boardId==='lago')for(const mat of this.foliage.values()){
+      const simple=lakePrefs.trees===50;
+      if(mat.userData.simple!==simple){mat.userData.simple=simple;mat.needsUpdate=true;}
+    }
     this.waterMat.roughness=d.boats ? .305 : .68;
     this.waterMat.normalScale.setScalar(d.boats ? .29 : .08);
     for (const light of this.streetLights) light.visible = d.lamps;

@@ -9,6 +9,7 @@ import type { SceneConfig, SpatialInput } from './audioScenes';
 import type { BurstGate, VoiceLimiter } from './audioMix';
 import type { CueGate } from './uiSounds';
 import type { Beat, BeatWeight, UiCue } from '../contracts/cycle3';
+import {lakePrefs} from './lakePrefs';
 import { sceneKeyFor, type Mood } from './audioKeys';
 import { DEFAULT_ENVIRONMENT, type AudioEnvironment, type MusicState } from '../contracts/cycle2';
 
@@ -224,7 +225,7 @@ export class AudioEngine {
   }
 
   private ambientVolume(): number {
-    return Math.max(AMBIENT_LEVEL * this.musicLevel, 0.0001);
+    return Math.max(AMBIENT_LEVEL * this.musicLevel * (this.currentScene==='lago'?lakePrefs.ambient/100:1), 0.0001);
   }
 
   setMusic(on: boolean): void {
@@ -247,6 +248,7 @@ export class AudioEngine {
   setScene(id: string | null | undefined): void {
     if (sceneKeyFor(id) === this.currentScene && (this.ambient?.running || !this.ctx)) return;
     this.sceneId = id ?? null;
+    if(this.ctx && this.ambientGain)this.ambientGain.gain.setTargetAtTime(this.ambientVolume(),this.ctx.currentTime,.05);
     this.scene = this.lib ? this.lib.scenes.sceneFor(id) : null;
     this.stopAmbient();
     if (this.musicOn) this.startAmbient();
@@ -485,6 +487,8 @@ export class AudioEngine {
   play(sfx: Sfx, where?: SpatialInput): void {
     if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime + 0.01;
+    const steps=this.currentScene==='lago'?lakePrefs.characters/100:1;
+    if(sfx==='hop'&&!steps)return;
     // raffiche (velocità alte, replay) e limite di voci: i suoni meno importanti cedono il posto
     if (this.gate && !this.gate.allow(sfx, t)) return;
     if (this.voices && this.lib && this.voices.admit(t, this.lib.mix.SFX_DURATION[sfx] ?? 0.5, this.lib.mix.SFX_PRIORITY[sfx] ?? 1) === null) return;
@@ -498,7 +502,7 @@ export class AudioEngine {
         for (let i = 0, at = 0; i < 7; i++, at += 0.04 + i * 0.012) burst(t + at, 0.04, 2500 + this.random() * 1500, 0.35);
         break;
       case 'hop':
-        tone(520, t, 0.08, 'triangle', 0.15, 700);
+        tone(520, t, 0.08, 'triangle', 0.15*steps, 700);
         break;
       case 'coin':
         tone(988, t, 0.08, 'square', 0.12);

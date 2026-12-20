@@ -1,3 +1,4 @@
+import {lakePrefs} from './lakePrefs';
 import { clearReactions, reaction } from './reactions';
 // prima di tutto: gli account (le preferenze lette dagli altri moduli sono quelle dell'account in uso)
 import './accountBoot';
@@ -102,6 +103,7 @@ let cameraMode: CameraMode = 'follow';
 let skyMode: SkyMode = loadSky();
 let board3d: Board3D | null = null;
 let speed: Speed = loadSpeed();
+function gameRate(){return speed.factor*(currentBoard()==='lago'?lakePrefs.tempo/100:1);}
 // true mentre la pedina si muove nel 3D: il computer aspetta che finisca
 let animating = false;
 // eventi da mostrare in evidenza: da quando ha agito l'ultima persona
@@ -559,7 +561,7 @@ window.addEventListener('pagehide', () => {
 const bots = new BotScheduler(
   () => !startingMatch && !animating && !botThinking && botToPlay(),
   // con la velocità istantanea il computer gioca senza pause
-  () => (session.state!.phase === 'roll' ? 900 : 650) / speed.factor,
+  () => (session.state!.phase === 'roll' ? 900 : 650) / gameRate(),
   () => {
     // online il computer muove tramite il tavolo (anche per chi è scollegato o fuori tempo)
     if (online?.role === 'host') online.room.stepComputer();
@@ -1493,7 +1495,7 @@ function fillPanels(s: GameState): void {
     box.innerHTML=`<summary>${t('studio.last')}</summary>${latest.lines.map(line=>`<div>${escapeHtml(line)}</div>`).join('')}`;
     app.querySelector('.players-list')?.append(box);
   }
-  if(currentBoard()==='lago') kit?.lakeHud(game,s,speed.factor,selected);
+  if(currentBoard()==='lago') kit?.lakeHud(game,s,gameRate(),selected);
   const handoffSlot = app.querySelector('.handoff-slot');
   if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
   const passing=!!handoffSlot?.innerHTML;
@@ -1587,7 +1589,7 @@ function create3d(Board3DClass: typeof Board3D): void {
   };
   board3d.cameraMode = cameraMode;
   board3d.skyMode = skyMode;
-  board3d.speed = speed.factor;
+  board3d.speed = gameRate();
   if(currentBoard()==='lago')board3d.onFestival=()=>audio.lakeFestival();
   board3d.onEnvironment=env=>audio.setEnvironment(env);
   board3d.onHop = () => audio.play('hop');
@@ -1832,7 +1834,7 @@ function openReplayWith({ studio, analyzeStates }: StudioKit, startAt?: number):
   });
   dialog.addEventListener('close', () => {
     clearTimeout(timer);
-    audio.setPace(speed.factor);
+    audio.setPace(gameRate());
     document.documentElement.dataset.pace = speed.id;
     replay?.stop();
     replay = null;
@@ -1850,14 +1852,14 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
   stopStage();
-  const script = Number.isFinite(speed.factor) ? stageMove(prev, state, action, ctx, speed.id) : undefined;
+  const script = Number.isFinite(gameRate()) ? stageMove(prev, state, action, ctx, speed.id) : undefined;
   if (script) playBeats(script, state, online ? mySeat() : soleHuman(state));
   const changes = moneyChanges(prev, state);
   const lines=changesBetween(prev,state);
   if(lines.length)latest={state,lines};
   explainPlan(prev,state,action);
   const notices = moneyNotices(prev, state).filter(line => line.k === 'log.draws');
-  if(prev.phase!=='auction' && state.phase!=='auction' && Number.isFinite(speed.factor)){
+  if(prev.phase!=='auction' && state.phase!=='auction' && Number.isFinite(gameRate())){
     const lines=['groupCompleted','rivalry','protectsCash','buildPlan','tradeProposed','counterOffer'];
     const reason=[...reactionReasons(prev,state,action,ctx),...explainBotAction(prev,action,ctx)]
       .find(r=>lines.includes(r.code) && state.players[r.player]?.isBot);
@@ -1868,7 +1870,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
     }
   }
   // il cronista: una frase nei momenti importanti (si spegne dalle impostazioni)
-  if (loadSettings().commentator === 'on' && Number.isFinite(speed.factor)) {
+  if (loadSettings().commentator === 'on' && Number.isFinite(gameRate())) {
     const line = commentary(prev, state, ctx);
     if (line) notices.push(line);
   }
@@ -1877,9 +1879,9 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   announce(...moments.filter((m) => m.msg.k !== 'moment.bankrupt').map(momentText));
   const showResults = () => {
     if (session.state !== state || !app.querySelector('.game')) return;
-    if (!Number.isFinite(speed.factor)) {
+    if (!Number.isFinite(gameRate())) {
       // Il saldo è già definitivo dopo il render. Niente conteggi o code fra turni.
-      showNotices(notices, speed.factor);
+      showNotices(notices, gameRate());
       return;
     }
     if (script) {
@@ -1887,18 +1889,18 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
       for (const { beat, skipped } of script.beats) {
         if (skipped) continue;
         if (beat.type !== 'payment' || typeof beat.from !== 'number' || typeof beat.to !== 'number' || !beat.amount) continue;
-        transfer(app, [{ seat: beat.from, delta: -beat.amount }, { seat: beat.to, delta: beat.amount }], speed.factor);
+        transfer(app, [{ seat: beat.from, delta: -beat.amount }, { seat: beat.to, delta: beat.amount }], gameRate());
       }
-    } else transfer(app, changes, speed.factor);
-    animateMoney(app, changes, money, (seat) => session.state?.players[seat]?.money ?? 0, speed.factor);
-    showNotices(notices, speed.factor);
+    } else transfer(app, changes, gameRate());
+    animateMoney(app, changes, money, (seat) => session.state?.players[seat]?.money ?? 0, gameRate());
+    showNotices(notices, gameRate());
     const m = moments.at(-1);
-    if (m && state.phase !== 'gameOver') showMoment(m, playerColor(state.players[m.seat]), speed.factor);
+    if (m && state.phase !== 'gameOver') showMoment(m, playerColor(state.players[m.seat]), gameRate());
   };
   setTimeout(() => {
     if(session.state!==state)return;
     if (script) present(script,state);
-    if (viewMode === '2d') paperHops(app, prev, state, speed.factor);
+    if (viewMode === '2d') paperHops(app, prev, state, gameRate());
     if (board3d?.isBusy) finishMove = showResults;
     else showResults();
   }, 0);
@@ -1928,7 +1930,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   if (action.type === 'secretBid' || prev.phase !== state.phase) secretRevealedFor = null;
   const sfx = soundFor(prev, state, action);
   // il suono del lancio c'è già: dopo un attimo quello del risultato
-  if (sfx && sfx !== 'dice' && (!script || SOLO_SFX.has(sfx))) setTimeout(() => audio.play(sfx,board3d?.sourceAt(state.players[prev.current].position)), action.type === 'roll' ? 450 / speed.factor : 0);
+  if (sfx && sfx !== 'dice' && (!script || SOLO_SFX.has(sfx))) setTimeout(() => audio.play(sfx,board3d?.sourceAt(state.players[prev.current].position)), action.type === 'roll' ? 450 / gameRate() : 0);
   // dopo il lancio, se la casella di arrivo si può comprare, compare la sua carta
   if (action.type === 'roll' && (mine || !online)) selected = state.phase === 'buy' ? board.spaces[state.players[state.current].position]?.id ?? null : null;
   if (action.type === 'buy' || action.type === 'decline') selected = null;
@@ -2174,7 +2176,15 @@ app.addEventListener('click', (e) => {
       openSettings((next) => {
         audio.setVolumes(next.sfxVolume, next.musicVolume);
         if(board3d && next.symbols!==oldSymbols){ destroy3d(); render(); }
-        else if (board3d) board3d.quality = next.quality;
+        else if (board3d) {
+          board3d.speed=gameRate();
+          board3d.quality=next.quality;
+        }
+        if(currentBoard()==='lago'){
+          audio.setPace(gameRate());
+          document.querySelector<HTMLElement>('.lake-hud')?.style.setProperty('--hud-scale',String(lakePrefs.hud/100));
+          document.querySelector('.lake-hud')?.classList.toggle('lake-auto',!!lakePrefs.immersive);
+        }
       });
       return;
     }
@@ -2284,10 +2294,10 @@ app.addEventListener('click', (e) => {
     case 'speed':
       speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
       writePref(KEYS.speed, speed.id);
-      audio.setPace(speed.factor);
+      audio.setPace(gameRate());
       document.documentElement.dataset.pace = speed.id;
-      if (board3d) board3d.speed = speed.factor;
-      if (!Number.isFinite(speed.factor)) {
+      if (board3d) board3d.speed = gameRate();
+      if (!Number.isFinite(gameRate())) {
         finishMove = null;
         board3d?.skip();
         stopStage(); clearMoveEffects();
@@ -2548,7 +2558,7 @@ try { await loadLang(initialLanguage); }
 catch { startSettings.lang='it'; }
 if(usesCityRules(session.state?.rules))await ensureCityRules();
 applySettings(startSettings);
-audio.setPace(speed.factor);
+audio.setPace(gameRate());
 document.documentElement.dataset.pace = speed.id;
 translateSplash();
 if (!DESKTOP) setupOffline();

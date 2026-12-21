@@ -1,6 +1,6 @@
 # Il Lago su Mac
 
-La scena della prima mappa viene prodotta in Blender 4.5 LTS e letta da Three.js nella sola app sperimentale Lago Mac. La build desktop ordinaria e il sito non abilitano il laboratorio. Lo script usa Python e NumPy inclusi in Blender. Le sorgenti del rilievo si trovano in `src/ui/three/diorami/lago.json`. Le altre mappe conservano i loro modelli. Il file `trasporti.py` costruisce il convoglio, le attrezzature della ferrovia, il piroscafo e le barche a vela e a remi. Il file `borgo.py` costruisce il castello, il mulino e le case. Il file `paesaggio.py` costruisce la città, l'arco alpino e il bosco. Il file `tracciati.json` contiene le sedi degli alberi e il campionamento delle strade. Rigenerarlo con `node_modules/.bin/vite-node tools/blender/tracciati.ts` se cambiano i percorsi o la vegetazione di base.
+La scena della prima mappa viene prodotta in Blender 4.5 LTS e letta da Three.js nella sola app ufficiale Mac. Il sito mantiene il modello precedente. Lo script usa Python e NumPy inclusi in Blender. Le sorgenti del rilievo si trovano in `src/ui/three/diorami/lago.json`. Le altre mappe conservano i loro modelli. Il file `trasporti.py` costruisce il convoglio, le attrezzature della ferrovia, il piroscafo e le barche a vela e a remi. Il file `borgo.py` costruisce il castello, il mulino e le case. Il file `paesaggio.py` costruisce la città, l'arco alpino e il bosco. Il file `tracciati.json` contiene le sedi degli alberi e il campionamento delle strade. Rigenerarlo con `node_modules/.bin/vite-node tools/blender/tracciati.ts` se cambiano i percorsi o la vegetazione di base.
 
 ## Ricostruire gli asset
 
@@ -10,7 +10,7 @@ Dalla radice del progetto, con le dipendenze npm installate, scegliere un percor
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/blender/lago.py -- "$PWD/Lago-studio.blend"
 node_modules/.bin/gltfpack -i src/ui/three/lake/desktop/lago.glb -o Lago-ottimizzato.glb -cc -kn -km -kv -vpf -vp 16 -vtf -vn 12 -vc 8
 mv Lago-ottimizzato.glb src/ui/three/lake/desktop/lago.glb
-VITE_LAGO_LAB=1 npm run build:desktop
+npm run build:desktop
 ```
 
 Omettendo `-- "$PWD/Lago-studio.blend"` si produce solo il GLB. La compressione Meshopt mantiene le sagome, i nomi dei nodi e gli attributi usati dagli shader. La build di laboratorio include il decoder e il modello per l'uso offline.
@@ -45,6 +45,4 @@ Il file Blender include il rilievo di riferimento dopo l’esportazione. Il gioc
 
 Il modulo `src/ui/three/lake/desktop/model.ts` carica i nodi in gruppo. Se i dati risultano incompleti o il file non si apre, resta visibile la scena integrata. I nuovi asset vanno tenuti fuori da `public`, cartella comune alle versioni desktop e web.
 
-## Tabellone locale
-
-La build sperimentale legge le 40 etichette del modello Torino da `src/data/torino.lab.json`. Il file rimane fuori da Git. In sua assenza rimangono i nomi delle tre mappe. Le voci seguono l’ordine delle caselle, con tipo, nome ed eventuale prezzo, importo o bonus. I dati dei salvataggi e le impostazioni del Mac non entrano nella build.
+Il file `cielo.py` costruisce Arcipelago, Geodi e Drago. La prima coordinata UV codifica rispettivamente la fase del galleggiamento, il colore del prisma e il movimento delle ali.

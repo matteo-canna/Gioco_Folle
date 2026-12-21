@@ -1,3 +1,10 @@
+import {skyTraffic} from './skyTraffic';
+import {festivities} from './festival';
+import {gondolas} from './gondola';
+import {airship,steer} from './airship';
+import {vapour} from './vapour';
+import {lakeTrain,railRadius,railSpeed} from './railway';
+import {makeDrake,flyDrake} from './flight';
 import {realm} from './realm';
 import * as T from 'three';
 import { board } from '../../../data';
@@ -81,7 +88,7 @@ export class Lake {
   pressure=0;
   ultra=false;
   near=true;
-  private bank=shoreline(boardSide()+2.04);
+  private bank=shoreline(boardSide()+7.4);
   private bands=batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.36,metalness:.16}),64);
   private fixtures=batch(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.6}),1900);
   private actors=batch(new T.BoxGeometry(),new T.MeshLambertMaterial(),1080);
@@ -99,6 +106,12 @@ export class Lake {
   private secondsSky={value:0};
   private darkness={value:0};
   private world=realm(boardSide(),this.secondsSky,this.darkness);
+  private train=lakeTrain(this.secondsSky);
+  private drake=makeDrake(this.secondsSky);
+  private sparks=festivities(this.secondsSky);
+  private traffic=skyTraffic(this.secondsSky);
+  private ship=airship(this.secondsSky);
+  private mist=vapour(this.secondsSky,this.darkness);
   private group=new T.Group();
   private insects=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xffef91,toneMapped:false}),44);
   private cycle={value:new T.Vector2()};
@@ -117,6 +130,7 @@ export class Lake {
   private readonly origin=new T.Vector3();
   private readonly spot=new T.Vector3();
   constructor(scene:T.Scene,private tiles:T.Mesh[]){
+    this.world.add(this.drake,this.train,this.ship,this.mist,this.sparks,this.traffic);
     this.group.add(this.world,this.bank.mesh,...this.sets.map(s=>s.mesh));
     const insects=this.insects;
     insects.visible=false;
@@ -166,6 +180,11 @@ export class Lake {
         if(lot>=0)this.cue('bid',spaceCenter(lot));
       }
     }
+    // Denaro, passaggi di turno e lanci non cambiano l'arredo dei lotti.
+    if(prev && prev.round===s.round && board.spaces.every(space=>{
+      const a=prev.ownership[space.id],b=s.ownership[space.id];
+      return a?.owner===b?.owner && a?.houses===b?.houses && a?.mortgaged===b?.mortgaged;
+    }) && s.players.every((p,i)=>prev.players[i] && playerColor(p)===playerColor(prev.players[i])))return;
     const b=this.fixtures;
     b.mesh.count=this.bands.mesh.count=0;
     this.chimneys.length=0;
@@ -320,56 +339,31 @@ export class Lake {
     else {this.time+=dt;this.clock+=playDt; if(moving) for(const cue of this.cues)cue.at+=playDt;}
     if(this.previousRain&&!raining&&!still)this.rainbowUntil=this.time+10;
     this.previousRain=raining;
+    this.train.visible=!low && !!city?.ground;
+    this.train.rotation.y=this.time*railSpeed;
+    this.drake.visible=!low;
+    flyDrake(this.drake,this.time);
+    this.ship.visible=this.traffic.visible=!low;
+    this.mist.visible=this.sparks.visible=!low && !still;
+    steer(this.ship,this.time);
     this.secondsSky.value=this.time;this.darkness.value=night;
     const a=this.actors,l=this.lights,k=this.coins,time=this.time;
     a.mesh.count=l.mesh.count=k.mesh.count=this.orbs.mesh.count=0;
     if(!low && city?.ground){
       village(a,l,this.orbs,time,s.round,night,raining,still,city.ground,city.vessels,phase,this.frustum);
+      gondolas(a,time,night);
     }else invalidateHills(a);
     borgo(this.bank.frames,a,this.orbs,l,time,night,festival(s.round),this.near && !low,this.visible);
     if(!low && city?.ground){
       if(!still){
-        for(let i=0;i<8;i++){
-          const f=(time*.42+i/8)%1,r=.065+.16*f;
-          this.orbs.add(i%2?0x918387:0xb8a5a2,.8-f*.44,1.36+f*.95,2.52+.08*Math.sin(i+time),r,r*.83,r);
-        }
         for(let i=0;i<10;i++){
           const f=(time*1.6+i*.1)%1,angle=i*2.4,r=.036*(1-f);
           l.add(i%2?0xffbe55:0xff6935,.8+.32*f*Math.cos(angle),1.37+1.85*f*(1-f),2.52+.32*f*Math.sin(angle),r,r*1.5,r);
         }
-        // Due fuochi sfalsati all'orizzonte con traiettoria balistica.
-        for(const side of [-1,1]){
-          const u=(time+side*1.1)%6;
-          if(u<0||u>1.6)continue;
-          for(let j=0;j<28;j++){
-            const t=j*2.4,r=(1-Math.exp(-u*2.6))*(1.15+.28*Math.sin(j));
-            const size=.048*(1-u/1.6);
-            if(u>.1)for(let k=1;k<=2;k++){
-              const v=u-.04*k,d=(1-Math.exp(-v*2.6))*(1.15+.28*Math.sin(j));
-              l.add(0xffbd83,-7+side*3+d*Math.cos(t),2.1+d*Math.sin(t)-v*v*.44,-7-side*3+d*Math.sin(j),size*.55,size*.55,size*.55);
-            }
-            l.add(side>0?0xffcd6c:0xff9fef,-7+side*3+r*Math.cos(t),2.1+r*Math.sin(t)-u*u*.44,-7-side*3+r*Math.sin(j),size,size,size);
-          }
-        }
       }
-      // Stessa circonferenza e quota del viadotto statico.
-      for(let j=0;j<6;j++){
-        const angle=time*.34-j*.123,x=3.54*Math.sin(angle),z=3.54*Math.cos(angle);
-        a.add(j?0x32475b:0xab302a,x,1.08,z,.40,.19,.19,angle);
-        a.add(0xe4dbcd,x,1.19,z,.405,.045,.205,angle);
-        a.add(0xffcb71,x,1.105,z,.31,.053,.198,angle);
-        for(const sign of [-1,1]){
-          const d=angle+sign*.032;
-          a.add(ink,3.54*Math.sin(d),1.007,3.54*Math.cos(d),.079,.079,.218,d,-time*30);
-          a.add(0xffdf8d,3.54*Math.sin(d),1.11,3.54*Math.cos(d),.055,.052,.205,d);
-        }
-        if(!j)a.add(ink,x+.12*Math.cos(angle),1.26,z-.12*Math.sin(angle),.065,.16,.065,angle);
-        if(!j&&!still)for(let k=0;k<6;k++){
-          const f=(time*.95+k/6)%1,d=angle+.034-.36*f,r=.047+.084*f;
-          this.orbs.add(0xe5e2dc,3.54*Math.sin(d),1.37+.51*f,3.54*Math.cos(d),r,r*.84,r);
-        }
-        if(!j)l.add(0xffefb9,x+.20*Math.cos(angle),1.09,z-.20*Math.sin(angle),.042,.042,.042);
-      }
+      const angle=this.train.rotation.y;
+      l.add(0xffefb9,railRadius*Math.sin(angle)+.20*Math.cos(angle),1.128,
+        railRadius*Math.cos(angle)-.20*Math.sin(angle),.042,.042,.042);
       // Salto d'acqua nella gola, con spruzzi e schiuma alla foce.
       for(let j=0;j<16;j++){
         const f=(time*1.35+j*.277)%1;
@@ -380,13 +374,7 @@ export class Lake {
       for(let i=0;i<9;i++){
         const f=(time*.64+i/9)%1;
         l.add(0xff9827,.8+.48*f,1.33-f*1.04,2.82+.19*f,.036,.067,.036);
-        const t=time*.43+i*.14;
-        const x=6*Math.sin(t),z=-6*Math.cos(t);
-        for(const k of [-1,1])a.add(i===0?0xc585ff:0x302943,x+.083*k,3.8+.28*Math.sin(i)+.08*Math.sin(6*time+i),z,.19,.026,.068,t,k*.63*Math.sin(6*time+i));
       }
-      const flight=time*.085;
-      this.orbs.add(0xb64335,8*Math.cos(flight),3.4,-8*Math.sin(flight),.84,.32,.32,flight);
-      a.add(0x653227,8*Math.cos(flight),3.05,-8*Math.sin(flight),.55,.14,.23,flight);
       for(let i=0;i<11;i++){
         const u=(time*.6+i*.32)%1;
         l.add(0x9bfdff,-1.64+.29*Math.sin(i*2.4)*Math.sqrt(i),.6+u*.85,-1.42+.29*Math.cos(i*2.4)*Math.sqrt(i),.026,.041,.026);

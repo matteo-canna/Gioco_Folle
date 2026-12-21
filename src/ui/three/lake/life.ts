@@ -28,7 +28,7 @@ function roadside(terrain:Terrain){
 const hills=Array.from({length:42},(_,i)=>{
   const angle=i*2.4,r=i%2?14:19;
   const x=Math.cos(angle)*r,z=Math.sin(angle)*r;
-  return {angle,x,z,bounds:new T.Sphere(new T.Vector3(x,0,z),6),h:1.6+1.4*Math.sin(i*37)+(i%2?0:1.6)};
+  return {x,z,bounds:new T.Sphere(new T.Vector3(x,0,z),6)};
 });
 function conflict(p:T.Vector3,count:number){
   for(let i=0;i<count;i++)if(occupied[i].distanceToSquared(p)<.12)return true;
@@ -43,19 +43,17 @@ export function village(a:Parts,l:Parts,o:Parts,t:number,round:number,night:numb
   still:boolean,terrain:Terrain,boats:T.Object3D[],phase:number,frustum?:T.Frustum){
   const s=season(round),leaf=palette[s],wind=Math.sin(t*1.7);
   const dawn=Math.max(0,1-Math.abs(phase-3)),sunset=Math.max(0,1-Math.abs(phase-1));
-  // Fondale a due distanze e piccoli borghi in quota.
+  // Luci della volta celeste, visibili solo al crepuscolo.
   // I primi slot dei tre buffer rimangono sulla GPU finché il fondale è invariato.
   let mask=0;
-  for(let i=0;i<hills.length;i++)if(!frustum||frustum.intersectsSphere(hills[i].bounds))mask+=2**i;
-  const key=mask*8+s+(night>.6?4:0),saved=horizon.get(a);
+  if(night>.6)for(let i=0;i<hills.length;i++)if(!frustum||frustum.intersectsSphere(hills[i].bounds))mask+=2**i;
+  const key=mask,saved=horizon.get(a);
   if(saved?.key===key){
     a.reuse(saved.a);l.reuse(saved.l);o.reuse(saved.o);
   }else{
     for(let i=0;i<42;i++){
       if(Math.floor(mask/2**i)%2===0)continue;
-      const {angle,x,z,h}=hills[i];
-      // Nuvole sotto le isole, fuori dalla superficie di gioco.
-      o.add(i%2?0xa9aaca:0xd9cfe3,x,-4.8+h*.45,z,3.8,h*.32,3.2,angle);
+      const {x,z}=hills[i];
       if(night>.6)l.add(white,x*.77,3+Math.sin(i*3.1),z*.77,.028,.028,.028);
     }
     horizon.set(a,{key,a:a.prefix(),l:l.prefix(),o:o.prefix()});

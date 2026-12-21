@@ -64,12 +64,6 @@ export function borgo(frames:T.Matrix4[],a:Parts,o:Parts,l:Parts,t:number,night:
       }
     }
   }
-  for(let j=0;j<3;j++){
-    const x=10*Math.sin(t*.047+j*2.1),z=11*Math.cos(t*.047+j*2.1),y=3.1+.36*Math.sin(t*.42+j);
-    o.add([red,gold,0x37a796][j],x,y,z,.37,.48,.37);
-    a.add(0x9c5e38,x,y-.62,z,.19,.16,.19);
-    for(const d of [-1,1])a.add(stone,x+d*.093,y-.46,z,.015,.23,.015);
-  }
   for(let j=0;j<15;j++){
     const u=(t*.15+j*.37)%1;
     const k=Math.min(1,u*1.48);

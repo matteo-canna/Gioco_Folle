@@ -26,6 +26,10 @@ export class LakeMeter {
   private graph=document.createElement('canvas');
   private output=document.createElement('pre');
   private samples:number[]=[];
+  private cpuTotal=0;
+  private cpuPeak=0;
+  private cpuCount=0;
+  private cpuOverBudget=0;
   private maxPressure=0;
   private minPixels=Infinity;
   private previous=0;
@@ -99,6 +103,7 @@ export class LakeMeter {
     this.generation++;this.elapsed=this.slice=this.nextProbe=0;this.history=[];this.power=null;
     this.maxPressure=0;this.minPixels=Infinity;
     this.complete=false;this.samples.length=0;this.previous=this.refresh=this.start=0;
+    this.cpuTotal=this.cpuPeak=this.cpuCount=this.cpuOverBudget=0;
     this.cpu=0;this.gpu=null;this.report={};
   }
   private visibility=()=>{if(document.hidden)this.hide();};
@@ -156,6 +161,10 @@ export class LakeMeter {
     if(this.measuring){this.gl.endQuery(this.timer!.TIME_ELAPSED_EXT);this.measuring=false;}
     const now=this.start;this.start=0;
     this.cpu=performance.now()-now;
+    this.cpuTotal+=this.cpu;
+    this.cpuPeak=Math.max(this.cpuPeak,this.cpu);
+    this.cpuCount++;
+    if(this.cpu>1000/30)this.cpuOverBudget++;
     if(this.previous){
       this.samples.push(now-this.previous);
       this.elapsed+=now-this.previous;
@@ -183,7 +192,8 @@ export class LakeMeter {
         cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,power:this.power});
       this.slice=this.samples.length;
     }
-    this.report={power:this.power,maxPressure:this.maxPressure,minPixels:this.minPixels,device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
+    this.report={cpuMeanMs:this.cpuTotal/this.cpuCount,cpuPeakMs:this.cpuPeak,
+      cpuOver33:this.cpuOverBudget,limit:lakePrefs.energy?30:lakePrefs.fps,power:this.power,maxPressure:this.maxPressure,minPixels:this.minPixels,device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
     this.save.disabled=false;
     this.output.textContent=[
       ...(done?[({it:'Limite consigliato',en:'Suggested cap',es:'Límite recomendado'})[getLang()]+' · '+(s.p95<=17?60:s.p95<=22?45:30)+' FPS'+(s.p95>34?' ⚠':'')]:[]),

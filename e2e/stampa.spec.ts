@@ -83,7 +83,12 @@ test('il lancio sposta la pedina 2D e la lascia nella casella finale', async ({ 
   });
   await page.locator('.actions [data-action=roll]').first().click();
   await expect(page.locator('#app')).toHaveAttribute('data-moving', 'yes');
-  await expect(page.locator('.landing')).toHaveCount(0);
+  // A velocità lenta il ritardo dei dadi più il percorso può superare 5 s.
+  // Aspetta la durata della traslazione effettiva, con un limite per animazioni bloccate.
+  const remaining = await pawn.evaluate(el => Math.max(0, ...el.getAnimations().map(a =>
+    a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some(k => k.translate)
+      ? Number(a.effect.getComputedTiming().endTime) - Number(a.currentTime) : 0)));
+  await expect(page.locator('.landing')).toHaveCount(0, {timeout: 5000 + Math.min(remaining, 20000)});
   await expect(pawn).toBeVisible();
 });
 

@@ -96,7 +96,7 @@ jobs:
           mkdir -p rilascio
           cp uscita/*.dmg rilascio/GiocoFolle.dmg
           cp "uscita/Gioco Folle (app).zip" rilascio/GiocoFolle-mac.zip
-          node -e 'require("fs").writeFileSync("rilascio/versione.json",JSON.stringify({sha:process.env.GITHUB_SHA,version:process.env.VERSIONE,built:new Date().toISOString(),size:require("fs").statSync("rilascio/GiocoFolle-mac.zip").size}))'
+          node -e 'const fs=require("fs"),crypto=require("crypto"),buf=fs.readFileSync("rilascio/GiocoFolle-mac.zip"),sha256=crypto.createHash("sha256").update(buf).digest("hex");fs.writeFileSync("rilascio/versione.json",JSON.stringify({sha:process.env.GITHUB_SHA,version:process.env.VERSIONE,built:new Date().toISOString(),size:buf.length,sha256}))'
           cat rilascio/versione.json
           gh release view mac-latest >/dev/null 2>&1 || gh release create mac-latest --title "Gioco Folle! per Mac (ultima versione)" --notes "Scarica GiocoFolle.dmg. L'app si aggiorna da sola da qui a ogni avvio." --latest=false
           # prima l'app, per ultimo versione.json: chi controlla a metà non trova un'app vecchia annunciata come nuova

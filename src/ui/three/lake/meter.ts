@@ -1,4 +1,4 @@
-import {lakePrefs} from '../../lakePrefs'; import {getLang} from '../../../i18n';
+import {lakePrefs} from '../../lakePrefs'; import {t} from '../../../i18n';
 import {readPower,type Power} from './timing';
 import type {WebGLRenderer} from 'three';
 
@@ -85,7 +85,7 @@ export class LakeMeter {
       link.href=URL.createObjectURL(new Blob([JSON.stringify({duration:this.duration,drift:drift(this.samples),softwareRenderer:/swiftshader|llvmpipe|software renderer|softpipe/i.test(this.device),history:this.history,...this.report,...stats(this.samples),intervalsMs:this.samples})],{type:'application/json'}));
       link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
     };
-    close.textContent='×';close.setAttribute('aria-label','Chiudi');
+    close.textContent='×';close.setAttribute('aria-label',t('btn.close'));
     close.onclick=()=>this.hide();
     this.panel.append(this.graph,this.output,this.run,this.long,save,close);
     document.body.append(this.panel);
@@ -196,7 +196,7 @@ export class LakeMeter {
       cpuOver33:this.cpuOverBudget,limit:lakePrefs.energy?30:lakePrefs.fps,power:this.power,maxPressure:this.maxPressure,minPixels:this.minPixels,device:this.device,width,height,quality,pressure,cpuMs:this.cpu,gpuMs:this.gpu,calls:render.calls,triangles:render.triangles,...memory};
     this.save.disabled=false;
     this.output.textContent=[
-      ...(done?[({it:'Limite consigliato',en:'Suggested cap',es:'Límite recomendado'})[getLang()]+' · '+(s.p95<=17?60:s.p95<=22?45:30)+' FPS'+(s.p95>34?' ⚠':'')]:[]),
+      ...(done?[t('lake.suggestedCap')+' · '+(s.p95<=17?60:s.p95<=22?45:30)+' FPS'+(s.p95>34?' ⚠':'')]:[]),
       s.fps.toFixed(1)+' FPS · '+s.meanMs.toFixed(1)+' ms · '+(this.elapsed/1000).toFixed(1)+' s',
       'P95 '+s.p95.toFixed(1)+' ms · >50 ms × '+s.over50,
       'CPU '+this.cpu.toFixed(1)+' ms · GPU '+(this.gpu?.toFixed(1)??'—')+' ms',

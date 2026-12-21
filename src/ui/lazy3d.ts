@@ -3,7 +3,7 @@
 type Module3D = typeof import('./three/index');
 let pending: Promise<Module3D> | null = null;
 
-export function load3d(): Promise<Module3D> {
+export function load3d(boardId?: string): Promise<Module3D> {
   if (!pending) {
     pending = import('./three/index');
     // chi usa il 3D lo ritrova anche offline: il service worker ne salva una copia
@@ -15,5 +15,9 @@ export function load3d(): Promise<Module3D> {
     // se il download fallisce (per esempio offline) si potrà riprovare
     pending.catch(() => (pending = null));
   }
-  return pending;
+  if (!boardId) return pending;
+  return pending.then(async (mod) => {
+    await mod.loadDiorama(boardId);
+    return mod;
+  });
 }

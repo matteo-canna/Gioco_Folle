@@ -31,7 +31,7 @@ export const MAX_NAME = 16;
 export const OWNER_KEY = 'sdrogopoli-proprietario';
 
 // Le preferenze che appartengono a ogni account (con la loro copia precedente, se ce l'hanno).
-export const ACCOUNT_KEYS: readonly string[] = 'profilo aspetto impostazioni campagna specializzazioni sfide importati regole-salvate nome-online tipo-partita tabellone tutorial velocita vista cielo meteo compatto cornice ricompense musica effetti vibrazioni partita-del-giorno sfida-attiva tappa-data'
+export const ACCOUNT_KEYS: readonly string[] = 'profilo aspetto impostazioni campagna specializzazioni sfide importati regole-salvate nome-online tipo-partita tabellone tutorial velocita vista cielo meteo compatto cornice ricompense musica effetti vibrazioni partita-del-giorno sfida-attiva tappa-data lago-opzioni lago-ultra passion'
   .split(' ')
   .map((k) => 'sdrogopoli-' + k);
 

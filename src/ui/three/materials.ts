@@ -1,5 +1,6 @@
 // Sistema PBR procedurale v3 (Full HD+): mappa riflessi da studio (PMREM), texture Canvas HD e palette materiali realistici.
 import * as THREE from 'three';
+import { markShared } from './dispose';
 import type { FinishId } from '../../engine';
 
 const envCache = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
@@ -59,6 +60,7 @@ function makeTexRect(
     tex.repeat.set(repeat, repeat);
   }
   tex.anisotropy = 4;
+  markShared(tex);
   texCache.set(key, tex);
   return tex;
 }

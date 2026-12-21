@@ -34,11 +34,15 @@ export class CameraRig {
     const tracking = travelling && p && !kind && !dice && !reduceMotion && !this.moved;
     const fly = shot?.lake && kind==='intro' ? 1-THREE.MathUtils.smoothstep(phase,0,1) : 0;
     const reveal = shot?.lake && kind==='victory' ? THREE.MathUtils.smoothstep(phase,.56,.98) : 0;
-    const sweep = kind === 'intro' ? -0.36 * (1 - phase)-1.12*fly : kind === 'victory' ? shot?.lake ? .94*Math.sin(phase*Math.PI*1.5) : 0.44 * Math.sin(phase*Math.PI*2) : 0;
+    const sweep = kind === 'intro' ? shot?.lake ? -.42*Math.sin(phase*Math.PI) : -.36*(1-phase) : kind === 'victory' ? shot?.lake ? .94*Math.sin(phase*Math.PI*1.5) : 0.44 * Math.sin(phase*Math.PI*2) : 0;
     if (this.cinema && !reduceMotion && !this.moved) this.pan = (this.pan + dt * 0.075) % (2*Math.PI);
     const wide=this.lakeTracking && !this.cinema && !kind && !dice && !travelling && (!this.moved || !p || Math.abs(this.yaw)<.001);
-    const bearing = wide ? Math.PI/4 : this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
-    const elevation = wide ? .565 : this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : kind==='exit' ? .34+.48*phase : kind==='jail' ? .43 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
+    // Sul Lago la panoramica segue un arco lungo la diagonale. La camera
+    // scende verso il viadotto mentre si avvicina, poi riapre sul paesaggio.
+    const scenic=this.lakeTracking && this.cinema;
+    const pass=scenic ? .5-.5*Math.cos(this.pan*4) : 0;
+    const bearing = scenic ? Math.PI/4+this.pan-Math.sin(this.pan)-.42*Math.sin(this.pan*3) : wide ? Math.PI/4 : this.cinema ? this.pan + 0.42 : (p ? Math.atan2(p.x, p.z) : 0) + sweep;
+    const elevation = fly ? .69-.17*fly-.17*Math.sin(phase*Math.PI) : scenic ? .54-.18*pass : wide ? .565 : this.cinema ? 0.57 + 0.09*Math.cos(this.pan*2) : !p ? 1.06-.65*fly : dice ? 0.98 : kind==='exit' ? .34+.48*phase : kind==='jail' ? .43 : tracking ? (this.lakeTracking?.52:.82) : kind === 'victory' ? 0.36+.66*reveal : kind === 'build' ? 0.53 : 0.69;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     if(this.lakeTracking && !this.moved)dt*=.45+.55*lakePrefs.camera/100;
     const k = reduceMotion || !this.initialized ? 1 : 1 - Math.exp(-dt * (dice ? 8.5 : kind ? 4.7 : 5.8));
@@ -47,8 +51,14 @@ export class CameraRig {
     const sin = Math.sin(this.orbit), cos = Math.cos(this.orbit);
     let distance: number;
     if (this.cinema) {
-      this.target.set(0,0.27,0);
-      distance = this.spread * (9.1 + 1.15*Math.sin(this.pan*2) + Math.max(0,1-this.camera.aspect)*4);
+      if(scenic){
+        const shift=1.85-.92*pass;
+        this.target.set(sin*shift,.34+.34*pass,cos*shift);
+        distance=this.spread*Math.max(16.6-4.25*pass,(22-5*pass)/this.camera.aspect);
+      }else{
+        this.target.set(0,0.27,0);
+        distance = this.spread * (9.1 + 1.15*Math.sin(this.pan*2) + Math.max(0,1-this.camera.aspect)*4);
+      }
     } else if(wide){
       distance=this.spread*Math.max(17.5,20.8/(this.camera.aspect*this.freeWidth));
       this.target.set(1.55,0,1.55);
@@ -77,8 +87,10 @@ export class CameraRig {
     }
     if(!this.cinema && fly){
       this.target.multiplyScalar(1-fly);
-      this.target.y+=fly*.64;
-      distance=THREE.MathUtils.lerp(5.4,20.8,fly);
+      this.target.y+=fly*.46;
+      this.target.x+=1.55*sin*fly;
+      this.target.z+=1.55*cos*fly;
+      distance=THREE.MathUtils.lerp(5.4,Math.max(17,21/this.camera.aspect),fly);
     }
     if(!this.cinema && reveal){
       this.target.multiplyScalar(1-reveal);

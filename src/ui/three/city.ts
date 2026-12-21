@@ -251,9 +251,10 @@ function makeChimney(height: number, scale = 1): THREE.Group {
 }
 
 // ---------- CASE REALISTICHE HD+ (proporzionate per 4 case nitide senza sovrapposizioni sui tetti né sulle pedine!) ----------
+export const houseStyle=(variant:number)=>Math.abs(variant)%HOUSE_PALETTES.length;
 export function makeHouse(variant = 0, ownerColor?: string): THREE.Group {
   const g = new THREE.Group();
-  const idx = Math.abs(variant) % HOUSE_PALETTES.length;
+  const idx = houseStyle(variant);
   const pal = HOUSE_PALETTES[idx];
   const wallMat = getHouseWallMats()[idx];
   const roofs = getRoofMats();
@@ -856,6 +857,15 @@ export class City {
               vec2 v=lakeGround+lakeWind*vec2(.12,.06);
               float cloud=sin(v.x+.6*sin(v.y))+cos(v.y*1.35)+.3*cos(2.4*v.x-v.y);
               outgoingLight*=seasonTint; outgoingLight*=1.-.18*smoothstep(.35,1.8,cloud+.21*sin(v.y*3.+lakeWind*.19));
+              // Neve e cenere raccordano le montagne alla trama del terreno.
+              vec2 q=lakeGround;
+              float irregular=.07*sin(q.x*12.)+.06*cos(q.y*9.);
+              float snow=1.-smoothstep(.72,1.22,length((q-vec2(2.59,-1.62))*vec2(.87,.51))+irregular);
+              float ash=1.-smoothstep(.77,1.48,length(q-vec2(.8,2.52))+irregular);
+              float underRail=1.-smoothstep(.08,.51,abs(length(q)-3.54));
+              float shade=1.-.24*underRail-.21*(1.-smoothstep(.42,1.5,length(q+vec2(1.64,1.42))));
+              outgoingLight*=mix(vec3(.77,.84,.83),vec3(.39,.24,.19),ash)*shade;
+              outgoingLight=mix(outgoingLight,vec3(.81,.94,1.)*max(.06,dot(outgoingLight,vec3(.51,1.18,.34))),snow*.94);
               #include <opaque_fragment>
             `);
         };

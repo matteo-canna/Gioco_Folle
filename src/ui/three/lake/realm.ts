@@ -6,8 +6,13 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Due lotti statici: roccia illuminata e inserti luminosi.
-export function realm(side:number,seconds={value:0},dark={value:0}){
-  const glass:T.BufferGeometry[]=[],islands:T.BufferGeometry[]=[],beacons:T.BufferGeometry[]=[];
+export function realm(side:number,seconds={value:0},dark={value:0},fallback?:T.Group){
+  // Solo su Mac separiamo gli oggetti sostituibili dalle altre geometrie.
+  // Sul web restano nei due lotti originali.
+  const backupStone:T.BufferGeometry[]=[],backupLights:T.BufferGeometry[]=[];
+  let replaceable=false;
+  const cliffs:T.BufferGeometry[]=[],glass:T.BufferGeometry[]=[],islands:T.BufferGeometry[]=[],beacons:T.BufferGeometry[]=[];
+  let cliff=false;
   let island=-1;
   const root=new T.Group(),solid:T.BufferGeometry[]=[],lit:T.BufferGeometry[]=[];
   const shapes=[new T.BoxGeometry(),new T.DodecahedronGeometry(1),new T.ConeGeometry(1,1,7),new T.CylinderGeometry(.34,1,1,9),new T.LatheGeometry([new T.Vector2(0,-.55),new T.Vector2(.91,-.44),new T.Vector2(.83,.46),new T.Vector2(0,.92)],6)];
@@ -22,12 +27,14 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
     }
     g.setAttribute('color',a);
     if(island>=0)g.setAttribute('phase',new T.BufferAttribute(new Float32Array(n).fill(island),1));
-    (island>=0?(glow?beacons:islands):shape===4&&w>.1?glass:glow?lit:solid).push(g);
+    if(fallback && cliff)cliffs.push(g);
+    else if(fallback && replaceable)(glow?backupLights:backupStone).push(g);
+    else (island>=0?(glow?beacons:islands):shape===4&&w>.1?glass:glow?lit:solid).push(g);
   }
   const gems=[0x55cbff,0xff66af,0xffae51,0xa186ff,0x37ebb1];
   const centers:{x:number,z:number,hue:number}[]=[];
   const rim=side/2+1.5;
-  root.add(terrace(side),mechanisms(seconds));
+  root.add(terrace(side),mechanisms(seconds,fallback));
   if(typeof document!=='undefined')root.add(charts(side));
   cableway(add);
   // Fondo scuro delle fughe fra i conci.
@@ -69,6 +76,7 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
       }
     }
   }
+  replaceable=true;
   // Viadotto circolare con traversine, arcate e due binari continui.
   for(let i=0;i<144;i++){
     const a=i*Math.PI/72,c=Math.cos(a),s=Math.sin(a);
@@ -102,11 +110,13 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
     add(0,0x643a2c,mx+.216*Math.sin(a),.89,mz+.216*Math.cos(a),.184,.048,.077,false,a);
     add(0,0x285365,mx+.26*Math.sin(a),.67,mz+.26*Math.cos(a),.071,.119,.039,false,a);
   }
+  replaceable=false;
   for(const d of [-1,1]){
     const x=wheel.x+d*.16*Math.sin(wheel.angle),z=wheel.z+d*.16*Math.cos(wheel.angle);
     add(0,0x6a4830,x,.265,z,.063,.411,.061,false,wheel.angle);
     add(0,0xc79962,x,.396,z,.133,.067,.068,false,wheel.angle);
   }
+  replaceable=true;
   // Piedi della montagna e conifere attorno al villaggio, lontano dai binari.
   for(let i=0;i<30;i++){
     const a=i*2.4,r=.63+.33*Math.sin(i*18);
@@ -122,6 +132,8 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
     const a=i*2.4,r=.78+.23*Math.sin(i*17),x=.8+r*Math.cos(a),z=2.52+r*Math.sin(a);
     add(1,i%3?0x795b47:0x607041,x,.24,z,.135,.138,.108,false,a);
     if(i%3===0)add(1,i%2?0xffab7b:0xfeefa1,x,.394,z,.042,.053,.042);
+  }
+  for(let i=0;i<64;i++){
     const t=i/64;
     add(1,0xc3a571,-3.18+t*2,.26,1.52+.28*Math.sin(t*7),.059,.024,.094,false,t);
   }
@@ -162,7 +174,8 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
       const col=new T.Color(0x536079).multiplyScalar(.84+.14*seam+.1*ny).lerp(new T.Color(0xf6fbff),snow);
       tint.setXYZ(j,col.r,col.g,col.b);
     }
-    ridge.setAttribute('color',tint);solid.push(ridge);
+    ridge.setAttribute('color',tint);
+    (fallback?backupStone:solid).push(ridge);
   }
   // Nevai ai piedi delle creste, abeti a strati e torre di guardia.
   for(let i=0;i<18;i++){
@@ -208,9 +221,11 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
       add(4,0xff877d,x,h+.418,z,.035,.057,.035,true);
     }
   }
+  replaceable=false;
   for(const isle of isles){
     const {x,y,z,phase:i}=isle;
     island=i;
+    cliff=true;
     // Basalto, placche di muschio e speroni sotto le isole.
     add(2,0x463d50,x,y-1.6,z,1.52,3.3,1.52,false,0,Math.PI);
     for(let j=0;j<12;j++){
@@ -228,6 +243,7 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
       add(2,0x214746,u,y+.21+h*.5,v,.26,h,.26);
       add(2,j%2?0x396559:0x507458,u,y+.26+h*.65,v,.193,h*.87,.193);
     }
+    cliff=false;
     if(isle===observatory){
       add(3,0x756459,x,y+.71,z,.73,1.04,.73);
       add(1,0x215863,x,y+1.2,z,.49,.3,.49);
@@ -260,7 +276,16 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
     add(2,0x90345a,x,y+1.54,z,.64,.65,.64);
     add(0,0xffca65,x,y+.87,z,.76,.14,.65,true);
   }
-  for(const list of [solid,lit,glass,islands,beacons]){
+  if(fallback){
+    for(const list of [backupStone,backupLights]){
+      const material=list===backupStone?new T.MeshLambertMaterial({vertexColors:true,flatShading:true}):new T.MeshBasicMaterial({vertexColors:true});
+      fallback.add(new T.Mesh(mergeGeometries(list)!,material));
+      for(const g of list)g.dispose();
+    }
+    root.add(fallback);
+  }
+  for(const list of [solid,lit,glass,islands,beacons,cliffs]){
+    if(!list.length)continue;
     const mesh=new T.Mesh(mergeGeometries(list)!,list===glass?new T.MeshPhongMaterial({transparent:true,opacity:.73,vertexColors:true,flatShading:true,shininess:85,depthWrite:false}):list===lit||list===beacons?new T.MeshBasicMaterial({vertexColors:true}):new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));
     mesh.userData.fixedLake=list===solid||list===lit;
     if(list===glass){
@@ -275,13 +300,13 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
         `);
       };
     }
-    if(list===islands||list===beacons){
+    if(list===islands||list===beacons||list===cliffs){
       mesh.material.onBeforeCompile=shader=>{
         shader.uniforms.seconds=seconds;
         shader.vertexShader='attribute float phase; uniform float seconds;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=.21*sin(seconds*.54+phase*2.4);');
       };
     }
-    root.add(mesh);
+    ((list===cliffs||list===glass)&&fallback?fallback:root).add(mesh);
     for(const g of list)g.dispose();
   }
   for(const g of shapes)g.dispose();

@@ -11,6 +11,10 @@ import { escapeHtml } from './view';
 import { BOARD_FILE_EXT, OLD_BOARD_FILE_EXT, boardFileText, deleteCustomBoard, readBoardText, saveCustomBoard, savedBoards, shareLink } from './boardStore';
 import { MAX_NAME, MAX_TITLE } from '../engine';
 
+import { mountStudio, studioText } from './boardStudio';
+
+const studio = import.meta.env.MODE === 'desktop';
+
 const ICON: Record<Space['type'], string> = {
   start: toolIcon('flag'),
   property: toolIcon('cube'),
@@ -34,7 +38,7 @@ function draftFrom(id: string): { data: BoardData; editing?: string } {
   const data = structuredClone(choice.data);
   if (choice.custom) return { data, editing: choice.id };
   data.title = t('editor.copyOf', { name: boardTitle(choice.id) }).slice(0, MAX_TITLE);
-  for (const s of data.spaces) s.name = spaceName(s.id);
+  if (!choice.localNames) for (const s of data.spaces) s.name = spaceName(s.id);
   return { data };
 }
 
@@ -78,6 +82,10 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
   const back = document.activeElement as HTMLElement | null;
   let { data, editing } = draftFrom(startId);
   let base = startId;
+  let dirty = false;
+  let originals: Space[] = [];
+  let refresh: ReturnType<typeof mountStudio> | undefined;
+  const discard = () => !studio || !dirty || window.confirm(studioText().discard);
 
   const dialog = document.createElement('dialog');
   dialog.className = 'board-editor';
@@ -101,6 +109,11 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
         ${editing ? `<button type="button" class="danger" data-be-delete>${toolIcon('bin')} ${t('editor.delete')}</button>` : ''}
       </div>
       <form method="dialog" class="be-close"><button>${t('btn.close')}</button></form>`;
+    if (studio) {
+      dirty = false;
+      originals = data.spaces.slice();
+      refresh = mountStudio(dialog, data, base, !!editing);
+    }
     check();
   };
 
@@ -117,11 +130,25 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
     dialog.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
     // nell'editor le caselle si riconoscono dalla posizione e i quartieri dal nome, non dall'id
     const readable = (e: BoardIssue): BoardIssue => {
-      const i = data.spaces.findIndex((sp) => sp.id === e.id);
+      const i = data.spaces.findIndex((sp) => sp.id === (studio && e.code === 'spaceValue' ? e.id?.split(' ')[0] : e.id));
       if (i >= 0) return { ...e, id: String(i + 1) };
       const g = data.groups.find((x) => x.id === e.id);
       return g?.name.trim() ? { ...e, id: g.name } : e;
     };
+    if (studio && !result.ok) {
+      for (const e of result.errors) {
+        const id = e.id?.split(' ')[0];
+        if (e.code === 'startingMoney') dialog.querySelector('input[name=money]')?.setAttribute('aria-invalid','true');
+        if (id && ['spaceValue','mortgage','rentOrder'].includes(e.code)) {
+          const key = CSS.escape(id);
+          dialog.querySelector(`[data-space-price="${key}"],[data-space-amount="${key}"],[data-space-salary="${key}"]`)?.setAttribute('aria-invalid','true');
+        }
+        if (e.code === 'colorDup') for (const g of data.groups) {
+          if (data.groups.some(o => o.id !== g.id && o.color.toLowerCase() === g.color.toLowerCase()))
+            dialog.querySelector(`[data-group-color="${g.id}"]`)?.setAttribute('aria-invalid','true');
+        }
+      }
+    }
     if (result.ok) {
       const warn = result.warnings.length
         ? `<p>${t('editor.warnings')}</p><ul class="be-warnings">${result.warnings.slice(0, 8).map((w) => `<li>${escapeHtml(issueText(readable(w)))}</li>`).join('')}</ul>`
@@ -147,15 +174,28 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
     else if (d.groupName) data.groups.find((g) => g.id === d.groupName)!.name = el.value;
     else if (d.groupColor) data.groups.find((g) => g.id === d.groupColor)!.color = el.value;
     else if (d.spaceName) data.spaces.find((s) => s.id === d.spaceName)!.name = el.value;
-    else if (d.spaceAmount) {
+    else if (studio && d.spaceSalary) {
+      const s = data.spaces.find(x => x.id === d.spaceSalary);
+      if (s?.type === 'start') s.salary = el.valueAsNumber;
+    } else if (d.spaceAmount) {
       const s = data.spaces.find((x) => x.id === d.spaceAmount);
-      if (s?.type === 'tax') s.amount = Number(el.value);
+      if (s?.type === 'tax') s.amount = studio ? el.valueAsNumber : Number(el.value);
     } else if (d.spacePrice) {
       const i = data.spaces.findIndex((x) => x.id === d.spacePrice);
       const price = Number(el.value);
-      if (i >= 0 && Number.isInteger(price) && price > 0) data.spaces[i] = withPrice(data.spaces[i], price);
+      if (studio && i >= 0 && 'price' in originals[i]) {
+        // Gli affitti si ricalcolano dal prezzo iniziale anche dopo un campo vuoto.
+        const initial = {...originals[i], name: data.spaces[i].name};
+        data.spaces[i] = Number.isInteger(price) && price > 0 && price <= 2000
+          ? withPrice(initial, price) : {...initial, price};
+      } else if (i >= 0 && Number.isInteger(price) && price > 0) data.spaces[i] = withPrice(data.spaces[i], price);
       else if (i >= 0 && 'price' in data.spaces[i]) (data.spaces[i] as { price: number }).price = price;
     } else return;
+    if (studio) {
+      dirty = true;
+      refresh?.(el);
+      dialog.querySelector<HTMLElement>('.be-link')!.hidden = true;
+    }
     status('');
     check();
   });
@@ -163,6 +203,7 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
   dialog.addEventListener('change', async (e) => {
     const el = e.target as HTMLInputElement;
     if (el.matches('[data-be-base]')) {
+      if (!discard()) { el.value = base; return; }
       base = el.value;
       ({ data, editing } = draftFrom(base));
       render();
@@ -173,10 +214,13 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
         status(`${t('editor.importBad')} ${result.errors.slice(0, 3).map(issueText).join(' ')}`);
         return;
       }
+      if (!discard()) { el.value = ''; return; }
+      if (studio) base = '';
       data = result.data;
       data.title ??= el.files[0].name.replace(/\.[^.]+$/, '').slice(0, MAX_TITLE);
       editing = undefined;
       render();
+      dirty = true;
       status(t('editor.imported'));
     }
   });
@@ -184,7 +228,15 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
   dialog.addEventListener('click', async (e) => {
     const el = (e.target as HTMLElement).closest('button');
     if (!el) return;
-    if (el.matches('[data-be-save]') && valid) {
+    if (studio && el.closest('.be-close')) {
+      if (!discard()) e.preventDefault();
+    } else if (studio && el.matches('[data-be-copy]')) {
+      data.title = t('editor.copyOf',{name:data.title ?? ''}).slice(0,MAX_TITLE);
+      editing = undefined;
+      render();
+      dirty = true;
+      dialog.querySelector<HTMLInputElement>('input[name=title]')?.select();
+    } else if (el.matches('[data-be-save]') && valid) {
       const id = saveCustomBoard(valid, editing);
       editing = id;
       base = id;
@@ -200,7 +252,7 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } else if (el.matches('[data-be-share]') && valid) {
-      const link = await shareLink(valid);
+      const link = await shareLink(valid, studio ? 'https://matteo-canna.github.io/Gioco_Folle/' : undefined);
       const box = dialog.querySelector<HTMLElement>('.be-link')!;
       box.hidden = false;
       const input = box.querySelector<HTMLInputElement>('[data-be-link]')!;
@@ -212,6 +264,7 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
         input.select();
       }
     } else if (el.matches('[data-be-delete]') && editing) {
+      if (studio && !window.confirm(studioText().remove)) return;
       deleteCustomBoard(editing);
       onChange(null);
       base = BOARDS[0].id;
@@ -221,6 +274,7 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
     }
   });
 
+  if (studio) dialog.addEventListener('cancel', e => { if (!discard()) e.preventDefault(); });
   dialog.addEventListener('close', () => {
     dialog.remove();
     back?.focus();

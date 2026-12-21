@@ -38,6 +38,8 @@ export interface BoardChoice {
   namesEs?: Record<string, string>;
   // fatto con l'editor: i nomi stanno nei dati (data.title, nomi di caselle e quartieri)
   custom?: boolean;
+  // I nomi del modello locale valgono anche per le etichette corte e le altre lingue.
+  localNames?: boolean;
 }
 
 // I tabelloni da scegliere: i tre illustrati (Lago, Passo Alpino, Isola dei Venti, dicembre 2026).
@@ -46,6 +48,37 @@ export const BOARDS: BoardChoice[] = [
   { id: 'alpi', data: withCards(alpiJson as BoardData, alpiCards.cards as Card[]), names: alpiEn as Record<string, string>, namesEs: alpiEs as Record<string, string> },
   { id: 'venti', data: withCards(ventiJson as BoardData, ventiCards.cards as Card[]), names: ventiEn as Record<string, string>, namesEs: ventiEs as Record<string, string> },
 ];
+
+// Il laboratorio sovrappone le sole etichette e cifre visibili. Le partite mantengono
+// gli id della propria mappa, inclusi i bersagli delle carte e la scena illustrata.
+if (import.meta.env.MODE === 'desktop') {
+  type Label = { type: string; name: string; price?: number; amount?: number; salary?: number };
+  let labels: Label[] | undefined;
+  try {
+    const saved = JSON.parse(localStorage.getItem('sdrogopoli-tabelloni') ?? '[]');
+    const template = saved.findLast((item: {data?:BoardData}) => item.data?.title === 'Torino');
+    const rows = template?.data?.spaces;
+    if (Array.isArray(rows) && rows.every(s=>typeof s?.name==='string' && s.name.length<=40 &&
+        !/[<>&"`]/.test(s.name) && ['price','amount','salary'].every(k=>s[k]===undefined ||
+        Number.isInteger(s[k]) && s[k]>=0 && s[k]<=2000))) labels=rows;
+  } catch { /* Archiviazione non disponibile. */ }
+  const preset = labels;
+  if (preset && BOARDS.every(({data}) => data.spaces.length === preset.length &&
+      data.spaces.every((s, i) => s.type === preset[i].type))) {
+    for (const choice of BOARDS) {
+      choice.localNames = true;
+      const spaces = choice.data.spaces.map((s, i) => {
+        const {name, price, amount, salary} = preset[i];
+        if ('price' in s) return {...s, name, price: price ?? s.price};
+        if (s.type === 'tax') return {...s, name, amount: amount ?? s.amount};
+        if (s.type === 'start') return {...s, name, salary: salary ?? s.salary};
+        return {...s, name};
+      });
+      choice.data = {...choice.data, spaces};
+      choice.names = choice.namesEs = Object.fromEntries(spaces.map(s => [s.id, s.name]));
+    }
+  }
+}
 
 // I tabelloni di prima: non si scelgono più, ma restano per riprendere partite salvate, repliche e link vecchi.
 export const LEGACY_BOARDS: BoardChoice[] = [

@@ -630,6 +630,8 @@ export class City {
   private groundMat?: THREE.MeshStandardMaterial;
   private wakes: THREE.Mesh[] = [];
   readonly lakeRain={value:0};
+  // Isolato prima della fusione per poter cambiare la scena in un solo passo.
+  lakeFallback?:THREE.Group;
   private waterMat: THREE.MeshStandardMaterial;
   readonly signGroup = new THREE.Group();
   private signSparks: THREE.Mesh[] = [];
@@ -662,6 +664,19 @@ export class City {
   private boatOrbit = { x: LAKE.x, z: LAKE.z, radii: [LAKE.r * 0.58, LAKE.r * 0.42, LAKE.r * 0.26] };
   private boatPaths: THREE.CatmullRomCurve3[] = [];
   get vessels(){return this.boats;}
+  private paddleAngle?:THREE.IUniform<number>;
+
+  // Il gruppo della rotta e la scia sono gli stessi. Si sostituiscono gli scafi
+  // solo dopo la decodifica e la verifica dell'intera flotta.
+  mountLakeFleet(fleet:THREE.Mesh[],paddle:THREE.IUniform<number>){
+    if(!this.lakeFallback || fleet.length!==this.boats.length || this.wakes.length!==fleet.length)return false;
+    this.paddleAngle=paddle;
+    this.boats.forEach((boat,i)=>{
+      for(const child of boat.children)if(child!==this.wakes[i])child.visible=false;
+      boat.add(fleet[i]);
+    });
+    return true;
+  }
   get balloon(){return this.balloonGroup;}
   private terrain: Terrain | null = null;
   private draws: { mesh: THREE.Mesh; start: THREE.Vector3; progress: number }[] = [];
@@ -817,6 +832,10 @@ export class City {
     if (this.balloonBurnerMat) keep.add(this.balloonBurnerMat);
     if (this.policeBeacons) keep.add(this.policeBeacons.blue).add(this.policeBeacons.red);
     if (this.trafficLights) keep.add(this.trafficLights.red).add(this.trafficLights.amber).add(this.trafficLights.green);
+    if(this.lakeFallback){
+      moving.add(this.lakeFallback);
+      mergeStatic(this.lakeFallback,new Set(),keep,true);
+    }
     mergeStatic(this.group, moving, keep,this.boardId==='lago');
   }
 
@@ -895,6 +914,10 @@ export class City {
       const water = waterMesh(t, wm,boardId==='lago');
       if(boardId==='lago')water.name='lake-water';
       this.group.add(water);
+      if(import.meta.env.MODE==='desktop' && boardId==='lago'){
+        this.lakeFallback=new THREE.Group();
+        this.group.add(this.lakeFallback);
+      }
       this.buildDioramaHouses(data, boardId);
       this.buildDioramaTrees(village, boardId);
     }
@@ -992,7 +1015,8 @@ export class City {
       const W = Math.max(0.15, w), D = Math.max(0.15, Math.min(d, 0.32));
       const hgt = (0.13 + rnd() * 0.1) * tall;
       const wall = boardId === 'venti' ? makeLitFacade('#f6f2ea', ['#2f5d8a', '#2a6445', '#324861'][k % 3], 2, 2, true, 51 + (k % 3), 'stone') : this.dioramaFacade(wallHex, k);
-      this.makeHouse(x, z, W, D, rot, hgt, wall, this.roofFor(roofHex), rnd() < 0.45);
+      const house=this.makeHouse(x, z, W, D, rot, hgt, wall, this.roofFor(roofHex), rnd() < 0.45);
+      this.lakeFallback?.add(house);
     });
   }
 
@@ -1017,7 +1041,7 @@ export class City {
         mesh.material = this.foliage.get(mat)!;
       }
       tree.position.set(x, t.groundUnder(x, z, 0.03) - 0.01, z);
-      this.group.add(tree);
+      (this.lakeFallback??this.group).add(tree);
     });
   }
 
@@ -1162,7 +1186,7 @@ export class City {
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.08), WOOD_MAT);
     seat.position.y = 0.038;
     for (const m of [hull, inner, seat]) { m.castShadow = true; g.add(m); }
-    this.group.add(g);
+    (this.lakeFallback??this.group).add(g);
   }
 
   // Torre quadrata in pietra con merli (castello, fortini)
@@ -1513,6 +1537,7 @@ export class City {
   private buildLagoPieces(): void {
     const roofs = getRoofMats();
     const t = this.terrain;
+    const villageStart=this.group.children.length;
     // campanile con la guglia
     const camp = new THREE.Group();
     camp.position.set(artX(444), this.gy(444, 190, 0.08) - 0.02, artX(190));
@@ -1573,6 +1598,9 @@ export class City {
     }
     hotel.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.group.add(hotel);
+    // Campanile, fortezza e locanda si spengono insieme alle vecchie case.
+    // Cupola, ponti e mezzi restano indipendenti dal modello sperimentale.
+    this.lakeFallback?.add(...this.group.children.slice(villageStart));
 
     // torre con la cupola verde rame
     const dome = new THREE.Group();
@@ -2916,7 +2944,11 @@ export class City {
           if(this.boardId==='lago'){
             b.rotation.x=.046*Math.sin(this.time*1.68+i*2.7);
             b.userData.wakeSpeed=service?.speed??1;
-            if(i===0)for(let w=0;w<2;w++)b.children[w].rotation.z-=dt*4*b.userData.wakeSpeed;
+            if(i===0){
+              const delta=dt*4*b.userData.wakeSpeed;
+              if(this.paddleAngle)this.paddleAngle.value-=delta;
+              else for(let w=0;w<2;w++)b.children[w].rotation.z-=delta;
+            }
           }
           if(this.boardId==='venti') b.children[2].rotation.y=.24*Math.sin(this.breeze.value+i);
           return;

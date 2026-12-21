@@ -128,7 +128,7 @@ const captions: Record<string, string | readonly [string, string, string]> = {
 
 export function tileCaption(id: string): string {
   const caption = captions[id];
-  if (!caption || currentChoice().custom) return spaceName(id);
+  if (!caption || currentChoice().custom || currentChoice().localNames) return spaceName(id);
   if (typeof caption === 'string') return caption;
   const lang = getLang();
   return caption[lang === 'it' ? 0 : lang === 'en' ? 1 : 2];

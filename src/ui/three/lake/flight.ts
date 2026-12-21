@@ -1,6 +1,12 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+// Un giro comprende 21 battiti e 10 oscillazioni della coda. La quota
+// e la posa si ricongiungono lungo la stessa orbita anche dopo più giri.
+const orbitRate=.22;
+const beats=21;
+const wingRate=orbitRate*beats;
+
 // Una sola mesh per il drago. Il corpo è orientato lungo +Z, le ali si
 // piegano prima alla spalla e poi al polso, con la punta in ritardo.
 export function makeDrake(seconds:{value:number}){
@@ -70,17 +76,17 @@ export function makeDrake(seconds:{value:number}){
     shader.uniforms.flightTime=seconds;
     shader.vertexShader='attribute float wing; uniform float flightTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       vec3 transformed=position;
-      float beat=flightTime*4.6;
+      float beat=flightTime*${wingRate};
       if(wing>.5){
         float span=abs(position.x);
-        float angle=(.48+.33*sin(flightTime*.79))*sin(beat)+.14;
+        float angle=(.48+.33*sin(flightTime*${4*orbitRate}))*sin(beat)+.14;
         float tip=angle-.4*cos(beat);
         float arm=max(0.,min(span,.91)-.09);
         float finger=max(0.,span-.91);
         transformed.x+=sign(position.x)*(arm*(cos(angle)-1.)+finger*(cos(tip)-1.));
         transformed.y+=arm*sin(angle)+finger*sin(tip);
       }else if(position.z<-.4){
-        transformed.x+=.26*smoothstep(.4,1.52,-position.z)*sin(beat*.46+position.z*2.);
+        transformed.x+=.26*smoothstep(.4,1.52,-position.z)*sin(beat*${10/beats}+position.z*2.);
       }
     `);
   };
@@ -92,8 +98,8 @@ export function makeDrake(seconds:{value:number}){
 
 export function flyDrake(mesh:T.Mesh,t:number){
   // Ellisse dietro la città. L'asse lungo segue la diagonale del tabellone.
-  const a=t*.22+.28,u=5.6*Math.sin(a),v=-6+2.7*Math.cos(a);
-  mesh.position.set((v+u)*Math.SQRT1_2,3.54+.42*Math.sin(2*a)+.08*Math.sin(t*4.6),(v-u)*Math.SQRT1_2);
+  const a=t*orbitRate+.28,u=5.6*Math.sin(a),v=-6+2.7*Math.cos(a);
+  mesh.position.set((v+u)*Math.SQRT1_2,3.54+.42*Math.sin(2*a)+.08*Math.sin(t*wingRate),(v-u)*Math.SQRT1_2);
   const du=5.6*Math.cos(a),dv=-2.7*Math.sin(a);
   mesh.rotation.set(-.12*Math.cos(2*a),Math.atan2(dv+du,dv-du),.12+.32*Math.sin(a)**4,'YXZ');
 }

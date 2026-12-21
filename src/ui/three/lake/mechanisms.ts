@@ -8,7 +8,7 @@ const brass=0xe6b153,oak=0x66371f,iron=0x203539,cloth=0xffeed2;
 
 // Le pale ruotano nel piano locale XY di ciascuna ruota. L'asse nello
 // spazio del Lago, il perno e la velocità sono condivisi da tutti i suoi vertici.
-export function mechanisms(seconds:{value:number}){
+export function mechanisms(seconds:{value:number},fallback?:T.Group){
   const parts:T.BufferGeometry[]=[];
   function rotor(x:number,y:number,z:number,yaw:number,tilt:number,speed:number,floating=false){
     const axis=new T.Vector3(0,0,1).applyEuler(new T.Euler(tilt,yaw,0,'YXZ'));
@@ -42,6 +42,9 @@ export function mechanisms(seconds:{value:number}){
     for(let j=0;j<4;j++)blades.bar(0xb88555,.069,.2+.144*j,.018,.14,.012,.014,a);
   }
   blades.piece(new T.CylinderGeometry(.076,.076,.13,12).rotateX(Math.PI/2),brass);
+  // Il mulino Blender sostituisce solo il rotore a vento. La ruota idraulica
+  // e gli anelli dell'osservatorio devono restare in movimento.
+  const windParts=fallback?parts.splice(0):[];
   const paddles=rotor(wheel.x,wheel.y,wheel.z,wheel.angle,0,1.23);
   for(const z of [-.082,.082]){
     paddles.piece(new T.TorusGeometry(.285,.024,5,24).translate(0,0,z),oak);
@@ -80,6 +83,11 @@ export function mechanisms(seconds:{value:number}){
       if(pivot.w>=0.) transformed.y+=.21*sin(seconds*.54+pivot.w*2.4);
     `);
   };
+  if(fallback){
+    const wind=new T.Mesh(mergeGeometries(windParts)!,mat);
+    for(const g of windParts)g.dispose();
+    fallback.add(wind);
+  }
   const mesh=new T.Mesh(geo,mat);
   mesh.name='lago-ruote';
   return mesh;

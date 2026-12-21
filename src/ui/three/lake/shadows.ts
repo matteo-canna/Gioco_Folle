@@ -21,10 +21,7 @@ export class LakeShadows {
       const m=obj.material;
       if(!(m instanceof T.MeshStandardMaterial)||m.transparent||m.alphaTest||m.displacementMap||
          m.side!==T.FrontSide||m.shadowSide!==null||obj.customDepthMaterial)continue;
-      const proxy=new T.Mesh(obj.geometry,this.depth);
-      proxy.matrixAutoUpdate=false;
-      this.baked.add(proxy);
-      this.sources.push(obj);
+      this.addProxy(obj);
     }
     this.copy.onBeforeCompile=shader=>{
       shader.uniforms.bakedDepth=this.source;
@@ -45,6 +42,20 @@ export class LakeShadows {
     this.stamp.visible=false;
     this.stamp.renderOrder=100;
     scene.add(this.stamp);
+  }
+
+  private addProxy(obj:T.Mesh){
+    const proxy=new T.Mesh(obj.geometry,this.depth);
+    proxy.matrixAutoUpdate=false;
+    this.baked.add(proxy);
+    this.sources.push(obj);
+  }
+
+  // I modelli locali arrivano dopo la costruzione della prima scena.
+  addLandmarks(meshes:T.Mesh[]){
+    this.active(false);
+    this.position.setScalar(Infinity);
+    for(const mesh of meshes)this.addProxy(mesh);
   }
 
   private active(enable:boolean){

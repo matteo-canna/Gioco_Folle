@@ -316,6 +316,12 @@ export class Board3D {
       this.lake=new Lake(this.scene,tiles);
       this.properties=new LakeProperties(this.scene,buildings);
       this.baked=new LakeShadows(this.city.group,this.scene);
+      if(import.meta.env.MODE==='desktop'){
+        void this.lake.loadDesktop(this.city,casters=>{
+          this.baked?.addLandmarks(casters);
+          this.wake();
+        });
+      }
       this.rims=new LakeRims(tiles);
       this.scene.add(this.rims.mesh);
       if(this.renderer.capabilities.maxTextures>=8){

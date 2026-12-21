@@ -11,13 +11,13 @@ import {BACKGROUNDS} from './setupBackground';
 import {type Settings,TEXT_SIZES,MOTIONS,LANG_EVENT,loadSettings,saveSettings,parseSettings,applySettings,resolveLang} from './settings';
 
 const categories = [
-  ['graphics','overview','Grafica','Graphics','Gráficos'],
-  ['audio','music','Audio','Audio','Audio'],
-  ['game','flag','Partita','Gameplay','Partida'],
-  ['access','help','Accessibilità','Accessibility','Accesibilidad'],
-  ['language','online','Lingua','Language','Idioma'],
-  ['performance','career','Prestazioni','Performance','Rendimiento'],
-  ['updates','save','Aggiornamenti','Updates','Actualizaciones'],
+  ['graphics', 'overview'],
+  ['audio', 'music'],
+  ['game', 'flag'],
+  ['access', 'help'],
+  ['language', 'online'],
+  ['performance', 'career'],
+  ['updates', 'save'],
 ] as const;
 
 function radios(name: string, items: readonly { id: string; label: string }[], value: string): string {
@@ -45,11 +45,9 @@ function hapticsHtml(): string {
 function dialogHtml(s: Settings): string {
   const langs = [{ id: 'auto', label: t('settings.langAuto') }, ...LANGS];
   const groups = categories.filter(([id])=>id==='performance'?currentBoard()==='lago':id!=='updates'||DESKTOP);
-  const titleIndex = {it:2,en:3,es:4} as const;
-  const tabs=groups.map(group=>{
-    const [id,icon]=group;
+  const tabs=groups.map(([id,icon])=>{
     return `<button type="button" role="tab" id="option-${id}" data-category="${id}" aria-controls="panel-${id}">
-      ${toolIcon(icon)}<span>${group[titleIndex[getLang()]]}</span></button>`;
+      ${toolIcon(icon)}<span>${t(`settings.cat.${id}` as MsgKey)}</span></button>`;
   });
   const panel=(id:string)=>`<section role="tabpanel" aria-labelledby="option-${id}" id="panel-${id}" hidden>`;
   return `
@@ -68,7 +66,7 @@ function dialogHtml(s: Settings): string {
       ${panel('audio')}
       <fieldset><legend>${t('settings.volumes')}</legend>
         <label class="range">${toolIcon('sound')} ${t('tools.sfxShort')} <input type="range" name="sfxVolume" min="0" max="100" step="5" value="${s.sfxVolume}"><output>${s.sfxVolume}%</output></label>
-        <label>${t('tools.music')} <select name="track"><option value="passion">La Passion · Tanzen Vision</option><option value="classic" ${audio.passion?'':'selected'}>Gioco Folle! · Original</option></select></label>
+        ${audio.localTrackAvailable ? `<label>${t('tools.music')} <select name="track"><option value="passion">La Passion · Tanzen Vision</option><option value="classic" ${audio.passion?'':'selected'}>Gioco Folle! · Original</option></select></label>` : ''}
         <label class="range">${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
       </fieldset>
       ${currentBoard()==='lago'?`<fieldset><legend>${t('settings.volumes')} · 3D</legend>${lakeControls(['ambient','characters'])}</fieldset>`:''}
@@ -93,7 +91,7 @@ function dialogHtml(s: Settings): string {
       <fieldset><legend>${t('settings.lang')}</legend>${radios('lang', langs, s.lang)}</fieldset>
       </section>
       ${currentBoard()==='lago'?panel('performance')+`
-      <fieldset><legend>${tabs.length && groups.find(g=>g[0]==='performance')![titleIndex[getLang()]]} · 3D</legend>
+      <fieldset><legend>${t('settings.cat.performance')} · 3D</legend>
         ${lakeControls(['fps','energy','counter','scale','shadows','water','trees'])}
       </fieldset>
       <fieldset><legend>HUD · ${t('settings.motion')}</legend>${lakeControls(['hud','immersive','camera','motion','tempo'])}</fieldset>

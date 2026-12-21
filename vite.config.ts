@@ -36,14 +36,15 @@ function offline(): Plugin {
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))
         .map((c) => c.fileName);
-      const files = ['./', ...precache, ...publicFiles().filter((f) => f !== 'icone/anteprima.png'), 'licenze.txt'];
+      const swPublic = publicFiles().filter((f) => f !== 'icone/anteprima.png' && f !== 'la-passion.mp3');
+      const files = ['./', ...precache, ...swPublic, 'licenze.txt'];
       const later = [
         ...Object.values(bundle).filter((c) => c.type === 'chunk' && !staticChunks.has(c.fileName)).map((c) => c.fileName),
       ];
       const template = readFileSync('src/sw.js', 'utf8');
       const hash = createHash('sha256').update(template);
       for (const [name, chunk] of Object.entries(bundle)) hash.update(name + ('code' in chunk ? chunk.code : String(chunk.source)));
-      for (const f of publicFiles()) hash.update(f + statSync(join('public', f)).size);
+      for (const f of swPublic) hash.update(f + statSync(join('public', f)).size);
       const version = hash.digest('hex').slice(0, 12);
       const sw = template
         .replace("'__VERSIONE__'", JSON.stringify(version))
@@ -98,6 +99,26 @@ function offline(): Plugin {
   };
 }
 
+const SIM_TESTS = [
+  'tests/battute.test.ts',
+  'tests/bot.test.ts',
+  'tests/bot-levels.test.ts',
+  'tests/carte-mappe.test.ts',
+  'tests/invarianti.test.ts',
+  'tests/invarianti-ciclo2.test.ts',
+  'tests/invarianti-ciclo3.test.ts',
+  'tests/motore-background.test.ts',
+  'tests/previsione.test.ts',
+  'tests/regole-extra.test.ts',
+  'tests/replay-avanzato.test.ts',
+  'tests/rete-ciclo3.test.ts',
+  'tests/ripresa.test.ts',
+  'tests/ritmo.test.ts',
+  'tests/vista-privata.test.ts',
+];
+
+const testSuite = process.env.VITEST_SUITE;
+
 export default defineConfig({
   // Percorso base per GitHub Pages (https://matteo-canna.github.io/Gioco_Folle/)
   base: '/Gioco_Folle/',
@@ -124,7 +145,10 @@ export default defineConfig({
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
   test: {
-    include: ['tests/**/*.test.ts'],
+    include: testSuite === 'sim' ? SIM_TESTS : ['tests/**/*.test.ts'],
+    ...(testSuite === 'fast' ? { exclude: SIM_TESTS } : {}),
+    pool: 'threads',
+    testTimeout: 15_000,
     // i test del motore usano come banco di prova il tabellone classico (Città sul Lago): vedi tests/setup.ts
     setupFiles: ['tests/setup.ts'],
   },

@@ -30,7 +30,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run test:all
       - run: npm run build
         # server TURN di riserva per il gioco online (facoltativo): variabili del repository
         # TURN_URLS, TURN_USER, TURN_PASS in Settings > Secrets and variables > Actions > Variables
@@ -42,6 +42,10 @@ jobs:
       # prove nel browser: partita completa, accessibilità (axe), telefono, memoria del 3D, offline
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      # il brano MP3 locale non va pubblicato su GitHub Pages (resta solo in locale / app PC)
+      - name: Rimuovi brano MP3 locale dalla pubblicazione web
+        if: github.ref == 'refs/heads/main'
+        run: rm -f dist/la-passion.mp3
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

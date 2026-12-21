@@ -2,21 +2,16 @@ import {lakePrefs} from './lakePrefs';
 import {netWorth} from '../engine';
 import { board,cards } from '../data';
 import type { GameState } from '../engine';
-import { getLang, t } from '../i18n';
+import { t, type MsgKey } from '../i18n';
 import { motionReduced } from './motion';
 import './styles/lakeHud.css';
 
-const labels = {
-  it:['Tutto','Soldi','Proprietà','Turni','Espandi','Riduci','Dettagli'],
-  en:['All','Money','Properties','Turns','Expand','Collapse','Details'],
-  es:['Todo','Dinero','Propiedades','Turnos','Ampliar','Reducir','Detalles'],
-};
+const filterKeys: readonly MsgKey[] = ['lake.logAll', 'lake.logMoney', 'lake.logProps', 'lake.logTurns'];
 const groups = ['', 'payment finance', 'purchase build trade auction', 'dice move'];
 const memory = new WeakMap<HTMLElement,{seat:number; open:Set<number>; bid?:number; manual:boolean; previous?:GameState}>();
 
 function journal(game:HTMLElement) {
   const log = game.querySelector<HTMLOListElement>('.operations .log')!;
-  const words = labels[getLang()];
   let tools = game.querySelector<HTMLElement>('.lake-tools');
   if (!tools) {
     tools = document.createElement('div');
@@ -24,7 +19,7 @@ function journal(game:HTMLElement) {
     log.before(tools);
     const filter=document.createElement('select');
     filter.ariaLabel=t('log.title');
-    groups.forEach((value,i)=>filter.add(new Option(words[i],value)));
+    groups.forEach((value,i)=>filter.add(new Option(t(filterKeys[i]),value)));
     filter.onchange=()=>{log.scrollTop=0; journal(game)};
     const expand=document.createElement('button');
     expand.type='button';
@@ -43,7 +38,7 @@ function journal(game:HTMLElement) {
   }
   const expanded=log.classList.contains('long');
   const button=tools.querySelector('button')!;
-  button.textContent=words[expanded?5:4];
+  button.textContent=t(expanded?'lake.collapse':'lake.expand');
   button.setAttribute('aria-expanded',String(expanded));
   const filter=tools.querySelector('select')!.value.split(' ');
   const key=String(expanded)+filter.join('-');
@@ -94,7 +89,7 @@ export function lakeHud(game:HTMLElement,s:GameState,pace:number,selected?:strin
     const info=row.querySelector<HTMLButtonElement>('.lake-info')??document.createElement('button');
     info.type='button';
     info.className='lake-info';
-    info.ariaLabel=labels[getLang()][6]+' · '+p.name;
+    info.ariaLabel=t('lake.details')+' · '+p.name;
     const assets=Object.values(s.ownership).filter(o=>o.owner===seat);
     const status=row.querySelector('.player-meta span')!.textContent!;
     info.textContent=(p.bankrupt||p.inJail||p.left?status:'⌂ '+assets.length+' · '+status);

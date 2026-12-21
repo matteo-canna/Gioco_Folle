@@ -8,6 +8,7 @@ import { foliage, waves } from './nature';
 // Grand Hotel a 3 livelli con colonnato e insegna luminosa, Campanile 2.55u con orologio HD,
 // palazzi storici, torre Art Déco, borgo con botteghe e panni stesi, darsena, faro e scritta fluttuante "Gioco FOLLE!").
 import * as THREE from 'three';
+import { disposeObjectTree, markShared } from './dispose';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   cardDeckTexture, paintDraw,
@@ -55,7 +56,10 @@ function makeLitFacade(
   const cached = facadeCache.get(key);
   if (cached) return cached;
   const { map, glow, bump } = realisticFacadeTextures(wallHex, shutterHex, cols, rows, door, seed, groundStyle);
-  const m = new THREE.MeshStandardMaterial({
+  markShared(map);
+  markShared(glow);
+  markShared(bump);
+  const m = markShared(new THREE.MeshStandardMaterial({
     map,
     bumpMap: bump,
     bumpScale: 0.015,
@@ -64,7 +68,7 @@ function makeLitFacade(
     emissiveIntensity: 0,
     roughness: 0.78,
     metalness: 0.04,
-  });
+  }));
   facadeCache.set(key, m);
   nightMaterials.push(m);
   return m;
@@ -83,10 +87,11 @@ function getRoofMats() {
     const tc = roofTileTextures('terracotta');
     const sl = roofTileTextures('slate');
     const cp = roofTileTextures('copper');
-    roofTerracottaMat = new THREE.MeshStandardMaterial({ map: tc.map, bumpMap: tc.bump, bumpScale: 0.025, roughness: 0.74 });
-    roofTerracottaDarkMat = new THREE.MeshStandardMaterial({ color: 0xdca898, map: tc.map, bumpMap: tc.bump, bumpScale: 0.025, roughness: 0.76 });
-    roofSlateMat = new THREE.MeshStandardMaterial({ map: sl.map, bumpMap: sl.bump, bumpScale: 0.02, roughness: 0.58, metalness: 0.18 });
-    roofCopperMat = new THREE.MeshStandardMaterial({ map: cp.map, bumpMap: cp.bump, bumpScale: 0.016, roughness: 0.42, metalness: 0.52 });
+    for (const pair of [tc, sl, cp]) { markShared(pair.map); markShared(pair.bump); }
+    roofTerracottaMat = markShared(new THREE.MeshStandardMaterial({ map: tc.map, bumpMap: tc.bump, bumpScale: 0.025, roughness: 0.74 }));
+    roofTerracottaDarkMat = markShared(new THREE.MeshStandardMaterial({ color: 0xdca898, map: tc.map, bumpMap: tc.bump, bumpScale: 0.025, roughness: 0.76 }));
+    roofSlateMat = markShared(new THREE.MeshStandardMaterial({ map: sl.map, bumpMap: sl.bump, bumpScale: 0.02, roughness: 0.58, metalness: 0.18 }));
+    roofCopperMat = markShared(new THREE.MeshStandardMaterial({ map: cp.map, bumpMap: cp.bump, bumpScale: 0.016, roughness: 0.42, metalness: 0.52 }));
   }
   return {
     terracotta: roofTerracottaMat!,
@@ -98,12 +103,12 @@ function getRoofMats() {
 
 function getPorchLanternMat(): THREE.MeshStandardMaterial {
   if (!porchLanternMat) {
-    porchLanternMat = new THREE.MeshStandardMaterial({
+    porchLanternMat = markShared(new THREE.MeshStandardMaterial({
       color: 0xfff6d6,
       emissive: 0xffc857,
       emissiveIntensity: 0.25,
       roughness: 0.2,
-    });
+    }));
     nightMaterials.push(porchLanternMat);
   }
   return porchLanternMat;
@@ -111,14 +116,14 @@ function getPorchLanternMat(): THREE.MeshStandardMaterial {
 
 function getHotelSignMat(): THREE.MeshStandardMaterial {
   if (!hotelSignMat) {
-    const tex = hotelSignTex();
-    hotelSignMat = new THREE.MeshStandardMaterial({
+    const tex = markShared(hotelSignTex());
+    hotelSignMat = markShared(new THREE.MeshStandardMaterial({
       map: tex,
       emissiveMap: tex,
       emissive: new THREE.Color(0xffe082),
       emissiveIntensity: 0.35,
       roughness: 0.3,
-    });
+    }));
     nightMaterials.push(hotelSignMat);
   }
   return hotelSignMat;
@@ -152,14 +157,14 @@ function getHotelMats() {
   return { base: hotelBaseMat!, mid: hotelMidMat!, top: hotelTopMat! };
 }
 
-const STONE_PLINTH = new THREE.MeshStandardMaterial({ color: 0xc9c1b2, roughness: 0.84 });
-const STONE_LIGHT = new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.78 });
-const DARK_IRON = new THREE.MeshStandardMaterial({ color: 0x242a32, roughness: 0.42, metalness: 0.78 });
-const BRASS_TRIM = new THREE.MeshStandardMaterial({ color: 0xd9a74a, roughness: 0.24, metalness: 0.92 });
-const HEDGE_MAT = new THREE.MeshStandardMaterial({ color: 0x357439, roughness: 0.9 });
-const BRICK_MAT = new THREE.MeshStandardMaterial({ color: 0x9c4632, roughness: 0.85 });
-const WOOD_MAT = new THREE.MeshStandardMaterial({ color: 0x764724, roughness: 0.76 });
-const GLASS_DARK = new THREE.MeshStandardMaterial({ color: 0x1e2e40, roughness: 0.14, metalness: 0.45 });
+const STONE_PLINTH = markShared(new THREE.MeshStandardMaterial({ color: 0xc9c1b2, roughness: 0.84 }));
+const STONE_LIGHT = markShared(new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.78 }));
+const DARK_IRON = markShared(new THREE.MeshStandardMaterial({ color: 0x242a32, roughness: 0.42, metalness: 0.78 }));
+const BRASS_TRIM = markShared(new THREE.MeshStandardMaterial({ color: 0xd9a74a, roughness: 0.24, metalness: 0.92 }));
+const HEDGE_MAT = markShared(new THREE.MeshStandardMaterial({ color: 0x357439, roughness: 0.9 }));
+const BRICK_MAT = markShared(new THREE.MeshStandardMaterial({ color: 0x9c4632, roughness: 0.85 }));
+const WOOD_MAT = markShared(new THREE.MeshStandardMaterial({ color: 0x764724, roughness: 0.76 }));
+const GLASS_DARK = markShared(new THREE.MeshStandardMaterial({ color: 0x1e2e40, roughness: 0.14, metalness: 0.45 }));
 
 function makeGableRoof(w: number, h: number, d: number, mat: THREE.Material): THREE.Mesh {
   const sh = new THREE.Shape();
@@ -653,9 +658,27 @@ export class City {
   private balloonBurnerMat: THREE.MeshStandardMaterial | null = null;
   private birds: SkyBird[] = [];
   private flock?: { bodies: THREE.InstancedMesh; wings: THREE.InstancedMesh };
+  private localNightMaterials: THREE.MeshStandardMaterial[] = [];
   disposeFlock(){
     this.flock?.bodies.dispose();
     this.flock?.wings.dispose();
+  }
+  dispose(): void {
+    this.disposeFlock();
+    disposeObjectTree(this.group);
+    disposeObjectTree(this.signGroup);
+    for (const m of this.localNightMaterials) m.dispose();
+    this.localNightMaterials.length = 0;
+    this.boats.length = 0;
+    this.cars.length = 0;
+    this.movers.length = 0;
+    this.localActors.length = 0;
+    this.draws.length = 0;
+    this.birds.length = 0;
+    this.clouds.length = 0;
+    this.fountainDrops.length = 0;
+    this.smokePuffs.length = 0;
+    this.waterRipples.length = 0;
   }
   private clouds: CloudCluster[] = [];
   private cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, transparent: true, opacity: 0.86 });
@@ -820,6 +843,7 @@ export class City {
     // materiali che cambiano da soli (lampeggianti, semafori, nuvole…): non si scambiano con altri uguali
     const keep = new Set<THREE.Material>([
       ...this.foliage.values(),
+      ...this.localNightMaterials,
       this.lampMat,
       this.haloMat,
       this.waterMat,
@@ -2012,7 +2036,7 @@ export class City {
     // 4 OROLOGI MONUMENTALI HD con lancette e cornice dorata sulle 4 facce!
     const clkTex = clockTowerTex();
     const clkMat = new THREE.MeshStandardMaterial({ map: clkTex, emissiveMap: clkTex, emissive: new THREE.Color(0xffe082), emissiveIntensity: 0.25, roughness: 0.3 });
-    nightMaterials.push(clkMat);
+    this.localNightMaterials.push(clkMat);
     for (let s = 0; s < 4; s++) {
       const a = (s * Math.PI) / 2;
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 10, 24), BRASS_TRIM);
@@ -2878,6 +2902,9 @@ export class City {
     const glow = THREE.MathUtils.smoothstep(n, 0.28, 0.88);
     nightMaterials.forEach((m,i)=>{
       m.emissiveIntensity=THREE.MathUtils.smoothstep(n,.19+(i%5)*.084,.88)*1.4;
+    });
+    this.localNightMaterials.forEach((m,i)=>{
+      m.emissiveIntensity=THREE.MathUtils.smoothstep(n,.19+((nightMaterials.length+i)%5)*.084,.88)*1.4;
     });
     for (const light of this.streetLights) light.intensity = glow * 0.29;
     this.lampMat.emissiveIntensity = 0.15 + glow * 2.6;

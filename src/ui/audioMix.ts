@@ -8,7 +8,8 @@
 //  - limite di voci contemporanee, abbassamento della musica sotto i suoni importanti e filtro dei
 //    suoni a raffica (velocità alte e replay).
 import { DEFAULT_ENVIRONMENT, type AudioEnvironment, type AudioPlane, type CityId, type MusicState, type PlaneMix } from '../contracts/cycle2';
-import { SCENES, spatialParams, type Mood, type MoodInput, type SceneKey } from './audioScenes';
+import { SCENES, spatialParams, type Mood, type SceneKey } from './audioScenes';
+export { musicStateFor, type MusicInput } from './audioKeys';
 
 export const AUDIO_PLANES: readonly AudioPlane[] = ['fondo', 'attivita', 'primoPiano'];
 
@@ -75,26 +76,6 @@ export const MUSIC_STATES: readonly MusicState[] = ['esplorazione', 'progetto', 
 
 // Stato musicale → atmosfera della musica di audio.ts.
 export const MUSIC_MOOD: Record<MusicState, Mood> = { esplorazione: 'explore', progetto: 'project', asta: 'auction', rischio: 'tension', vittoria: 'victory' };
-
-export interface MusicInput extends MoodInput {
-  // progetti cittadini (C3): almeno uno con contributi e non ancora completato
-  projects?: Record<string, { progress: number; completed: boolean }>;
-  // giocatore che ascolta (per il rischio personale); senza, si guarda tutto il tavolo
-  me?: number;
-}
-
-// Stato della musica: vittoria > asta > rischio (debiti, ultimi giri, poca cassa propria) >
-// progetto in costruzione > esplorazione. Usa solo informazioni visibili a tutti.
-export function musicStateFor(s: MusicInput): MusicState {
-  if (s.phase === 'gameOver') return 'vittoria';
-  if (s.phase === 'auction') return 'asta';
-  const max = s.rules?.maxRounds;
-  if (max && (s.round ?? 1) >= max - 1) return 'rischio';
-  if (s.players.some((p) => !p.bankrupt && p.money < 0)) return 'rischio';
-  if (s.me !== undefined && s.players[s.me] && !s.players[s.me].bankrupt && s.players[s.me].money < 100) return 'rischio';
-  if (s.projects && Object.values(s.projects).some((p) => !p.completed && p.progress > 0)) return 'progetto';
-  return 'esplorazione';
-}
 
 export const BEATS_PER_BAR = 4;
 

@@ -19,9 +19,14 @@ export class LakeLens {
   private reflections?:Reflections;
   private quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:this.uniforms, depthTest:false,depthWrite:false,
-    vertexShader:`varying vec2 coord;
-    void main(){coord=uv; gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`varying vec2 coord;
+    vertexShader:`varying vec2 coord; varying vec4 baseWorld;
+    uniform mat4 inverseVP;
+    void main(){
+      coord=uv;
+      baseWorld=inverseVP*vec4(position.xy,0.,1.);
+      gl_Position=vec4(position.xy,0.,1.);
+    }`,
+    fragmentShader:`varying vec2 coord; varying vec4 baseWorld;
     uniform sampler2D image,depthMap;
     #ifdef LAKE_REFLECTIONS
       uniform sampler2D oldLight,newLight;
@@ -46,17 +51,23 @@ export class LakeLens {
     ${trace}
     void main(){
       // Il fondale senza profondità non richiede occlusione, riflessi o sfocatura.
-      if(texture2D(depthMap,coord).r>=1.){
+      float centerDepth=texture2D(depthMap,coord).r;
+      if(centerDepth>=1.){
         gl_FragColor=texture2D(image,coord);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         return;
       }
-      vec3 p=world(coord);
+      // Interpolazione omogenea prima della divisione prospettica.
+      vec4 homogeneous=baseWorld+inverseVP[2]*(2.*centerDepth-1.);
+      vec3 p=homogeneous.xyz/homogeneous.w;
       float distanceToEye=length(eye-p);
       vec3 c=texture2D(image,coord).rgb;
       float blur=focus>0.?smoothstep(1.3,6.,abs(distanceToEye-focus)):0.;
       if(focus>0.)blur=max(blur,.57*smoothstep(.22,.51,abs(coord.y-.47)));
+      float radius=max(abs(p.x),abs(p.z));
+      float backdrop=smoothstep(6.6,10.5,radius)*smoothstep(11.,17.,length(eye));
+      blur=max(blur,.48*backdrop);
       float occ=0.;
       blur=max(blur,.36*smoothstep(.32,.5,abs(coord.y-.51))*smoothstep(12.,20.,distanceToEye));
       vec3 soft=vec3(0.), glow=vec3(0.);
@@ -74,7 +85,7 @@ export class LakeLens {
       c=mix(c,soft*.25,.045+blur*.72+.16*smoothstep(.12,.6,edge)*(1.-blur))*(1.-.062*occ);
       c+=glow*(.026+.07*night);
       // Attraversamento del raggio riflesso sul piano del lago.
-      if(max(abs(p.x),abs(p.z))<4.5 && abs(p.y-.09)<.011 && c.b>c.r){
+      if(radius<4.5 && abs(p.y-.09)<.011 && c.b>c.r){
         vec4 reflection;
         #ifdef LAKE_REFLECTIONS
           if(fade>=0.){
@@ -97,10 +108,11 @@ export class LakeLens {
       c+=shafts*vec3(.055,.027,.008)*twilight;
       float horizon=smoothstep(8.,18.,length(p.xz))*(1.-smoothstep(3.,7.,p.y));
       c=mix(c,mix(vec3(.82,.83,.94),vec3(.11,.15,.32),night),horizon*.31);
-      if(max(abs(p.x),abs(p.z))<4.4 && abs(p.y-.09)<.013 && c.b>c.r){
+      if(radius<4.4 && abs(p.y-.09)<.013 && c.b>c.r){
         c+=twilight*vec3(.23,.092,.032)*smoothstep(.2,1.,sin(p.z*58.+clock+p.x*4.));
         c=mix(c,vec3(.68,.42,.49),.12*twilight);
       }
+      c*=mix(vec3(.992,.996,.966),vec3(.73,.755,.82),backdrop);
       c*=mix(vec3(1.075,1.008,.935),vec3(.92,.98,1.09),night)*(1.-.12*dot(coord-.5,coord-.5));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>

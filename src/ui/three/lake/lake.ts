@@ -24,6 +24,7 @@ export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number
   const mesh=new T.InstancedMesh(shape,material,capacity);
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const matrix=new T.Matrix4(), color=new T.Color();
+  const palette=new Array<number|string>(capacity);
   mesh.setColorAt(0,color);
   const attrs=[mesh.instanceMatrix,mesh.instanceColor!.setUsage(T.DynamicDrawUsage)];
   const first=[capacity,capacity],last=[-1,-1];
@@ -39,9 +40,9 @@ export function batch(shape:T.BufferGeometry,material:T.Material,capacity:number
       matrix.set(cy*u*w,-cy*v*h,r*d,x, v*w,u*h,0,y, -r*u*w,r*v*h,cy*d,z, 0,0,0,1);
       const i=mesh.count++;
       radius=Math.max(radius,Math.max(Math.abs(x),Math.abs(y),Math.abs(z))+Math.max(w,h,d));
-      color.set(c);
-      const rgb=attrs[1].array;
-      if(rgb[i*3]!==Math.fround(color.r)||rgb[i*3+1]!==Math.fround(color.g)||rgb[i*3+2]!==Math.fround(color.b)){
+      if(palette[i]!==c){
+        palette[i]=c;
+        color.set(c);
         mesh.setColorAt(i,color);
         first[1]=Math.min(first[1],i);last[1]=i;
       }

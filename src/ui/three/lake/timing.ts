@@ -1,12 +1,17 @@
 // La scadenza segue il timestamp del display. Non accodare frame da recuperare.
 export class FrameGate {
   private due=0;
+  private cap=0;
   reset(){this.due=0;}
   accept(now:number,limit=60){
+    if(limit!==this.cap){this.cap=limit;this.reset();}
     if(!limit)return true;
     const step=1000/limit;
     if(now+1<this.due)return false;
-    this.due=this.due===0||now-this.due>=step?now+step:this.due+step;
+    // A 30 Hz un refresh perso su un display a 60 Hz non deve
+    // produrre una coppia di intervalli 50/16 ms.
+    const rebase=limit===30 ? step*.45 : step;
+    this.due=this.due===0||now-this.due>=rebase?now+step:this.due+step;
     return true;
   }
 }

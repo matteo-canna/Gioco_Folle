@@ -11,7 +11,8 @@ setBoard('citta');
 import '../src/engine/cityRules';
 import '../src/engine/seatRules';
 
-// Inglese e spagnolo: nel gioco arrivano a parte (loadLang), nelle prove sono pronti da subito.
+// Inglese, spagnolo e diorami 3D: nel gioco arrivano a parte, nelle prove sono pronti da subito.
 import { loadLang } from '../src/i18n';
+import { loadDiorama } from '../src/ui/three/diorama';
 
-await Promise.all([loadLang('en'), loadLang('es')]);
+await Promise.all([loadLang('en'), loadLang('es'), loadDiorama('lago'), loadDiorama('alpi'), loadDiorama('venti')]);

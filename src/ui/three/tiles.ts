@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { board, currentBoard } from '../../data';
 import { boardTitle } from '../../i18n';
 import { centerTexture, spaceTexture } from './boardTextures';
-import { dioramaData } from './diorama';
+import { hasDiorama } from './diorama';
 import { boardSide, spaceCenter, textRotation, TILE } from './layout';
 import { woodTex } from './materials';
 import { Coast } from './coast';
@@ -117,7 +117,7 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     if(id!=='lago')scene.add(band);
   }
 
-  if (!dioramaData(id)) {
+  if (!hasDiorama(id)) {
     const center = new THREE.Mesh(
       new THREE.PlaneGeometry(g - 2 + 0.04, g - 2 + 0.04),
       new THREE.MeshStandardMaterial({ map: centerTexture(renderer, id), roughness: 0.86 }),

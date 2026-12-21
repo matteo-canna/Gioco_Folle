@@ -33,6 +33,7 @@ import { buildBoard, tileEdges } from './tiles';
 import { makeLandmark, makeMarker, makeOwnerFlag, makeShareBadges, reactionFor, type TokenView } from './pieces';
 import { City, houseStyle, makeHotel, makeHouse, skyAt, SKY_STEPS, type SkyMode } from './city';
 import { BurstFX } from './effects';
+import { disposeObjectTree } from './dispose';
 import { getStudioEnvMap } from './materials';
 import { motionReduced } from '../motion';
 import { spaceName, t, tn } from '../../i18n';
@@ -1327,7 +1328,9 @@ export class Board3D {
     this.resizeObserver.disconnect();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.eventFlag.remove();
-    this.city.disposeFlock();
+    this.tag.remove();
+    this.resetBtn.remove();
+    this.city.dispose();
     this.projects.dispose();
     this.shops.dispose();
     this.fair.dispose();
@@ -1341,6 +1344,10 @@ export class Board3D {
     this.faces?.dispose();
     this.rims?.dispose();
     this.lake?.dispose();
+    disposeObjectTree(this.scene);
+    this.scene.environment?.dispose();
+    this.scene.environment = null;
+    this.scene.clear();
     this.renderer.dispose();
     // restituisce subito il contesto WebGL al browser (altrimenti resta occupato fino alla pulizia della memoria)
     this.renderer.forceContextLoss();

@@ -1,3 +1,5 @@
+import type { MusicState } from '../contracts/cycle2';
+
 // Chiavi dei paesaggi sonori e atmosfere della musica: la parte leggera dell'audio, nel pacchetto
 // iniziale. I dati dei paesaggi (audioScenes.ts), il lettore (ambient.ts) e il mix (audioMix.ts) si
 // caricano al primo tocco.
@@ -46,4 +48,24 @@ export function moodFor(state: MoodInput): Mood {
   if (max && (state.round ?? 1) >= max - 1) return 'tension';
   if (state.players.some((p) => !p.bankrupt && p.money < 0)) return 'tension';
   return 'explore';
+}
+
+export interface MusicInput extends MoodInput {
+  // progetti cittadini (C3): almeno uno con contributi e non ancora completato
+  projects?: Record<string, { progress: number; completed: boolean }>;
+  // giocatore che ascolta (per il rischio personale); senza, si guarda tutto il tavolo
+  me?: number;
+}
+
+// Stato della musica: vittoria > asta > rischio (debiti, ultimi giri, poca cassa propria) >
+// progetto in costruzione > esplorazione. Usa solo informazioni visibili a tutti.
+export function musicStateFor(s: MusicInput): MusicState {
+  if (s.phase === 'gameOver') return 'vittoria';
+  if (s.phase === 'auction') return 'asta';
+  const max = s.rules?.maxRounds;
+  if (max && (s.round ?? 1) >= max - 1) return 'rischio';
+  if (s.players.some((p) => !p.bankrupt && p.money < 0)) return 'rischio';
+  if (s.me !== undefined && s.players[s.me] && !s.players[s.me].bankrupt && s.players[s.me].money < 100) return 'rischio';
+  if (s.projects && Object.values(s.projects).some((p) => !p.completed && p.progress > 0)) return 'progetto';
+  return 'esplorazione';
 }

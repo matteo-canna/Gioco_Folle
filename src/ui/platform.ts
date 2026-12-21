@@ -3,6 +3,18 @@
 // e i link esterni si aprono nel browser di sistema invece che dentro la finestra del gioco.
 export const DESKTOP = import.meta.env.MODE === 'desktop';
 
+// Brano MP3 locale ("La Passion"): attivo solo nella versione PC/Mac (Tauri) o in locale
+// (sviluppo / localhost), mai nella versione pubblica online (GitHub Pages / itch.io).
+export function localMusicAllowed(
+  loc: Pick<Location, 'hostname' | 'protocol'> | undefined = typeof location !== 'undefined' ? location : undefined,
+  isDev: boolean = import.meta.env.DEV,
+): boolean {
+  if (DESKTOP || isDev) return true;
+  if (!loc) return false;
+  if (loc.protocol === 'file:' || loc.protocol === 'tauri:') return true;
+  return loc.hostname === 'localhost' || loc.hostname === '127.0.0.1' || loc.hostname === '[::1]';
+}
+
 interface TauriGlobal {
   opener?: { openUrl: (url: string) => Promise<void> };
 }

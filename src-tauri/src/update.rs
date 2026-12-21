@@ -23,6 +23,8 @@ pub struct UpdateInfo {
     built: String,
     // byte dello zip (0 se versione.json non lo dice)
     size: u64,
+    // impronta SHA-256 dello zip (vuota se versione.json vecchio)
+    sha256: String,
     // l'app può sostituirsi da sola (è in una cartella scrivibile, non nel DMG o in prova)
     can_install: bool,
 }
@@ -86,6 +88,7 @@ pub async fn check_update() -> Result<UpdateInfo, String> {
         version: field("version"),
         built: field("built"),
         size: json.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
+        sha256: field("sha256"),
         can_install: can_replace(),
     })
 }
@@ -112,21 +115,47 @@ fn remote_size(url: &str) -> u64 {
         .unwrap_or(0)
 }
 
+// Verifica l'impronta SHA-256 dello zip scaricato usando shasum di macOS.
+fn verify_sha256(zip: &Path, expected: &str) -> Result<(), String> {
+    let want = expected.trim().to_ascii_lowercase();
+    if want.is_empty() {
+        return Ok(());
+    }
+    let out = Command::new("shasum")
+        .args(["-a", "256"])
+        .arg(zip)
+        .output()
+        .map_err(|e| format!("verifica integrità: {e}"))?;
+    if !out.status.success() {
+        return Err("verifica integrità non riuscita".into());
+    }
+    let got = String::from_utf8_lossy(&out.stdout)
+        .split_whitespace()
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if got != want {
+        return Err("archivio corrotto (SHA-256 non corrisponde)".into());
+    }
+    Ok(())
+}
+
 // Scarica l'app nuova (mandando alla pagina l'avanzamento), la mette al posto di quella in uso
 // e riapre il gioco. La vecchia viene prima rinominata accanto (stessa cartella): se la copia
 // fallisce torna al suo posto.
 #[tauri::command]
-pub async fn install_update(app: tauri::AppHandle, size: Option<u64>) -> Result<(), String> {
-    // lavoro lungo e bloccante (curl, ditto): fuori dai thread che servono la finestra
+pub async fn install_update(app: tauri::AppHandle, size: Option<u64>, sha256: Option<String>) -> Result<(), String> {
+    // lavoro lungo e bloccante (curl, shasum, ditto): fuori dai thread che servono la finestra
     let handle = app.clone();
-    tauri::async_runtime::spawn_blocking(move || install(&handle, size.unwrap_or(0)))
+    let expected = sha256.unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || install(&handle, size.unwrap_or(0), &expected))
         .await
         .map_err(|e| e.to_string())??;
     app.exit(0);
     Ok(())
 }
 
-fn install(app: &tauri::AppHandle, size: u64) -> Result<(), String> {
+fn install(app: &tauri::AppHandle, size: u64, expected_sha256: &str) -> Result<(), String> {
     let report = |phase: &'static str, done: u64, total: u64| {
         let _ = app.emit("update-progress", Progress { phase, done, total });
     };
@@ -161,6 +190,10 @@ fn install(app: &tauri::AppHandle, size: u64) -> Result<(), String> {
     }
     let got = std::fs::metadata(&zip).map(|m| m.len()).unwrap_or(0);
     report("download", got, got.max(total));
+    if let Err(e) = verify_sha256(&zip, expected_sha256) {
+        let _ = std::fs::remove_dir_all(&tmp);
+        return Err(e);
+    }
 
     report("install", 0, 0);
     let unpacked = tmp.join("nuova");

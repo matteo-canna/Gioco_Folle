@@ -1,9 +1,7 @@
 // Diorami dei tabelloni illustrati: il disegno del centro diventa un plastico in rilievo.
 // Il rilievo (quote e acqua) si calcola una volta dal disegno con scripts/diorami.py e sta in diorami/<id>.json.
 import * as THREE from 'three';
-import lago from './diorami/lago.json';
-import alpi from './diorami/alpi.json';
-import venti from './diorami/venti.json';
+import { markShared } from './dispose';
 
 export interface DioramaData {
   n: number;
@@ -18,11 +16,25 @@ export interface DioramaData {
   trees: [number, number, number, string][];
 }
 
-const DATA: Record<string, DioramaData> = {
-  lago: lago as DioramaData,
-  alpi: alpi as DioramaData,
-  venti: venti as DioramaData,
+const DATA: Partial<Record<string, DioramaData>> = {};
+const LOADERS: Record<string, () => Promise<{ default: DioramaData }>> = {
+  lago: () => import('./diorami/lago.json') as unknown as Promise<{ default: DioramaData }>,
+  alpi: () => import('./diorami/alpi.json') as unknown as Promise<{ default: DioramaData }>,
+  venti: () => import('./diorami/venti.json') as unknown as Promise<{ default: DioramaData }>,
 };
+
+export function hasDiorama(boardId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(LOADERS, boardId);
+}
+
+export async function loadDiorama(boardId: string): Promise<DioramaData | null> {
+  if (DATA[boardId]) return DATA[boardId]!;
+  const load = LOADERS[boardId];
+  if (!load) return null;
+  const mod = await load();
+  DATA[boardId] = mod.default;
+  return mod.default;
+}
 
 export function dioramaData(boardId: string): DioramaData | null {
   return DATA[boardId] ?? null;
@@ -166,7 +178,7 @@ export function waterNormals(): THREE.CanvasTexture {
     }
     ctx.putImageData(img, 0, 0);
   }
-  waterNormalTex = new THREE.CanvasTexture(c);
+  waterNormalTex = markShared(new THREE.CanvasTexture(c));
   waterNormalTex.wrapS = waterNormalTex.wrapT = THREE.RepeatWrapping;
   waterNormalTex.repeat.set(6, 6);
   return waterNormalTex;
@@ -330,10 +342,10 @@ function cardEdges(): THREE.MeshStandardMaterial {
       ctx.fillRect(0, y, 8, 1);
     }
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = markShared(new THREE.CanvasTexture(c));
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  cardEdgeMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, side: THREE.DoubleSide });
+  cardEdgeMat = markShared(new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, side: THREE.DoubleSide }));
   return cardEdgeMat;
 }
 
@@ -408,15 +420,15 @@ function leafMat(hex: string, lift = 1): THREE.MeshStandardMaterial {
   const key = `${q(c.r)},${q(c.g)},${q(c.b)}`;
   let m = treeMats.get(key);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color: new THREE.Color(q(c.r), q(c.g), q(c.b)), roughness: 0.88, flatShading: true });
+    m = markShared(new THREE.MeshStandardMaterial({ color: new THREE.Color(q(c.r), q(c.g), q(c.b)), roughness: 0.88, flatShading: true }));
     treeMats.set(key, m);
   }
   return m;
 }
-const BARK = new THREE.MeshStandardMaterial({ color: 0x5a3f2a, roughness: 0.92 });
-const CROWN = new THREE.IcosahedronGeometry(1, 1);
-const CONE = new THREE.ConeGeometry(1, 1, 9);
-const TRUNK = new THREE.CylinderGeometry(0.7, 1, 1, 6);
+const BARK = markShared(new THREE.MeshStandardMaterial({ color: 0x5a3f2a, roughness: 0.92 }));
+const CROWN = markShared(new THREE.IcosahedronGeometry(1, 1));
+const CONE = markShared(new THREE.ConeGeometry(1, 1, 9));
+const TRUNK = markShared(new THREE.CylinderGeometry(0.7, 1, 1, 6));
 
 export type TreeKind = 'oak' | 'pine' | 'cypress' | 'olive';
 
@@ -488,11 +500,11 @@ export function stoneMaterial(hex: string): THREE.MeshStandardMaterial {
       }
     }
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = markShared(new THREE.CanvasTexture(c));
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(2, 2);
-  m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 });
+  m = markShared(new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }));
   stoneMats.set(hex, m);
   return m;
 }
@@ -525,7 +537,7 @@ function roofTiles(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
         }
       }
     }
-    const t = new THREE.CanvasTexture(c);
+    const t = markShared(new THREE.CanvasTexture(c));
     if (!bump) t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
@@ -546,7 +558,7 @@ export function tintedRoof(hex: string): THREE.MeshStandardMaterial {
   let mat = roofMats.get(key);
   if (!mat) {
     const t = roofTiles();
-    mat = new THREE.MeshStandardMaterial({ color: tint, map: t.map, bumpMap: t.bump, bumpScale: 0.6, roughness: 0.8 });
+    mat = markShared(new THREE.MeshStandardMaterial({ color: tint, map: t.map, bumpMap: t.bump, bumpScale: 0.6, roughness: 0.8 }));
     roofMats.set(key, mat);
   }
   return mat;

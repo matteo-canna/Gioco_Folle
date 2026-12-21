@@ -93,7 +93,7 @@ export function realm(side:number,seconds={value:0},dark={value:0}){
     for(const k of [-1,1])add(0,0x726160,x+k*.21,1.08,z,.095,.35,.46);
   }
   // Mulino sul poggio. La ruota più in basso pesca nella cala fra le arcate.
-  const {x:mx,y:my,z:mz,angle:ma}=mill;
+  const {x:mx,z:mz,angle:ma}=mill;
   add(1,0x657343,mx,.24,mz,.58,.24,.63);
   add(3,0xeccba0,mx,.73,mz,.36,.95,.36);
   add(2,0xa34232,mx,1.31,mz,.287,.38,.287);

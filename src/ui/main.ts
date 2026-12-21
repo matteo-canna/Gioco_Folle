@@ -1408,10 +1408,10 @@ function forecastSeat(s: GameState): number | null {
 }
 
 const operationLog = new WeakMap<HTMLOListElement, {
-  state: GameState; language: ReturnType<typeof getLang>; newsFrom: number; rows: string;
+  state: GameState; language: ReturnType<typeof getLang>; newsFrom: number; rows: string[]; total:number;
 }>();
 
-const playerMarkup=new WeakMap<Element,string>();
+const panelMarkup=new WeakMap<Element,string>();
 function fillPanels(s: GameState): void {
   const phone = phoneQuery.matches;
   const game = app.querySelector<HTMLElement>('.game')!;
@@ -1426,14 +1426,22 @@ function fillPanels(s: GameState): void {
       return `<li data-operation="${category}"${total - i > newsFrom ? ' class="recent"' : ''}>
         <span class="operation-icon" aria-hidden="true">${toolIcon(icon)}</span><span>${escapeHtml(text(entry))}</span>
         </li>`;
-    }).join('');
-    if (shownLog?.rows !== rows) {
-      const top = log.scrollTop, height = log.scrollHeight;
+    });
+    if (!shownLog || total!==shownLog.total || rows.length!==shownLog.rows.length || rows.some((r,i)=>r!==shownLog.rows[i])) {
+      const top = log.scrollTop, height = top>0 ? log.scrollHeight : 0;
       log.start = total;
-      log.innerHTML = rows;
+      // Ricicla le voci consecutive, incluse le icone SVG, solo se coincidono
+      // con il registro attuale. Annulla, cambio lingua e replay possono sostituirlo.
+      const offset=total-(shownLog?.total??0);
+      if(currentBoard()==='lago' && viewMode==='3d' && shownLog && offset>=0 && offset<rows.length &&
+        shownLog.rows.length===log.children.length && rows.slice(offset).every((r,i)=>r===shownLog.rows[i])){
+        while(log.children.length>rows.length-offset)log.lastElementChild!.remove();
+        log.insertAdjacentHTML('afterbegin',rows.slice(0,offset).join(''));
+        log.firstElementChild?.removeAttribute('data-filter');
+      }else log.innerHTML = rows.join('');
       if (top > 0) log.scrollTop = top + log.scrollHeight - height;
     }
-    operationLog.set(log, { state: s, language: getLang(), newsFrom, rows });
+    operationLog.set(log, { state: s, language: getLang(), newsFrom, rows,total });
   }
   app.querySelector('.hud')!.innerHTML = phone ? infoHtml(s) : turnHtml(s) + controlsHtml(s) + infoHtml(s);
   app.querySelector('.action-bar')!.innerHTML = phone
@@ -1464,16 +1472,22 @@ function fillPanels(s: GameState): void {
   game.classList.toggle('compact-players',compact);
   const list=game.querySelector('.players-list')!;
   const markup=`<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s, forecastSeat(s));
-  if(currentBoard()!=='lago'||viewMode!=='3d'||playerMarkup.get(list)!==markup){
+  if(currentBoard()!=='lago'||viewMode!=='3d'||panelMarkup.get(list)!==markup){
     list.innerHTML=markup;
-    playerMarkup.set(list,markup);
+    panelMarkup.set(list,markup);
   }
   for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = panel.open || openPanels.has(panel.dataset.panel!);
   board3d?.setStyle(readStyle());
   // sul telefono, nel 2D, i comandi della vista stanno nel cassetto
   const toolsInDrawer = phone && viewMode === '2d';
-  app.querySelector('.view-buttons.overlay')!.innerHTML = toolsInDrawer ? '' : viewButtons(phone ? 'map' : 'all');
-  app.querySelector('.view-buttons.in-drawer')!.innerHTML = phone ? viewButtons(toolsInDrawer ? 'all' : 'extra') : '';
+  const toolbar=(target:string,html:string)=>{
+    const el=game.querySelector('.view-buttons.'+target)!;
+    if(currentBoard()==='lago' && viewMode==='3d' && panelMarkup.get(el)===html)return;
+    el.innerHTML=html;
+    panelMarkup.set(el,html);
+  };
+  toolbar('overlay',toolsInDrawer ? '' : viewButtons(phone ? 'map' : 'all'));
+  toolbar('in-drawer',phone ? viewButtons(toolsInDrawer ? 'all' : 'extra') : '');
   const stage = game.querySelector('.stage')!;
   const card = game.querySelector<HTMLElement>('.card-slot')!;
   if (phone && card.parentElement === stage) stage.after(card);
@@ -1489,6 +1503,7 @@ function fillPanels(s: GameState): void {
   if (finalSlot) finalSlot.innerHTML = finalHtml(s);
   for(const b of app.querySelectorAll<HTMLButtonElement>('[data-action=restoreDraft]'))
     b.disabled=savedDraft?.state!==s || !!savedDraft?.draft.counter!==!!tradeDraft?.counter;
+  list.querySelector('.ledger')?.remove();
   if(latest?.state===s && !s.trade && !s.auction?.secret){
     const box=document.createElement('details');
     box.className='ledger';

@@ -91,7 +91,7 @@ export function lakeHud(game:HTMLElement,s:GameState,pace:number,selected?:strin
     const seat=Number(row.dataset.seat);
     const p=s.players[seat];
     const head=row.querySelector<HTMLElement>('.player-head')!;
-    const info=document.createElement('button');
+    const info=row.querySelector<HTMLButtonElement>('.lake-info')??document.createElement('button');
     info.type='button';
     info.className='lake-info';
     info.ariaLabel=labels[getLang()][6]+' · '+p.name;
@@ -105,7 +105,7 @@ export function lakeHud(game:HTMLElement,s:GameState,pace:number,selected?:strin
     };
     info.onclick=()=>{if(m.open.has(seat))m.open.delete(seat);else m.open.add(seat);sync()};
     head.style.setProperty('--wealth',100*wealth[seat]/max+'%');
-    head.after(info);
+    if(!info.parentElement)head.after(info);
     sync();
     head.querySelector('strong')!.title=p.name;
     if(animate && p.bankrupt && m.previous?.players[seat] && !m.previous.players[seat].bankrupt){
@@ -116,12 +116,12 @@ export function lakeHud(game:HTMLElement,s:GameState,pace:number,selected?:strin
     }
   }
   if(s.players.length>=7){
-    const pinned=document.createElement('div');
+    const pinned=list.querySelector<HTMLElement>('.lake-current')??document.createElement('div');
     pinned.className='lake-current';
     pinned.ariaHidden='true';
     const current=s.players[s.current];
     pinned.textContent=t('player.onTurn')+' · '+current.name;
-    fold.before(pinned);
+    if(!pinned.parentElement)fold.before(pinned);
   }
   if(changed){
     const active=list.querySelector<HTMLElement>('.player.active');

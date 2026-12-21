@@ -1,3 +1,4 @@
+import {LakeProperties} from './lake/properties';
 import {lakePrefs} from '../lakePrefs';
 import {FrameGate} from './lake/timing';
 import {LakeFaces} from './lake/faces';
@@ -30,7 +31,7 @@ import { Lake } from './lake/lake';
 import type { Coast } from './coast';
 import { buildBoard, tileEdges } from './tiles';
 import { makeLandmark, makeMarker, makeOwnerFlag, makeShareBadges, reactionFor, type TokenView } from './pieces';
-import { City, makeHotel, makeHouse, skyAt, SKY_STEPS, type SkyMode } from './city';
+import { City, houseStyle, makeHotel, makeHouse, skyAt, SKY_STEPS, type SkyMode } from './city';
 import { BurstFX } from './effects';
 import { getStudioEnvMap } from './materials';
 import { motionReduced } from '../motion';
@@ -61,7 +62,7 @@ export class Board3D {
   private edges!: ReturnType<typeof tileEdges>;
   private night = 0;
   private buildings: THREE.Group[] = [];
-  private ownerMarkers: THREE.Mesh[] = [];
+  private properties?:LakeProperties;
   private tokens: TokenView[] = [];
   // numero di giocatori della partita mostrata: decide dove stanno le pedine nella casella
   private playerCount = 0;
@@ -242,6 +243,7 @@ export class Board3D {
     this.buildScene();
     this.applyQuality();
     this.dice = new Dice3D(this.scene,currentBoard()==='lago');
+    if(this.lake)this.renderer.compile(this.dice.diceObjects[0],this.camera,this.scene);
     this.marker = makeMarker();
     this.scene.add(this.marker);
 
@@ -312,6 +314,7 @@ export class Board3D {
     this.tiles = tiles;
     if(currentBoard()==='lago'){
       this.lake=new Lake(this.scene,tiles);
+      this.properties=new LakeProperties(this.scene,buildings);
       this.baked=new LakeShadows(this.city.group,this.scene);
       this.rims=new LakeRims(tiles);
       this.scene.add(this.rims.mesh);
@@ -319,6 +322,10 @@ export class Board3D {
         try {
           this.faces=new LakeFaces(tiles,this.rims.mesh);
           this.scene.add(this.faces.mesh);
+          // Bordo e stampa sono già disegnati per istanze. Le caselle
+          // individuali servono al puntatore, i figli (contorni) alla camera.
+          for(const tile of tiles)tile.layers.set(28);
+          this.raycaster.layers.enable(28);
         }catch{/* Il disegno per singola casella resta disponibile se il canvas non è leggibile. */}
       }
       this.meter=new LakeMeter(this.renderer,()=>this.wake());
@@ -351,6 +358,7 @@ export class Board3D {
       a.obj.scale.setScalar(1);
       a.layers?.forEach(part=>part.visible=true);
     });
+    if(this.properties && this.popAnims.length)this.properties.dirty=true;
     this.popAnims.length = 0;
     this.wake();
     this.dice.finish();
@@ -543,8 +551,7 @@ export class Board3D {
   }
 
   private updateBuildings(state: GameState, animateNew = false): void {
-    for (const m of this.ownerMarkers) this.scene.remove(m);
-    this.ownerMarkers = [];
+    const marks=playerMarks(state.players);
     const seenGroups = new Set<string>();
     board.spaces.forEach((space, i) => {
       const group = this.buildings[i];
@@ -563,13 +570,17 @@ export class Board3D {
       group.userData.key = key;
       group.userData.houses = currHouses;
       group.userData.lm = currLm;
+      if(this.properties)this.properties.dirty=true;
       group.clear();
       let burstAnchor: THREE.Vector3 | null = null;
       let burstColor: string | undefined;
       if (own) {
         const ownerColor = playerColor(state.players[own.owner]);
         // bandierina del proprietario: il suo colore e la sua sigla, così si riconosce anche senza i colori
-        const flag = makeOwnerFlag(ownerColor, playerMarks(state.players)[own.owner], own.mortgaged);
+        const makeFlag=()=>makeOwnerFlag(ownerColor,marks[own.owner],own.mortgaged);
+        // Le stoffe traslucide devono mantenere l'ordinamento per profondità.
+        const flag = this.properties && !own.mortgaged
+          ? this.properties.create('flag',ownerColor+'|'+marks[own.owner],makeFlag) : makeFlag();
         // nell'angolo esterno della casella, lontano dalle case
         flag.position.set(0.384, 0, 0.53);
         this.placeOnBand(flag, i);
@@ -579,7 +590,7 @@ export class Board3D {
           if (this.winner === null) this.frameShot('purchase',group,1.18);
         }
         if (own.houses === 5) {
-          const hotel = makeHotel(ownerColor);
+          const hotel = this.properties?.create('hotel',ownerColor,()=>makeHotel(ownerColor)) ?? makeHotel(ownerColor);
           this.placeOnBand(hotel, i);
           group.add(hotel);
           if (builtStructure && currHouses > prevHouses) {
@@ -590,7 +601,8 @@ export class Board3D {
         } else {
           for (let h = 0; h < own.houses; h++) {
             // case di forme diverse, con un dettaglio del colore del proprietario
-            const house = makeHouse(i + h, ownerColor);
+            const style=houseStyle(i+h);
+            const house = this.properties?.create('house'+style,ownerColor,()=>makeHouse(style,ownerColor)) ?? makeHouse(style,ownerColor);
             house.position.set(-0.33 + h * 0.22, 0, 0);
             this.placeOnBand(house, i);
             group.add(house);
@@ -775,6 +787,8 @@ export class Board3D {
     if(this.lake && document.hidden){this.sleeping=true;return;}
     this.frame = requestAnimationFrame(this.loop);
     if(this.lake && timestamp!==undefined && !this.gate.accept(timestamp,lakePrefs.energy?30:lakePrefs.fps))return;
+    const measuring=this.container.hasAttribute('data-measure');
+    const cpuStart=measuring?performance.now():0;
     this.meter?.begin();
     const elapsed=this.clock.getDelta();
     const dt = Math.min(elapsed, this.lake ? .16 : .1);
@@ -793,7 +807,8 @@ export class Board3D {
       this.dirty=true;
     }
     let moving = false;
-    const still = this.reduceMotion || !Number.isFinite(this.speed);
+    const reduced=this.reduceMotion;
+    const still = reduced || !Number.isFinite(this.speed);
     const playDt = still ? dt : dt * this.speed;
     if (still && (this.dice.rolling || this.tokens.some(t => t.queue.length))) this.skip();
     this.dice.update(dt, this.speed, still, this.clock.elapsedTime);
@@ -872,7 +887,7 @@ export class Board3D {
         }
         const distant=!!this.lake && !still && seat!==this.focusPlayer && !diceRolling &&
           !t.character.reacting && this.camera.position.distanceToSquared(t.mesh.position)>225;
-        t.character.update(playDt,distant,this.reduceMotion);
+        t.character.update(playDt,distant,reduced);
         continue;
       }
       moving = true;
@@ -926,7 +941,7 @@ export class Board3D {
       this.onBusyChange(moving);
     }
     this.updateSky(dt);
-    this.coast.update(this.reduceMotion ? 0 : dt, this.night);
+    this.coast.update(reduced ? 0 : dt, this.night);
     this.updateEdges(dt, still);
     // con "automatica", se il gioco va a scatti si scende di un gradino (una volta sola)
     if (this.qualityChoice === 'auto' && (moving || (!!this.lake && !still && !document.hidden && elapsed<.25))) {
@@ -953,6 +968,7 @@ export class Board3D {
     this.fair.tick(still ? 0 : this.clock.elapsedTime);
     if (still) this.fx.clear();
     else this.fx.update(playDt);
+    if(this.properties && this.popAnims.length)this.properties.dirty=true;
     // Animazione elastica di apparizione per le nuove costruzioni
     for (let i = this.popAnims.length - 1; i >= 0; i--) {
       const a = this.popAnims[i];
@@ -999,6 +1015,7 @@ export class Board3D {
           wind:storm?.88:currentBoard()==='venti'?.68:.27,rain:storm?.85:0});
       }
       if(this.lake){
+        this.properties?.sync();
         this.rims?.sync();
         this.faces?.sync();
         this.shadowAge+=elapsed;
@@ -1013,9 +1030,9 @@ export class Board3D {
       if(this.lake) this.lake.render(this.renderer,this.scene,this.camera,this.level,this.night,this.cinema,
         !closeDice && this.shot?.subject ? this.camera.position.distanceTo(this.shot.subject.getWorldPosition(this.focalPoint)) : 0);
       else this.renderer.render(this.scene, this.camera);
-      if(this.container.hasAttribute('data-measure')){
+      if(measuring){
         const {render,memory}=this.renderer.info;
-        this.container.dataset.measure=JSON.stringify({calls:render.calls,triangles:render.triangles,...memory});
+        this.container.dataset.measure=JSON.stringify({calls:render.calls,triangles:render.triangles,cpuMs:performance.now()-cpuStart,quality:this.qualityChoice,...memory});
       }
       this.dirty=false;
     }
@@ -1108,7 +1125,9 @@ export class Board3D {
       const ratio=this.budget.ratio(w,h,max,this.lake.ultra)*lakePrefs.scale/100;
       if(this.renderer.getPixelRatio()!==ratio)this.renderer.setPixelRatio(ratio);
     }
-    this.renderer.setSize(w, h, false);
+    const canvas=this.renderer.domElement,ratio=this.renderer.getPixelRatio();
+    if(!this.lake||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
+      this.renderer.setSize(w, h, false);
     if (this.cinema) return this.rig.resize(w,h);
     const styles = getComputedStyle(this.container);
     const gap = parseFloat(styles.getPropertyValue('--gap')) || 0;
@@ -1317,6 +1336,7 @@ export class Board3D {
     this.detail.restore();
     document.removeEventListener('visibilitychange',this.visibility);
     this.meter?.dispose();
+    this.properties?.dispose();
     this.baked?.dispose();
     this.faces?.dispose();
     this.rims?.dispose();

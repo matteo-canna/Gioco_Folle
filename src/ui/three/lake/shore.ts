@@ -29,7 +29,7 @@ export function shoreline(span:number) {
     const accent=[0xc44126,0x166c66,0xe68c23,0x32728a][i];
     const stone=0xffe6b5;
     frame.makeRotationY(i*Math.PI/2).multiply(new T.Matrix4().makeTranslation(
-      [1.8,-1.4,-1.9,1.1][i],-.5,span/2+2.42)).multiply(new T.Matrix4().makeRotationY(.09*(i-1.5)));
+      [1.8,-1.4,-1.9,1.1][i],-2.1,span/2+2.42)).multiply(new T.Matrix4().makeRotationY(.09*(i-1.5)));
     frames.push(frame.clone());
     const point=(x:number,y:number,z:number)=>new T.Vector3(x,y,z).applyMatrix4(frame);
     // Muro di contenimento in pietra, passeggiata e pontile.

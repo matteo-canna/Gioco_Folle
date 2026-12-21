@@ -105,7 +105,9 @@ export class Lake {
 
   private secondsSky={value:0};
   private darkness={value:0};
-  private world=realm(boardSide(),this.secondsSky,this.darkness);
+  private fallback=import.meta.env.MODE==='desktop'?new T.Group():undefined;
+  private world=realm(boardSide(),this.secondsSky,this.darkness,this.fallback);
+  private desktopParts?:{dispose:()=>void,animate:(time:number)=>void,train:T.Mesh};
   private train=lakeTrain(this.secondsSky);
   private drake=makeDrake(this.secondsSky);
   private sparks=festivities(this.secondsSky);
@@ -147,6 +149,47 @@ export class Lake {
     };
     this.group.add(insects);
     scene.add(this.group);
+  }
+  async loadDesktop(city:City,ready:(casters:T.Mesh[])=>void){
+    const original=city.group.getObjectByName('lake-water');
+    if(!this.fallback || !(original instanceof T.Mesh) || !original.material.normalMap)return;
+    const normals=original.material.normalMap;
+    try{
+      // La condizione sull'import evita che Vite emetta anche il GLB nel sito.
+      const backend=import.meta.env.MODE==='desktop'?await import('./desktop/model'):null;
+      if(!backend || !this.group.parent)return;
+      const parts=await backend.desktopLago(normals,{time:this.secondsSky,dark:this.darkness,rain:city.lakeRain,leaves:city.leafTone});
+      // La partita può essere stata chiusa durante la decodifica del GLB.
+      if(!this.group.parent){parts.dispose();return;}
+      if(!city.mountLakeFleet(parts.boats,parts.paddle)){
+        parts.dispose();
+        return;
+      }
+      this.drake.geometry.dispose();
+      this.drake.geometry=parts.dragon.geometry;
+      this.desktopParts=parts;
+      parts.train.visible=this.train.visible;
+      this.train.visible=false;
+      parts.animate(this.time);
+      this.train.position.y=parts.railOffset;
+      // Il vapore viaggia nel lotto condiviso. Spostiamo una sola volta
+      // i vertici del camino, lasciando ferme le sorgenti del vulcano.
+      const {position,seed}=this.mist.geometry.attributes;
+      for(let i=0;i<position.count;i++){
+        if(seed.getX(i)===1)position.setY(i,1.33+parts.railOffset);
+      }
+      position.needsUpdate=true;
+      this.group.add(parts.scene);
+      this.fallback.visible=false;
+      if(city.lakeFallback)city.lakeFallback.visible=false;
+      original.visible=false;
+      // Ricrea anche l'elenco delle superfici immobili per la nuova geometria.
+      this.lens?.dispose();
+      this.lens=undefined;
+      ready(parts.casters);
+    }catch(error){
+      console.warn('Lago 3D per Mac non disponibile, uso il paesaggio integrato.',error);
+    }
   }
   private cue(kind:Cue['kind'],point:T.Vector3,end?:T.Vector3){
     this.cues.push({kind,point:point.clone(),end:end?.clone(),at:this.clock});
@@ -339,8 +382,10 @@ export class Lake {
     else {this.time+=dt;this.clock+=playDt; if(moving) for(const cue of this.cues)cue.at+=playDt;}
     if(this.previousRain&&!raining&&!still)this.rainbowUntil=this.time+10;
     this.previousRain=raining;
-    this.train.visible=!low && !!city?.ground;
+    const engine=this.desktopParts?.train ?? this.train;
+    engine.visible=!low && !!city?.ground;
     this.train.rotation.y=this.time*railSpeed;
+    if(!still)this.desktopParts?.animate(this.time);
     this.drake.visible=!low;
     flyDrake(this.drake,this.time);
     this.ship.visible=this.traffic.visible=!low;
@@ -362,22 +407,24 @@ export class Lake {
         }
       }
       const angle=this.train.rotation.y;
-      l.add(0xffefb9,railRadius*Math.sin(angle)+.20*Math.cos(angle),1.128,
+      l.add(0xffefb9,railRadius*Math.sin(angle)+.20*Math.cos(angle),1.128+this.train.position.y,
         railRadius*Math.cos(angle)-.20*Math.sin(angle),.042,.042,.042);
-      // Salto d'acqua nella gola, con spruzzi e schiuma alla foce.
-      for(let j=0;j<16;j++){
-        const f=(time*1.35+j*.277)%1;
-        const z=-1.52+.19*Math.sin(j*4);
-        this.orbs.add(j%3?0x65bddd:0xe1ffff,2.25-.82*f,1.05-.91*f*f,z,.096,.155,.052,0,.4+f);
-        this.orbs.add(0xbbfaff,1.42-.26*f,.14+.095*Math.sin(f*Math.PI),z,.072,.054,.072);
-      }
-      for(let i=0;i<9;i++){
-        const f=(time*.64+i/9)%1;
-        l.add(0xff9827,.8+.48*f,1.33-f*1.04,2.82+.19*f,.036,.067,.036);
-      }
-      for(let i=0;i<11;i++){
-        const u=(time*.6+i*.32)%1;
-        l.add(0x9bfdff,-1.64+.29*Math.sin(i*2.4)*Math.sqrt(i),.6+u*.85,-1.42+.29*Math.cos(i*2.4)*Math.sqrt(i),.026,.041,.026);
+      if(!this.desktopParts){
+        // Solo il modello integrato usa gocce e scintille lungo questi percorsi.
+        for(let j=0;j<16;j++){
+          const f=(time*1.35+j*.277)%1;
+          const z=-1.52+.19*Math.sin(j*4);
+          this.orbs.add(j%3?0x65bddd:0xe1ffff,2.25-.82*f,1.05-.91*f*f,z,.096,.155,.052,0,.4+f);
+          this.orbs.add(0xbbfaff,1.42-.26*f,.14+.095*Math.sin(f*Math.PI),z,.072,.054,.072);
+        }
+        for(let i=0;i<9;i++){
+          const f=(time*.64+i/9)%1;
+          l.add(0xff9827,.8+.48*f,1.33-f*1.04,2.82+.19*f,.036,.067,.036);
+        }
+        for(let i=0;i<11;i++){
+          const u=(time*.6+i*.32)%1;
+          l.add(0x9bfdff,-1.64+.29*Math.sin(i*2.4)*Math.sqrt(i),.6+u*.85,-1.42+.29*Math.cos(i*2.4)*Math.sqrt(i),.026,.041,.026);
+        }
       }
       if(this.near)this.promenade(time);
       if(s.phase==='gameOver')for(const vessel of city.vessels)if(vessel.visible){
@@ -691,6 +738,7 @@ export class Lake {
     this.lens.render(renderer,scene,camera,this.time,night,cinema?camera.position.length():focus);
   }
   dispose(){
+    this.desktopParts?.dispose();
     this.world.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose();}});
     this.group.removeFromParent();
     this.insects.geometry.dispose();this.insects.material.dispose();this.insects.dispose();

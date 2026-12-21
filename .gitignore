@@ -9,3 +9,5 @@ gioco-folle-itch.zip
 dist-desktop
 src-tauri/target
 src-tauri/gen
+# Nomi e importi privati della build sperimentale
+/src/data/torino.lab.json

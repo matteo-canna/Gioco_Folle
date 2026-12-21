@@ -1,3 +1,4 @@
+import { boardChoice } from '../data';
 import {lakePrefs} from './lakePrefs';
 import { clearReactions, reaction } from './reactions';
 // prima di tutto: gli account (le preferenze lette dagli altri moduli sono quelle dell'account in uso)
@@ -94,7 +95,11 @@ audio.setVolumes(startSettings.sfxVolume, startSettings.musicVolume);
 loadCustomBoards();
 // chi aveva giocato su un tabellone di prima riparte dal tabellone predefinito (quelli vecchi non si scelgono più)
 const lastBoard = readPref(KEYS.board);
-useBoard(isLegacyBoard(lastBoard) ? DEFAULT_BOARD : lastBoard);
+if(import.meta.env.MODE==='desktop' && lastBoard?.startsWith('mio-') &&
+   boardChoice(lastBoard).data.title==='Torino' && boardChoice(DEFAULT_BOARD).localNames){
+  useBoard(DEFAULT_BOARD);
+  writePref(KEYS.board,DEFAULT_BOARD);
+}else useBoard(isLegacyBoard(lastBoard) ? DEFAULT_BOARD : lastBoard);
 session.load();
 journey.restore();
 let selected: string | null = null;

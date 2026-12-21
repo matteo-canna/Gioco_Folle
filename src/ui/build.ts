@@ -12,6 +12,7 @@ export const appVersion: string = typeof __APP_VERSION__ === 'string' && __APP_V
 export function buildLabel(): string {
   const at = typeof __BUILD_TIME__ === 'string' ? new Date(__BUILD_TIME__) : null;
   if (!at || Number.isNaN(at.getTime())) return appVersion;
-  const when = at.toLocaleString(getLang() === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const locale = getLang() === 'it' ? 'it-IT' : getLang() === 'es' ? 'es-ES' : 'en-GB';
+  const when = at.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return `${appVersion} (${when})`;
 }

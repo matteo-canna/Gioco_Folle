@@ -5,6 +5,7 @@ const selector='[data-action="toggleMusic"]';
 let timer=0,held=false;
 function cancel(){clearTimeout(timer);}
 function menu(){
+  if (!audio.localTrackAvailable) return;
   const dialog=document.createElement('dialog');
   dialog.className='settings-dialog';
   dialog.setAttribute('aria-label',t('tools.music'));
@@ -20,7 +21,7 @@ function menu(){
     box.append(b);
   }
   const close=document.createElement('button');
-  close.textContent='OK';close.className='primary';close.onclick=()=>dialog.close();
+  close.textContent=t('btn.done');close.className='primary';close.onclick=()=>dialog.close();
   dialog.append(box,close);
   document.body.append(dialog);
   dialog.onclose=()=>dialog.remove();
@@ -28,6 +29,7 @@ function menu(){
 }
 document.addEventListener('pointerdown',e=>{
   cancel();held=false;
+  if(!audio.localTrackAvailable)return;
   const b=(e.target as Element).closest(selector);
   if(!b||e.button!==0)return;
   timer=window.setTimeout(()=>{if(document.querySelector(selector)){held=true;menu();}},550);
@@ -38,9 +40,9 @@ document.addEventListener('click',e=>{
   held=false;
 },true);
 document.addEventListener('contextmenu',e=>{
-  if((e.target as Element).closest(selector)){e.preventDefault();cancel();if(!held){held=true;menu();}}
+  if(audio.localTrackAvailable && (e.target as Element).closest(selector)){e.preventDefault();cancel();if(!held){held=true;menu();}}
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='ArrowDown' && (e.target as Element).closest(selector)){e.preventDefault();menu();}
+  if(audio.localTrackAvailable && e.key==='ArrowDown' && (e.target as Element).closest(selector)){e.preventDefault();menu();}
 });
 window.addEventListener('blur',cancel);

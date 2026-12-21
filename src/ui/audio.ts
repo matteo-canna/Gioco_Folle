@@ -10,6 +10,7 @@ import type { BurstGate, VoiceLimiter } from './audioMix';
 import type { CueGate } from './uiSounds';
 import type { Beat, BeatWeight, UiCue } from '../contracts/cycle3';
 import {lakePrefs} from './lakePrefs';
+import { localMusicAllowed } from './platform';
 import { sceneKeyFor, type Mood } from './audioKeys';
 import { DEFAULT_ENVIRONMENT, type AudioEnvironment, type MusicState } from '../contracts/cycle2';
 
@@ -98,9 +99,13 @@ export class AudioEngine {
   passion=readPref('sdrogopoli-passion',true);
   private song?:HTMLAudioElement;
   private unavailable=false;
+  get localTrackAvailable(): boolean {
+    return localMusicAllowed();
+  }
   choose(passion:boolean){
     this.stopMusic();
-    writePref('sdrogopoli-passion',this.passion=passion);
+    const next = passion && this.localTrackAvailable;
+    writePref('sdrogopoli-passion',this.passion=next);
     this.unavailable=false;
     this.unlock();
   }
@@ -626,7 +631,7 @@ export class AudioEngine {
 
   private startMusic(): void {
     if (!this.ctx || this.musicTimer) return;
-    if(this.passion && typeof Audio!=='undefined' && !this.unavailable){
+    if(this.passion && this.localTrackAvailable && typeof Audio!=='undefined' && !this.unavailable){
       if(!this.song){
         const song=this.song=new Audio(import.meta.env.BASE_URL+'la-passion.mp3');
         song.loop=true;

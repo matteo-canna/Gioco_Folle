@@ -1,5 +1,6 @@
 // Freccia del turno, indicatori delle proprietà e reazioni delle pedine.
 import * as THREE from 'three';
+import { markShared } from './dispose';
 import type { GameState, LandmarkId } from '../../engine';
 import type { Piece, Reaction } from './characters3d';
 import { inkOn } from '../characters';
@@ -94,7 +95,7 @@ function flagTexture(color: string, mark: string): THREE.CanvasTexture {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(mark, 64, 44);
-    tex = new THREE.CanvasTexture(c);
+    tex = markShared(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     flagTextures.set(key, tex);
   }

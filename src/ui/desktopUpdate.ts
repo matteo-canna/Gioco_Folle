@@ -10,6 +10,7 @@ interface UpdateInfo {
   version: string;
   built: string;
   size: number;
+  sha256?: string;
   can_install: boolean;
 }
 
@@ -97,10 +98,10 @@ export async function checkUpdate(): Promise<UpdateInfo> {
 }
 
 // Installa l'aggiornamento: se riesce l'app si chiude e si riapre, quindi qui si torna solo con un errore.
-export async function installUpdate(size = 0): Promise<void> {
+export async function installUpdate(size = 0, sha256?: string): Promise<void> {
   const call = invoke();
   if (!call) throw new Error('Tauri');
-  await call('install_update', { size });
+  await call('install_update', { size, sha256 });
 }
 
 function wait(ms: number): Promise<void> {
@@ -177,7 +178,7 @@ export async function updateOnSplash(): Promise<void> {
     /* senza eventi resta la scritta fissa: l'aggiornamento va avanti lo stesso */
   }
   try {
-    await installUpdate(info.size);
+    await installUpdate(info.size, info.sha256);
     // se riesce l'app si chiude da sola: qui si arriva solo se non si è chiusa
     show(T.splashRestart, 100);
     await wait(8000);
@@ -205,6 +206,7 @@ export function mountUpdatePanel(box: HTMLElement): void {
   const check = box.querySelector<HTMLButtonElement>('[data-update-check]')!;
   const install = box.querySelector<HTMLButtonElement>('[data-update-install]')!;
   let lastSize = 0;
+  let lastSha256: string | undefined;
   check.addEventListener('click', async () => {
     check.disabled = true;
     status.textContent = T.checking;
@@ -213,6 +215,7 @@ export function mountUpdatePanel(box: HTMLElement): void {
       status.textContent = info.available ? T.found(info.version, when(info.built)) : T.latest;
       install.hidden = !info.available;
       lastSize = info.size;
+      lastSha256 = info.sha256;
       if (info.available) install.focus();
     } catch (e) {
       status.textContent = T.error(message(e));
@@ -223,7 +226,7 @@ export function mountUpdatePanel(box: HTMLElement): void {
     install.disabled = check.disabled = true;
     status.textContent = T.installing;
     try {
-      await installUpdate(lastSize);
+      await installUpdate(lastSize, lastSha256);
     } catch (e) {
       status.textContent = T.error(message(e));
       install.disabled = check.disabled = false;
@@ -248,7 +251,7 @@ function showToast(info: UpdateInfo): void {
     btn.disabled = true;
     bar.querySelector('[data-update-status]')!.textContent = T.installing;
     try {
-      await installUpdate(info.size);
+      await installUpdate(info.size, info.sha256);
     } catch (e) {
       bar.querySelector('[data-update-status]')!.textContent = T.error(message(e));
       btn.disabled = false;

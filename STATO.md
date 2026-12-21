@@ -5,8 +5,16 @@ _Aggiornare alla fine di ogni sessione di lavoro._
 ## Obiettivo attuale
 Prototipo giocabile nel browser, completamente gratuito (niente server, pubblicità o acquisti).
 
-## Stato attuale (15 dicembre 2026)
-- Versione: **cresce da sola** a ogni unione su `main` (`0.2.<numero dei commit di main>`, es. 0.2.120; vedi `scripts/versione.ts`), uguale per sito e app per Mac. Si cambiano a mano solo i primi due numeri, in `package.json`, per i salti grandi. Le versioni 0.2.1–0.2.3 erano le PR #106, #107 e #108 di Codex.
+## Stato attuale (21 dicembre 2026)
+- **Audit tecnico e consolidamento** (21 dicembre):
+  - `la-passion.mp3` (9,8 MB) escluso dal precache del Service Worker, dalla pubblicazione GitHub Pages e dallo zip itch.io; il brano resta attivo solo in locale / nell'app per PC/Mac (`localMusicAllowed()` in `src/ui/platform.ts`).
+  - Riparato il code-splitting di `audioMix`/`audioScenes` e reso lazy `src/ui/online.ts` (estratto `src/ui/onlineCode.ts`); il margine gzip di `npm run peso` risale da 0,81 KB a ~6 KB.
+  - Spezzati i tre diorami 3D (`lago.json`, `alpi.json`, `venti.json`, ~315 KB) in chunk caricati su richiesta (`loadDiorama` in `src/ui/three/diorama.ts` / `lazy3d.ts`), alleggerendo `three-*.js`.
+  - Aggiunte `sdrogopoli-lago-opzioni`, `sdrogopoli-lago-ultra` e `sdrogopoli-passion` ad `ACCOUNT_KEYS` (`src/progression/accounts.ts`) e portati i testi di `options.ts`, `lakeControls.ts`, `lakeHud.ts`, `meter.ts` e `trackMenu.ts` dentro `src/i18n/` (IT/EN/ES).
+  - Risolti i leak WebGL in `City` (`localNightMaterials`, `City.dispose()`) e `Board3D.dispose()` tramite `src/ui/three/dispose.ts`.
+  - Aggiunta la verifica SHA-256 dello zip nell'auto-updater dell'app Mac (`mac.yml`, `src-tauri/src/update.rs`, `src/ui/desktopUpdate.ts`) e supporto locale `es-ES` in `buildLabel()` (`src/ui/build.ts`).
+  - Separata la suite Vitest veloce (`npm test`, `pool: 'threads'`) dalle simulazioni pesanti (`npm run test:sim`), mantenendo tutto in CI (`npm run test:all`).
+- Versione: **cresce da sola** a ogni unione su `main` (`0.2.<numero dei commit di main>`, es. 0.2.150; vedi `scripts/versione.ts`), uguale per sito e app per Mac. Si cambiano a mano solo i primi due numeri, in `package.json`, per i salti grandi. Le versioni 0.2.1–0.2.3 erano le PR #106, #107 e #108 di Codex.
 - **Release per Mac che non resta indietro** (16 dicembre): le build di #119 e #120 erano state annullate da GitHub (nessun Mac libero), così l'app non trovava aggiornamenti. Ora il workflow riprova ogni 2 ore se la release `mac-latest` non è dell'ultimo commit di `main`, e su `main` una build partita non viene più annullata.
 - **App per Mac si aggiorna da sola all'avvio** (16 dicembre): nella schermata di caricamento controlla la release `mac-latest`; se c'è una versione nuova la scarica (barra con MB e %), la installa e si riapre. Offline o rete lenta (>9 s): si gioca subito. Da DMG o cartella in sola lettura resta l'avviso "Aggiorna ora". Sito: un service worker nuovo trovato durante il caricamento si attiva da solo.
 - Provato da Matteo il 15 dicembre: partita con **più telefoni veri** collegati con il QR, funziona tutto; **app per Mac** funziona correttamente.

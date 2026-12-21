@@ -37,7 +37,7 @@ import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
 import { explainBotAction,reactionReasons,fairTrade,teamName,SECRET_GOAL_BONUS } from '../engine';
 import { careerGameKey } from '../progression/career';
-import { musicStateFor } from './audioMix';
+import { musicStateFor } from './audioKeys';
 import { soundFor } from './sounds';
 import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
 import { decodeBoard, linkCode as linkBoardCode, loadCustomBoards, saveCustomBoard } from './boardStore';
@@ -46,7 +46,8 @@ import { DESKTOP, setupDesktopLinks } from './platform';
 import { reportUrl } from './report';
 import { logToText } from './logText';
 import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, listSlots, parseSaveText, saveSlot } from './slots';
-import { cleanCode, codeFromHash, openTransport, renderLobby, renderOnlineRematch, tableCode, updateLobby, type LobbyView } from './online';
+import { cleanCode, codeFromHash, tableCode } from './onlineCode';
+import type { LobbyView } from './online';
 // il tavolo online (oste e ospite) si scarica solo quando serve
 import type { HostRoom, HostSnapshot } from '../net/host';
 import { QUICK_SAYS, sayText } from '../net/chat';
@@ -259,14 +260,16 @@ function lobbyView(): LobbyView {
   };
 }
 
+let onlineUi: typeof import('./online') | null = null;
 function showLobby(): void {
+  if (!onlineUi) return;
   destroy3d();
   if (lobbyShown && app.querySelector('.lobby')) {
-    updateLobby(app, lobbyView());
+    onlineUi.updateLobby(app, lobbyView());
     return;
   }
   lobbyShown = true;
-  renderLobby(app, lobbyView(), {
+  onlineUi.renderLobby(app, lobbyView(), {
     onProfile: (name, look) => {
       onlineName = name;
       onlineLook = look;
@@ -449,8 +452,13 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
   let net;
   try {
     // prima il codice del tavolo, poi il canale: così chi entra subito non si perde nessun messaggio
-    net = await (role === 'host' ? import('../net/host') : import('../net/guest'));
-    transport = await openTransport(code);
+    const [loadedNet, loadedUi] = await Promise.all([
+      role === 'host' ? import('../net/host') : import('../net/guest'),
+      onlineUi ? Promise.resolve(onlineUi) : import('./online'),
+    ]);
+    net = loadedNet;
+    onlineUi = loadedUi;
+    transport = await onlineUi.openTransport(code);
   } catch {
     lobbyStatus = t('online.cannotOpen');
     online = null;
@@ -686,7 +694,7 @@ function showSetup(): void {
     const id=app.querySelector<HTMLInputElement>('[name=board]:checked')?.value;
     if(!cup && (!id || !['lago','alpi','venti'].includes(id))) return;
     try {
-      const module=await load3d();
+      const module=await load3d(cup ? undefined : id);
       if(preview.isConnected) module.gallery(id ?? '',cup ? app.querySelector<HTMLProgressElement>('.trophy-progress')! : undefined);
     } catch { audio.play('error'); }
   }
@@ -771,6 +779,7 @@ async function startGame(choice: SetupChoice, keepTournament = false): Promise<v
     }
     const ready=new Promise<void>(resolve=>{tableReady=resolve;});
     if (link) {
+      if (!onlineUi) onlineUi = await import('./online');
       session.clear();
       online = { role: 'host', room: link.room, code: link.code };
       link.room.onLobby = null;
@@ -1148,7 +1157,7 @@ function infoHtml(s: GameState): string {
         }
       : online.room.rematch
     : null;
-  const onlineRematch = online && s.phase === 'gameOver' ? renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
+  const onlineRematch = online && onlineUi && s.phase === 'gameOver' ? onlineUi.renderOnlineRematch(s, online.role, mySeat(), rematchInfo) : '';
   finalBody = s.phase === 'gameOver' ? (journey.active ? journey.result : '') + renderSummary(s, ctx, { titles: myTitles(s), unlocked: newGoals, canReplay: !!session.toFile(), canRematch: !online && !activeTournament && !journey.active, boardName: boardTitle(currentBoard()), canLessons: !!session.toFile() && mySeats(s).length > 0 && lessons?.state !== s, canMoments: !!session.toFile() && keyMoments?.state !== s }) + (leagueResult?.state === s ? leagueSummaryHtml(leagueResult.res) : '') + keyMomentsHtml(s) + (lessons?.state === s ? lessons.html : '') + onlineRematch + renderTournamentBanner() : '';
   return `
     ${s.phase === 'gameOver' ? (finalHidden === s ? `<button type="button" class="primary final-show" data-action="finalShow">${toolIcon('trophy')} ${t('final.show')}</button>` : '') : viewMode === '3d' ? renderEvents(s) : ''}
@@ -1554,8 +1563,8 @@ function render3d(s: GameState): void {
     fillPanels(s);
     if (loading3d) return;
     loading3d = true;
-    // three.js si scarica solo la prima volta che serve
-    load3d()
+    // three.js e il diorama della mappa scelta si scaricano solo la prima volta che servono
+    load3d(currentBoard())
       .then(({ Board3D }) => {
         loading3d = false;
         if (!session.state || viewMode !== '3d' || board3d) return;
@@ -2635,7 +2644,7 @@ window.addEventListener('hashchange', () => {
 
 render();
 void (linkCode || savedTable ? loadResumeKit() : restoreFromResume());
-void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: load3d }] : [], updating);
+void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: () => load3d(currentBoard()) }] : [], updating);
 }
 void boot();
 

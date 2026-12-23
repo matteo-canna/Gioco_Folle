@@ -25,143 +25,6 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return lines;
 }
 
-function drawVectorIcon(ctx: CanvasRenderingContext2D, type: Space['type'], cx: number, cy: number, r: number, deck?: string): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  switch (type) {
-    case 'start': {
-      ctx.fillStyle = '#d93829';
-      ctx.beginPath();
-      ctx.moveTo(r * 0.9, 0);
-      ctx.lineTo(r * 0.15, -r * 0.62);
-      ctx.lineTo(r * 0.15, -r * 0.25);
-      ctx.lineTo(-r * 0.9, -r * 0.25);
-      ctx.lineTo(-r * 0.9, r * 0.25);
-      ctx.lineTo(r * 0.15, r * 0.25);
-      ctx.lineTo(r * 0.15, r * 0.62);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#7f1d1d';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      break;
-    }
-    case 'station': {
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(-r * 0.58, -r * 0.65, r * 1.16, r * 1.12);
-      ctx.fillStyle = '#93c5fd';
-      ctx.fillRect(-r * 0.44, -r * 0.48, r * 0.88, r * 0.42);
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(-r * 0.3, r * 0.2, r * 0.12, 0, Math.PI * 2);
-      ctx.arc(r * 0.3, r * 0.2, r * 0.12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#374151';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.48, r * 0.55); ctx.lineTo(-r * 0.72, r * 0.85);
-      ctx.moveTo(r * 0.48, r * 0.55); ctx.lineTo(r * 0.72, r * 0.85);
-      ctx.moveTo(-r * 0.66, r * 0.72); ctx.lineTo(r * 0.66, r * 0.72);
-      ctx.stroke();
-      break;
-    }
-    case 'utility': {
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(0, -r * 0.18, r * 0.52, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(-r * 0.25, r * 0.34, r * 0.5, r * 0.34);
-      ctx.fillStyle = '#fef3c7';
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 0.52); ctx.lineTo(-r * 0.16, -r * 0.1); ctx.lineTo(r * 0.04, -r * 0.1);
-      ctx.lineTo(-r * 0.08, r * 0.22); ctx.lineTo(r * 0.2, -r * 0.22); ctx.lineTo(0, -r * 0.22);
-      ctx.closePath();
-      ctx.fill();
-      break;
-    }
-    case 'tax': {
-      ctx.fillStyle = '#b91c1c';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.fillStyle = '#fef9c3';
-      ctx.font = `900 ${Math.round(r * 0.95)}px Georgia, serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Ƒ', 0, 4);
-      break;
-    }
-    case 'card': {
-      const isSorte = deck === 'sorte';
-      ctx.fillStyle = isSorte ? '#ea580c' : '#0369a1';
-      ctx.beginPath();
-      ctx.roundRect(-r * 0.62, -r * 0.78, r * 1.24, r * 1.56, 14);
-      ctx.fill();
-      ctx.strokeStyle = isSorte ? '#fde047' : '#bae6fd';
-      ctx.lineWidth = 6;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.round(r * 1.15)}px Georgia, serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(isSorte ? '?' : '!', 0, 4);
-      break;
-    }
-    case 'jail': {
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 8;
-      ctx.strokeRect(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
-      for (let k = -1; k <= 1; k++) {
-        ctx.beginPath();
-        ctx.moveTo(k * r * 0.32, -r * 0.65);
-        ctx.lineTo(k * r * 0.32, r * 0.65);
-        ctx.stroke();
-      }
-      break;
-    }
-    case 'free': {
-      ctx.fillStyle = '#15803d';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#d97706';
-      ctx.fillRect(-r * 0.45, -r * 0.22, r * 0.9, r * 0.16);
-      ctx.fillRect(-r * 0.48, r * 0.04, r * 0.96, r * 0.16);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(-r * 0.38, r * 0.2, r * 0.1, r * 0.26);
-      ctx.fillRect(r * 0.28, r * 0.2, r * 0.1, r * 0.26);
-      break;
-    }
-    case 'goToJail': {
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.arc(0, -r * 0.14, r * 0.56, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 8;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-r * 0.34, -r * 0.22, r * 0.68, r * 0.16);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(-r * 0.08, r * 0.42, r * 0.16, r * 0.42);
-      break;
-    }
-  }
-  ctx.restore();
-}
-
 // Una matrice di fibre per tutte le tessere, senza immagini o texture GPU aggiuntive.
 let paper: HTMLCanvasElement | undefined;
 function printStock(ctx: CanvasRenderingContext2D) {
@@ -180,11 +43,25 @@ function printStock(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(0, 0, 512, 512);
 }
 
+const FIGURE = import.meta.glob<string>('../../assets/tavolo/*.svg', { eager: true, query: '?url', import: 'default' });
+const FIGURE_OF: Partial<Record<Space['type'], string>> = {
+  start: 'partenza', jail: 'caserma', free: 'parco', goToJail: 'manette', card: 'carta', tax: 'tassa', station: 'tram', utility: 'luce',
+};
+function printFigure(space: Space, ctx: CanvasRenderingContext2D, done: () => void): void {
+  const name = space.type === 'utility' && space.id.includes('acqu') ? 'acqua' : FIGURE_OF[space.type];
+  const url = name && FIGURE[`../../assets/tavolo/${name}.svg`];
+  if (!url) return;
+  const img = new Image();
+  img.onload = () => { ctx.drawImage(img, 166, 24, 180, 180); done(); };
+  img.src = url;
+}
+
 export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
   const size = 512;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
   if (ctx) {
     const property = space.type === 'property';
     const suit = property ? board.groups.find(g => g.id === space.group)?.color ?? '#546379'
@@ -192,7 +69,7 @@ export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE
       : space.type === 'tax' || space.type === 'goToJail' ? '#ac3841' : '#165363';
     const grad = ctx.createLinearGradient(0, 0, size, size);
     grad.addColorStop(0, currentBoard()==='lago'?'#f4f7dc':'#fffdf0');
-    grad.addColorStop(1, currentBoard()==='lago'?'#c5d6b7':'#edd9ae');
+    grad.addColorStop(1, currentBoard()==='lago'?'#dfe0b8':'#edd9ae');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
     printStock(ctx);
@@ -238,7 +115,8 @@ export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE
     } else {
       ctx.fillStyle = suit + '22';
       ctx.fillRect(18, 18, 476, 476);
-      drawVectorIcon(ctx, space.type, 256, 116, 100, space.type === 'card' ? space.deck : undefined);
+      // la stessa figura stampata del tabellone 2D: arriva subito dopo, sopra il cartoncino
+      printFigure(space, ctx, () => { tex.needsUpdate = true; });
     }
 
     let footer = '';
@@ -272,7 +150,6 @@ export function spaceTexture(space: Space, renderer: THREE.WebGLRenderer): THREE
       ctx.fillText(footer, 256, 430, 286);
     }
   }
-  const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return tex;

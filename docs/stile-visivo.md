@@ -1,6 +1,6 @@
 # Gioco Folle! · guida visiva 0.2.4
 
-La copertina è un manifesto vermiglio. Il tavolo ripete il bordo dello stesso manifesto intorno alle vedute di Lago, Alpi e Venti. Le decisioni hanno fondo di carta, contorno d’inchiostro e un solo invito principale in menta. Feltro, legno e metallo rimangono nei materiali del gioco e nelle finiture scelte. Le bande di proprietà e i colori assegnati dai giocatori conservano il significato originale.
+Dal 23 dicembre il gioco è un tavolo buono. La copertina vermiglia è il coperchio della scatola, posato sul panno verde. In partita ciò che si legge sta su carta crema, ciò che incornicia è lacca prugna con filo d’ottone, e la mossa da fare è l’unico pulsante rosso, uguale su computer e telefono. Lo stile della partita è in `src/ui/styles/salotto.css`, le figure originali delle caselle sono in `src/assets/tavolo/` e valgono sia in 2D sia in 3D. Feltro, legno e metallo rimangono nei materiali del gioco e nelle finiture scelte. Le bande di proprietà e i colori assegnati dai giocatori conservano il significato originale.
 
 ## Tipi e misure
 
@@ -11,6 +11,10 @@ Usare la scala 4, 8, 12, 16, 24 per lo spazio e almeno 44 px per i comandi. Test
 ## Sorgente e verifica
 
 In src/ui/styles/base.css le variabili semantiche dipendono dal contesto. I valori fissi con prefisso --art- sono costanti di stampa, raggruppate per componente di origine e ruolo, con varianti numerate per i valori storici distinti. Vite espande solo queste costanti a fine elaborazione PostCSS. Questo evita di spedire centinaia di nomi al browser. Le variabili di tema e le miscele basate su proprietario e distretto restano dinamiche. Per i nuovi movimenti usare la curva di assestamento e le durate comuni. Con movimento ridotto usare un cambio statico o una dissolvenza.
+
+## Scene animate
+
+`src/ui/scene.ts` (stile in `scena.css`) disegna sopra il tabellone dadi, atti timbrati, monete, case, carte, martello d’asta, sbarre, quartieri completi e fallimenti. Parte dalle battute di `direct()`, dura in proporzione alla battuta (quindi segue la velocità scelta), non riceve tocchi e non fa aspettare: la mossa seguente o un tocco la cancella. Muove solo `transform` e `opacity`. Con movimento ridotto o velocità istantanea non parte.
 
 ## Confronti
 

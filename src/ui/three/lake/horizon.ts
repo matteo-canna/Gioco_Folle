@@ -58,7 +58,22 @@ export function mountainSky(dark:{value:number}){
       col=mix(col,vec3(.095,.125,.23),smoothstep(.42,.89,-h));
       float bank=sin(p.x*11.+sin(p.z*21.))+cos(p.z*17.+p.x*6.)+.49*sin(p.x*33.+p.z*41.);
       col+=vec3(.055,.058,.068)*haze*smoothstep(-1.7,1.9,bank);
-      gl_FragColor=vec4(mix(col,col*vec3(.11,.18,.38),dark),1.);
+      // Di giorno il cielo è azzurro e i crinali sono al sole; il cielo di rame resta al tramonto e all'alba.
+      float day=1.-smoothstep(.02,.3,dark);
+      if(day>0.){
+        vec3 blue=mix(vec3(.085,.3,.72),vec3(.6,.8,.93),exp(-abs(h+.22)*5.5));
+        blue+=vec3(1.,.9,.66)*(1.-smoothstep(.012,.014,light)+.3*exp(-light*9.));
+        float cirrus=smoothstep(.35,1.25,sin(ribbon*.21)+.5*sin(75.398*u-h*31.)+.3*sin(u*188.49));
+        blue=mix(blue,vec3(.95,.97,.98),.5*cirrus*smoothstep(-.2,-.02,h));
+        blue=mix(blue,mix(vec3(.4,.56,.72),vec3(.86,.9,.93),smoothstep(.62,.95,profile.r)*.8),smoothstep(0.,.012,farLine-h));
+        blue=mix(blue,vec3(.2,.4,.46)+.16*profile.g,smoothstep(0.,.009,midLine-h));
+        blue=mix(blue,vec3(.1,.3,.25)+.15*profile.b,smoothstep(0.,.006,nearLine-h));
+        blue=mix(blue,vec3(.46,.71,.86),haze);
+        blue=mix(blue,vec3(.13,.45,.62),smoothstep(.42,.89,-h));
+        blue+=vec3(.1)*haze*smoothstep(-.6,1.9,bank);
+        col=mix(col,blue,day);
+      }
+      gl_FragColor=vec4(mix(col,col*vec3(.2,.3,.58),dark),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`

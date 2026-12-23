@@ -64,7 +64,7 @@ export function side(index: number, spaces = board.spaces.length): string {
 export function boardStyle(spaces = board.spaces.length): string {
   const g = gridSide(spaces);
   const track = `minmax(0, 1.6fr) repeat(${g - 2}, minmax(0, 1fr)) minmax(0, 1.6fr)`;
-  return `--cells:${g};grid-template-columns:${track};grid-template-rows:${track}`;
+  return `--cells:${g};--track:${g - 2};grid-template-columns:${track};grid-template-rows:${track}`;
 }
 
 export function centerStyle(spaces = board.spaces.length): string {

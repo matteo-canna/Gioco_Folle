@@ -1,58 +1,38 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { board, currentBoard } from '../../data';
-import { boardTitle } from '../../i18n';
 import { centerTexture, spaceTexture } from './boardTextures';
 import { hasDiorama } from './diorama';
 import { boardSide, spaceCenter, textRotation, TILE } from './layout';
 import { woodTex } from './materials';
 import { Coast } from './coast';
 
+// Fregio d'ottone sulla cornice di lacca: il nome del gioco e una fila di rombi, senza frecce né scale graduate.
 function engraving(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 2048;
   c.height = 144;
   const ctx = c.getContext('2d')!;
   const gold = ctx.createLinearGradient(0, 0, 0, c.height);
-  gold.addColorStop(0, '#ffb8a8');
-  gold.addColorStop(0.42, '#fffaf0');
-  gold.addColorStop(1, '#ffcfbc');
-  ctx.fillStyle = ctx.strokeStyle = gold;
-  ctx.lineWidth = 3;
+  gold.addColorStop(0, '#f8dc94');
+  gold.addColorStop(0.5, '#e2ab4a');
+  gold.addColorStop(1, '#c98f35');
+  ctx.fillStyle = gold;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '52px Titan, sans-serif';
-  if(currentBoard()==='lago'){
-    ctx.shadowColor='#572114';
-    ctx.shadowOffsetY=5;
-    ctx.fillText('GIOCO FOLLE!',1024,74,746);
-    ctx.shadowOffsetY=0;
-  }else ctx.fillText(boardTitle(currentBoard(), board).toUpperCase(), 1024, 74, 746);
-  for (let side = 0; side < 2; side++) {
-    ctx.save();
-    if (side) { ctx.translate(2048, 0); ctx.scale(-1, 1); }
-    for (const y of [16, 125]) ctx.fillRect(0, y, 1024, 3);
-    for (let x = 0; x <= 600; x += 20) ctx.fillRect(x, 18, 2, x % 100 ? 8 : 16);
-    ctx.fillRect(0, 70, 540, 3);
-    for (let x = 60; x <= 560; x += 100) {
-      ctx.beginPath();
-      const arrow = side ? -16 : 16;
-      ctx.moveTo(x + arrow, 58);
-      ctx.lineTo(x, 72);
-      ctx.lineTo(x + arrow, 86);
-      ctx.lineWidth = 6;
-      ctx.stroke();
-    }
-    ctx.translate(605, 72);
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-8, 0);
-      ctx.lineTo(0, -30);
-      ctx.lineTo(8, 0);
-      ctx.fill();
-      ctx.rotate(Math.PI / 2);
-    }
-    ctx.restore();
+  ctx.font = '64px Titan, sans-serif';
+  ctx.fillText('GIOCO FOLLE!', 1024, 76, 620);
+  for (const [y, h] of [[12, 5], [24, 2], [118, 2], [127, 5]]) ctx.fillRect(0, y, 2048, h);
+  const rhomb = (x: number, r: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x - r * 1.5, 72);
+    ctx.lineTo(x, 72 - r);
+    ctx.lineTo(x + r * 1.5, 72);
+    ctx.lineTo(x, 72 + r);
+    ctx.fill();
+  };
+  for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
+    rhomb(1024 + side * (380 + i * 76), i % 2 ? 7 : 17);
   }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -68,7 +48,7 @@ export function buildBoard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const coast = new Coast(scene, g + 2.04, id);
   const gold = new THREE.MeshStandardMaterial({ color: 0xffdebc, metalness: 0.32, roughness: 0.29, emissive: 0x59320a });
   const enamel = new THREE.MeshStandardMaterial({
-    color: id === 'alpi' ? 0x98203c : id === 'venti' ? 0xe73a20 : 0x393246,
+    color: id === 'lago' ? 0x393246 : 0x5a1529,
     roughness: id==='lago'?.26:.42, metalness: 0.22,
     ...(id==='lago'?{bumpMap:woodTex('walnut'),bumpScale:.013}:{}),
   });

@@ -3142,9 +3142,10 @@ interface SkyKey {
 }
 
 const SKY: SkyKey[] = [
-  { bg: 0xb9dcf2, hemiSky: 0xffffff, hemiGround: 0x6f7f6e, hemi: 1.4, sun: 2.3, sunColor: 0xfffaf0, night: 0 },
+  { bg: 0xaedcf6, hemiSky: 0xfffaf0, hemiGround: 0x86826a, hemi: 1.42, sun: 2.65, sunColor: 0xfff0d2, night: 0 },
   { bg: 0xec9e6c, hemiSky: 0xffcfa8, hemiGround: 0x6e5b4e, hemi: 1.1, sun: 1.8, sunColor: 0xff8c42, night: 0.42 },
-  { bg: 0x0d1528, hemiSky: 0x7b91cc, hemiGround: 0x1e2432, hemi: 0.65, sun: 0.55, sunColor: 0x9fb8ff, night: 1 },
+  // notte di luna: blu profondo ma le caselle, i nomi e le pedine si leggono sempre
+  { bg: 0x1d3263, hemiSky: 0xb4c4fa, hemiGround: 0x57507a, hemi: 1.45, sun: 1.5, sunColor: 0xc3d2ff, night: 1 },
   { bg: 0xf1c2b8, hemiSky: 0xffe0d4, hemiGround: 0x7a767a, hemi: 1.15, sun: 1.6, sunColor: 0xffb896, night: 0.32 },
 ];
 export const SKY_STEPS = SKY.length;

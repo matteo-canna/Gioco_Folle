@@ -173,17 +173,17 @@ main.setup, body:has(main.setup) dialog {
 
 /* Costanti di stampa risolte da Vite. I valori contestuali conservano le variabili del tema. */
 :root {
-  --art-setup-bg-surface: #a8191d45;
-  --art-setup-bg-surface-2: #ff5338;
-  --art-setup-bg-surface-3: #df281f;
-  --art-setup-bg-surface-4: #b51d29;
+  --art-setup-bg-surface: #0b3d2659;
+  --art-setup-bg-surface-2: #2c8c5e;
+  --art-setup-bg-surface-3: #17633f;
+  --art-setup-bg-surface-4: #08301f;
   --art-setup-stroke: #401327;
   --art-setup-box-shadow: 0 6px #60172c;
   --art-setup-surface: #ce261a;
   --art-setup-corner: 26px;
   --art-setup-surface-2: #cd241a;
   --art-setup-ink: #fff8e9;
-  --art-setup-ink-2: #91ffe0;
+  --art-setup-ink-2: #ffd05c;
   --art-setup-surface-3: #43152a;
   --art-setup-stroke-2: #461127;
   --art-setup-corner-2: 20px;
@@ -191,10 +191,10 @@ main.setup, body:has(main.setup) dialog {
   --art-setup-corner-3: 14px;
   --art-setup-ink-3: #441027;
   --art-setup-surface-4: #ffe3dd;
-  --art-setup-surface-5: #82f6d0;
-  --art-setup-ink-4: #32152a;
-  --art-setup-box-shadow-3: 0 4px #401327;
-  --art-setup-surface-6: #a6ffe4;
+  --art-setup-surface-5: #c22318;
+  --art-setup-ink-4: #fff;
+  --art-setup-box-shadow-3: 0 4px #6f1020;
+  --art-setup-surface-6: #dc3423;
   --art-setup-surface-7: #bf2017;
   --art-setup-ink-5: #fff;
   --art-setup-corner-4: 9px;

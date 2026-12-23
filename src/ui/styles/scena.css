@@ -1,0 +1,75 @@
+/* Le scene del tavolo (scene.ts): carta, inchiostro prugna, ottone. Solo transform e opacity si muovono. */
+#scena { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; perspective: 900px;
+  --china: #381429; --carta: #fff6e4; --lacca: #3d1320; --ottone: #d9a441; --font-title: Titan, 'Plus Jakarta Sans', sans-serif; font-family: var(--font); color: var(--china); }
+#scena > * { position: absolute; opacity: 0; will-change: transform, opacity; }
+
+.sc-die { --d: 56px; width: var(--d); height: var(--d); transform-style: preserve-3d; perspective: 420px; perspective-origin: 50% 20%; }
+.small .sc-die { --d: 42px; }
+.sc-die::after { content: ''; position: absolute; inset: 78% -14% -26%; border-radius: 50%; background: radial-gradient(closest-side, #000a, transparent); z-index: -1; }
+.sc-cube { position: absolute; inset: 0; transform-style: preserve-3d; }
+.sc-cube i { position: absolute; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 13%; border-radius: 19%; background: linear-gradient(145deg, #fff, #f3e3c5); box-shadow: inset 0 0 0 2px #cdb185, inset 0 0 9px #b98f5059; }
+.sc-cube b { place-self: center; width: 74%; aspect-ratio: 1; border-radius: 50%; background: var(--china); box-shadow: inset 0 1.5px 2px #000; }
+.sc-cube i:first-child b { background: #c22318; width: 105%; }
+
+.sc-coin { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 400 15px/1 var(--font-title); color: #7a4710;
+  background: radial-gradient(circle at 34% 28%, #fff6cf, #f6cf63 45%, #dc9a26); box-shadow: inset 0 0 0 2.5px #fbe39a, inset 0 0 0 4px #b8781c, 0 2px 0 #9a6114, 0 6px 9px #0006; }
+
+.sc-deed { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; width: 168px; height: 214px; padding: 9px; text-align: center; border-radius: 12px;
+  background: linear-gradient(165deg, #fffdf6, var(--carta) 50%, #f6e5c4); box-shadow: inset 0 0 0 1.5px #a98450, 0 3px 0 #b99a68, 0 24px 38px #000a; }
+.small .sc-deed { width: 122px; height: 152px; padding: 7px; }
+.sc-band { display: grid; place-items: center; width: 100%; height: 58px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px #3814298c, inset 0 10px 12px -8px #fff9; }
+.small .sc-band { height: 40px; }
+.sc-band img { height: 50px; }
+.small .sc-band img { height: 34px; }
+.sc-deed strong { font: 400 1.32rem/1.08 var(--font-title); text-wrap: balance; }
+.small .sc-deed strong { font-size: 1rem; }
+.sc-deed em { font-style: normal; font-weight: 800; font-size: 1.1rem; color: #7a4a1c; }
+.small .sc-deed em { font-size: .9rem; }
+.sc-stamp { position: absolute; inset: auto 0; top: 9%; margin: auto; width: max-content; padding: 4px 13px 3px; border: 4px solid #c22318; border-radius: 8px; color: #c22318; background: #fff6e4d9; font: 400 1.75rem/1.05 var(--font-title); }
+.small .sc-stamp { font-size: 1.2rem; border-width: 3px; }
+
+.sc-gavel { width: 128px; height: 128px; transform-origin: 90% 88%; filter: drop-shadow(0 9px 8px #0008); }
+.small .sc-gavel { width: 88px; height: 88px; }
+
+.sc-banner { width: max-content; max-width: min(92vw, 34rem); padding: 8px 26px 7px; color: #fff; background: linear-gradient(#ffffff2b, transparent 55%), color-mix(in srgb, var(--c) 72%, var(--lacca)); border: 2px solid #f4d58a; border-radius: 8px;
+  font: 400 1.6rem/1.15 var(--font-title); text-align: center; text-shadow: 0 2px 0 #260a13; box-shadow: 0 0 0 4px var(--lacca), 0 14px 24px #0009; }
+.small .sc-banner { font-size: 1.12rem; padding: 6px 16px 5px; }
+
+.sc-house { width: 40px; height: 40px; filter: drop-shadow(0 5px 4px #0007); }
+.small .sc-house { width: 27px; height: 27px; }
+.sc-dust { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(closest-side, #fff3d6, #e7cf9fcc 60%, transparent); }
+
+.sc-card { width: 236px; height: 308px; perspective: 900px; }
+.small .sc-card { width: 176px; height: 226px; }
+.sc-flip { position: absolute; inset: 0; transform-style: preserve-3d; --deck: #0f6b6b; }
+.sc-flip[data-deck=sorte] { --deck: #c22318; }
+.sc-back, .sc-front { position: absolute; inset: 0; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; border-radius: 15px; text-align: center; box-shadow: 0 26px 42px #000b; }
+.sc-back { transform: rotateY(180deg); justify-content: center; color: #fff6e4; background: radial-gradient(circle at 50% 45%, #ffffff38, transparent 62%), var(--deck); border: 9px solid var(--carta); }
+.sc-back img { width: 56%; }
+.sc-back b { font: 400 1.35rem/1.1 var(--font-title); }
+.sc-front { background: linear-gradient(165deg, #fffdf6, var(--carta) 55%, #f6e5c4); outline: 2px solid var(--deck); outline-offset: -8px; }
+.sc-cover { width: 100%; height: 34%; border-radius: 8px; background: center 42%/190% no-repeat; box-shadow: inset 0 0 0 2px var(--deck); }
+.sc-front b { font: 400 1.3rem/1.1 var(--font-title); color: var(--deck); }
+.sc-front p { margin: auto 0; font-size: 1.08rem; font-weight: 650; line-height: 1.28; text-wrap: balance; }
+.small .sc-front { padding: 13px; gap: 6px; }
+.small .sc-front b { font-size: 1.05rem; }
+.small .sc-front p { font-size: .86rem; }
+
+.sc-medal { position: relative; display: block; width: 156px; height: 156px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 38% 24%, #fff9, transparent 58%), var(--c); border: 6px solid #f4d58a; box-shadow: 0 0 0 5px var(--lacca), 0 20px 34px #000a; }
+.small .sc-medal { width: 104px; height: 104px; border-width: 4px; }
+.sc-medal img { position: absolute; inset: 5%; width: 90%; height: 90%; object-fit: contain; }
+.sc-bars { position: absolute; inset: 0; background: linear-gradient(#59606b, #2c313a) 0 16%/100% 9px no-repeat, linear-gradient(#59606b, #2c313a) 0 84%/100% 9px no-repeat, repeating-linear-gradient(90deg, transparent 0 17px, #1f242c 17px 18px, #8a93a1 20px 21px, #3a414c 24px 26px); }
+.bust .sc-medal { overflow: visible; }
+.bust .sc-medal img { filter: grayscale(1); opacity: .7; }
+.bust .sc-stamp { inset: auto; top: 34%; left: 50%; translate: -50% 0; font-size: 2.2rem; background: #fff6e4; }
+.small .bust .sc-stamp { font-size: 1.4rem; }
+
+.sc-fan { display: grid; place-items: center; width: 0; height: 0; }
+.sc-fan .sc-deed { grid-area: 1 / 1; position: absolute; width: 136px; height: 176px; }
+.sc-fan .sc-deed strong { font-size: 1.1rem; }
+.small .sc-fan .sc-deed { width: 98px; height: 126px; }
+.small .sc-fan .sc-deed strong { font-size: .82rem; }
+.sc-glow { border-radius: 4px; box-shadow: 0 0 0 3px #ffe08a, 0 0 22px 8px #ffc84fd9, inset 0 0 18px #ffe9a8; }
+.air-coin { width: 30px; height: 30px; font: 400 15px/1 var(--font-title); }
+/* la carta pescata si legge una volta: finché gira grande, la ricevuta sotto aspetta */
+body:has(#scena .sc-card) #avvisi .drawn-card { visibility: hidden; }

@@ -1233,11 +1233,17 @@ function render(): void {
 // Comodità per il telefono (./mobileKit, scaricato alla prima partita): cantiere, tasto Indietro, schermo acceso.
 let kit: typeof import('./mobileKit') | null = null;
 let buildOpen = false;
+let kitWarm = false;
 const overlayOpen = () => !!(activeModal || selected || (phoneQuery.matches ? tab !== 'table' : buildOpen || tradeDraft));
 function kitSync(): void {
   const s = session.state;
   const playing = !!s && !resumeOffered;
   if (buildOpen && (!s || !kit || !['roll', 'endTurn'].includes(s.phase) || !!s.trade || botToPlay())) buildOpen = false;
+  // dalla copertina si scarica con calma: il tavolo si apre già con la sua veste
+  if (!playing && !kitWarm) {
+    kitWarm = true;
+    setTimeout(() => void import('./mobileKit').catch(() => {}), 1500);
+  }
   if (playing && !kit) {
     void import('./mobileKit').then((m) => {
       kit = m;

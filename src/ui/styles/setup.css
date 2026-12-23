@@ -52,5 +52,7 @@
 .cover-nav button:not(.primary) svg { color: var(--gold); }
 .setup .cover-nav [data-cover="phone"] { display: none; }
 body:has([data-phone-show]) .setup .cover-nav [data-cover="phone"] { display: flex; }
+/* telefono e tablet: la scheda aperta sta in fondo alla pagina, il pulsante ci porta */
+@media (max-width: 900px) { body:has(.phone-qr) .setup .cover-nav [data-cover="phone"] { display: flex; } }
 .setup .cover-nav button:focus-visible { box-shadow: var(--focus); }
 .setup :is(#who-title,#online-title,section.travel h2,.goals > summary) { scroll-margin-block-start: var(--gap-xl); }

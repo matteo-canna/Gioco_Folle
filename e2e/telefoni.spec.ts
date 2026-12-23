@@ -15,7 +15,6 @@ test('un telefono si siede col QR e gioca il suo turno, lo schermo gioca gli alt
   const schermo = await context.newPage();
   schermo.on('pageerror', (e) => errori.push(`schermo: ${e.message}`));
   await schermo.goto('./?rete=locale');
-  await schermo.click('[data-phone-show]');
   const code = (await schermo.locator('[data-phone-code]').textContent())!.trim();
   expect(code).toMatch(/^[A-Z2-9]{6}$/);
   await expect(schermo.locator('.phone-qr-code svg')).toBeVisible();
@@ -100,7 +99,6 @@ test('due telefoni distinti entrano dallo stesso QR e ricevono comandi personali
   const schermo = await context.newPage();
   schermo.on('pageerror', (e) => errori.push(`schermo: ${e.message}`));
   await schermo.goto('./?rete=locale');
-  await schermo.click('[data-phone-show]');
   const code = (await schermo.locator('[data-phone-code]').textContent())!.trim();
   expect(code).toMatch(/^[A-Z2-9]{6}$/);
   await expect(schermo.locator('.phone-qr-code svg')).toBeVisible();

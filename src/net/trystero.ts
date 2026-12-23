@@ -1,6 +1,6 @@
 // Canale tra dispositivi diversi: WebRTC diretto tra i browser con Trystero. Per trovarsi usa
 // relay Nostr pubblici e gratuiti; dopo, i messaggi della partita vanno da un browser all'altro.
-import { joinRoom } from 'trystero';
+import { getRelaySockets, joinRoom, setRelayConnectivity } from 'trystero';
 import type { NetMessage } from './protocol';
 import type { Transport } from './transport';
 import { turnServers } from './turn';
@@ -32,6 +32,13 @@ export class TrysteroTransport implements Transport {
   }
   onPeerLeave(cb: (peer: string) => void): void {
     this.room.onPeerLeave((ctx) => cb(ctx.peerId));
+  }
+  connected(): boolean {
+    return Object.values(getRelaySockets()).some((s) => s?.readyState === WebSocket.OPEN);
+  }
+  wake(): void {
+    setRelayConnectivity('online');
+    setRelayConnectivity('auto');
   }
   leave(): void {
     void this.room.leave().catch(() => {});

@@ -51,7 +51,7 @@ test('due persone e un computer giocano online sullo stesso tavolo', async ({ co
   await ospite.locator('[data-lobby-name]').blur();
   await expect(oste.locator('.lobby-members li')).toHaveCount(2);
   await expect(oste.locator('.lobby-members')).toContainText('Bruno');
-  await expect(ospite.locator('.lobby-members li', { hasText: 'Bruno' })).toContainText('(tu)');
+  await expect(ospite.locator('[data-lobby-members] li', { hasText: 'Bruno' })).toContainText('(tu)');
   // finché l'ospite non è pronto si aspetta
   await expect(oste.locator('[data-lobby-start]')).toBeDisabled();
   await ospite.click('[data-ready]');

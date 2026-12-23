@@ -54,7 +54,7 @@ for (const nome of ['asta', 'scambio-aperto', 'carta', 'debito']) {
     await loadFixture(page, nome, { prefs: { 'sdrogopoli-vista': '2d', 'sdrogopoli-tutorial': '{"on":false}' } });
     const pass = page.locator('.handoff [data-action=handoff]');
     if (await pass.isVisible().catch(() => false)) await pass.click();
-    const pulsanti = page.locator('.action-bar .actions > button');
+    const pulsanti = page.locator('.ph-acts > button');
     await expect(pulsanti.first()).toBeVisible();
     for (const b of await pulsanti.all()) await expect(b).toBeInViewport({ ratio: 1 });
     const lato = await page.locator('.stage > .board').evaluate((el) => el.getBoundingClientRect().width);
@@ -65,30 +65,29 @@ for (const nome of ['asta', 'scambio-aperto', 'carta', 'debito']) {
 test('sul telefono il consiglio del banchiere è un pulsante in alto e si apre', async ({ page }) => {
   await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-velocita': 'istantanea' });
   await nuovaPartita(page);
-  const icona = page.locator('.bar-head [data-action=advice]');
+  const icona = page.locator('.ph-chips [data-action=advice]');
   await expect(icona).toBeVisible();
   await icona.click();
-  await expect(page.locator('.action-bar .advice')).toBeVisible();
+  await expect(page.locator('.ph-panel .advice')).toBeVisible();
 });
 
-// Cantiere: con un quartiere completo il pulsante "Costruisci" è nel pannello del turno e una casa
-// su tutte le vie del quartiere costa un tocco. Il tasto Indietro chiude il cantiere, poi avvisa.
-test('costruire dal pannello del turno e tasto Indietro', async ({ page }) => {
+// Cantiere: con un quartiere completo il pulsante "Costruisci" è nel riquadro della mossa e porta a
+// "Le mie vie", dove una casa su tutte le vie costa un tocco. Indietro chiude la sezione, poi avvisa.
+test('costruire da "Le mie vie" e tasto Indietro', async ({ page }) => {
   const prefs = { 'sdrogopoli-vista': '2d', 'sdrogopoli-tutorial': '{"on":false}', 'sdrogopoli-velocita': 'istantanea' };
   await loadFixture(page, 'costruzione', { prefs });
-  await page.locator('.turn-more summary').click();
-  const apriCantiere = page.locator('.action-bar [data-action=openBuild]');
-  await expect(apriCantiere).toBeInViewport({ ratio: 1 });
-  await apriCantiere.click();
-  const fatto = page.locator('.action-bar [data-action=closeBuild]');
-  await expect(fatto).toBeInViewport({ ratio: 1 });
+  const costruisci = page.locator('.ph-acts [data-action=openBuild]');
+  await expect(costruisci).toBeInViewport({ ratio: 1 });
+  await costruisci.click();
+  const foglio = page.locator('.ph-sheet[data-tab=mine]');
+  await expect(foglio).toBeVisible();
   const case_ = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('sdrogopoli-partita')!).state.ownership as Record<string, { houses: number }>).reduce((n, o) => n + o.houses, 0));
   const prima = await case_();
-  await page.locator('.build-sheet [data-action=buildGroup]').first().click();
+  await foglio.locator('[data-action=buildGroup]').first().click();
   await expect.poll(case_).toBeGreaterThan(prima + 1);
-  // Indietro chiude il cantiere senza lasciare la partita
+  // Indietro chiude la sezione senza lasciare la partita
   await page.goBack();
-  await expect(page.locator('.build-sheet')).toHaveCount(0);
+  await expect(page.locator('.ph-sheet')).toBeHidden();
   await expect(page.locator('.game')).toBeVisible();
   // a finestre chiuse il primo Indietro avvisa soltanto
   await page.goBack();
@@ -98,7 +97,70 @@ test('costruire dal pannello del turno e tasto Indietro', async ({ page }) => {
 
 test('nello scambio il pulsante per proporre resta sullo schermo', async ({ page }) => {
   await loadFixture(page, 'costruzione', { prefs: { 'sdrogopoli-vista': '2d', 'sdrogopoli-tutorial': '{"on":false}' } });
-  await page.locator('.turn-more summary').click();
-  await page.locator('.action-bar [data-action=openTrade]').click();
+  await page.locator('.ph-tabs [data-tab=trade]').click();
   await expect(page.locator('#trade-form button[type=submit]')).toBeInViewport({ ratio: 1 });
+});
+
+test('"Chiedi" su una via che manca prepara lo scambio con chi ce l’ha', async ({ page }) => {
+  await loadFixture(page, 'costruzione', { prefs: { 'sdrogopoli-vista': '2d', 'sdrogopoli-tutorial': '{"on":false}' } });
+  await page.locator('.ph-tabs [data-tab=mine]').click();
+  await page.locator('.ph-group .missing [data-action=openTrade]').first().click();
+  await expect(page.locator('.ph-sheet[data-tab=trade]')).toBeVisible();
+  await expect(page.locator('#trade-form .ph-side.get input:checked')).toHaveCount(1);
+});
+
+// Le notizie della partita si vedono sempre: l'ultima sopra il riquadro della mossa, tutte con un tocco.
+test('ultima mossa sempre in vista e sezioni a portata di pollice', async ({ page }) => {
+  await loadFixture(page, 'costruzione', { prefs: { 'sdrogopoli-vista': '2d', 'sdrogopoli-tutorial': '{"on":false}' } });
+  await expect(page.locator('.ph-news')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.ph-news')).toContainText('scambio');
+  const righe = page.locator('.ph-log li');
+  await page.locator('.ph-news').click();
+  expect(await righe.count()).toBeGreaterThan(5);
+  for (const tab of ['mine', 'trade', 'players', 'menu']) {
+    await page.locator(`.ph-tabs [data-tab=${tab}]`).click();
+    await expect(page.locator(`.ph-sheet[data-tab=${tab}]`)).toBeVisible();
+    // niente esce dai lati e tutto si tocca bene
+    const problemi = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.ph-sheet :is(button, summary, select, input:not([type=radio], [type=checkbox])), .ph-sheet label:has(input)')]
+        .filter((el) => el.offsetParent !== null)
+        .map((el) => ({ el: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40), r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && (r.height < 43.5 || r.left < -1 || r.right > innerWidth + 1))
+        .map(({ el, r }) => `${el} ${Math.round(r.left)}-${Math.round(r.right)} alto ${Math.round(r.height)}`),
+    );
+    expect(problemi, tab).toEqual([]);
+  }
+  // toccando di nuovo la sezione aperta si torna al tavolo
+  await page.locator('.ph-tabs [data-tab=menu]').click();
+  await expect(page.locator('.ph-sheet')).toBeHidden();
+});
+
+test('entrando dal QR si sceglie nome e pedina in una sola schermata', async ({ context, page }) => {
+  await context.addInitScript(() => localStorage.setItem('sdrogopoli-tutorial', '{"on":false}'));
+  const schermo = await context.newPage();
+  await schermo.goto('./?rete=locale');
+  await schermo.click('[data-phone-show]');
+  const code = (await schermo.locator('[data-phone-code]').textContent())!.trim();
+  await page.goto(`./?rete=locale#tavolo=${code}`);
+  const pronto = page.locator('[data-ready]');
+  await expect(pronto).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[data-lobby-name]')).toBeInViewport({ ratio: 1 });
+  // la tastiera non copre la pagina appena si entra
+  await expect(page.locator('[data-lobby-name]')).not.toBeFocused();
+  await page.fill('[data-lobby-name]', 'Bea');
+  await page.click('[data-lobby-character=pilota]');
+  await expect(page.locator('[data-lobby-character=pilota]')).toHaveAttribute('aria-checked', 'true');
+
+  // un secondo telefono vede la pedina già presa
+  const altro = await context.newPage();
+  await altro.goto(`./?rete=locale#tavolo=${code}`);
+  await expect(altro.locator('[data-lobby-character=pilota]')).toBeDisabled();
+  await expect(altro.locator('[data-lobby-character=pilota]')).toHaveAttribute('aria-label', /già presa da Bea/);
+
+  await pronto.click();
+  await expect(page.locator('h1')).toHaveText('Tutto a posto, Bea!');
+  await expect(page.locator('.join-pieces')).toBeHidden();
+  await expect(altro.locator('[data-lobby-members]')).toContainText('pronto');
+  await pronto.click();
+  await expect(page.locator('.join-pieces')).toBeVisible();
 });

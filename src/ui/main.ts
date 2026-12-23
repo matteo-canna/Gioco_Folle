@@ -61,7 +61,7 @@ import { clearMoveEffects, animateMoney, bigMoments, momentText, moneyChanges, m
 import { dailyResult } from './daily';
 import { openAtlas, transfer, highlights } from './atlas';
 import { Replay, replayStates, REPLAY_SPEEDS, type ReplaySpeed } from './replay';
-import { loadLang, boardTitle, getLang, spaceName, t, text, type MsgKey } from '../i18n';
+import { loadLang, boardTitle, getLang, t, text, type MsgKey } from '../i18n';
 import { resolveLang, applySettings, LANG_EVENT, loadSettings, openSettings } from './settings';
 import { bankerAdvice, dangerAlerts, matchLessons, type Lesson } from './advice';
 import { commentary } from './commentator';
@@ -126,13 +126,28 @@ let secretRevealedFor: number | null = null;
 // torneo a 3 tappe in corso (null per partite normali)
 let activeTournament: TournamentState | null = null;
 const tutorial = loadTutorial();
-// sul telefono il pannello laterale diventa un cassetto che si apre dalla barra in basso
+// sul telefono la partita ha una pagina sua (./phone/table, scaricata solo lì): qui la sezione aperta
 const phoneQuery = window.matchMedia('(max-width: 900px)');
-let drawerOpen = false;
+let phoneUi: typeof import('./phone/table') | null = null;
+let phoneFailed = false;
+let tab: import('./phone/table').PhoneTab = 'table';
+let phoneLoading: Promise<void> | null = null;
+function loadPhone(): Promise<void> {
+  phoneFailed = false;
+  return (phoneLoading ??= import('./phone/table').then(
+    (m) => void (phoneUi = m),
+    () => {
+      phoneFailed = true;
+      phoneLoading = null;
+    },
+  ));
+}
 phoneQuery.addEventListener('change', () => {
-  drawerOpen = false;
-  // il 3D va ricostruito: cambia dove stanno i comandi
+  tab = 'table';
+  // la pagina va ricostruita: cambia dove stanno i comandi
   destroy3d();
+  last2d = null;
+  if (session.state && !resumeOffered) app.innerHTML = '';
   if (session.state && !resumeOffered) render();
 });
 // con una partita salvata, all'avvio si sceglie tra "Continua" e "Nuova partita"
@@ -317,7 +332,8 @@ function showLobby(): void {
       );
     },
   });
-  app.querySelector<HTMLInputElement>('[data-lobby-name]')?.focus();
+  // chi entra dal telefono sceglie prima con calma: la tastiera si apre solo se tocca il nome
+  if (online?.role === 'host') app.querySelector<HTMLInputElement>('[data-lobby-name]')?.focus();
 }
 
 // Stato nuovo arrivato dal tavolo (o calcolato qui, se il tavolo è nostro).
@@ -861,7 +877,7 @@ function resumeTournament(): void {
 // ---------- partita ----------
 
 function tipHtml(s: GameState): string {
-  if (!tutorial.on || tradeDraft) return '';
+  if (!tutorial.on || (tradeDraft && !phoneQuery.matches)) return '';
   const tip = tutorialTip(s, ctx, tutorial.seen);
   if (!tip) return '';
   return `<div class="tip" role="note">
@@ -886,14 +902,10 @@ function sprintLabel(face: SprintFace): string {
   return typeof face === 'number' ? `+${face}` : face === 'occasione' ? toolIcon('vault') : toolIcon('istantanea');
 }
 
-// Riga del turno: chi gioca, giro, montepremi e ultimo lancio.
-function guestWallet(s: GameState) {
+// Ciclo 3 (L7): quello che solo il telefono di un ospite sa (offerta chiusa, obiettivo, prestito, carte).
+function handHtml(): string {
   const seat = mySeat();
-  if (online?.role !== 'guest' || seat === null || s.phase === 'gameOver') return '';
-  const player = s.players[seat];
-  if (!player || player.bankrupt) return '';
-  const owned = Object.entries(s.ownership).filter(([,deed])=>deed?.owner===seat);
-  // ciclo 3 (L7): quello che solo questo telefono sa (offerta chiusa, obiettivo, prestito, carte)
+  if (online?.role !== 'guest' || seat === null) return '';
   const priv = online.room.priv?.seat === seat ? online.room.priv : null;
   const mine: string[] = [];
   if (priv?.sealedBid != null) mine.push(t('phone.private.bid', { amount: priv.sealedBid }));
@@ -901,11 +913,7 @@ function guestWallet(s: GameState) {
   if (priv?.loan) mine.push(`${t('ledger.loan')} ${money(priv.loan)}`);
   if (priv?.jailCards.length) mine.push(`${toolIcon('lock')} × ${priv.jailCards.length}`);
   if (priv?.advice) mine.push(`${t('phone.private.advice')}: ${escapeHtml(text(priv.advice))}`);
-  return `<details class="guest-wallet" style="--seat:${playerColor(player)}">
-    <summary>${escapeHtml(player.name)} · ${money(player.money)} · ${toolIcon('house')} ${owned.length}</summary>
-    ${owned.map(([id])=>`<span>${escapeHtml(spaceName(id))}</span>`).join('')}
-    ${mine.length ? `<p class="guest-private"><strong>${t('phone.private.title')}</strong> ${mine.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}
-  </details>`;
+  return mine.length ? `<p class="guest-private"><strong>${t('phone.private.title')}</strong> ${mine.map((x) => `<span>${x}</span>`).join('')}</p>` : '';
 }
 
 // Il fumetto è decorativo. Le informazioni del turno restano nel testo accessibile.
@@ -920,6 +928,11 @@ function turnCall(s: GameState): string {
   return (calls[getLang()] ?? calls.it)[n];
 }
 
+function clockPill(): string {
+  return online ? `<span class="pill clock" data-clock aria-label="${t('online.clock')}" ${timeLeft() === null ? 'hidden' : ''}>${clockText(timeLeft() ?? 0)}</span>` : '';
+}
+
+// Riga del turno: chi gioca, giro, montepremi e ultimo lancio.
 function turnHtml(s: GameState): string {
   const id = s.phase === 'gameOver' && s.winner !== null ? s.winner : actingPlayer(s);
   const p = s.players[id];
@@ -934,11 +947,18 @@ function turnHtml(s: GameState): string {
         ? t('round.ofMax', { n: s.round, max: s.rules.maxRounds })
         : t('round.n', { n: s.round })}</span>
         <span>${t('player.cash')} <b data-turn-money="${id}">${money(p.money)}</b></span></span>
-      ${online ? `<span class="pill clock" data-clock aria-label="${t('online.clock')}" ${timeLeft() === null ? 'hidden' : ''}>${clockText(timeLeft() ?? 0)}</span>` : ''}
+      ${clockPill()}
       ${s.rules?.parkPot ? `<span class="pill" title="${t('game.potTitle')}">${toolIcon('seat')} ${board.currency.symbol} ${s.pot}</span>` : ''}
       ${goalPill(s)}
       ${s.lastRoll ? `<span class="roll">${renderDice(s)}${s.lastSprint ? `<span class="sprint-die" title="${t('game.sprintDie')}">${sprintLabel(s.lastSprint)}</span>` : ''}<span class="roll-total">${total + (typeof s.lastSprint === 'number' ? s.lastSprint : 0)}</span></span>` : ''}
     </div>`;
+}
+
+// Online, quando tocca a un altro: chi sta giocando, e se il computer gioca per lui.
+function waitHtml(s: GameState): string {
+  const actor = actingPlayer(s);
+  const name = `<strong>${escapeHtml(s.players[actor].name)}</strong>`;
+  return `${mySeat() === null ? t('online.watching') : phoneTable()?.waitText(name) ?? t('online.waitTurn', { name })}${seatNote(actor)}`;
 }
 
 // Pulsanti del turno (o modulo dello scambio), consiglio ed errore: la parte da tenere sempre a portata di dito.
@@ -947,7 +967,7 @@ function controlsHtml(s: GameState): string {
   const waiting = s.phase !== 'gameOver' && !myTurn(s);
   const actor = actingPlayer(s);
   const actions = waiting
-    ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${mySeat() === null ? `${t('online.watching')}` : phoneTable()?.waitText(`<strong>${escapeHtml(s.players[actor].name)}</strong>`) ?? t('online.waitTurn', { name: `<strong>${escapeHtml(s.players[actor].name)}</strong>` })}${seatNote(actor)}</p></div>`
+    ? `<div class="actions waiting" data-skip="${t('board3d.skip')}"><p class="wait">${waitHtml(s)}</p></div>`
     : `${iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : ''}<div class="actions" data-skip="${t('board3d.skip')}">${buildOpen && kit ? kit.buildPanel(s, ctx, money) : renderTurnActions(s, { secretRevealed: secretRevealedFor === actor, online: !!online }) + (kit && !s.players[actor].isBot ? kit.buildButton(s, ctx) : '')}${undoButton()}</div>`;
   return `
     ${tradeDraft && !waiting ? renderTradeEditor(s, tradeDraft, error) : actions}
@@ -1045,20 +1065,16 @@ function eventNo(s: GameState): number {
 }
 // Posto della persona che può chiedere aiuto adesso (null se non tocca a una persona).
 function helpSeat(s: GameState): number | null {
-  if (s.phase === 'gameOver' || tradeDraft || !myTurn(s) || botToPlay()) return null;
+  if (s.phase === 'gameOver' || (tradeDraft && !phoneQuery.matches) || !myTurn(s) || botToPlay()) return null;
   const seat = actingPlayer(s);
   return !s.players[seat] || s.players[seat].isBot ? null : seat;
 }
-// Sul telefono il consiglio del banchiere è un'icona in alto accanto a "Giocatori":
-// la riga in fondo rubava spazio al tabellone.
-function adviceIconHtml(s: GameState): string {
-  if (helpSeat(s) === null || adviceAt === eventNo(s)) return '';
-  return `<button type="button" class="drawer-btn advice-icon" data-action="advice" aria-keyshortcuts="C" aria-label="${t('advice.button')}" title="${t('advice.button')}">${toolIcon('help')}</button>`;
-}
+// Sul telefono il consiglio è un'icona nel riquadro della mossa: avvisi e consiglio si leggono quando lo si tocca.
+const dangers = (s: GameState, seat: number) => (loadSettings().alerts === 'on' ? dangerAlerts(s, ctx, seat) : []);
 function helpHtml(s: GameState): string {
   const seat = helpSeat(s);
-  if (seat === null) return '';
-  const alerts = loadSettings().alerts === 'on' ? dangerAlerts(s, ctx, seat) : [];
+  if (seat === null || (phoneQuery.matches && adviceAt !== eventNo(s))) return '';
+  const alerts = dangers(s, seat);
   const advice = adviceAt === eventNo(s) ? bankerAdvice(s, ctx, t('advice.nothing')) : null;
   const alertsHtml = alerts.length
     ? `<ul class="danger-alerts" aria-label="${t('alert.title')}">${alerts.map((a) => `<li>${toolIcon('warning')} ${escapeHtml(text(a))}</li>`).join('')}</ul>`
@@ -1070,8 +1086,8 @@ function helpHtml(s: GameState): string {
         ${advice.why.map((w) => `<p class="advice-why">${escapeHtml(text(w))}</p>`).join('')}
         <div class="advice-buttons"><button type="button" class="primary" data-action="adviceDo">${t('advice.do')}</button><button type="button" class="link" data-action="adviceHide">${t('advice.hide')}</button></div>
       </div>`
-    : phoneQuery.matches ? '' : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">${toolIcon('help')} ${t('advice.button')}</button>`;
-  return `<div class="table-help">${alertsHtml}${adviceHtml}${secretGoalHtml(s, seat)}</div>`;
+    : `<button type="button" class="link advice-btn" data-action="advice" aria-keyshortcuts="C">${toolIcon('help')} ${t('advice.button')}</button>`;
+  return `<div class="table-help">${alertsHtml}${adviceHtml}${phoneQuery.matches ? '' : secretGoalHtml(s, seat)}</div>`;
 }
 
 // Obiettivo segreto di chi gioca adesso: chiuso finché non lo si apre, così gli altri non lo vedono.
@@ -1170,7 +1186,7 @@ function infoHtml(s: GameState): string {
     ${selected ? '' : `<p class="hint">${t('hint.tapSpace')}</p>`}`;
 }
 
-function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
+function viewButtons(): string {
   // ogni icona ha sotto il suo nome breve: niente da indovinare (il nome lungo resta per i lettori di schermo)
   const button = (action: string, icon: Parameters<typeof toolIcon>[0], label: string, short: string, pressed?: boolean) =>
     `<button data-action="${action}" aria-label="${label}" title="${label}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${toolIcon(icon)}<span class="lbl" aria-hidden="true">${short}</span></button>`;
@@ -1178,22 +1194,19 @@ function viewButtons(part: 'all' | 'map' | 'extra' = 'all'): string {
   const three = viewMode === '3d';
   const skyLabel = t(SKY_LABELS[skyMode][1]);
   const speedLabel = t(`speed.${speed.id}` as MsgKey);
-  const map = [
+  return [
     three ? button('camera', follow ? 'overview' : 'follow', t(follow ? 'tools.overview' : 'tools.follow'), t(follow ? 'cap.overview' : 'cap.follow')) : '',
     three ? button('sky', skyMode, t('tools.sky', { label: skyLabel }), t('cap.sky')) : '',
     webglAvailable() ? button('toggleView', three ? 'grid' : 'cube', t(three ? 'tools.view2d' : 'tools.view3d'), three ? '2D' : '3D') : '',
     button('speed', speed.id, t('tools.speed', { label: speedLabel }), speedLabel),
     button('openOverview', 'chart', t('overview.title'), t('overview.button')),
     button('settings', 'settings', t('settings.title'), t('cap.settings')),
-  ].join('');
-  const extra = [
     button('atlas','overview',t('tools.atlas'),t('cap.atlas')),
     three ? button('cinema', 'cinema', t('tools.cinema'), t('cap.cinema')) : '',
     button('openShortcuts', 'keyboard', t('shortcuts.title'), t('shortcuts.button').replace(/^\S+ /, '')),
     button('toggleSfx', audio.sfxOn ? 'sound' : 'muted', t('tools.sfx'), t('tools.sfxShort'), audio.sfxOn),
     button('toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
   ].join('');
-  return part === 'map' ? map : part === 'extra' ? extra : map + extra;
 }
 
 function render(): void {
@@ -1204,7 +1217,7 @@ function render(): void {
 // Comodità per il telefono (./mobileKit, scaricato alla prima partita): cantiere, tasto Indietro, schermo acceso.
 let kit: typeof import('./mobileKit') | null = null;
 let buildOpen = false;
-const overlayOpen = () => !!(activeModal || selected || buildOpen || tradeDraft || drawerOpen);
+const overlayOpen = () => !!(activeModal || selected || (phoneQuery.matches ? tab !== 'table' : buildOpen || tradeDraft));
 function kitSync(): void {
   const s = session.state;
   const playing = !!s && !resumeOffered;
@@ -1218,9 +1231,9 @@ function kitSync(): void {
         closeTop() {
           if (activeModal) activeModal = null;
           else if (selected) selected = null;
+          else if (phoneQuery.matches) tab = 'table';
           else if (buildOpen) buildOpen = false;
-          else if (tradeDraft) tradeDraft = null;
-          else drawerOpen = false;
+          else tradeDraft = null;
           render();
         },
       });
@@ -1241,8 +1254,18 @@ function drawScreen(): void {
     if(viewMode==='2d')audio.setEnvironment({distance:10,x:0,z:0,rain:0,wind:.25,dayPhase:.5});
   }
   if (online && !s) return showLobby();
-  if (!s || resumeOffered) return showSetup();
+  if (!s || resumeOffered) {
+    tab = 'table';
+    lastSeat = null;
+    return showSetup();
+  }
   prepareDirector();
+  if (phoneQuery.matches && !phoneUi) {
+    // primo ingresso in partita dal telefono: la pagina arriva in un attimo (di solito c'è già)
+    app.innerHTML = phoneFailed ? `<p class="phone-wait">${t('phone.offline')} <button type="button" class="primary" data-action="retryPhone">${t('phone.retry')}</button></p>` : `<p class="phone-wait">${t('phone.loading')}</p>`;
+    if (!phoneFailed) void loadPhone().then(render);
+    return;
+  }
   const focus = focusKey();
   if (viewMode === '3d') render3d(s);
   else {
@@ -1353,11 +1376,31 @@ function undoButton(): string {
   return `<button class="undo" data-action="undo" title="${t('undo.title')}">↩ ${t('btn.cancel')}</button>`;
 }
 
-// Struttura della partita, uguale nel 2D e nel 3D: tabellone, pannello laterale e,
-// sul telefono, barra delle azioni in basso con il pannello laterale come cassetto.
+// Voci del menu della partita, uguali nel pannello del computer e nel foglio "Menu" del telefono.
+function gameMenu(): string {
+  return `${online ? '' : `<details class="slots-box">
+      <summary>${t('save.copyOrExport')}</summary>
+      <form class="slot-form" data-slot-form>
+        <label for="slot-name">${t('save.name')}</label>
+        <div class="slot-row">
+          <input id="slot-name" name="slotName" maxlength="60" placeholder="${escapeHtml(defaultSlotName())}" autocomplete="off">
+          <button type="submit">${t('save.copy')}</button>
+        </div>
+      </form>
+      <button data-action="exportGame">${t('save.export', { ext: FILE_EXT })}</button>
+      <p class="slot-msg" role="status" aria-live="polite"></p>
+    </details>`}
+    ${!online || online.role === 'host' ? `<button class="link" data-action="manageSeats">${toolIcon('pawn')} ${t('seats.manage')}</button>` : ''}
+    <a class="report-link" data-report href="#" target="_blank" rel="noopener">${t('report.link')}</a>`;
+}
+const quitButton = () => `<button class="link quit-link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>`;
+const savedNote = () => (online ? phoneTable()?.footerHtml(online.code) ?? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>`);
+
+// Struttura della partita sul computer, uguale nel 2D e nel 3D: tabellone e pannello laterale.
 function gameShell(stage: string, mode: ViewMode): string {
+  if (phoneQuery.matches) return phoneUi!.shell(stage, mode);
   return `
-    <div class="game game${mode} ${drawerOpen ? 'drawer-open' : ''}">
+    <div class="game game${mode} ">
       <div class="stage">
         ${stage}
         <div class="view-buttons overlay"></div>
@@ -1366,42 +1409,25 @@ function gameShell(stage: string, mode: ViewMode): string {
         ${mode === '3d' ? `<button class="leave-film" data-action="cinema">${toolIcon('backward')} ${t('tools.return')}</button>` : ''}
       </div>
       <aside class="side" aria-label="${t('side.label')}">
-        <button class="drawer-close" data-action="drawer">${toolIcon('close')} ${t('btn.close')}</button>
-        <div class="view-buttons in-drawer"></div>
         <div class="hud"></div>
         <div class="players-list"></div>
-        ${online ? phoneTable()?.footerHtml(online.code) ?? `<p class="saved">${t('online.savedNote', { code: `<strong>${online.code}</strong>` })}</p>` : `<p class="saved">${t('save.auto')}</p>`}
+        ${savedNote()}
         <details class="game-menu"><summary>${toolIcon('settings')} ${t('game.menu')}</summary>
-        ${online ? '' : `<details class="slots-box">
-          <summary>${t('save.copyOrExport')}</summary>
-          <form class="slot-form" data-slot-form>
-            <label for="slot-name">${t('save.name')}</label>
-            <div class="slot-row">
-              <input id="slot-name" name="slotName" maxlength="60" placeholder="${escapeHtml(defaultSlotName())}" autocomplete="off">
-              <button type="submit">${t('save.copy')}</button>
-            </div>
-          </form>
-          <button data-action="exportGame">${t('save.export', { ext: FILE_EXT })}</button>
-          <p class="slot-msg" role="status" aria-live="polite"></p>
-        </details>`}
-        ${!online || online.role === 'host' ? `<button class="link" data-action="manageSeats">${toolIcon('pawn')} ${t('seats.manage')}</button>` : ''}
-        <a class="report-link" data-report href="#" target="_blank" rel="noopener">${t('report.link')}</a>
+        ${gameMenu()}
         </details>
-        <button class="link quit-link" data-action="quit">${online ? t('online.leave') : t('game.quit')}</button>
+        ${quitButton()}
         <section class="operations" aria-label="${t('log.title')}">
           <header><strong>${t('log.title')}</strong><button type="button" class="link" data-action="copyLog">${t('log.copy')}</button></header>
           <div class="operation-feedback" aria-hidden="true"></div>
           <ol class="log" reversed tabindex="0" aria-label="${t('table.lastMoves')}"></ol>
         </section>
       </aside>
-      <div class="action-bar"></div>
       <div class="modal-slot"></div>
       <div class="final-slot"></div>
       <div class="handoff-slot"></div>
     </div>`;
 }
 
-// Riempie i pannelli: sul telefono i comandi vanno nella barra in basso, altrove in cima al pannello laterale.
 const openPanels = new Set<string>();
 app.addEventListener('toggle', e => {
   const panel = e.target as HTMLDetailsElement;
@@ -1426,11 +1452,84 @@ const operationLog = new WeakMap<HTMLOListElement, {
 }>();
 
 const panelMarkup=new WeakMap<Element,string>();
+// Chi tiene in mano il telefono: il proprio posto online, altrimenti la persona di turno (o l'ultima che ha giocato).
+let lastSeat: number | null = null;
+function phoneSeat(s: GameState): number | null {
+  if (online) return mySeat();
+  const actor = actingPlayer(s);
+  if (!s.players[actor].isBot) lastSeat = actor;
+  else if (lastSeat === null || !s.players[lastSeat] || s.players[lastSeat].isBot) lastSeat = mySeats(s)[0] ?? null;
+  return lastSeat;
+}
+// Si può proporre uno scambio adesso?
+function canTrade(s: GameState): boolean {
+  return ['roll', 'endTurn'].includes(s.phase) && !s.trade && myTurn(s) && !botToPlay() && s.players.some((o) => o.id !== s.current && !o.bankrupt);
+}
+function newDraft(s: GameState, to = s.players.find((o) => o.id !== s.current && !o.bankrupt)!.id, ask?: string): TradeDraft {
+  return { to, give: { money: 0, spaces: [] }, get: { money: 0, spaces: ask ? [ask] : [] } };
+}
+function fillPhone(game: HTMLElement, s: GameState): void {
+  const mine = s.phase !== 'gameOver' && myTurn(s);
+  const seat = phoneSeat(s);
+  const able = canTrade(s);
+  if (tradeDraft && (tradeDraft.counter ? !s.trade : !able || s.players[tradeDraft.to]?.bankrupt)) tradeDraft = null;
+  if (tab === 'trade' && able) tradeDraft ??= newDraft(s);
+  const helper = helpSeat(s);
+  const info = infoHtml(s);
+  phoneUi!.fill(game, s, {
+    seat, tab, selected, error, newsFrom, canTrade: able,
+    draft: tab === 'trade' ? tradeDraft : null,
+    playing: mine && !botToPlay(),
+    waiting: mine || s.phase === 'gameOver' ? '' : mySeat() === null || phoneTable() ? waitHtml(s) : seatNote(actingPlayer(s)),
+    secretRevealed: secretRevealedFor === actingPlayer(s),
+    online: !!online,
+    forecastSeat: forecastSeat(s),
+    canUndo: !online && session.canUndo,
+    view: { three: viewMode === '3d', webgl: webglAvailable(), follow: cameraMode === 'follow', sky: skyMode, speed: speed.id, sfx: audio.sfxOn, music: audio.musicOn, photo: currentBoard() === 'lago' },
+    pills: clockPill() + goalPill(s) + (activeTournament ? `<span class="pill">${toolIcon('trophy')} ${Math.min(activeTournament.stage + 1, activeTournament.boards.length)}/${activeTournament.boards.length}</span>` : ''),
+    tip: tipHtml(s),
+    help: helpHtml(s),
+    canAdvise: helper !== null && adviceAt !== eventNo(s),
+    alerts: helper === null ? 0 : dangers(s, helper).length,
+    tasks: mine && !s.trade && !botToPlay() ? journey.controls(s) : '',
+    plan: (iAmAway() ? `<p class="away-note" role="status">${toolIcon('bot')} ${t('online.awayNote')}</p>` : '') + (planNotes.get(s) ?? ''),
+    says: saysHtml(),
+    secret: seat === null ? '' : secretGoalHtml(s, seat),
+    hand: handHtml(),
+    style: expedition(s, mySeats(s), viewMode === '3d'),
+    finalShow: s.phase === 'gameOver' && finalHidden === s ? info : '',
+    menu: `${gameMenu()}${savedNote()}${quitButton()}`,
+  });
+}
+
 function fillPanels(s: GameState): void {
   const phone = phoneQuery.matches;
   const game = app.querySelector<HTMLElement>('.game')!;
-  game.classList.toggle('drawer-open', phone && drawerOpen);
   game.classList.toggle('busy', animating);
+  if (phone) fillPhone(game, s);
+  else fillDesktop(game, s);
+  for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = panel.open || openPanels.has(panel.dataset.panel!);
+  board3d?.setStyle(readStyle());
+  const modalSlot = app.querySelector('.modal-slot');
+  if (modalSlot) {
+    modalSlot.innerHTML = activeModal === 'overview' ? renderOverviewModal(s) : activeModal === 'shortcuts' ? renderShortcutsModal() : '';
+  }
+  const finalSlot = app.querySelector('.final-slot');
+  if (finalSlot) finalSlot.innerHTML = finalHtml(s);
+  for(const b of app.querySelectorAll<HTMLButtonElement>('[data-action=restoreDraft]'))
+    b.disabled=savedDraft?.state!==s || !!savedDraft?.draft.counter!==!!tradeDraft?.counter;
+  if(!phone && currentBoard()==='lago') kit?.lakeHud(game,s,gameRate(),selected);
+  const handoffSlot = app.querySelector('.handoff-slot');
+  if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
+  const passing=!!handoffSlot?.innerHTML;
+  for(const el of game.querySelectorAll<HTMLElement>('.side > .players-list,.hud,.side,.ph-players,.ph-dock,.ph-sheet,.ph-tabs,.ph > .card-slot')){
+    el.inert=passing;
+    el.classList.toggle('shielded',passing);
+  }
+  game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
+}
+
+function fillDesktop(game: HTMLElement, s: GameState): void {
   const log = game.querySelector<HTMLOListElement>('.operations .log')!;
   const shownLog = operationLog.get(log);
   if (shownLog?.state !== s || shownLog.language !== getLang() || shownLog.newsFrom !== newsFrom) {
@@ -1457,11 +1556,8 @@ function fillPanels(s: GameState): void {
     }
     operationLog.set(log, { state: s, language: getLang(), newsFrom, rows,total });
   }
-  app.querySelector('.hud')!.innerHTML = phone ? infoHtml(s) : turnHtml(s) + controlsHtml(s) + infoHtml(s);
-  app.querySelector('.action-bar')!.innerHTML = phone
-    ? `<div class="bar-head">${turnHtml(s)}${adviceIconHtml(s)}<button class="drawer-btn" data-action="drawer" aria-expanded="${drawerOpen}">${toolIcon('pawn')} ${t('side.players')}</button></div>${controlsHtml(s)}${guestWallet(s)}`
-    : '';
-  const actions = game.querySelector(phone ? '.action-bar > .actions' : '.hud > .actions');
+  app.querySelector('.hud')!.innerHTML = turnHtml(s) + controlsHtml(s) + infoHtml(s);
+  const actions = game.querySelector('.hud > .actions');
   const primary = actions?.querySelector<HTMLButtonElement>(':scope > button.primary');
   if (primary && actions) {
     const optional = actions.querySelectorAll<HTMLButtonElement>(':scope > button:is([data-action=openTrade],[data-action=openBuild])');
@@ -1475,7 +1571,7 @@ function fillPanels(s: GameState): void {
       actions.append(menu);
     }
     // Le fasi con più alternative restano leggibili nel pannello, con il pulsante principale per primo.
-    if (!phone && !s.trade && !s.players[s.current].inJail && primary.matches('[data-action=roll],[data-action=endTurn],[data-action=buy]')) {
+    if (!s.trade && !s.players[s.current].inJail && primary.matches('[data-action=roll],[data-action=endTurn],[data-action=buy]')) {
       const slot = document.createElement('div');
       slot.className = 'actions pop-main';
       slot.dataset.skip = t('board3d.skip');
@@ -1490,33 +1586,13 @@ function fillPanels(s: GameState): void {
     list.innerHTML=markup;
     panelMarkup.set(list,markup);
   }
-  for (const panel of app.querySelectorAll<HTMLDetailsElement>('details[data-panel]')) panel.open = panel.open || openPanels.has(panel.dataset.panel!);
-  board3d?.setStyle(readStyle());
-  // sul telefono, nel 2D, i comandi della vista stanno nel cassetto
-  const toolsInDrawer = phone && viewMode === '2d';
-  const toolbar=(target:string,html:string)=>{
-    const el=game.querySelector('.view-buttons.'+target)!;
-    if(currentBoard()==='lago' && viewMode==='3d' && panelMarkup.get(el)===html)return;
-    el.innerHTML=html;
-    panelMarkup.set(el,html);
-  };
-  toolbar('overlay',toolsInDrawer ? '' : viewButtons(phone ? 'map' : 'all'));
-  toolbar('in-drawer',phone ? viewButtons(toolsInDrawer ? 'all' : 'extra') : '');
-  const stage = game.querySelector('.stage')!;
-  const card = game.querySelector<HTMLElement>('.card-slot')!;
-  if (phone && card.parentElement === stage) stage.after(card);
-  else if (!phone && card.parentElement !== stage) stage.append(card);
-  card.innerHTML = selected ? renderSpaceCard(s, selected) : '';
-  const details = card.querySelector<HTMLDetailsElement>('[data-panel]');
-  if (details) details.open = openPanels.has(details.dataset.panel!);
-  const modalSlot = app.querySelector('.modal-slot');
-  if (modalSlot) {
-    modalSlot.innerHTML = activeModal === 'overview' ? renderOverviewModal(s) : activeModal === 'shortcuts' ? renderShortcutsModal() : '';
+  const tools = game.querySelector('.view-buttons.overlay')!;
+  const buttons = viewButtons();
+  if (currentBoard() !== 'lago' || viewMode !== '3d' || panelMarkup.get(tools) !== buttons) {
+    tools.innerHTML = buttons;
+    panelMarkup.set(tools, buttons);
   }
-  const finalSlot = app.querySelector('.final-slot');
-  if (finalSlot) finalSlot.innerHTML = finalHtml(s);
-  for(const b of app.querySelectorAll<HTMLButtonElement>('[data-action=restoreDraft]'))
-    b.disabled=savedDraft?.state!==s || !!savedDraft?.draft.counter!==!!tradeDraft?.counter;
+  game.querySelector('.card-slot')!.innerHTML = selected ? renderSpaceCard(s, selected) : '';
   list.querySelector('.ledger')?.remove();
   if(latest?.state===s && !s.trade && !s.auction?.secret){
     const box=document.createElement('details');
@@ -1524,15 +1600,6 @@ function fillPanels(s: GameState): void {
     box.innerHTML=`<summary>${t('studio.last')}</summary>${latest.lines.map(line=>`<div>${escapeHtml(line)}</div>`).join('')}`;
     app.querySelector('.players-list')?.append(box);
   }
-  if(currentBoard()==='lago') kit?.lakeHud(game,s,gameRate(),selected);
-  const handoffSlot = app.querySelector('.handoff-slot');
-  if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
-  const passing=!!handoffSlot?.innerHTML;
-  for(const el of game.querySelectorAll<HTMLElement>('.players-list,.hud,.action-bar,.side')){
-    el.inert=passing;
-    el.classList.toggle('shielded',passing);
-  }
-  game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
 }
 
 // Nel 2D la pagina del tavolo resta la stessa tra una mossa e l'altra: si sostituiscono solo le caselle
@@ -1585,7 +1652,7 @@ function render3d(s: GameState): void {
     return;
   }
   fillPanels(s);
-  board3d.update(s, selected);
+  board3d.update(s, selected ?? (phoneQuery.matches && s.phase === 'buy' ? board.spaces[s.players[s.current].position].id : null));
 }
 
 function create3d(Board3DClass: typeof Board3D): void {
@@ -1600,6 +1667,7 @@ function create3d(Board3DClass: typeof Board3D): void {
       if (!busy) {
         finishMove?.();
         finishMove = null;
+        phoneUi?.settle();
         bots.schedule();
       }
     },
@@ -1961,7 +2029,7 @@ function afterMove(prev: GameState, state: GameState, action: Action, mine: bool
   // il suono del lancio c'è già: dopo un attimo quello del risultato
   if (sfx && sfx !== 'dice' && (!script || SOLO_SFX.has(sfx))) setTimeout(() => audio.play(sfx,board3d?.sourceAt(state.players[prev.current].position)), action.type === 'roll' ? 450 / gameRate() : 0);
   // dopo il lancio, se la casella di arrivo si può comprare, compare la sua carta
-  if (action.type === 'roll' && (mine || !online)) selected = state.phase === 'buy' ? board.spaces[state.players[state.current].position]?.id ?? null : null;
+  if (action.type === 'roll' && (mine || !online)) selected = state.phase === 'buy' && !phoneQuery.matches ? board.spaces[state.players[state.current].position]?.id ?? null : null;
   if (action.type === 'buy' || action.type === 'decline') selected = null;
   if (action.type === 'endTurn' || action.type === 'bankrupt') {
     selected = null;
@@ -2030,7 +2098,8 @@ app.addEventListener('click', (e) => {
       return render();
     case 'openBuild':
     case 'closeBuild':
-      buildOpen = action === 'openBuild';
+      buildOpen = action === 'openBuild' && !phoneQuery.matches;
+      if (phoneQuery.matches) tab = 'mine';
       selected = null;
       error = '';
       return render();
@@ -2133,8 +2202,14 @@ app.addEventListener('click', (e) => {
     case 'closeModal':
       activeModal = null;
       return render();
-    case 'drawer':
-      drawerOpen = !drawerOpen;
+    case 'tab':
+      // toccare la sezione già aperta la chiude
+      tab = tab === target.dataset.tab ? 'table' : (target.dataset.tab as typeof tab);
+      selected = null;
+      error = '';
+      return render();
+    case 'retryPhone':
+      phoneFailed = false;
       return render();
     case 'tipOk':
       tutorial.seen.add(target.dataset.tip ?? '');
@@ -2240,8 +2315,8 @@ app.addEventListener('click', (e) => {
       }
       return;
     case 'openTrade': {
-      const to = state.players.find((o) => o.id !== state.current && !o.bankrupt)!.id;
-      tradeDraft = { to, give: { money: 0, spaces: [] }, get: { money: 0, spaces: [] } };
+      tradeDraft = newDraft(state, target.dataset.to ? Number(target.dataset.to) : undefined, target.dataset.ask);
+      tab = 'trade';
       error = '';
       return render();
     }
@@ -2277,11 +2352,14 @@ app.addEventListener('click', (e) => {
         get: { money: tr.give.money, spaces: [...tr.give.spaces], ...(tr.give.jailCards ? { jailCards: tr.give.jailCards } : {}), ...(tr.give.shares?.length ? { shares: [...tr.give.shares] } : {}) },
         counter: true,
       };
+      tab = 'trade';
       error = '';
       return render();
     }
     case 'closeTrade':
       tradeDraft = null;
+      tab = 'table';
+      error = '';
       return render();
     case 'bid':
       return act({ type: 'bid', amount: Number(target.dataset.amount) });
@@ -2321,7 +2399,7 @@ app.addEventListener('click', (e) => {
       if (board3d) board3d.skyMode = skyMode;
       return render();
     case 'speed':
-      speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+      speed = SPEEDS.find((x) => x.id === target.dataset.speed) ?? SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
       writePref(KEYS.speed, speed.id);
       audio.setPace(gameRate());
       document.documentElement.dataset.pace = speed.id;
@@ -2442,6 +2520,7 @@ app.addEventListener('change', (e) => {
   if (field === 'give-money' || field === 'get-money') {
     const side = field === 'give-money' ? tradeDraft.give : tradeDraft.get;
     side.money = Math.max(0, Math.floor(Number(el.value) || 0));
+    refreshTradeSummary();
     return;
   }
   if (field === 'give-jail' || field === 'get-jail') {
@@ -2496,7 +2575,10 @@ app.addEventListener('submit', (e) => {
   const draft = tradeDraft;
   if (draft.counter) act({ type: 'counterTrade', offer: { give: draft.give, get: draft.get } });
   else act({ type: 'proposeTrade', offer: { to: draft.to, give: draft.give, get: draft.get } });
-  if (!error) tradeDraft = null;
+  if (!error) {
+    tradeDraft = null;
+    tab = 'table';
+  }
   render();
 });
 
@@ -2533,7 +2615,7 @@ document.addEventListener('keydown', (e) => {
     if (activeModal) activeModal = null;
     else if (tradeDraft) tradeDraft = null;
     else if (selected) selected = null;
-    else if (drawerOpen) drawerOpen = false;
+    else if (tab !== 'table') tab = 'table';
     else return;
     render();
     return;
@@ -2575,7 +2657,8 @@ document.addEventListener('keydown', (e) => {
     const other = s.players.find((o) => o.id !== s.current && !o.bankrupt);
     if (other) {
       e.preventDefault();
-      tradeDraft = { to: other.id, give: { money: 0, spaces: [] }, get: { money: 0, spaces: [] } };
+      tradeDraft = newDraft(s, other.id);
+      tab = 'trade';
       render();
     }
   }
@@ -2649,7 +2732,10 @@ window.addEventListener('hashchange', () => {
 
 render();
 void (linkCode || savedTable ? loadResumeKit() : restoreFromResume());
-void runLoading(viewMode === '3d' ? [{ label: t('board3d.loading'), run: () => load3d(currentBoard()) }] : [], updating);
+void runLoading([
+  ...(viewMode === '3d' ? [{ label: t('board3d.loading'), run: () => load3d(currentBoard()) }] : []),
+  ...(phoneQuery.matches ? [{ label: t('phone.loading'), run: loadPhone }] : []),
+], updating);
 }
 void boot();
 

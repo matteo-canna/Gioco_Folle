@@ -59,7 +59,7 @@ export function openAtlas(state: GameState, select: (id:string)=>void, series:im
 export function transfer(app: HTMLElement, changes: MoneyChange[], pace = 1) {
   if (motionReduced() || changes.length!==2 || changes[0].delta!==-changes[1].delta) return;
   const [a,b] = [...changes].sort((a,b)=>a.delta-b.delta).map(({seat})=>
-    app.querySelector(`.player[data-seat="${seat}"] .portrait`)?.getBoundingClientRect());
+    app.querySelector(`:is(.player,.ph-p)[data-seat="${seat}"] .portrait`)?.getBoundingClientRect());
   if (!a?.width || !b?.width || !app.animate) return;
   const path = [a,b].map(r=>[r.x+r.width/2,r.y+r.height/2]);
   const lake=!!app.querySelector('.lake-hud');

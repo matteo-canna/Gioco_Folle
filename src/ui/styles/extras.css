@@ -399,10 +399,6 @@
 .advice-what { font-weight: 700; }
 .advice-why { opacity: .9; font-size: .92em; }
 .advice-buttons { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
-@media (max-width: 700px) {
-  .action-bar .table-help { margin-top: 4px; }
-  .action-bar .danger-alerts li { font-size: .85em; padding: 4px 8px; }
-}
 
 /* Il tuo stile di gioco (profilo) */
 .play-style { margin: 10px 0; padding: 10px 12px; border-radius: var(--art-game-corner-10); background: var(--panel); border-left: 4px solid var(--art-map-card-tag-surface); }

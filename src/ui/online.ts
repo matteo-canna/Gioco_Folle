@@ -11,6 +11,7 @@ import { CHARACTERS, characterDef, characterImg } from './characters';
 import { escapeHtml } from './view';
 import { boardTitle, t, tn } from '../i18n';
 import { tableLink } from './onlineCode';
+import { renderJoin, updateJoin } from './phone/join';
 export { CODE_LENGTH, cleanCode, codeFromHash, tableCode, tableLink } from './onlineCode';
 
 // Canale tra i dispositivi: WebRTC con Trystero (scaricato solo quando serve). Con ?rete=locale
@@ -70,17 +71,18 @@ export interface LobbyHandlers {
 }
 
 export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers): void {
+  // chi entra dal QR o dal link ha la sua schermata
+  if (view.role === 'guest') return renderJoin(app, view, h);
   const link = tableLink(view.code);
   app.innerHTML = `
     <main class="setup lobby">
       <header class="brand">
         <h1>${toolIcon('overview')} ${t('lobby.title')}</h1>
-        <p>${view.role === 'host' ? t('lobby.hostIntro') : t('lobby.guestIntro')}</p>
+        <p>${t('lobby.hostIntro')}</p>
       </header>
       <section class="card lobby-code" aria-labelledby="code-title">
         <h2 id="code-title">${t('lobby.code')}</h2>
         <p class="table-code" data-table-code>${view.code}</p>
-        ${view.role === 'host' ? `
         <label class="lobby-link">${t('lobby.link')}
           <input readonly value="${escapeHtml(link)}" data-table-link>
         </label>
@@ -88,7 +90,7 @@ export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers)
           <button type="button" class="primary" data-copy>${toolIcon('card')} ${t('lobby.copy')}</button>
           ${'share' in navigator ? `<button type="button" data-share>${toolIcon('trade')} ${t('lobby.share')}</button>` : ''}
         </div>
-        <p class="lobby-msg" role="status" aria-live="polite" data-copy-msg></p>` : ''}
+        <p class="lobby-msg" role="status" aria-live="polite" data-copy-msg></p>
       </section>
       <section class="card" aria-labelledby="me-title">
         <h2 id="me-title">${t('lobby.you')}</h2>
@@ -145,7 +147,6 @@ export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers)
       void navigator.share({ title: 'Gioco Folle!', text: t('lobby.shareText', { code: view.code }), url: link }).catch(() => {});
     } else if (b.dataset.computers) h.onComputers(Number(b.dataset.computers));
     else if (b.dataset.memberEdit) h.onEditMember?.(b.dataset.memberEdit);
-    else if (b.hasAttribute('data-ready')) h.onReady(b.getAttribute('aria-pressed') !== 'true');
     else if (b.hasAttribute('data-lobby-start')) {
       const rounds = main.querySelector<HTMLSelectElement>('[data-lobby-rounds]')?.value;
       const limit = main.querySelector<HTMLSelectElement>('[data-lobby-limit]')?.value;
@@ -157,67 +158,48 @@ export function renderLobby(app: HTMLElement, view: LobbyView, h: LobbyHandlers)
 
 // Aggiorna solo l'elenco e i pulsanti, senza toccare il nome che si sta scrivendo.
 export function updateLobby(app: HTMLElement, view: LobbyView): void {
+  if (view.role === 'guest') return updateJoin(app, view);
   const list = app.querySelector('[data-lobby-members]');
   if (!list) return;
-  list.innerHTML = view.connected
-    ? `<ul class="lobby-members">
+  list.innerHTML = `<ul class="lobby-members">
       ${view.members
         .map((m) => {
           const def = characterDef(m.look?.character ?? '');
           const you = m.id === view.meId;
           return `<li style="--c:${escapeHtml(m.look?.color ?? 'var(--line)')}"><span class="member-emoji" aria-hidden="true">${characterImg(def.id)}</span>
             <span class="member-name">${escapeHtml(m.name)}${you ? ` <small>(${t('lobby.youShort')})</small>` : ''}</span>
-            <span class="member-state">${m.host ? `${toolIcon('cube')} ${t('lobby.isHost')}` : m.ready ? `${t('lobby.ready')}` : `${t('lobby.notReady')}`}</span>${view.role === 'host' && !m.host ? `<button type="button" class="member-edit" data-member-edit="${escapeHtml(m.id)}" aria-label="${escapeHtml(t('seats.edit', { name: m.name }))}">${toolIcon('settings')}</button>` : ''}</li>`;
+            <span class="member-state">${m.host ? `${toolIcon('cube')} ${t('lobby.isHost')}` : m.ready ? `${t('lobby.ready')}` : `${t('lobby.notReady')}`}</span>${!m.host ? `<button type="button" class="member-edit" data-member-edit="${escapeHtml(m.id)}" aria-label="${escapeHtml(t('seats.edit', { name: m.name }))}">${toolIcon('settings')}</button>` : ''}</li>`;
         })
         .join('')}
       ${Array.from({ length: view.computers }, (_, c) => `<li class="member-bot"><span class="member-emoji" aria-hidden="true">${toolIcon('bot')}</span><span class="member-name">Computer ${c + 1}</span><span class="member-state">${t('lobby.botPlays')}</span></li>`).join('')}
-    </ul>`
-    : `<p class="lobby-wait">${t('lobby.connecting')}</p>`;
-  // nome e personaggio scelti da chi ha creato il tavolo: l'ospite li vede ma non li cambia
-  if (view.role === 'guest') {
-    const me = app.querySelector<HTMLInputElement>('[data-lobby-name]');
-    if (me && view.locked) me.value = view.name;
-    if (me) me.disabled = !!view.locked;
-    app.querySelectorAll<HTMLButtonElement>('[data-lobby-character]').forEach((b) => {
-      b.disabled = !!view.locked;
-      if (view.locked) b.setAttribute('aria-checked', String(b.dataset.lobbyCharacter === view.look.character));
-    });
-  }
+    </ul>`;
   const controls = app.querySelector('[data-lobby-controls]')!;
   const seats = view.members.length + view.computers;
   // le scelte fatte restano anche quando l'elenco si aggiorna
   const rounds = controls.querySelector<HTMLSelectElement>('[data-lobby-rounds]')?.value ?? '20';
   const limit = controls.querySelector<HTMLSelectElement>('[data-lobby-limit]')?.value ?? '60';
   const selectedBoard = view.boardId ?? DEFAULT_BOARD;
-  if (view.role === 'host') {
-    const waiting = view.members.filter((m) => !m.host && !m.ready).length;
-    const maxComputers = MAX_SEATS - view.members.length;
-    controls.innerHTML = `
-      <label class="lobby-rounds">${t('online.board')}
-        <select data-lobby-board>${BOARDS.map((b) => `<option value="${b.id}" ${b.id === selectedBoard ? 'selected' : ''}>${escapeHtml(boardTitle(b.id, b.data))}</option>`).join('')}</select>
-      </label>
-      <div class="lobby-computers">
-        <span>${t('lobby.computers')}</span>
-        <button type="button" data-computers="${view.computers - 1}" ${view.computers <= 0 ? 'disabled' : ''} aria-label="${t('lobby.lessComputer')}">−</button>
-        <strong aria-live="polite">${view.computers}</strong>
-        <button type="button" data-computers="${view.computers + 1}" ${view.computers >= maxComputers ? 'disabled' : ''} aria-label="${t('lobby.moreComputer')}">+</button>
-      </div>
-      <label class="lobby-rounds">${t('lobby.duration')}
-        <select data-lobby-rounds>${durations().map(([v, l]) => `<option value="${v}" ${v === rounds ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      </label>
-      <label class="lobby-rounds">${t('lobby.limit')}
-        <select data-lobby-limit>${turnLimits().map(([v, l]) => `<option value="${v}" ${v === limit ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      </label>
-      <p class="hint">${t('lobby.limitHint')}</p>
-      <button type="button" class="primary" data-lobby-start ${seats < 2 || waiting ? 'disabled' : ''}>${t('setup.start')}</button>
-      <p class="hint">${seats < 2 ? t('lobby.needOne') : waiting ? tn('lobby.waitReady', waiting) : t('lobby.seats', { n: seats, max: MAX_SEATS })}</p>`;
-  } else {
-    controls.innerHTML = view.connected
-      ? `<p class="hint">${t('online.board')}: <strong>${escapeHtml(boardTitle(selectedBoard))}</strong></p>
-         <button type="button" class="${view.ready ? '' : 'primary'}" data-ready aria-pressed="${view.ready}">${view.ready ? `${t('lobby.readyUndo')}` : t('lobby.imReady')}</button>
-         <p class="hint">${view.ready ? t('lobby.waitHost') : t('lobby.readyHint')}</p>${view.locked ? `<p class="hint">${t('lobby.byHost')}</p>` : ''}`
-      : '';
-  }
+  const waiting = view.members.filter((m) => !m.host && !m.ready).length;
+  const maxComputers = MAX_SEATS - view.members.length;
+  controls.innerHTML = `
+    <label class="lobby-rounds">${t('online.board')}
+      <select data-lobby-board>${BOARDS.map((b) => `<option value="${b.id}" ${b.id === selectedBoard ? 'selected' : ''}>${escapeHtml(boardTitle(b.id, b.data))}</option>`).join('')}</select>
+    </label>
+    <div class="lobby-computers">
+      <span>${t('lobby.computers')}</span>
+      <button type="button" data-computers="${view.computers - 1}" ${view.computers <= 0 ? 'disabled' : ''} aria-label="${t('lobby.lessComputer')}">−</button>
+      <strong aria-live="polite">${view.computers}</strong>
+      <button type="button" data-computers="${view.computers + 1}" ${view.computers >= maxComputers ? 'disabled' : ''} aria-label="${t('lobby.moreComputer')}">+</button>
+    </div>
+    <label class="lobby-rounds">${t('lobby.duration')}
+      <select data-lobby-rounds>${durations().map(([v, l]) => `<option value="${v}" ${v === rounds ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    </label>
+    <label class="lobby-rounds">${t('lobby.limit')}
+      <select data-lobby-limit>${turnLimits().map(([v, l]) => `<option value="${v}" ${v === limit ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    </label>
+    <p class="hint">${t('lobby.limitHint')}</p>
+    <button type="button" class="primary" data-lobby-start ${seats < 2 || waiting ? 'disabled' : ''}>${t('setup.start')}</button>
+    <p class="hint">${seats < 2 ? t('lobby.needOne') : waiting ? tn('lobby.waitReady', waiting) : t('lobby.seats', { n: seats, max: MAX_SEATS })}</p>`;
   app.querySelector('[data-lobby-status]')!.textContent = view.status;
 }
 

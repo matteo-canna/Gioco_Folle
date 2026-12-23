@@ -49,7 +49,8 @@ export const BOARDS: BoardChoice[] = [
   { id: 'venti', data: withCards(ventiJson as BoardData, ventiCards.cards as Card[]), names: ventiEn as Record<string, string>, namesEs: ventiEs as Record<string, string> },
 ];
 
-// Le caselle del modello "Torino" fatto con l'editor sulle tre mappe illustrate: nomi e tutta l'economia
+// I nomi "Torino" scelti da Matteo sono quelli di tutte e tre le mappe (board.<id>.json), uguali per
+// sito, telefoni e app. Qui sotto: le caselle di un modello "Torino" ritoccato con l'editor sulle tre mappe illustrate: nomi e tutta l'economia
 // (prezzi, affitti, ipoteche, costo delle case), così le cifre restano coerenti tra loro. Gli id, i
 // quartieri e la scena restano quelli della mappa. Se le cifre non reggono, valgono solo i nomi.
 const MODEL_FIELDS = ['price', 'mortgage', 'rent', 'housePrice', 'diceMultiplier', 'amount', 'salary'];
@@ -63,16 +64,18 @@ function soundFigures(s: Record<string, any>, own: Record<string, any>): boolean
     (list === undefined || (Array.isArray(list) && list.length === (own.rent ?? own.diceMultiplier).length &&
       list.every((v, i) => int(v, 'rent' in own ? 5000 : 50) && (own.type !== 'property' || !i || v > list[i - 1]))));
 }
+// "Partenza:" (resto di "Partenza: Imbarcadero") diventa "Partenza".
+const cleanName = (name: string) => name.replace(/\s*:\s*$/, '');
 export function applyModel(data: BoardData, rows: unknown): BoardData | null {
   if (!Array.isArray(rows) || rows.length !== data.spaces.length ||
       !rows.every((r, i) => r?.type === data.spaces[i].type && typeof r.name === 'string' && r.name.length <= 40 && !/[<>&"`]/.test(r.name))) return null;
   const spaces = data.spaces.map((s, i) => ({
     ...s,
     ...Object.fromEntries(MODEL_FIELDS.filter((k) => k in s && rows[i][k] !== undefined).map((k) => [k, rows[i][k]])),
-    name: rows[i].name,
+    name: cleanName(rows[i].name),
   })) as BoardData['spaces'];
   if (spaces.every((s, i) => soundFigures(s, data.spaces[i]))) return { ...data, spaces };
-  return { ...data, spaces: data.spaces.map((s, i) => ({ ...s, name: rows[i].name })) };
+  return { ...data, spaces: data.spaces.map((s, i) => ({ ...s, name: cleanName(rows[i].name) })) };
 }
 const namesOf = (data: BoardData) => Object.fromEntries(data.spaces.map((s) => [s.id, s.name]));
 
@@ -81,7 +84,8 @@ if (import.meta.env.MODE === 'desktop') {
     const saved = JSON.parse(localStorage.getItem('sdrogopoli-tabelloni') ?? '[]');
     const template = saved.findLast((item: { data?: BoardData }) => item.data?.title === 'Torino');
     const done = template && BOARDS.map(({ data }) => applyModel(data, template.data.spaces));
-    if (done?.every(Boolean)) {
+    // se è uguale a quello già dentro il gioco non serve: così restano anche i nomi in inglese e spagnolo
+    if (done?.every(Boolean) && JSON.stringify(done[0].spaces) !== JSON.stringify(BOARDS[0].data.spaces)) {
       BOARDS.forEach((choice, i) => {
         choice.localNames = true;
         choice.data = done[i];

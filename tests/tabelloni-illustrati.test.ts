@@ -1,7 +1,7 @@
 // I tre tabelloni illustrati (dicembre 2026): Lago dell'Imbarcadero, Passo Alpino, Isola dei Venti.
 // Sostituiscono i tabelloni di prima, che restano solo per riprendere le partite salvate.
 import { describe, expect, it } from 'vitest';
-import { ALL_BUILTIN_BOARDS, BOARDS, DEFAULT_BOARD, LEGACY_BOARDS, boardChoice, isLegacyBoard } from '../src/data';
+import { ALL_BUILTIN_BOARDS, applyModel, BOARDS, DEFAULT_BOARD, LEGACY_BOARDS, boardChoice, isLegacyBoard } from '../src/data';
 import { BOARD_ART } from '../src/ui/boardArt';
 import { spaceName } from '../src/i18n';
 
@@ -40,6 +40,23 @@ describe('tabelloni illustrati', () => {
         expect(spaceName(s.id, 'es')).not.toBe(s.id);
       }
     });
+  });
+
+  it('le tre mappe hanno gli stessi nomi "Torino", in ogni lingua', () => {
+    const names = (b: (typeof BOARDS)[number], lang: 'it' | 'en' | 'es') => b.data.spaces.map((s) => spaceName(s.id, lang));
+    expect(names(BOARDS[0], 'it').slice(0, 4)).toEqual(['Partenza', 'Via Artom', 'Probabilità', 'Via Bologna']);
+    expect(names(BOARDS[0], 'it')[39]).toBe('PANCHE');
+    expect(BOARDS[0].data.groups.map((g) => g.name)).toEqual(['ZMS', 'Quadrilatero', 'Barriera', 'Crocetta', 'Lingotto', 'Collina', 'San Salvario', 'Fante']);
+    for (const b of BOARDS) {
+      for (const lang of ['it', 'en', 'es'] as const) expect(names(b, lang), `${b.id} ${lang}`).toEqual(names(BOARDS[0], lang));
+      expect(b.data.groups.map((g) => g.name), b.id).toEqual(BOARDS[0].data.groups.map((g) => g.name));
+    }
+  });
+
+  it('il modello salvato sul Mac di Matteo ("Partenza:") coincide con quello del gioco', () => {
+    const saved = structuredClone(BOARDS[0].data.spaces);
+    saved[0].name = 'Partenza:';
+    expect(applyModel(BOARDS[0].data, saved)!.spaces).toEqual(BOARDS[0].data.spaces);
   });
 
   it('id di caselle e quartieri unici tra tutti i tabelloni del gioco', () => {

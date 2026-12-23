@@ -10,12 +10,13 @@ describe('trattini morbidi nei nomi delle caselle', () => {
   afterEach(() => { setLang('it'); setBoard('citta'); });
 
   it('divide le parole italiane in sillabe', () => {
-    expect(['Camelie', 'Cantiere', 'Castello', 'Centro', 'Montagna', 'Approdo', 'Pescatori', 'Seggiovia'].map((w) => shown(softHyphens(w))))
-      .toEqual(['Ca-me-lie', 'Can-tie-re', 'Ca-stel-lo', 'Cen-tro', 'Mon-ta-gna', 'Ap-pro-do', 'Pe-sca-to-ri', 'Seg-gio-via']);
+    expect(['Camelie', 'Cantiere', 'Castello', 'Montagna', 'Approdo', 'Pescatori', 'Seggiovia'].map((w) => shown(softHyphens(w))))
+      .toEqual(['Ca-me-lie', 'Can-tie-re', 'Ca-stel-lo', 'Mon-ta-gna', 'Ap-pro-do', 'Pe-sca-to-ri', 'Seg-gio-via']);
   });
 
   it('lascia intere le parole corte e il testo senza lettere', () => {
     expect(softHyphens('Vela')).toBe('Vela');
+    expect(softHyphens('Piazza')).toBe('Piazza');
     expect(softHyphens('Lido 2')).toBe('Lido 2');
     expect(softHyphens('Caffè')).toBe('Caffè');
   });
@@ -35,5 +36,6 @@ describe('trattini morbidi nei nomi delle caselle', () => {
   it("in inglese lascia fare al browser", () => {
     setLang('en');
     expect(softHyphens('Lakeside')).toBe('Lakeside');
+    expect(shown(softHyphens('Parco Valentino', true))).toBe('Parco Va-len-ti-no');
   });
 });

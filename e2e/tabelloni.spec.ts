@@ -30,7 +30,7 @@ test('si gioca su un tabellone illustrato e la partita riprende su quello', asyn
   await expect(page.locator('.board')).toHaveAttribute('style', /--cells:11/);
   await expect(page.locator('.board .center.has-art')).toHaveCount(1);
   expect(await page.locator('.board .center').getAttribute('style')).toContain('board_alpi');
-  await expect(page.locator('.board [data-space="al-partenza"]')).toContainText('Passo Alpino');
+  await expect(page.locator('.board [data-space="al-partenza"]')).toContainText('Partenza');
 
   // qualche mossa, poi si ricarica: la partita riprende sul Passo Alpino
   for (let i = 0; i < 12; i++) await giocaUnPasso(page);

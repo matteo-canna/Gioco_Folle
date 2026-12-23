@@ -6,6 +6,7 @@ _Aggiornare alla fine di ogni sessione di lavoro._
 Prototipo giocabile nel browser, completamente gratuito (niente server, pubblicità o acquisti).
 
 ## Stato attuale (23 dicembre 2026)
+- **Nomi "Torino" su tutte le mappe** (23 dicembre): le 40 caselle e gli 8 quartieri scelti da Matteo nell'editor sono ora quelli di Lago, Alpi e Venti (`board.<id>.json`, più `.en`/`.es` per le caselle speciali), su sito, telefoni e app. Id, prezzi e affitti non cambiano, quindi le partite salvate continuano. Per cambiare un nome va cambiato nelle tre mappe (un test controlla che siano uguali). Sul Mac un tabellone "Torino" ritoccato nell'editor vale ancora sopra questi nomi.
 - **Brano personale nell'app per Mac** (23 dicembre): in Opzioni, Audio si sceglie un file dal computer; resta nell'archivio locale dell'app (`src/ui/localTrack.ts`). Nessun brano esterno va nel repository, sul sito o nell'app da scaricare.
 - **Correzioni dopo il controllo del 23 dicembre** (tutte le modifiche dalla PR #122 alla #146):
   - Tolto il brano esterno `la-passion.mp3` (non risulta un permesso d'uso) con il suo menu; resta la musica originale del gioco. Il file è ancora nella storia di git.

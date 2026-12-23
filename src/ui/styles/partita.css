@@ -9,8 +9,7 @@ body:has(.game) {
 .game .space.t-start { background:var(--mint) }
 .game .space.selected { outline-color:var(--art-game-detail) }
 .game .center .title,.game .winner { background:var(--art-game-surface-5); color:var(--paper); border:2px solid var(--paper); transform:rotate(-3deg) }
-.game .hud,.game .player,.game .action-bar,.game .view-buttons.overlay,.game .space-card,
-.game .final-box,.game .handoff-box,.game .space-tag,.game .view3d-reset {
+.game .hud,.game .player,.game .view-buttons.overlay,.game .space-card,.game .final-box,.game .handoff-box,.game .space-tag,.game .view3d-reset {
   background:var(--plum);color:var(--paper);border:2px solid var(--art-game-stroke);border-radius:var(--art-setup-corner-2);box-shadow:var(--art-game-box-shadow-2);
 }
 .game .player.active { background:linear-gradient(125deg,var(--art-game-surface-6),var(--art-game-surface-7));border-color:var(--mint);box-shadow:var(--art-game-box-shadow-3) }
@@ -18,10 +17,10 @@ body:has(.game) {
 .game .money,.game .turn-stats b,.game .space-tag small { color:var(--mint) }
 .game .view-buttons.overlay button {color:var(--paper);border-radius:var(--art-game-corner-3);background:transparent}
 .game .view-buttons.overlay button:is(:hover,[aria-pressed=true]) {color:var(--plum);background:var(--mint)}
-.game .hud .turn,.game .action-bar .turn {
+.game .hud .turn {
   background:var(--plum);border:0;color:var(--paper);border-radius:var(--art-game-corner-4);
 }
-.game .actions button:not(.danger),.game .drawer-btn,.game .drawer-close,.game button.fold-players {
+.game .actions button:not(.danger),.game button.fold-players {
   color:var(--plum);background:var(--paper);border:2px solid var(--plum);box-shadow:var(--art-game-box-shadow-4);border-radius:var(--art-game-corner-5);
 }
 .game .actions button.primary,.game .actions button.primary:not(:disabled):hover,.game .hud .actions button.primary {
@@ -68,8 +67,6 @@ body:has(.game) {
 }
 @media(max-width:900px){
   .game .side {background:var(--art-game-surface-12)}
-  .game .action-bar {border-radius:var(--art-game-corner-7)}
-  .game .action-bar .turn {padding:2px 4px}
   .game .pop-call {font-size:.91rem;padding:3px 8px}
   .game .pop-speaker {gap:1px}
 }
@@ -100,38 +97,7 @@ body:has(.game) {
 /* Telefono: testata del turno su due righe compatte (dadi accanto al nome, giro e contanti
    sotto) e, nelle decisioni (asta, scambio, carta, debito), i pulsanti sempre visibili: scorre solo il
    riquadro con i dettagli. Prima i pulsanti finivano sotto il bordo e il tabellone si rimpiccioliva. */
-@media (max-width:900px) {
-  .game .action-bar .turn {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 8px}
-  .game .action-bar .turn > .portrait {grid-row:1/3}
-  .game .action-bar .turn > .turn-stats {grid-column:2/-1;padding-top:2px}
-  .game .action-bar .turn > .pill {grid-column:2/-1;justify-self:start}
-  .game .action-bar .turn > .roll {grid-area:1/3}
-  .game .action-bar .turn .die {width:24px;height:24px}
-  .game .action-bar .roll-total {padding:1px 7px}
-  .game .action-bar .pop-call {display:none}
-  .game .bar-head .advice-icon {width:44px;padding:0;display:grid;place-items:center}
-  .game .bar-head .advice-icon > svg {font-size:20px;width:20px;height:20px}
-  .game .action-bar .table-help:empty {display:none}
-  .game .action-bar:has(> .actions > :is(.offer,.debt-panel):first-child) {overflow:hidden}
-  .game .action-bar:has(> .actions > :is(.offer,.debt-panel):first-child) > * {flex:none}
-  .game .action-bar > .actions:has(> :is(.offer,.debt-panel):first-child) {
-    flex:0 1 auto;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,auto);gap:6px
-  }
-  .game .action-bar > .actions > :is(.offer,.debt-panel):first-child {grid-column:1/-1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-  .game .action-bar > .actions > :is(.trade-offer,.auction,.debt-panel):first-child {min-height:min(7.5em,22dvh)}
-  .game .action-bar > .actions:has(> :first-child:is(.offer,.debt-panel)) > * {grid-column:span 3;min-width:0}
-  .game .action-bar > .actions:has(> :first-child:is(.offer,.debt-panel)):has(> button:not(.primary) ~ button:not(.primary) ~ button:not(.primary)) > button:not(.primary,.danger) {grid-column:span 2}
-  .game .action-bar > .actions:has(> :first-child:is(.offer,.debt-panel)):not(:has(> button:not(.primary) ~ button:not(.primary))) > *,
-  .game .action-bar > .actions:has(> :first-child:is(.offer,.debt-panel)) > :is(:first-child,.primary,.danger,:not(button)) {grid-column:1/-1}
-}
-@media (max-width:900px) and (min-height:481px) {
-  .game .action-bar:has(> .actions > :is(.offer,.debt-panel):first-child) {max-height:60dvh}
-}
 /* Su un telefono stretto "Giocatori" diventa un'icona: il nome di chi gioca ha spazio per stare su una riga. */
-@media (max-width:430px) and (min-height:481px) {
-  .game .bar-head .drawer-btn {width:44px;padding:0;display:grid;place-items:center;font-size:0}
-  .game .bar-head .drawer-btn > svg {font-size:20px;width:20px;height:20px}
-}
 /* Menu della partita: salvataggi, giocatori e segnalazioni insieme; "Abbandona" a parte, in rosso */
 .game .side > .game-menu {background:var(--art-game-surface-13);color:var(--paper);border-radius:var(--art-setup-corner-3);padding:7px;display:grid;gap:6px}
 .game .side > .game-menu > summary {cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-weight:700;padding:0 6px}
@@ -142,7 +108,6 @@ body:has(.game) {
 .game .view-buttons.overlay button {display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:50px;padding:4px 5px;line-height:1}
 .game .view-buttons.overlay button svg {width:20px;height:20px;flex:none}
 .game .view-buttons.overlay .lbl {display:block !important;font-size:10.5px;line-height:1.15;font-weight:700;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.game .view-buttons.in-drawer .lbl {display:inline !important;margin-left:6px}
 /* Computer: la mossa principale e le altre mosse semplici del turno nella stessa barra, in riga */
 @media(min-width:901px){
   .game .hud .turn .pop-main:has(> button + button) {width:auto;display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
@@ -150,7 +115,4 @@ body:has(.game) {
   .game .hud .turn:has(.pop-main > button + button) {flex-wrap:nowrap;width:min(1160px,96vw);gap:8px 14px}
   .game .hud .turn:has(.pop-main > button + button) .pop-speaker {max-width:16vw}
   .game .hud .turn .pop-main > button:not(.primary) {flex:none;width:auto;white-space:nowrap;min-height:44px;padding:6px 14px}
-}
-@media (max-width:900px) {
-  .game .action-bar > .actions:has(> .debt-panel:first-child) > * {grid-column:1/-1}
 }

@@ -1,0 +1,54 @@
+/* Schermata d'ingresso dal QR: stessi colori e pulsanti della partita sul telefono. */
+.lobby.join {
+  --font-title: Titan, 'Titan Fallback', var(--font); --red: #b91f1b; --red-d: #7d1220; --cream: #fff6e9; --ink-d: #381429; --soft: #6b4456; --rule: #e3c9b8;
+  position: fixed; inset: 0; height: 100dvh; max-width: none; margin: 0; padding: 0; gap: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--cream); color: var(--ink-d); text-align: left; font-size: 16px;
+}
+:root[data-text="grande"] .join { font-size: 18px; } :root[data-text="enorme"] .join { font-size: 20px; }
+.join > *, .join-page > * { --pad: max(16px, calc(50% - 260px)); }
+.join :is(h1, h2) { font-family: var(--font-title); font-weight: 400; margin: 0; color: inherit; text-shadow: none; text-align: left; }
+.join-top { display: flex; align-items: center; gap: 10px; background: var(--ink-d); color: var(--cream); padding: max(6px, env(safe-area-inset-top)) var(--pad) 6px; }
+.join-top strong { flex: 1; font: 400 1.15em/1.2 var(--font-title); }
+.join-top span { font-weight: 700; font-size: .9em; }
+.join-top button { width: 44px; height: 44px; padding: 0; margin-right: -8px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: inherit; }
+.join-page { overflow-y: auto; overscroll-behavior: contain; padding: 14px 0 18px; display: grid; gap: 14px; align-content: start; }
+.join-page > * { margin-inline: var(--pad); }
+.join-title h1 { font-size: 1.9em; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+.join-title p { margin: 4px 0 0; line-height: 1.4; }
+.join-me { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: center; }
+.join-piece { width: 116px; height: 116px; object-fit: contain; border-radius: 20px; background: #17683f; padding: 6px; box-shadow: inset 0 0 0 4px #0f4a2c; }
+.join-id label { font-weight: 700; }
+.lobby.join .join-id input { display: block; width: 100%; min-height: 52px; margin-top: 5px; padding: 6px 12px; border: 2px solid var(--ink-d); border-radius: 13px; background: #fff; color: var(--ink-d); font: 700 1.2em/1.2 var(--font); }
+.join-id input:disabled { opacity: 1; border-color: var(--rule); }
+.join-id p { margin: 6px 0 0; color: var(--soft); }
+.join h2 { font-size: 1.1em; margin-bottom: 8px; }
+.join-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.join-grid button { aspect-ratio: 1; min-width: 44px; padding: 3px; border: 2px solid var(--rule); border-radius: 14px; background: #fff; position: relative; }
+.join-grid img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; }
+.join-grid [aria-checked=true] { background: #17683f; border-color: #0f4a2c; box-shadow: 0 0 0 3px #ffc94a; }
+.join-grid .taken { background: #efd9ca; opacity: 1; } .join-grid .taken img { filter: grayscale(1); opacity: .35; }
+.join-table ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+.join-table li { display: flex; align-items: center; gap: 9px; padding: 5px 9px 5px 5px; border-radius: 13px; border: 2px solid var(--rule); background: #fff; min-width: 0; }
+.join-table li :is(img, svg) { width: 38px; height: 38px; flex: none; object-fit: contain; border-radius: 50%; border: 2px solid var(--c, var(--rule)); } .join-table li svg { padding: 6px; }
+.join-table li span { display: grid; min-width: 0; line-height: 1.25; } .join-table b { overflow-wrap: anywhere; }
+.join-table small { font-size: .84em; color: var(--soft); } .join-table .ok { color: #17683f; font-weight: 700; }
+.join-board { margin: 9px 0 0; color: var(--soft); }
+.join-privacy summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; } .join-privacy p { line-height: 1.5; margin: 0 0 8px; }
+.join-foot { background: var(--cream); border-top: 3px solid var(--ink-d); padding: 11px var(--pad) max(14px, env(safe-area-inset-bottom)); display: grid; gap: 9px; }
+.lobby.join [data-ready] { width: 100%; min-height: 52px; border: 2px solid var(--ink-d); border-radius: 14px; background: #fff; color: var(--ink-d); font: 700 1.05em/1.2 var(--font); box-shadow: none; }
+.lobby.join [data-ready].go { min-height: 58px; background: var(--red); border-color: var(--red-d); color: #fff; box-shadow: 0 4px 0 var(--red-d); font: 400 1.3em/1.2 var(--font-title); }
+.lobby.join [data-ready].go:active { translate: 0 3px; box-shadow: 0 1px 0 var(--red-d); }
+.join [data-lobby-status] { margin: 0; padding: 9px 12px; border-radius: 11px; background: #ffe0d8; color: #8c1118; font-weight: 700; line-height: 1.35; } .join [data-lobby-status]:empty { display: none; }
+.join-wait { margin: 0; min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 11px; font-weight: 700; }
+.join-wait i { width: 22px; height: 22px; border-radius: 50%; border: 4px solid var(--rule); border-top-color: var(--red); animation: join-spin 1s linear infinite; }
+@keyframes join-spin { to { rotate: 1turn; } }
+/* pronto: si vede solo chi sei e chi c'è */
+.join.is-ready .join-pieces, .join.is-locked .join-pieces, .join.is-ready .join-id { display: none; }
+.join.is-ready .join-me { display: block; } .join.is-ready .join-piece { display: block; margin: 6px auto; width: 190px; height: 190px; border-radius: 28px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .join > *, .join-page > * { --pad: 16px; }
+  .join-page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 20px; } .join-page > * { margin-inline: 0; } .join-page { padding-inline: 16px; }
+  .join-title, .join-me, .join-table, .join-privacy { grid-column: 1; } .join-pieces { grid-area: 1 / 2 / 5; } .join-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .join.is-ready .join-me { grid-area: 1 / 2 / 4; } .lobby.join [data-ready].go { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .join-wait i { animation-duration: 4s; } }

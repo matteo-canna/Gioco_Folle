@@ -72,7 +72,7 @@ export function tx(key: string, p: Record<string, string | number> = {}): string
 // ---------- cantiere ----------
 
 // Si può costruire questa casa adesso? Lo decide il motore, provando la mossa su una copia.
-function legal(state: GameState, ctx: GameContext, action: { type: 'build' | 'sell'; spaceId: string }): boolean {
+export function legal(state: GameState, ctx: GameContext, action: { type: 'build' | 'sell'; spaceId: string }): boolean {
   try {
     applyAction(state, action, ctx);
     return true;
@@ -86,7 +86,7 @@ function myGroups(state: GameState, ctx: GameContext): string[] {
   return ctx.board.groups.map((g) => g.id).filter((id) => ownsWholeGroup(state, ctx, state.current, id));
 }
 
-function streets(ctx: GameContext, group: string): PropertySpace[] {
+export function streets(ctx: GameContext, group: string): PropertySpace[] {
   return ctx.board.spaces.filter((sp): sp is PropertySpace => sp.type === 'property' && sp.group === group);
 }
 
@@ -112,7 +112,7 @@ export function groupStep(state: GameState, ctx: GameContext, group: string): st
   return list.filter((_, i) => houses[i] === min).map((sp) => sp.id);
 }
 
-function housesLabel(n: number): string {
+export function housesLabel(n: number): string {
   return n >= HOTEL ? tx('hotel') : n === 0 ? tx('houses0') : n === 1 ? tx('houses1') : tx('housesN', { n });
 }
 

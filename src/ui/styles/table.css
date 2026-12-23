@@ -102,7 +102,7 @@ body:has(.game) { background: var(--art-game-surface-14); background-image: var(
 .die[data-v="1"] .pip, .die[data-v="5"] .p5 { background: var(--art-die-surface-3); }
 .p1 { grid-area: 1 / 1; } .p3 { grid-area: 1 / 3; } .p4 { grid-area: 2 / 1; } .p5 { grid-area: 2 / 2; }
 .p6 { grid-area: 2 / 3; } .p7 { grid-area: 3 / 1; } .p9 { grid-area: 3 / 3; }
-.hud .dice, .action-bar .dice { font-size: 1.7em; }
+.hud .dice { font-size: 1.7em; }
 .center-dice .dice { font-size: 3.2em; }
 
 /* ---------- pannello HUD laterale: consolle smeraldo-ossidiana con filetti d'oro ---------- */
@@ -113,7 +113,7 @@ body:has(.game) { background: var(--art-game-surface-14); background-image: var(
   color: var(--art-game-ink-8);
   box-shadow: var(--art-game-box-shadow-16);
 }
-.game .hud .turn, .game .action-bar .turn {
+.game .hud .turn {
   background: color-mix(in srgb, var(--c, var(--accent)) 18%, var(--art-game-surface-29));
   color: var(--art-game-ink-5);
   border: 1.5px solid var(--tbl-brass-soft);
@@ -122,7 +122,6 @@ body:has(.game) { background: var(--art-game-surface-14); background-image: var(
   box-shadow: var(--art-game-box-shadow-17);
   padding: 9px 12px;
 }
-.game .action-bar .turn { padding: 6px 10px; }
 .game .roll-total { background: var(--art-game-surface-30); color: var(--tbl-brass); border: 1.5px solid var(--tbl-brass-soft); font-size: 1.05em; }
 .game .turn .token { box-shadow: var(--art-game-box-shadow-18); }
 .game .news, .game .offer, .game .trade-editor, .game .summary, .game .details {
@@ -133,15 +132,15 @@ body:has(.game) { background: var(--art-game-surface-14); background-image: var(
 .game .news h4 { color: var(--art-game-ink-10); }
 
 /* ---------- pulsanti HUD: tasti tattili da gioco professionale ---------- */
-.game .actions button, .game .summary-actions button, .game .hud > button, .game .slots-box button, .game .drawer-btn, .game .drawer-close {
+.game .actions button, .game .summary-actions button, .game .hud > button, .game .slots-box button {
   background: var(--art-game-surface-31); color: var(--art-game-ink-8); border: 1.5px solid var(--tbl-brass-soft); border-radius: var(--art-game-corner-9); font-weight: 700;
   box-shadow: var(--tbl-key); transition: transform var(--art-game-time-6) var(--art-game-curve), box-shadow var(--art-game-time-7), background-color var(--art-game-time-6);
 }
-.game .actions button:not(:disabled):hover, .game .summary-actions button:hover, .game .drawer-btn:hover {
+.game .actions button:not(:disabled):hover, .game .summary-actions button:hover {
   background: var(--art-game-surface-32); border-color: var(--tbl-brass); transform: translateY(-1.5px);
   box-shadow: var(--art-game-box-shadow-19);
 }
-.game .actions button:not(:disabled):active, .game .summary-actions button:active, .game .drawer-btn:active { transform: translateY(1.5px); box-shadow: var(--tbl-key-down); }
+.game .actions button:not(:disabled):active, .game .summary-actions button:active { transform: translateY(1.5px); box-shadow: var(--tbl-key-down); }
 .game .actions button.primary {
   position: relative; overflow: hidden; color: var(--art-game-ink-11); border-color: var(--art-game-stroke-6); text-shadow: none; font-weight: 800;
   background: linear-gradient(180deg, var(--art-game-surface-33) 0%, var(--art-game-surface-34) 100%);
@@ -245,12 +244,7 @@ body:has(.game) { background: var(--art-game-surface-14); background-image: var(
 
 /* ---------- telefono ---------- */
 @media (max-width: 900px) {
-  .game .action-bar {
-    background: var(--art-game-surface-48); color: var(--art-game-ink-8); border-top: 2px solid var(--tbl-brass);
-    box-shadow: var(--art-game-box-shadow-26);
-  }
   .game .side { background: var(--tbl-felt); background-color: var(--art-game-surface-49); }
-  .game .side .view-buttons.in-drawer { background: var(--art-notice-surface); border: 1.5px solid var(--tbl-brass-soft); border-radius: var(--art-setup-corner-3); padding: 6px; box-shadow: var(--tbl-key); }
   /* in verticale il tabellone si allunga nello spazio libero (fino a 1,45 volte la larghezza):
      le caselle ai lati hanno più posto per i nomi */
   .game2d .board { width: calc(min(100cqw, 100cqh) - 12px); height: calc(min(100cqh, 145cqw) - 12px); }
@@ -357,8 +351,6 @@ body:has(.game) { background: var(--art-game-surface-14); background-image: var(
   .game3d .view-buttons.overlay {
     top: 8px; left: 50%; right: auto; transform: translateX(-50%); width: max-content;
   }
-  .game3d .view-buttons.in-drawer .lbl { display: inline; }
-  .game3d .view-buttons.in-drawer button { color: var(--art-game3d-ink-3); background: var(--art-game3d-surface-15); }
 }
 
 /* ---------- fine partita a tutto schermo ---------- */

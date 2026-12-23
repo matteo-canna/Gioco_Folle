@@ -47,6 +47,8 @@ export class PaperView {
       board.style.transform = this.scale === 1 ? '' :
         `translate3d(${this.x}px,${this.y}px,0) scale(${this.scale})`;
       reset.hidden = this.scale === 1;
+      // da vicino sul telefono si leggono anche i nomi (phone.css)
+      board.toggleAttribute('data-zoom', this.scale > 1.6);
     };
     this.reveal = tile => {
       if (this.scale === 1) return;

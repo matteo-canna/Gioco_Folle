@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "build:itch": "tsc --noEmit && vite build --base ./ --outDir dist-itch && node -e \"require('node:fs').rmSync('dist-itch/la-passion.mp3',{force:true})\" && vite-node scripts/zip.ts dist-itch gioco-folle-itch.zip",
+    "build:itch": "tsc --noEmit && vite build --base ./ --outDir dist-itch && vite-node scripts/zip.ts dist-itch gioco-folle-itch.zip",
     "test": "VITEST_SUITE=fast vitest run",
     "test:sim": "VITEST_SUITE=sim vitest run --maxWorkers=2",
     "test:all": "npm test && npm run test:sim",

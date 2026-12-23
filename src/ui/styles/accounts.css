@@ -26,8 +26,8 @@
 /* Riquadro del profilo sopra il riepilogo. */
 .account-bar {
   display:grid;gap:6px;min-width:0;padding:10px 12px;
-  background:var(--art-setup-surface-10);color:var(--ink);
-  border:1px solid var(--line);border-radius:var(--radius-l);
+  background:var(--panel);color:var(--ink);
+  border:2px solid var(--plum);border-radius:var(--radius-l);
 }
 .account-bar:empty {display:none}
 .account-heading {font-weight:850;font-size:.81rem}

@@ -57,6 +57,8 @@ describe('ritmo: durata dei turni dei computer', () => {
       expect(avg * GAME_PACE_SCALE).toBeGreaterThanOrEqual(1500);
       expect(avg * GAME_PACE_SCALE).toBeLessThanOrEqual(4000);
       expect(maxGap * GAME_PACE_SCALE).toBeLessThan(6000);
+      // in tempo vero, qualunque sia la scala: con la scala 0,5 di prima erano oltre 7 secondi in due
+      expect(avg).toBeLessThan(5600);
       // con soli computer al tavolo tutto si accorcia
       const bots = botTurns(players, 3, { speed: 'normale', onlyBots: true });
       expect(mean(bots.turns)).toBeLessThan(avg);

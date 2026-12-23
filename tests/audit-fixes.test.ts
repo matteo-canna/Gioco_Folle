@@ -1,27 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { localMusicAllowed } from '../src/ui/platform';
 import { ACCOUNT_KEYS } from '../src/progression/accounts';
 import { disposeObjectTree, markShared } from '../src/ui/three/dispose';
 import { dioramaData, hasDiorama, loadDiorama } from '../src/ui/three/diorama';
 
 describe('controlli audit priorità 1', () => {
-  it('consente il brano MP3 solo in locale/PC e non su host pubblici', () => {
-    expect(localMusicAllowed({ hostname: 'localhost', protocol: 'http:' }, false)).toBe(true);
-    expect(localMusicAllowed({ hostname: '127.0.0.1', protocol: 'http:' }, false)).toBe(true);
-    expect(localMusicAllowed({ hostname: '[::1]', protocol: 'http:' }, false)).toBe(true);
-    expect(localMusicAllowed({ hostname: '', protocol: 'file:' }, false)).toBe(true);
-    expect(localMusicAllowed({ hostname: 'localhost', protocol: 'tauri:' }, false)).toBe(true);
-    expect(localMusicAllowed({ hostname: 'matteo-canna.github.io', protocol: 'https:' }, false)).toBe(false);
-    expect(localMusicAllowed({ hostname: 'html-classic.itch.zone', protocol: 'https:' }, false)).toBe(false);
-    expect(localMusicAllowed(undefined, false)).toBe(false);
-    expect(localMusicAllowed({ hostname: 'matteo-canna.github.io', protocol: 'https:' }, true)).toBe(true);
-  });
-
-  it('include le preferenze recenti di Lago e musica nelle chiavi account', () => {
+  it('include le preferenze recenti di Lago nelle chiavi account', () => {
     expect(ACCOUNT_KEYS).toContain('sdrogopoli-lago-opzioni');
     expect(ACCOUNT_KEYS).toContain('sdrogopoli-lago-ultra');
-    expect(ACCOUNT_KEYS).toContain('sdrogopoli-passion');
   });
 
   it('disposeObjectTree libera risorse di istanza e preserva quelle condivise', () => {

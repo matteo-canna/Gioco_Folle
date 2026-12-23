@@ -158,7 +158,7 @@
   background: var(--art-brand-version-surface);
   border: 1px solid var(--art-brand-hero-stroke);
   color: var(--art-game-ink-13);
-  font-family: var(--font-mono);
+  font-family: inherit;
   font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

@@ -1,6 +1,6 @@
 // Messaggi tra i dispositivi di una partita online. Chi ha creato il tavolo (l'"oste") tiene la
 // partita vera: gli altri mandano solo le loro mosse e ricevono lo stato aggiornato.
-import type { Action, Appearance, GameState } from '../engine';
+import type { Action, Appearance, BoardData, GameState } from '../engine';
 import type { MsgKey, Params } from '../i18n';
 import type { NetAck, NetResendRequest } from '../contracts/cycle2';
 import type { PrivateSeatView, VersionVerdict } from '../contracts/cycle3';
@@ -45,9 +45,10 @@ export type ToHost =
 // Dall'oste agli ospiti.
 export type ToGuest =
   // chi c'è al tavolo prima dell'inizio
-  | { t: 'lobby'; members: Member[]; computers: number; you?: string; boardId?: string }
+  // board: solo se il tabellone di chi ospita non è uno di quelli del gioco (editor, nomi e cifre propri)
+  | { t: 'lobby'; members: Member[]; computers: number; you?: string; boardId?: string; board?: BoardData }
   // posto assegnato (null = si guarda soltanto)
-  | { t: 'welcome'; seat: number | null; boardId?: string }
+  | { t: 'welcome'; seat: number | null; boardId?: string; board?: BoardData }
   // stato completo dopo ogni mossa; "n" conta le mosse, così si scartano messaggi vecchi
   // priv (ciclo 3): vista privata del posto (privateView.ts), solo nello stato mandato al
   // dispositivo seduto a quel posto; viaggia con lo stato, così si perde o arriva insieme a lui.

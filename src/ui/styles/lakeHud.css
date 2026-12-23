@@ -2,7 +2,7 @@
 .lake-hud .players-list > * {flex:none;min-width:0}
 .game.lake-hud .players-list .player {height:auto;min-height:max-content;overflow:visible}
 .game.lake-hud .player.active {box-shadow:inset 4px 0 var(--c),0 3px 0 #461c3940}
-.game.lake-hud .players-list .player-head strong {flex:1 1 5em;white-space:normal;overflow-wrap:anywhere}
+.game.lake-hud .players-list .player-head strong {flex:1 1 5em;min-width:min-content;max-width:100%;white-space:normal;overflow-wrap:break-word}
 .lake-hud .money {font-variant-numeric:tabular-nums;margin-left:auto}
 .game.lake-hud .lake-info {display:none}
 .game.lake-hud.compact-players .players-list .player>.lake-info {

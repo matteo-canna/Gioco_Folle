@@ -120,7 +120,6 @@ test.describe('flussi di gioco nel browser', () => {
     const soldiVenditorePrima = primaScambio.players[venditore].money;
 
     // La persona di turno apre lo scambio, offre 100 e chiede la prima via del venditore
-    await pannello.locator('.turn-more summary').click();
     await pannello.getByRole('button', { name: /Proponi scambio/ }).click();
     await pannello.getByRole('group', { name: 'Tu dai' }).getByRole('spinbutton', { name: 'Soldi' }).fill('100');
     const casellaScelta = pannello.getByRole('group', { name: /^Chiedi a / }).getByRole('checkbox').first();

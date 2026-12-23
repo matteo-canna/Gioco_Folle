@@ -641,6 +641,8 @@ export function renderSetup(
     if (!key) return;
     if (key === 'settings' || key === 'phone') {
       document.querySelector<HTMLButtonElement>(key === 'settings' ? '[data-settings]' : '[data-phone-show]')?.click();
+      // su telefono e tablet la scheda del QR, già aperta, sta in fondo alla pagina
+      if (key === 'phone') document.querySelector('.phone-qr')?.scrollIntoView({ block: 'center' });
       return;
     }
     if (key === 'play') document.querySelector<HTMLButtonElement>('[data-new-game]')?.click();

@@ -139,7 +139,6 @@ test('entrando dal QR si sceglie nome e pedina in una sola schermata', async ({ 
   await context.addInitScript(() => localStorage.setItem('sdrogopoli-tutorial', '{"on":false}'));
   const schermo = await context.newPage();
   await schermo.goto('./?rete=locale');
-  await schermo.click('[data-phone-show]');
   const code = (await schermo.locator('[data-phone-code]').textContent())!.trim();
   await page.goto(`./?rete=locale#tavolo=${code}`);
   const pronto = page.locator('[data-ready]');
@@ -163,4 +162,15 @@ test('entrando dal QR si sceglie nome e pedina in una sola schermata', async ({ 
   await expect(altro.locator('[data-lobby-members]')).toContainText('pronto');
   await pronto.click();
   await expect(page.locator('.join-pieces')).toBeVisible();
+});
+
+test('il pulsante dei telefoni in alto porta alla scheda del QR, che è già aperta', async ({ page }) => {
+  await apri(page);
+  const qr = page.locator('.phone-qr.open .phone-qr-code');
+  await expect(qr).toBeVisible();
+  await expect(qr).not.toBeInViewport();
+  // un tocco altrove non la chiude
+  await page.locator('input[name=p0]').tap();
+  await page.locator('[data-cover=phone]').click();
+  await expect(qr).toBeInViewport({ ratio: 1 });
 });

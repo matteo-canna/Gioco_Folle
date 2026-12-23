@@ -11,10 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Senza Spotify
         run: osascript -e "$(cat src-tauri/src/spotify.applescript)" status "" || true
-      - run: brew install --cask spotify
+      - run: brew install --cask spotify && /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Spotify.app && sleep 5
       - name: Compila
         run: osacompile -o /tmp/s.scpt src-tauri/src/spotify.applescript && osadecompile /tmp/s.scpt | head -60
       - name: Prova
+        if: always()
         run: |
           S="$(cat src-tauri/src/spotify.applescript)"
           q() { echo "== $*"; perl -e 'alarm 25; exec @ARGV' osascript -e "$S" "$1" "$2" | tr '\037' '|' || echo "uscita $?"; }

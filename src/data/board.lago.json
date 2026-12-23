@@ -13,42 +13,42 @@
   "groups": [
     {
       "id": "pescatori",
-      "name": "Borgo dei Pescatori",
+      "name": "ZMS",
       "color": "#4a5563"
     },
     {
       "id": "darsena",
-      "name": "Darsena",
+      "name": "Quadrilatero",
       "color": "#9a5b33"
     },
     {
       "id": "bancarelle",
-      "name": "Mercato",
+      "name": "Barriera",
       "color": "#138a8a"
     },
     {
       "id": "borgoantico",
-      "name": "Borgo Antico",
+      "name": "Crocetta",
       "color": "#3a5fcd"
     },
     {
       "id": "passeggiata",
-      "name": "Lungolago",
+      "name": "Lingotto",
       "color": "#b28dd6"
     },
     {
       "id": "riviera",
-      "name": "Riviera",
+      "name": "Collina",
       "color": "#f08c6c"
     },
     {
       "id": "castello",
-      "name": "Colle del Castello",
+      "name": "San Salvario",
       "color": "#e3b23c"
     },
     {
       "id": "grandhotel",
-      "name": "Grand Hotel",
+      "name": "Fante",
       "color": "#6fd1b0"
     }
   ],
@@ -56,13 +56,13 @@
     {
       "type": "start",
       "id": "lg-partenza",
-      "name": "Partenza: Imbarcadero",
+      "name": "Partenza",
       "salary": 200
     },
     {
       "type": "property",
       "id": "lg-pescatori-1",
-      "name": "Vicolo delle Reti",
+      "name": "Via Artom",
       "group": "pescatori",
       "price": 60,
       "housePrice": 50,
@@ -79,13 +79,13 @@
     {
       "type": "card",
       "id": "lg-quartiere-1",
-      "name": "Voci del Lago",
+      "name": "Probabilità",
       "deck": "quartiere"
     },
     {
       "type": "property",
       "id": "lg-pescatori-2",
-      "name": "Calata del Pesce Persico",
+      "name": "Via Bologna",
       "group": "pescatori",
       "price": 60,
       "housePrice": 50,
@@ -102,13 +102,13 @@
     {
       "type": "tax",
       "id": "lg-tassa-1",
-      "name": "Tassa di Approdo",
+      "name": "Multa Eccesso di velocità",
       "amount": 200
     },
     {
       "type": "station",
       "id": "lg-fermata-nord",
-      "name": "Stazione Ferroviaria",
+      "name": "Stazione Lingotto",
       "price": 200,
       "mortgage": 100,
       "rent": [
@@ -121,7 +121,7 @@
     {
       "type": "property",
       "id": "lg-darsena-1",
-      "name": "Pontile delle Barche",
+      "name": "Corso Traiano",
       "group": "darsena",
       "price": 100,
       "housePrice": 50,
@@ -138,13 +138,13 @@
     {
       "type": "card",
       "id": "lg-sorte-1",
-      "name": "Carte del Destino",
+      "name": "Imprevisto",
       "deck": "sorte"
     },
     {
       "type": "property",
       "id": "lg-darsena-2",
-      "name": "Rimessa dei Gozzi",
+      "name": "Via Duino",
       "group": "darsena",
       "price": 100,
       "housePrice": 50,
@@ -161,7 +161,7 @@
     {
       "type": "property",
       "id": "lg-darsena-3",
-      "name": "Cantiere Nautico",
+      "name": "Corso Tazzoli",
       "group": "darsena",
       "price": 120,
       "housePrice": 50,
@@ -178,12 +178,12 @@
     {
       "type": "jail",
       "id": "lg-caserma",
-      "name": "Capitaneria (solo in visita)"
+      "name": "Mazzini Bar (solo in visita)"
     },
     {
       "type": "property",
       "id": "lg-bancarelle-1",
-      "name": "Panetteria del Porto",
+      "name": "Parco Di Vittorio",
       "group": "bancarelle",
       "price": 140,
       "housePrice": 100,
@@ -200,7 +200,7 @@
     {
       "type": "utility",
       "id": "lg-acquedotto",
-      "name": "Fontana dell'Acquedotto",
+      "name": "S.M.A.T.",
       "price": 150,
       "mortgage": 75,
       "diceMultiplier": [
@@ -211,7 +211,7 @@
     {
       "type": "property",
       "id": "lg-bancarelle-2",
-      "name": "Piazza del Mercato",
+      "name": "Corso Cosenza",
       "group": "bancarelle",
       "price": 140,
       "housePrice": 100,
@@ -228,7 +228,7 @@
     {
       "type": "property",
       "id": "lg-bancarelle-3",
-      "name": "Bottega delle Spezie",
+      "name": "Via Madama",
       "group": "bancarelle",
       "price": 160,
       "housePrice": 100,
@@ -245,7 +245,7 @@
     {
       "type": "station",
       "id": "lg-fermata-est",
-      "name": "Funicolare del Castello",
+      "name": "Porta Nuova",
       "price": 200,
       "mortgage": 100,
       "rent": [
@@ -258,7 +258,7 @@
     {
       "type": "property",
       "id": "lg-borgoantico-1",
-      "name": "Vicolo del Campanile",
+      "name": "Corso Unione Sovietica",
       "group": "borgoantico",
       "price": 180,
       "housePrice": 100,
@@ -275,13 +275,13 @@
     {
       "type": "card",
       "id": "lg-quartiere-2",
-      "name": "Voci del Lago",
+      "name": "Imprevisto",
       "deck": "quartiere"
     },
     {
       "type": "property",
       "id": "lg-borgoantico-2",
-      "name": "Corte della Torre",
+      "name": "Corso Orbassano",
       "group": "borgoantico",
       "price": 180,
       "housePrice": 100,
@@ -298,7 +298,7 @@
     {
       "type": "property",
       "id": "lg-borgoantico-3",
-      "name": "Salita della Chiesa",
+      "name": "Piazza Carducci",
       "group": "borgoantico",
       "price": 200,
       "housePrice": 100,
@@ -315,12 +315,12 @@
     {
       "type": "free",
       "id": "lg-panchina",
-      "name": "Belvedere Panoramico"
+      "name": "Parco Europa"
     },
     {
       "type": "property",
       "id": "lg-passeggiata-1",
-      "name": "Passeggiata dei Cigni",
+      "name": "Parco Valentino",
       "group": "passeggiata",
       "price": 220,
       "housePrice": 150,
@@ -337,13 +337,13 @@
     {
       "type": "card",
       "id": "lg-sorte-2",
-      "name": "Carte del Destino",
+      "name": "Probabilità",
       "deck": "sorte"
     },
     {
       "type": "property",
       "id": "lg-passeggiata-2",
-      "name": "Caffè degli Ombrellini",
+      "name": "Piazza D'Armi",
       "group": "passeggiata",
       "price": 220,
       "housePrice": 150,
@@ -360,7 +360,7 @@
     {
       "type": "property",
       "id": "lg-passeggiata-3",
-      "name": "Giardino delle Rose",
+      "name": "Corso Inghilterra",
       "group": "passeggiata",
       "price": 240,
       "housePrice": 150,
@@ -377,7 +377,7 @@
     {
       "type": "station",
       "id": "lg-fermata-sud",
-      "name": "Battello a Vapore",
+      "name": "Porta Susa",
       "price": 200,
       "mortgage": 100,
       "rent": [
@@ -390,7 +390,7 @@
     {
       "type": "property",
       "id": "lg-riviera-1",
-      "name": "Villa delle Camelie",
+      "name": "Via Nizza",
       "group": "riviera",
       "price": 260,
       "housePrice": 130,
@@ -407,7 +407,7 @@
     {
       "type": "property",
       "id": "lg-riviera-2",
-      "name": "Approdo della Vela",
+      "name": "Corso Vittorio",
       "group": "riviera",
       "price": 260,
       "housePrice": 130,
@@ -424,7 +424,7 @@
     {
       "type": "utility",
       "id": "lg-centrale",
-      "name": "Lanterne del Lungolago",
+      "name": "IREN",
       "price": 150,
       "mortgage": 75,
       "diceMultiplier": [
@@ -435,7 +435,7 @@
     {
       "type": "property",
       "id": "lg-riviera-3",
-      "name": "Pontile delle Ninfee",
+      "name": "Via Po",
       "group": "riviera",
       "price": 280,
       "housePrice": 130,
@@ -452,12 +452,12 @@
     {
       "type": "goToJail",
       "id": "lg-vai-in-caserma",
-      "name": "Ordine di Sbarco"
+      "name": "Le Vallette Jail"
     },
     {
       "type": "property",
       "id": "lg-castello-1",
-      "name": "Terrazze dei Vigneti",
+      "name": "Via Lagrange",
       "group": "castello",
       "price": 300,
       "housePrice": 160,
@@ -474,7 +474,7 @@
     {
       "type": "property",
       "id": "lg-castello-2",
-      "name": "Cantina del Lago",
+      "name": "Via Garibaldi",
       "group": "castello",
       "price": 300,
       "housePrice": 160,
@@ -491,13 +491,13 @@
     {
       "type": "card",
       "id": "lg-quartiere-3",
-      "name": "Voci del Lago",
+      "name": "Imprevisti",
       "deck": "quartiere"
     },
     {
       "type": "property",
       "id": "lg-castello-3",
-      "name": "Bastioni del Castello",
+      "name": "Piazza Castello",
       "group": "castello",
       "price": 320,
       "housePrice": 160,
@@ -514,7 +514,7 @@
     {
       "type": "station",
       "id": "lg-fermata-ovest",
-      "name": "Imbarcadero Storico",
+      "name": "Stura Station",
       "price": 200,
       "mortgage": 100,
       "rent": [
@@ -527,13 +527,13 @@
     {
       "type": "card",
       "id": "lg-sorte-3",
-      "name": "Carte del Destino",
+      "name": "Probabilità",
       "deck": "sorte"
     },
     {
       "type": "property",
       "id": "lg-grandhotel-1",
-      "name": "Lido Elegante",
+      "name": "Piazza Vitto",
       "group": "grandhotel",
       "price": 350,
       "housePrice": 200,
@@ -550,13 +550,13 @@
     {
       "type": "tax",
       "id": "lg-tassa-2",
-      "name": "Multa per Schiamazzi sul Lungolago",
+      "name": "Multa per Parcheggio Disabili",
       "amount": 100
     },
     {
       "type": "property",
       "id": "lg-grandhotel-2",
-      "name": "Grand Hotel del Lago",
+      "name": "PANCHE",
       "group": "grandhotel",
       "price": 400,
       "housePrice": 200,

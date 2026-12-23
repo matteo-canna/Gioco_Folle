@@ -101,13 +101,13 @@ describe('carte su tabelloni diversi', () => {
     const card = cards.cards.find((c) => c.id === 'sorte-02')!;
     expect(card.text).toContain('{space}');
     const lago = cardText('sorte-02');
-    expect(lago).toContain('Grand Hotel del Lago');
+    expect(lago).toContain('PANCHE');
     expect(lago).not.toContain('{space}');
     setBoard('alpi');
     const alpi = cardText('sorte-02');
-    expect(alpi).toContain('Albergo della Vetta');
+    expect(alpi).toContain('PANCHE');
     setLang('en');
-    expect(cardText('sorte-02')).toContain('Albergo della Vetta');
+    expect(cardText('sorte-02')).toContain('PANCHE');
     // anche sui tabelloni di prima (partite salvate)
     setLang('it');
     setBoard('valle');

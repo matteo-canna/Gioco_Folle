@@ -18,7 +18,7 @@ import { toolIcon, type ToolIconName } from './mapTools';
 // Le parti più grandi stanno in moduli separati: schermata iniziale (setup.ts), partita salvata
 // e "Annulla" (session.ts), turni del computer (bots.ts), suoni (sounds.ts), preferenze (prefs.ts).
 import './style.css';
-import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard, visitBoard } from '../data';
+import { applyModel, board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard, visitBoard } from '../data';
 import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type SeatAction, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
 import { boardParts, escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
@@ -96,7 +96,7 @@ loadCustomBoards();
 // chi aveva giocato su un tabellone di prima riparte dal tabellone predefinito (quelli vecchi non si scelgono più)
 const lastBoard = readPref(KEYS.board);
 if(import.meta.env.MODE==='desktop' && lastBoard?.startsWith('mio-') &&
-   boardChoice(lastBoard).data.title==='Torino' && boardChoice(DEFAULT_BOARD).localNames){
+   boardChoice(lastBoard).data.title==='Torino' && applyModel(boardChoice(DEFAULT_BOARD).data, boardChoice(lastBoard).data.spaces)){
   useBoard(DEFAULT_BOARD);
   writePref(KEYS.board,DEFAULT_BOARD);
 }else useBoard(isLegacyBoard(lastBoard) ? DEFAULT_BOARD : lastBoard);

@@ -72,7 +72,7 @@ describe('carte proprie delle mappe', () => {
 
   it('il testo si compone con il nome della casella in ogni lingua', () => {
     setLang('it');
-    expect(cardOption('lg-sorte-19', 0)).toContain('Pontile delle Ninfee');
+    expect(cardOption('lg-sorte-19', 0)).toContain('Via Po');
     expect(cardText('lg-sorte-18')).not.toContain('{space}');
     setLang('en');
     expect(cardText('al-sorte-18')).toContain('quartz');

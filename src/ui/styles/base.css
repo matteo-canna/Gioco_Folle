@@ -89,7 +89,7 @@ select option { background: var(--panel); color: var(--ink); }
   background: var(--panel);
   color-scheme: light;
 }
-:is(.card-close,.look-close,.drawer-close,.mine-delete,[data-city-rule]) svg {
+:is(.card-close,.look-close,.mine-delete,[data-city-rule]) svg {
   width: 1em;
   height: 1em;
   vertical-align: -.13em;

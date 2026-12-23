@@ -82,7 +82,7 @@ export function direct(script: StepPace, state: GameState) {
       motion(cell,[{transform:'none'},{transform:b.type.includes('mortgage')?from:'scale(.89)'},{transform:'none'}],at,ms);
     }
     const seat = b.type==='payment'?b.to:b.players[0];
-    const portrait=typeof seat==='number' && document.querySelector('.player[data-seat="'+seat+'"] .portrait-img');
+    const portrait=typeof seat==='number' && document.querySelector(':is(.player,.ph-p)[data-seat="'+seat+'"] .portrait-img');
     if(portrait) motion(portrait,[{transform:'none'},{transform:'translateY(-4px) rotate(-5deg)'},{transform:'none'}],at,ms);
   }
   return cancel;

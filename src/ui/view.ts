@@ -396,7 +396,7 @@ export function renderPlayers(state: GameState, privateSeat: number | null = nul
     .join('');
 }
 
-function renderLoanControls(state: GameState, playerId: number): string {
+export function renderLoanControls(state: GameState, playerId: number): string {
   if (!state.rules?.loans) return '';
   const p = state.players[playerId];
   const owed = p.loan ?? 0;
@@ -726,7 +726,7 @@ export function tradeVerdictHtml(state: GameState, offer: { from: number; to: nu
   return `<p class="trade-verdict ${verdict}">${toolIcon('trade')} <strong>${who}</strong>: ${t(verdict === 'fair' ? 'fair.fair' : 'fair.unfair', { name: escapeHtml(state.players[offer.to].name) })}</p>`;
 }
 
-function tradeableSpaces(state: GameState, owner: number): string[] {
+export function tradeableSpaces(state: GameState, owner: number): string[] {
   return Object.entries(state.ownership)
     .filter(([id, o]) => {
       if (o.owner !== owner) return false;

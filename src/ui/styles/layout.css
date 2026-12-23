@@ -18,7 +18,6 @@
   left: calc((100cqw - var(--b)) / 2 + var(--b) * 0.135 + 6px);
   right: auto; box-shadow: var(--shadow-s);
 }
-.action-bar, .drawer-close { display: none; }
 
 /* carta della casella: compare sopra il tabellone */
 .card-slot:empty { display: none; }
@@ -57,28 +56,12 @@
     padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
   }
   .game .stage, .game2d .stage, .game3d .stage { flex: 1 1 auto; height: auto; min-height: 0; border-radius: var(--radius); }
-  .action-bar {
-    display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; max-height: 58vh; max-height: 58dvh; overflow-y: auto;
-    background: var(--board); border-radius: var(--radius-l) var(--radius-l) 0 0; box-shadow: var(--shadow);
-    padding: 8px 10px max(10px, env(safe-area-inset-bottom));
-    margin: 0 calc(-1 * max(6px, env(safe-area-inset-left))) 0;
-  }
-  .bar-head { display: flex; align-items: center; gap: 6px; }
-  .bar-head .turn { flex: 1 1 auto; justify-content: flex-start; font-size: 1em; }
-  .drawer-btn { flex: 0 0 auto; min-height: 44px; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
-  .action-bar .actions { flex-direction: row; flex-wrap: wrap; }
-  .action-bar .actions > button, .action-bar .actions > .debt-panel { flex: 1 1 100%; }
-  .action-bar .actions > button:not(.primary):not(.danger) { flex: 1 1 40%; min-height: 48px; font-size: 1rem; }
-  .action-bar .tip { margin: 0; }
   /* cassetto: il pannello laterale sale dal basso sopra il tabellone */
   .side {
     position: fixed; inset: 12vh 0 0 0; z-index: 20; overflow-y: auto; display: none;
     background: var(--bg); border-radius: var(--radius-l) var(--radius-l) 0 0; box-shadow: var(--art-side-box-shadow);
     padding: 8px 12px max(16px, env(safe-area-inset-bottom));
   }
-  .game.drawer-open .side { display: flex; }
-  .drawer-close { display: block; align-self: flex-end; min-height: 44px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
-  .game.drawer-open::after { content: ''; position: fixed; inset: 0; background: var(--art-game-surface-55); z-index: 19; }
   .space-card { bottom: 8px; width: calc(100% - 16px); }
   /* sul telefono la carta lascia vedere il tabellone: niente disegno, affitti su due colonne */
   .game2d .space-card .postcard { display: none; }
@@ -89,7 +72,6 @@
   .game2d .view-buttons.overlay { display: none; }
   .debt-options { max-height: 150px; }
 }
-.side .view-buttons.in-drawer:empty { display: none; }
 
 /* mentre la pedina si muove le azioni del turno aspettano */
 .game.busy .actions button { opacity: 0.5; pointer-events: none; }
@@ -98,7 +80,7 @@
 
 /* ---------- obiettivi tattili di almeno 44 px sugli schermi touch ---------- */
 @media (pointer: coarse) {
-  .chip, .link, .drawer-btn, .swatch, .house-rules summary, .pick, .log-box summary, .view-buttons button, .tip-buttons button { min-height: 44px; }
+  .chip, .link, .swatch, .house-rules summary, .pick, .log-box summary, .view-buttons button, .tip-buttons button { min-height: 44px; }
   .chip { display: inline-flex; align-items: center; }
   .swatch { min-width: 44px; }
   .link { display: inline-flex; align-items: center; }

@@ -13,7 +13,7 @@ import type { Member } from '../net/protocol';
 import { openTransport, tableCode, tableLink } from './online';
 import { setupLooks } from './setup';
 import { DESKTOP } from './platform';
-import { characterImg } from './characters';
+import { CHARACTERS, characterImg, defaultAppearance } from './characters';
 import { escapeHtml } from './view';
 import { getLang, type Lang } from '../i18n';
 
@@ -275,7 +275,18 @@ function fillRow(f: HTMLFormElement, i: number, m: Member): void {
   const input = row.querySelector<HTMLInputElement>(`input[name=p${i}]`)!;
   const select = row.querySelector<HTMLSelectElement>(`select[name=t${i}]`);
   const look: Appearance | null = m.look;
-  if (look) setupLooks[i] = { ...look, color: setupLooks[i].color };
+  if (look) {
+    setupLooks[i] = { ...look, color: setupLooks[i].color };
+    // chi gioca allo schermo e non ha ancora scelto lascia la pedina a chi l'ha scelta dal telefono
+    const phoneRows = new Set(link?.rows.values());
+    setupLooks.forEach((l, j) => {
+      if (j === i || phoneRows.has(j) || l.character !== look.character || l.character !== defaultAppearance(j).character) return;
+      const free = CHARACTERS.find((c) => !setupLooks.some((x) => x.character === c.id));
+      if (!free) return;
+      setupLooks[j] = { ...l, character: free.id, item: '' };
+      rowOf(f, j)?.querySelector('input')?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
   row.dataset.phone = m.id;
   // il nome lo può cambiare anche chi sta allo schermo: il telefono riceve quello nuovo
   if (document.activeElement !== input) input.value = m.name.slice(0, 16);

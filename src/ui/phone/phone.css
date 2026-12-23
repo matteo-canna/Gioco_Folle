@@ -1,0 +1,299 @@
+/* La partita sul telefono. Carta chiara per quello che si legge e si tocca, prugna per la cornice,
+   rosso pieno per la mossa da fare. Tutto parte da .game.ph per non dipendere dagli stili del computer. */
+.game.ph {
+  --red: #b91f1b; --red-d: #7d1220; --cream: #fff6e9; --ink-d: #381429; --soft: #6b4456; --rule: #e3c9b8;
+  --tabs: calc(58px + env(safe-area-inset-bottom)); --panel-h: 150px;
+  position: fixed; inset: 0; display: grid; gap: 0; padding: 0; height: 100dvh; margin: 0; max-width: none;
+  grid-template: auto minmax(0, 1fr) calc(48px + var(--panel-h)) var(--tabs) / minmax(0, 1fr);
+  color: var(--cream); overflow: hidden; font-size: 16px;
+}
+:root[data-text="grande"] .game.ph { font-size: 18px; --panel-h: 164px; }
+:root[data-text="enorme"] .game.ph { font-size: 20px; --panel-h: 178px; }
+.ph :is(button, summary, label) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ph :is(h2, h3) { font-family: var(--font-title); font-weight: 400; margin: 0; color: inherit; }
+.ph .paper-surface { --panel: var(--cream); --ink: var(--ink-d); --muted: var(--soft); --space: #fff; --accent: var(--red); --accent-hover: var(--red-d); background: var(--cream); color: var(--ink-d); }
+.ph .shielded { visibility: hidden; }
+
+/* giocatori: sempre in vista, ognuno con i suoi soldi */
+.ph-players {
+  grid-row: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; background: var(--ink-d); position: relative; z-index: 6;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left));
+}
+.ph-players::-webkit-scrollbar { display: none; }
+.ph-p {
+  flex: 1 0 84px; min-width: 0; max-width: 190px; min-height: 50px; display: flex; align-items: center; gap: 7px; padding: 3px 8px 3px 4px; text-align: left; position: relative;
+  border: 2px solid transparent; border-radius: 12px; background: #552741; color: var(--cream);
+}
+.ph-p .portrait.token.big { width: 38px; height: 38px; flex: none; margin: 0; outline: 0 !important; }
+.ph-p .portrait small { display: none; }
+.ph-pt { display: grid; min-width: 0; line-height: 1.2; }
+.ph-pn { font-size: .75em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-p b { font-size: .9em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ph-p.now { background: var(--cream); color: var(--ink-d); border-color: #ffc94a; }
+.ph-p.me .ph-pn { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.ph-p.out { opacity: .5; }
+.ph-p .negative { color: #ff9f8f; }
+.ph-p.now .negative { color: var(--red); }
+.ph-p .money-delta { position: absolute; right: 4px; top: 2px; font-size: .75em; padding: 1px 6px; border-radius: 8px; background: #1d6b46; color: #fff; z-index: 2; }
+.ph-p .money-delta.down { background: var(--red); }
+.ph-players:has(.ph-p:nth-child(4)) .ph-p { gap: 5px; padding: 3px 5px 3px 3px; }
+.ph-players:has(.ph-p:nth-child(4)) .portrait.token.big { width: 32px; height: 32px; }
+.ph-players:has(.ph-p:nth-child(5)) .ph-p { flex: 0 0 100px; }
+
+/* tabellone */
+.game.ph .stage { grid-row: 2; position: relative; height: auto; min-height: 0; border-radius: 0; box-shadow: none; contain: size layout; overflow: hidden; }
+.game.ph.game2d .stage { container-type: size; display: grid; place-items: center; }
+.game.ph.game2d .board { width: calc(min(100cqw, 100cqh) - 12px); height: calc(min(100cqh, 145cqw) - 12px); border-width: 3px; }
+.game.ph .board3d, .game.ph .board3d canvas { position: absolute; inset: 0; }
+.game.ph .center :is(.title, .table-turn, .center-dice, .events) { display: none; }
+.ph-tools { position: absolute; inset: 8px 8px auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; z-index: 5; }
+.game.ph.game2d .ph-tools { --b: calc(min(100cqw, 100cqh) - 12px); --bh: calc(min(100cqh, 145cqw) - 12px); inset: calc((100cqh - var(--bh)) / 2 + var(--bh) * .15) calc((100cqw - var(--b)) / 2 + var(--b) * .15) auto; }
+.ph-round { display: flex; flex-wrap: wrap; gap: 4px; }
+.ph-round > span { background: var(--ink-d); color: var(--cream); border: 0; border-radius: 9px; padding: 5px 9px; font-size: .8em; font-weight: 700; line-height: 1.2; }
+.ph-round > [hidden] { display: none; }
+.ph-views { display: flex; gap: 6px; }
+.ph-views button { pointer-events: auto; width: 48px; height: 48px; display: grid; place-content: center; justify-items: center; gap: 1px; padding: 0; border-radius: 12px; border: 2px solid var(--ink-d); background: var(--cream); color: var(--ink-d); font-size: .7em; font-weight: 800; line-height: 1; }
+.ph-views svg { width: 20px; height: 20px; }
+.ph.cinema :is(.ph-players, .ph-tools, .ph-dock, .ph-tabs, .ph-sheet, .card-slot) { display: none; }
+
+/* sul tabellone piccolo i nomi sono illeggibili: colori pieni, segni grandi; il nome si legge toccando o ingrandendo */
+@media (max-width: 600px) {
+  .game.ph.game2d .board .space .price { display: none; }
+  .game.ph.game2d .board:not([data-zoom]) .space:not(.corner) .name { display: none; }
+  .game.ph.game2d .board:not([data-zoom]) .space:is(.top, .bottom, .left, .right) .icon svg { width: 17px; height: 17px; }
+  .game.ph.game2d .board:not([data-zoom]) .space:is(.left, .right) .icon { font-size: 1em; }
+  .game.ph.game2d .board:not([data-zoom]) .space.t-property .band { height: 46%; min-height: 12px; }
+  .game.ph.game2d .board:not([data-zoom]) .space.owned { background: color-mix(in srgb, var(--own) 45%, #fff6e9); }
+  .game.ph.game2d .board .space.corner { font-size: 7px; }
+}
+
+/* dal basso verso l'alto: il riquadro della mossa cresce sopra il tabellone senza spostarlo */
+.ph-dock { position: absolute; z-index: 7; inset: auto 0 var(--tabs); display: flex; flex-direction: column; pointer-events: none; max-height: calc(100dvh - var(--tabs) - 74px); }
+.ph-dock > * { pointer-events: auto; }
+.game.ph .ph-feedback { all: unset; display: block; pointer-events: none; padding: 0 10px 8px; }
+.ph-feedback .operation-feedback { display: grid; justify-items: center; gap: 6px; }
+.ph-feedback :is(.notices, .moment-layer, .beat-ribbon) { position: static; display: grid; gap: 6px; justify-items: center; width: 100%; transform: none; inset: auto; }
+.game.ph .ph-feedback :is(.notice:not(.drawn-card), .moment, .beat-mark) { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin: 0; padding: 7px 12px; border: 2px solid var(--ink-d); border-radius: 12px; background: var(--cream); color: var(--ink-d); font: 700 .9em/1.3 var(--font); }
+.game.ph .ph-feedback .drawn-card { width: min(290px, 100%); }
+.game.ph .ph-feedback .drawn-card > .operation-icon { display: none; }
+.ph-news {
+  display: flex; align-items: center; gap: 9px; height: 48px; flex: none; width: 100%; padding: 4px 12px; text-align: left; border: 0; border-radius: 0;
+  background: var(--ink-d); color: var(--cream); font-size: .9em; line-height: 1.25;
+}
+.ph-news-t { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ph-news-n { flex: none; font-size: .82em; color: #f3c9b9; white-space: nowrap; }
+.game.ph .operation-icon { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0; border-radius: 8px; background: #ffc94a; color: var(--ink-d); }
+.game.ph .operation-icon[data-operation], .game.ph [data-operation] > .operation-icon { background: var(--op, #ffc94a); }
+.ph [data-operation="payment"] { --op: #9df2c1; } .ph [data-operation="purchase"] { --op: #9ce4f6; } .ph [data-operation="build"] { --op: #ffb29c; }
+.ph [data-operation="auction"] { --op: #deb4ff; } .ph [data-operation="card"] { --op: #f7aed9; } .ph [data-operation="trade"] { --op: #a7ece1; }
+.ph [data-operation="penalty"] { --op: #ff9caf; } .ph [data-operation="finance"] { --op: #dfeb9e; }
+.game.ph .operation-icon svg { width: 17px; height: 17px; }
+
+.ph-panel { min-height: var(--panel-h); flex: 0 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ph-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ph-head > div:first-child { min-width: 0; flex: 1; }
+.ph-head[style] { border-left: 10px solid var(--g); padding-left: 10px; border-radius: 4px; }
+.ph-head h2 { font-size: 1.32em; line-height: 1.12; overflow-wrap: anywhere; text-wrap: balance; }
+.ph-head p { margin: 4px 0 0; line-height: 1.35; font-size: .95em; }
+.ph .good { color: #17683f; }
+.ph-chips { display: flex; gap: 6px; align-items: center; flex: none; }
+.ph-chip { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 12px; border: 2px solid var(--rule); background: #fff; color: var(--ink-d); position: relative; }
+.ph-chip svg { width: 21px; height: 21px; }
+.ph-chip.alert::after { content: ''; position: absolute; top: -4px; right: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--red); border: 2px solid var(--cream); }
+.ph-dice .dice { display: flex; gap: 4px; font-size: 1em; }
+.ph-dice .die { width: 28px; height: 28px; }
+.ph-idle { margin: 0; color: var(--soft); font-size: .9em; line-height: 1.4; }
+.ph-body { display: grid; gap: 8px; }
+.ph-body:empty { display: none; }
+.ph-after { margin: 0; font-size: .95em; } .ph-after b { font-variant-numeric: tabular-nums; } .ph-after.bad { color: var(--red); font-weight: 700; }
+
+/* pulsanti: uno rosso e grande, gli altri chiari */
+.game.ph .actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; background: none; border: 0; }
+.game.ph .actions[hidden] { display: none; }
+.game.ph .actions button:not(.danger), .game.ph .actions button.danger {
+  flex: 1 1 0; width: auto; min-width: 0; min-height: 50px; margin: 0; padding: 7px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: normal; text-align: center; overflow-wrap: normal; word-break: normal;
+  border: 2px solid var(--ink-d); border-radius: 13px; background: #fff; color: var(--ink-d); box-shadow: none; font: 700 1em/1.2 var(--font); transform: none; animation: none; text-shadow: none;
+}
+.game.ph .actions button.primary:not(.danger) { background: var(--red); color: #fff; border-color: var(--red-d); box-shadow: 0 4px 0 var(--red-d); font: 400 1.15em/1.15 var(--font-title); min-height: 56px; }
+.game.ph .actions button.primary:not(.danger):not(:disabled):active { translate: 0 3px; box-shadow: 0 1px 0 var(--red-d); }
+.game.ph .actions button.danger { border-color: var(--red); color: var(--red); }
+.game.ph .actions button:disabled { opacity: .45; }
+.game.ph .actions button svg { width: 20px; height: 20px; flex: none; animation: none; }
+/* i pulsanti restano in vista anche quando il riquadro scorre */
+.game.ph .ph-acts { margin-top: auto; padding: 4px 0; position: sticky; bottom: -12px; z-index: 2; background: var(--cream); }
+.game.ph .ph-acts > button.primary { flex: 2 1 40%; }
+.game.ph .ph-acts > button:not(.primary) { flex: 1 1 28%; min-width: min-content; }
+.game.ph .ph-acts:has(> .primary):has(> button:not(.primary, .ph-info) ~ button:not(.primary, .ph-info)) > .primary { flex-basis: 100%; }
+.game.ph .ph-acts > button.ph-info { flex: 0 0 50px; padding: 0; }
+.game.ph .ph-acts > button.primary:only-child { flex: 1 1 100%; }
+.game.ph .ph-acts > :is(.offer, .secret-bid, .loan-box) { flex: 1 1 100%; background: none; border: 0; box-shadow: none; padding: 0; margin: 0; color: inherit; animation: none; }
+.game.ph .ph-acts .secret-bid-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.game.ph .ph-acts .secret-bid-row input { flex: 1 1 100%; }
+.game.ph .actions button[data-action=chooseCard] { flex: 1 1 100%; text-align: left; justify-content: flex-start; font: 700 1em/1.3 var(--font); }
+.game.ph .loan-box, .game.ph .loan-actions { display: grid; gap: 8px; width: 100%; background: none; border: 0; padding: 0; color: inherit; }
+.game.ph .actions .loan-actions button { width: 100%; }
+.game.ph input[type=number], .game.ph input:not([type]), .game.ph select { min-height: 46px; padding: 6px 10px; font-size: 16px; border: 2px solid var(--rule); border-radius: 11px; background: #fff; color: var(--ink-d); max-width: 100%; }
+.ph-more summary { min-height: 44px; display: flex; align-items: center; gap: 7px; font-weight: 700; cursor: pointer; list-style: none; }
+.ph-more summary::after { content: ''; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; margin: -5px 4px 0 auto; }
+.ph-more[open] summary::after { rotate: 225deg; margin-top: 5px; }
+.ph-more svg { width: 20px; height: 20px; }
+.game.ph .error { margin: 0; padding: 9px 12px; border-radius: 10px; background: #ffe0d8; color: #8c1118; font-weight: 700; border: 0; }
+
+/* mentre la pedina si muove */
+.game.ph .ph-skip { display: none; }
+.game.ph.busy .ph-panel { visibility: hidden; }
+.game.ph.busy .ph-skip { position: absolute; inset: auto 0 0; height: var(--panel-h); display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; padding: 14px; background: var(--cream); cursor: pointer; }
+.game.ph .ph-skip::after { display: none !important; }
+.ph-skip strong { font: 400 1.32em/1.15 var(--font-title); } .ph-skip span { color: var(--soft); }
+
+/* asta */
+.ph-bid { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 9px 12px; border-radius: 12px; background: #fff; border: 2px solid var(--rule); }
+.ph-bid > b { font: 400 1.5em/1 var(--font-title); color: var(--red); }
+.ph-by { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-weight: 700; }
+.ph-bidders { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .88em; color: var(--soft); }
+.ph-bidders li { display: inline-flex; align-items: center; gap: 5px; } .ph-bidders .now { color: var(--ink-d); font-weight: 800; }
+.game.ph .token.mark { width: 24px; height: 24px; font-size: 12px; }
+.game.ph .ph-acts > button[data-action=bid]:not(.primary), .game.ph .ph-acts > .ph-quiet { flex: 1 1 28%; }
+.game.ph .ph-acts > button[data-action=bid].primary { flex: 1 1 100%; }
+
+/* scambio ricevuto */
+.ph-swap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ph-swap > div { border-radius: 12px; background: #fff; border: 2px solid var(--rule); padding: 9px 10px; min-width: 0; }
+.ph-swap .get { border-top: 5px solid #2a8c5a; } .ph-swap .give { border-top: 5px solid var(--red); }
+.ph-swap h3 { font-size: 1em; margin-bottom: 6px; } .ph-swap p { margin: 0; color: var(--soft); }
+.ph-swap ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; line-height: 1.25; }
+.ph-swap li { overflow-wrap: anywhere; } .ph-swap li[style] { border-left: 7px solid var(--g); padding-left: 7px; border-radius: 3px; }
+.ph-swap .cash { font: 400 1.25em/1.1 var(--font-title); }
+.game.ph .ph-verdict { font-size: .9em; line-height: 1.4; display: grid; gap: 6px; }
+.game.ph .ph-verdict > :is(p, div) { margin: 0; padding: 0; background: none; border: 0; color: inherit; font-size: 1em; }
+.game.ph .ph-verdict .complete { border-left: 7px solid var(--g); padding-left: 8px; }
+.game.ph .ph-options { display: grid; grid-template-columns: 1fr; }
+.game.ph .ph-options button { width: 100%; justify-content: space-between; text-align: left; } .ph-options b { white-space: nowrap; color: #17683f; }
+
+/* aiuti dentro il riquadro */
+.game.ph .table-help { display: grid; gap: 8px; }
+.game.ph :is(.advice, .tip, .plan-note, .away-note) { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff; border: 2px solid var(--rule); color: var(--ink-d); box-shadow: none; font-size: .93em; line-height: 1.4; }
+.game.ph :is(.advice, .tip) h4 { margin: 0 0 4px; font-size: 1em; color: inherit; } .game.ph :is(.advice, .tip) p { margin: 0 0 6px; color: inherit; }
+.game.ph :is(.advice-buttons, .tip-buttons) { display: flex; gap: 8px; } 
+.game.ph :is(.advice-buttons, .tip-buttons) button { min-height: 44px; padding: 4px 14px; border-radius: 11px; border: 2px solid var(--ink-d); background: #fff; color: var(--ink-d); font: 700 .95em/1.2 var(--font); text-decoration: none; }
+.game.ph .advice-buttons .primary { background: var(--red); border-color: var(--red-d); color: #fff; }
+.game.ph .danger-alerts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .92em; }
+.game.ph .danger-alerts li { display: flex; gap: 7px; background: #ffedc4; color: #4d2c00; border: 0; border-radius: 10px; padding: 8px 10px; }
+.ph .danger-alerts svg { flex: none; width: 18px; height: 18px; }
+.game.ph .city-tasks { max-height: none; background: #fff; color: var(--ink-d); border: 2px solid var(--rule); border-radius: 12px; }
+.game.ph .city-tasks button { width: 100%; border: 2px solid var(--ink-d); border-radius: 11px; background: #fff; color: var(--ink-d); padding: 8px 10px; margin-top: 6px; text-align: left; }
+.game.ph .quick-says { margin: 0; } .ph .says-toggle { display: none; }
+.game.ph .says-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.game.ph .says-list button { min-height: 44px; min-width: 44px; padding: 4px 12px; border-radius: 22px; border: 2px solid var(--rule); background: #fff; color: var(--ink-d); font: 700 .92em/1.2 var(--font); }
+
+/* sezioni in basso */
+.ph-tabs { grid-row: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--ink-d); z-index: 12; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.ph-tabs button { position: relative; display: grid; place-content: center; justify-items: center; gap: 3px; border: 0; border-radius: 0; background: none; color: #f1d5ca; padding: 0 2px; font: 700 .72em/1.1 var(--font); min-width: 0; }
+.ph-tabs svg { width: 24px; height: 24px; }
+.ph-tabs [aria-current] { color: var(--ink-d); background: var(--cream); }
+.ph-dot { position: absolute; top: 6px; left: calc(50% + 10px); width: 13px; height: 13px; border-radius: 50%; background: #ff5a43; border: 2px solid var(--ink-d); }
+
+/* fogli e carta della via */
+.ph-sheet { grid-row: 2 / 4; grid-column: 1; z-index: 10; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 20px; scrollbar-width: none; animation: ph-up .18s ease-out; }
+.ph-sheet[hidden] { display: none; }
+@keyframes ph-up { from { translate: 0 16px; opacity: .4; } }
+.ph-sheet-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; background: var(--cream); padding: 8px 0; margin-bottom: 4px; }
+.ph-sheet-head h2 { font-size: 1.5em; }
+.ph-sheet > h3 { font-size: 1.05em; margin: 18px 0 8px; }
+.ph-empty { margin: 24px 0; font-size: 1.05em; line-height: 1.5; max-width: 34em; }
+.game.ph > .card-slot { position: absolute; inset: auto 0 var(--tabs); z-index: 11; max-height: 72dvh; display: grid; pointer-events: none; }
+.game.ph > .card-slot:empty { display: none; }
+.game.ph .space-card { pointer-events: auto; position: relative; inset: auto; transform: none; width: 100%; max-height: 72dvh; overflow-y: auto; margin: 0; padding: 14px; background: var(--cream); color: var(--ink-d); border: 0; border-top: 4px solid var(--ink-d); border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px #20091699; animation: ph-up .18s ease-out; --ink: var(--ink-d); --muted: var(--soft); --panel: var(--cream); --accent: #17683f; }
+.game.ph .space-card .details { padding: 0; } .game.ph .space-card h3 { font-size: 1.4em; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: inherit; }
+.game.ph .space-card .dot { width: 24px; height: 24px; border-radius: 6px; flex: none; }
+.game.ph .space-card p { margin: 5px 0; }
+.game.ph .space-card .card-close { color: var(--ink-d); top: 8px; right: 8px; }
+.game.ph .property-details summary { display: none; } .game.ph .property-details { margin: 8px 0; }
+.game.ph .space-card .rents { width: 100%; } .game.ph .space-card .rents tbody { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.game.ph .space-card .rents tr { display: flex; justify-content: space-between; border-bottom: 1px solid var(--rule); padding: 5px 0; color: inherit; background: none; } .game.ph .space-card .rents .now { font-weight: 800; color: #17683f; } .game.ph .space-card .rents td { border: 0; padding: 0; color: inherit; }
+.game.ph .space-card .actions { display: grid; grid-template-columns: 1fr 1fr; } .game.ph .space-card .actions > button { align-self: start; }
+.game.ph .property-option { padding: 0; } .game.ph .property-option .payment-preview { background: none; padding: 0 2px; font-size: .82em; } .game.ph .property-option small { padding: 0 2px; }
+
+.ph-row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 50px; padding: 6px 12px; margin-bottom: 7px; border: 2px solid var(--rule); border-radius: 12px; background: #fff; color: var(--ink-d); font: 700 1em/1.25 var(--font); text-align: left; }
+.ph-row svg { width: 22px; height: 22px; flex: none; } .ph-row > span { flex: 1; min-width: 0; } .ph-row > b { color: var(--soft); font-weight: 700; }
+.ph-seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #efd9ca; margin-bottom: 8px; }
+.ph-seg button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 3px; border: 0; border-radius: 11px; background: none; color: var(--ink-d); font: 700 .92em/1.15 var(--font); }
+.ph-seg [aria-pressed=true] { background: var(--ink-d); color: var(--cream); }
+
+/* le mie vie */
+.ph-sums { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; margin: 0 0 12px; }
+.ph-sums div { background: var(--ink-d); color: var(--cream); border-radius: 12px; padding: 8px 11px; } .ph-sums dt { font-size: .8em; } .ph-sums dd { margin: 1px 0 0; font: 400 1.2em/1.2 var(--font-title); white-space: nowrap; }
+.ph-group { margin: 12px 0; border-radius: 14px; overflow: hidden; background: #fff; border: 2px solid var(--g); }
+.ph-group h3 { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--g); color: var(--gi); padding: 7px 12px; font-size: 1.05em; } .ph-group h3 small { font: 700 .8em/1.2 var(--font); white-space: nowrap; }
+.ph-group ul { list-style: none; margin: 0; padding: 0; } .ph-group li { display: flex; align-items: center; gap: 8px; padding: 0 9px 0 0; } .ph-group li + li { border-top: 1px solid var(--rule); }
+.ph-open { flex: 1; min-width: 0; min-height: 56px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 1px 8px; padding: 7px 0 7px 12px; border: 0; background: none; color: var(--ink-d); text-align: left; font: inherit; line-height: 1.25; } .ph-open small { color: var(--soft); font-size: .86em; }
+.ph-open :is(b, small) { grid-column: 1; }
+.ph-pips { grid-area: 1 / 2 / 3; display: flex; gap: 3px; align-items: center; } .ph-pips i { width: 13px; height: 14px; background: #2f9a5d; clip-path: polygon(50% 0, 100% 42%, 88% 42%, 88% 100%, 12% 100%, 12% 42%, 0 42%); } .ph-pips .hotel { width: 26px; height: 18px; background: var(--red); }
+.game.ph .ph-group li .actions { flex: none; width: auto; flex-wrap: nowrap; gap: 6px; } .game.ph .ph-group li .actions button { flex: none; flex-direction: column; gap: 1px; min-width: 60px; min-height: 48px; padding: 3px 9px; font-size: .88em; } .ph-group li .actions small { font-weight: 600; font-size: .9em; }
+.game.ph .ph-group .actions .ph-plus:not(.danger) { background: #17683f; border-color: #0f4a2c; color: #fff; }
+.game.ph .ph-group > .actions { padding: 9px; border-top: 1px solid var(--rule); } .ph-group > .ph-idle { padding: 0 12px 10px; }
+.ph-group .missing { background: repeating-linear-gradient(135deg, #f7ebe0 0 8px, #fff 8px 16px); } .ph-group .mort b { text-decoration: line-through; }
+.game.ph :is(.guest-private, .secret-goal) { margin: 0 0 10px; padding: 10px 12px; border: 2px dashed var(--soft); border-radius: 12px; background: #fff; color: var(--ink-d); font-size: .93em; } .ph .guest-private span { display: block; margin-top: 3px; } .ph .secret-goal summary { min-height: 44px; display: flex; align-items: center; gap: 8px; }
+
+/* scambio da preparare */
+.game.ph .ph-trade { display: grid; gap: 14px; background: none; border: 0; padding: 0; }
+.ph-trade fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .ph-trade legend { font: 400 1.12em/1.2 var(--font-title); padding: 0; margin-bottom: 8px; }
+.ph-who { display: flex; flex-wrap: wrap; gap: 8px; } .ph-who legend { float: left; width: 100%; }
+.ph-who label { position: relative; flex: 1 1 76px; max-width: 120px; display: grid; justify-items: center; gap: 3px; padding: 7px 4px; border-radius: 13px; border: 2px solid var(--rule); background: #fff; font-weight: 700; font-size: .9em; text-align: center; overflow-wrap: anywhere; }
+.ph-trade :is(.ph-who, .ph-picks) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; } .ph-who .portrait small { display: none; } .game.ph .ph-who .portrait { width: 44px; height: 44px; outline: 0; }
+.ph-who label:has(:checked) { background: var(--ink-d); border-color: var(--ink-d); color: var(--cream); } .ph-trade label:has(:focus-visible) { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--red); }
+.ph-trade .ph-row { margin: 0; }
+.ph-side { border-left: 0; } .ph-side.get legend { color: #17683f; } .ph-side.give legend { color: var(--red); }
+.ph-money { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; } .ph-money label { flex: 1; font-weight: 700; } .game.ph .ph-money input { width: 92px; text-align: center; font-weight: 800; } .ph-money button { width: 46px; height: 46px; border-radius: 11px; border: 2px solid var(--ink-d); background: #fff; color: var(--ink-d); font: 800 1.4em/1 var(--font); padding: 0; }
+.ph-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 8px; } .ph-picks label { position: relative; display: flex; align-items: center; min-height: 48px; padding: 5px 9px; border-radius: 11px; border: 2px solid var(--rule); border-left: 10px solid var(--g); background: #fff; font-weight: 700; font-size: .92em; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+.ph-picks label:has(:checked) { background: #ffe7a6; border-color: var(--ink-d); border-left-color: var(--g); } .ph-picks label:has(:checked)::after { content: '✓'; margin-left: auto; padding-left: 5px; font-weight: 900; }
+.ph-tools-list { display: grid; gap: 7px; } .ph-tools-list button { min-height: 46px; border-radius: 11px; border: 2px solid var(--rule); background: #fff; color: var(--ink-d); font: 700 .95em/1.2 var(--font); }
+.ph-foot { position: sticky; bottom: -20px; margin: 0 -14px -20px; padding: 10px 14px 14px; background: var(--cream); border-top: 3px solid var(--ink-d); display: grid; gap: 9px; z-index: 2; }
+.game.ph .ph-foot .trade-recap { font-size: .86em; max-height: 5.6em; overflow-y: auto; margin: 0; } .game.ph .ph-foot .trade-recap > span { background: #fff; color: inherit; border: 2px solid var(--rule); }
+
+/* mosse, giocatori, menu della partita */
+.game.ph .ph-log { list-style: none; margin: 0; padding: 0; max-height: none; height: auto; overflow: visible; background: none; border: 0; display: grid; } .game.ph .ph-log li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink-d); font-size: .95em; line-height: 1.35; opacity: 1; margin: 0; } .game.ph .ph-log .recent { font-weight: 700; }
+.game.ph .ph-sheet .operations { all: unset; display: block; }
+.game.ph .ph-sheet .players-list { position: static; display: grid; gap: 9px; max-height: none; overflow: visible; padding: 0; margin: 0; background: none; border: 0; width: auto; }
+.game.ph .ph-sheet .player { background: #fff; color: var(--ink-d); border: 2px solid var(--rule); border-left: 8px solid var(--c); border-radius: 14px; box-shadow: none; padding: 9px 11px; } .game.ph .ph-sheet .player.active { background: #fff3cf; border-color: #e0a92a; border-left-color: var(--c); }
+.game.ph .ph-sheet .player :is(.money, .player-meta, strong, summary, .hero-note, .finance) { color: inherit; } .game.ph .ph-sheet .player .money { font-size: 1.15em; } .game.ph .ph-sheet .chip.mini { width: 44px; height: 44px; font-size: .9em; }
+.game.ph .ph-sheet .badge { background: var(--ink-d); color: var(--cream); }
+.game.ph .ph-sheet :is(.slots-box, .expedition) { background: #fff; color: var(--ink-d); border: 2px solid var(--rule); border-radius: 12px; padding: 0 12px; margin: 0 0 7px; box-shadow: none; } .game.ph .ph-sheet :is(.slots-box, .expedition) summary { min-height: 48px; display: flex; align-items: center; gap: 10px; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; } .game.ph .ph-sheet .slots-box > :last-child:not(:empty) { padding-bottom: 10px; }
+.game.ph .ph-sheet .slots-box button, .game.ph .ph-sheet > :is(.link, .report-link) { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 6px 12px; margin: 0 0 7px; border: 2px solid var(--rule); border-radius: 12px; background: #fff; color: var(--ink-d); font: 700 1em/1.25 var(--font); text-decoration: none; text-align: left; } .ph .slot-row { display: grid; gap: 7px; margin: 5px 0 7px; }
+.game.ph .ph-sheet > .quit-link { color: var(--red); border-color: var(--red); justify-content: center; margin-top: 14px; } .game.ph .ph-sheet .saved { color: var(--soft); background: none; border: 0; padding: 4px 2px; margin: 0; font-size: .9em; } .ph .saved .link { min-height: 44px; color: var(--red); font-weight: 700; }
+.game.ph .ph-sheet .events { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; } .game.ph .ph-sheet .events li { background: #ffedc4; color: #4d2c00; border: 0; border-radius: 11px; padding: 9px 12px; font-size: .95em; }
+
+/* tablet in piedi: stessa struttura, più respiro */
+@media (min-width: 601px) and (min-height: 600px) {
+  .game.ph { --panel-h: 160px; }
+  .ph-panel, .ph-sheet { padding-inline: max(20px, calc(50% - 310px)); }
+  .ph-foot { margin-inline: 0; padding-inline: 0; }
+}
+/* telefono basso: il riquadro si stringe */
+@media (max-height: 640px) and (orientation: portrait) {
+  .game.ph { --panel-h: 132px; } .ph-panel { padding-block: 9px; gap: 7px; } .game.ph .actions button.primary:not(.danger) { min-height: 50px; } .ph-news { height: 44px; }
+  .game.ph { grid-template-rows: auto minmax(0, 1fr) calc(44px + var(--panel-h)) var(--tabs); }
+}
+/* telefono coricato: tabellone a sinistra, comandi a destra */
+@media (max-height: 520px) and (orientation: landscape) {
+  .game.ph { --tabs: calc(50px + env(safe-area-inset-bottom)); --side: clamp(300px, 46vw, 420px); grid-template: 52px minmax(0, 1fr) var(--tabs) / minmax(0, 1fr) var(--side); --panel-h: 0px; }
+  .game.ph .stage { grid-area: 1 / 1 / 4 / 2; } .ph-players { grid-area: 1 / 2; } .ph-tabs { grid-area: 3 / 2; } .ph-tabs svg { width: 20px; height: 20px; }
+  .ph-dock { position: relative; inset: auto; grid-area: 2 / 2; max-height: none; min-height: 0; background: var(--cream); } .ph-panel { flex: 1 1 0; min-height: 0; } .game.ph.busy .ph-skip { height: auto; inset: 44px 0 0; } .ph-news { height: 44px; }
+  .game.ph .ph-feedback { position: absolute; right: 100%; bottom: 0; width: 280px; } .ph-sheet { grid-area: 2 / 2; } .game.ph > .card-slot { left: auto; width: var(--side); max-height: calc(100dvh - var(--tabs)); } .game.ph .space-card { max-height: calc(100dvh - var(--tabs) - 8px); }
+  .ph-players { padding-block: 3px; } .ph-p { flex: 0 0 96px !important; min-height: 44px; } .ph-p .portrait.token.big { width: 32px; height: 32px; }
+  /* poco spazio in altezza: via il disegno della carta e il riepilogo, risposte su una riga sola */
+  .game.ph .ph-panel .ticket-cover { display: none; }
+  .game.ph .ph-foot .trade-recap { display: none; } .game.ph .ph-foot .actions button { font-size: 1em !important; }
+  .game.ph .ph-acts:has([data-action=acceptTrade]) > button { flex: 1 1 0 !important; font-size: 1em !important; padding-inline: 6px !important; }
+  .ph-panel { padding: 8px 12px; gap: 6px; } .game.ph .ph-acts { bottom: -8px; } .game.ph .actions button:not(.danger), .game.ph .actions button.danger, .game.ph .actions button.primary:not(.danger) { min-height: 44px; } .ph-tabs button { font-size: .66em; }
+}
+:is(html[data-motion=ridotto], html[data-pace=istantanea]) :is(.ph-sheet, .space-card) { animation: none !important; }
+
+/* scritte scure sulla carta anche dove gli stili del computer le vogliono chiare */
+.game.ph .ph-sheet .ph-log li:first-child, .game.ph .space-card :is(.details, .details h3, p, td, tr.now td, dd, dt) { color: var(--ink-d); }
+.game.ph .space-card .rents tr.now td { background: none; color: #17683f; }
+.game.ph .space-card .details h3 { text-transform: none; padding: 0 48px 0 0; margin: 0 0 6px; background: none; text-align: left; justify-content: flex-start; border: 0; }
+.game.ph .space-card .card-close { background: #fff; border: 2px solid var(--rule); border-radius: 12px; box-shadow: none; width: 44px; height: 44px; }
+.game.ph .space-card .card-close :is(svg, *) { color: var(--ink-d); }
+.game.ph .ph-acts .ph-info i { width: 24px; height: 24px; border: 2.5px solid; border-radius: 50%; font: 800 15px/19px var(--font); }
+.game.ph .ph-sheet .slots-box summary * { font-family: inherit; font-size: inherit; }

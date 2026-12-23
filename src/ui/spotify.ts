@@ -70,6 +70,7 @@ const load = (key: string) => { try { return localStorage.getItem(key); } catch 
 // ---------- dialogo con l'app Spotify ----------
 let answer: Answer = 'wait';
 let busy = false;
+let silent = 0; // secondi senza risposta: di solito il Mac sta aspettando il permesso
 let opening = 0;
 let age = 0;
 let linked = false; // la musica del gioco tace perché suona Spotify
@@ -90,6 +91,7 @@ async function ask(action: string, value = ''): Promise<void> {
   const call = (window as unknown as { __TAURI__?: { core?: { invoke?: Invoke } } }).__TAURI__?.core?.invoke;
   const raw = call ? await call('spotify_command', { action, value }).catch(() => 'error') : 'missing';
   busy = false;
+  silent = 0;
   if (action !== 'privacy') take(readAnswer(raw));
   const next = queue.shift();
   if (next) void ask(...next);
@@ -114,6 +116,7 @@ function tick(): void {
     linked = false;
     if (typeof answer === 'object' && answer.playing) void ask('pause');
   }
+  if (busy) silent++;
   if (!box) return;
   age++;
   if (opening) opening--;
@@ -183,8 +186,9 @@ function build(): void {
     $('.spotify-say').hidden = !!track;
     if (typeof answer === 'string') {
       const waiting = opening > 0 && answer !== 'missing' && answer !== 'denied';
-      put(status, waiting ? ui.opening : ui[answer]);
-      const action = answer === 'off' && !waiting ? ui.open : answer === 'denied' ? ui.privacy : '';
+      const asking = silent > 2;
+      put(status, asking ? ui.wait : waiting ? ui.opening : ui[answer]);
+      const action = asking ? '' : answer === 'off' && !waiting ? ui.open : answer === 'denied' ? ui.privacy : '';
       put(fix, action);
       fix.hidden = !action;
       return;

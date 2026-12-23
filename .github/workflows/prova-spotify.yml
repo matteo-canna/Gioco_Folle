@@ -7,7 +7,7 @@ jobs:
   prova:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-latest, macos-15-intel, macos-15] }
+      matrix: { os: [macos-latest, macos-15-intel] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -21,7 +21,7 @@ jobs:
         run: |
           db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
           sqlite3 "$db" "select client,indirect_object_identifier,auth_value from access where service='kTCCServiceAppleEvents'" | head -20
-          sqlite3 "$db" "create temp table t as select * from access where service='kTCCServiceAppleEvents' and client in ('/bin/bash','/usr/bin/osascript','/usr/local/opt/runner/provisioner/provisioner','/opt/off/opt/runner/provisioner/provisioner') group by client; update t set indirect_object_identifier='com.spotify.client', indirect_object_code_identity=null, auth_value=2; insert or replace into access select * from t; select changes();" || true
+          sqlite3 "$db" "create temp table t as select * from access where service='kTCCServiceAppleEvents' and client in ('/opt/hca/hosted-compute-agent','/bin/bash','/usr/bin/osascript','/usr/local/opt/runner/provisioner/provisioner','/opt/off/opt/runner/provisioner/provisioner') group by client; update t set indirect_object_identifier='com.spotify.client', indirect_object_code_identity=null, auth_value=2; insert or replace into access select * from t; select changes();" || true
       - name: Prova
         timeout-minutes: 4
         run: |

@@ -17,9 +17,13 @@ export function reaction(message: string, name: string, color: string) {
     box.setAttribute('aria-relevant', 'additions');
     document.body.append(box);
   }
+  // chi costruisce sette case di fila lo dice una volta sola (le faccine si possono ripetere)
+  const key = name + '\n' + message;
+  if (message.length > 3 && [...box.children].some(e => (e as HTMLElement).dataset.key === key)) return;
   const still = motionReduced();
   const el = document.createElement('div');
   el.className = 'said';
+  el.dataset.key = key;
   el.style.setProperty('--c', color);
   const words = document.createElement('span');
   words.textContent = message;

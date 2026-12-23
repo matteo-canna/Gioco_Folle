@@ -264,9 +264,11 @@ body:has(.game) {
 .game .summary .chart .grid { stroke: #cdb384; }
 .game .summary .chart-y { background: #fff6e4; color: var(--china); }
 .game .summary .chart polyline { stroke-width: 3.5; }
-@media (max-width: 600px) {
+@media (max-width: 900px) {
   .game.ph.game2d .board .space:is(.top, .bottom) .name { letter-spacing: -.04em; line-height: 1; }
   .game.ph.game2d .board .space:is(.top, .bottom):not(.corner):has(.name.long) > .icon { display: none; }
+}
+@media (max-width: 600px) {
   .game .final-podium .token.portrait { width: 60px; height: 60px; }
   .game .final-podium > div:first-child .token.portrait { width: 82px; height: 82px; }
   .game .final-podium > div { width: 32%; }
@@ -293,3 +295,18 @@ body:has(.game) .info-modal :is(h3, th, td, button:not(.primary)) { color: #3814
 body:has(.game) .info-modal h3 { font-family: Titan, "Titan Fallback", sans-serif; font-weight: 400; background: none; }
 body:has(.game) .info-modal :is(th, td) { border-color: #dcc39a; background: none; font-family: var(--font); }
 .game:not(.ph) .space-card .card-close { background: #3d1320; color: #fff6e4; border: 1.5px solid #d9a441; }
+/* telefono di traverso: caselle basse, il nome viene prima della figura */
+@media (max-height: 500px) { .game.ph.game2d .board .space:is(.top, .bottom):not(.corner) > .icon { display: none; } }
+/* nomi lunghi sul computer: riga stretta, e la figura cede il posto al testo */
+.game.game2d:not(.ph) .board .space:not(.corner) .name.long { line-height: .98; letter-spacing: -.035em; }
+.game.game2d:not(.ph) .board .space:is(.top, .bottom):not(.corner) .name.long { font-size: calc(var(--tile) * .142); }
+.game.game2d:not(.ph) .board .space:is(.left, .right):not(.corner) .name.long { font-size: calc(var(--tile) * .125); }
+.game.game2d:not(.ph) .board .space:is(.top, .bottom):not(.corner):has(.name.long) > .icon { display: none; }
+@media (max-width: 1100px) {
+  .game.game2d:not(.ph) .board .space:not(.corner) .name { line-height: .98; }
+  .game.game2d:not(.ph) .board .space:is(.top, .bottom):not(.corner) > .icon,
+  .game.game2d:not(.ph) .board .space:is(.left, .right):has(.name.long) > .icon { display: none; }
+}
+/* consigli: stessi colori del tavolo, non l'azzurro di prima */
+.game .tip { border-left-color: #c8962e; }
+.game:not(.ph) .tip-buttons button:not(.link) { background: #5a1529; border-color: #5a1529; color: #fff9ec; }

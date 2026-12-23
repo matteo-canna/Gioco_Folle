@@ -61,7 +61,14 @@
   .game.ph.game2d .board .space .price { display: none; }
   .game.ph.game2d .board .space .name { font-weight: 800; color: var(--ink-d); }
   .game.ph.game2d .board .space:is(.left, .right) .name { font-size: 9px; }
+  .game.ph.game2d .board .space:is(.left, .right) .name.long { font-size: 8px; }
   .game.ph.game2d .board .space.owned { background: color-mix(in srgb, var(--own) 40%, #fff6e9); }
+}
+
+/* schermi stretti (360 px): "Via Madama" e "Corso Unione Sovietica" stanno interi nella casella */
+@media (max-width: 400px) {
+  .game.ph.game2d .board .space:is(.left, .right) .name { font-size: 8px; letter-spacing: 0; }
+  .game.ph.game2d .board .space:is(.left, .right) .name.long { font-size: 7px; }
 }
 
 /* dal basso verso l'alto: il riquadro della mossa cresce sopra il tabellone senza spostarlo */

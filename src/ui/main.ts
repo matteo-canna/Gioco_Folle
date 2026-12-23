@@ -2683,6 +2683,7 @@ translateSplash();
 if (!DESKTOP) setupOffline();
 // app per Mac: già nella schermata di caricamento controlla se su GitHub c'è una versione più nuova
 // e, se c'è, la installa da sola e riapre il gioco (la schermata resta finché non ha finito)
+if (DESKTOP) void import('./localTrack').then((m) => m.restoreTrack()).catch(() => {});
 const updating = DESKTOP ? import('./desktopUpdate').then((m) => m.updateOnSplash()) : undefined;
 setupDesktopLinks();
 

@@ -6,6 +6,7 @@ _Aggiornare alla fine di ogni sessione di lavoro._
 Prototipo giocabile nel browser, completamente gratuito (niente server, pubblicità o acquisti).
 
 ## Stato attuale (23 dicembre 2026)
+- **Brano personale nell'app per Mac** (23 dicembre): in Opzioni, Audio si sceglie un file dal computer; resta nell'archivio locale dell'app (`src/ui/localTrack.ts`). Nessun brano esterno va nel repository, sul sito o nell'app da scaricare.
 - **Correzioni dopo il controllo del 23 dicembre** (tutte le modifiche dalla PR #122 alla #146):
   - Tolto il brano esterno `la-passion.mp3` (non risulta un permesso d'uso) con il suo menu; resta la musica originale del gioco. Il file è ancora nella storia di git.
   - Turni dei computer da circa 4,4 a 2,9 secondi (`GAME_PACE_SCALE` 0,725); la scena 3D del caricamento parte solo per chi gioca in 3D.

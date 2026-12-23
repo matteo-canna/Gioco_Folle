@@ -67,6 +67,7 @@ function dialogHtml(s: Settings): string {
         <label class="range">${toolIcon('sound')} ${t('tools.sfxShort')} <input type="range" name="sfxVolume" min="0" max="100" step="5" value="${s.sfxVolume}"><output>${s.sfxVolume}%</output></label>
         <label class="range">${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
       </fieldset>
+      ${DESKTOP ? '<fieldset data-local-track></fieldset>' : ''}
       ${currentBoard()==='lago'?`<fieldset><legend>${t('settings.volumes')} · 3D</legend>${lakeControls(['ambient','characters'])}</fieldset>`:''}
       <fieldset><legend>${t('settings.commentator')}</legend>${radios('commentator', [{ id: 'on', label: t('settings.commentator.on') }, { id: 'off', label: t('settings.commentator.off') }], s.commentator)}
         <p class="hint">${t('settings.commentatorHint')}</p></fieldset>
@@ -143,6 +144,8 @@ export function openSettings(onChange: (s: Settings) => void): void {
   const mountUpdate = () => {
     const box = dialog.querySelector<HTMLElement>('[data-app-update]');
     if (box) void import('./desktopUpdate').then((m) => m.mountUpdatePanel(box));
+    const track = dialog.querySelector<HTMLElement>('[data-local-track]');
+    if (track) void import('./localTrack').then((m) => m.mountTrackPanel(track));
   };
   render(loadSettings());
   let revision=0;

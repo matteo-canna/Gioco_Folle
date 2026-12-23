@@ -196,6 +196,23 @@ export class AudioEngine {
     }
   }
 
+  // Brano personale scelto nell'app per Mac (localTrack.ts): sta solo sul computer di chi gioca.
+  // null = musica originale del gioco.
+  private song: HTMLAudioElement | null = null;
+  setSong(song: HTMLAudioElement | null): void {
+    this.stopMusic();
+    this.song = song;
+    if (song && this.ctx) this.wireSong();
+    if (this.musicOn) this.startMusic();
+  }
+  private wired = new WeakSet<HTMLAudioElement>();
+  private wireSong(): void {
+    if (!this.song || this.wired.has(this.song)) return;
+    this.wired.add(this.song);
+    this.song.loop = true;
+    this.ctx!.createMediaElementSource(this.song).connect(this.musicGain!);
+  }
+
   setSfx(on: boolean): void {
     this.sfxOn = on;
     writePref(PREF_SFX, on);
@@ -617,6 +634,17 @@ export class AudioEngine {
 
   private startMusic(): void {
     if (!this.ctx || this.musicTimer) return;
+    const song = this.song;
+    if (song) {
+      this.wireSong();
+      this.musicGain!.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.musicGain!.gain.setTargetAtTime(this.musicVolume(), this.ctx.currentTime, 0.04);
+      if (song.paused) void song.play().catch((e: Error) => {
+        // file rovinato: si torna alla musica del gioco (un'interruzione o un blocco del browser no)
+        if (e.name === 'NotSupportedError' && this.song === song) this.setSong(null);
+      });
+      return;
+    }
     if(!this.lib)return;
     const { MOOD_STYLES } = this.lib.scenes;
     this.musicGain!.gain.cancelScheduledValues(this.ctx.currentTime);
@@ -633,6 +661,7 @@ export class AudioEngine {
   }
 
   private stopMusic(): void {
+    this.song?.pause();
     if (this.musicTimer) clearInterval(this.musicTimer);
     this.musicTimer = null;
     if (this.ctx && this.musicGain) {
@@ -641,7 +670,7 @@ export class AudioEngine {
   }
 
   get musicPlaying(): boolean {
-    return this.musicTimer !== null;
+    return this.musicTimer !== null || this.song?.paused === false;
   }
 
   private schedule(): void {

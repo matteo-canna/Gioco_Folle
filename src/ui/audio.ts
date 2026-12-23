@@ -45,6 +45,7 @@ type Sfx =
 
 const PREF_SFX = 'sdrogopoli-effetti';
 const PREF_MUSIC = 'sdrogopoli-musica';
+const PREF_OWN = 'sdrogopoli-musica-mia';
 
 // Volume del paesaggio sonoro rispetto alla musica (segue l'interruttore e il volume della musica).
 export const AMBIENT_LEVEL = 0.9;
@@ -95,7 +96,9 @@ export class AudioEngine {
   private nextBeat = 0;
   private beat = 0;
   sfxOn = readPref(PREF_SFX, true);
-  musicOn = readPref(PREF_MUSIC, true);
+  // il giocatore ascolta la sua musica da un'altra app: quella del gioco tace
+  ownMusic = readPref(PREF_OWN, false);
+  musicOn = !this.ownMusic && readPref(PREF_MUSIC, true);
   // volumi da 0 a 1 (impostazioni): 1 è il livello di sempre
   private sfxLevel = 1;
   private musicLevel = 1;
@@ -119,14 +122,7 @@ export class AudioEngine {
         const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         return Ctor ? new Ctor() : null;
       });
-    // iPhone: con "playback" i suoni del gioco si sentono anche con l'interruttore silenzioso
-    // (Safari 17 e successivi; altrove la proprietà non esiste e non succede nulla)
-    try {
-      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = 'playback';
-    } catch {
-      /* non supportato */
-    }
+    this.applySession();
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
     // gioco in secondo piano: si sospende tutto (niente suoni a vuoto né note accumulate);
     // tornando al gioco da un'altra app si riattiva
@@ -140,6 +136,18 @@ export class AudioEngine {
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', () => this.pageVisible());
     window.addEventListener('focus', () => this.pageVisible());
+  }
+
+  // iPhone (Safari 17 e successivi; altrove la proprietà non esiste e non succede nulla): con
+  // "playback" i suoni del gioco si sentono anche con l'interruttore silenzioso, ma la musica delle
+  // altre app si ferma; con "ambient" il gioco si mescola alla musica del giocatore.
+  private applySession(): void {
+    try {
+      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = this.ownMusic ? 'ambient' : 'playback';
+    } catch {
+      /* non supportato */
+    }
   }
 
   // Pagina nascosta (altra scheda o app): sospende il contesto audio.
@@ -236,7 +244,23 @@ export class AudioEngine {
     return Math.max(AMBIENT_LEVEL * this.musicLevel * (this.currentScene==='lago'?lakePrefs.ambient/100:1), 0.0001);
   }
 
+  // "La mia musica" (Spotify o un'altra app): spegne la musica del gioco e non ferma l'altra.
+  // Tornando a quella del gioco, la musica riparte.
+  setOwnMusic(on: boolean): void {
+    if (on) this.setMusic(false);
+    this.ownMusic = on;
+    writePref(PREF_OWN, on);
+    this.applySession();
+    if (!on) this.setMusic(true);
+  }
+
   setMusic(on: boolean): void {
+    // riaccendere la musica del gioco vuol dire non ascoltare più la propria
+    if (on && this.ownMusic) {
+      this.ownMusic = false;
+      writePref(PREF_OWN, false);
+      this.applySession();
+    }
     this.musicOn = on;
     writePref(PREF_MUSIC, on);
     if (on) {

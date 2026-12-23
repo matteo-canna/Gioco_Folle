@@ -10,6 +10,7 @@ import { renderSVG } from 'uqr';
 import type { Appearance, GameContext, PlayerSetup } from '../engine';
 import { HostRoom } from '../net/host';
 import type { Member } from '../net/protocol';
+import type { Transport } from '../net/transport';
 import { openTransport, tableCode, tableLink } from './online';
 import { setupLooks } from './setup';
 import { DESKTOP } from './platform';
@@ -19,8 +20,9 @@ import { getLang, type Lang } from '../i18n';
 
 // L'app per Mac non ha un indirizzo che il telefono possa aprire: il QR porta al sito pubblico.
 export const PUBLIC_URL = 'https://matteo-canna.github.io/Gioco_Folle/';
-// Il QR si mostra da solo dopo la prima volta che lo si è aperto (prima di collegarsi alla rete si chiede).
-const PREF = 'sdrogopoli-telefoni';
+// Oltre questo tempo senza rete la rotella lascia il posto a un avviso (il codice compare lo stesso appena la rete torna).
+const SLOW_MS = 15_000;
+const CHECK_MS = 300;
 
 // Testi della funzione nelle tre lingue (qui e non nei cataloghi, per non appesantire l'avvio).
 const TEXTS: Record<Lang, Record<string, string>> = {
@@ -32,14 +34,15 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     open: 'Telefoni',
     scan: 'Inquadra con la fotocamera del telefono',
     code: 'Codice',
-    connecting: 'Preparo il tavolo…',
+    connecting: 'Codice QR in preparazione…',
     none: 'Nessun telefono collegato.',
     full: 'nessun posto libero',
     ready: 'pronto',
     choosing: 'sta scegliendo',
     phone: 'telefono',
     screen: 'Schermo principale',
-    error: 'Non riesco ad aprire il tavolo: controlla la connessione.',
+    error: 'Il codice QR non è pronto: controlla la connessione a internet. Appena torna, il codice compare da solo. Intanto potete giocare da questo schermo.',
+    retry: 'Riprova',
     privacy: 'Telefoni e schermo si parlano direttamente (WebRTC), senza server del gioco: come nel gioco online, gli altri dispositivi vedono il tuo indirizzo IP.',
     sameWifi: 'Meglio se tutti sono sulla stessa rete Wi-Fi.',
     waitPhone: 'Gioca {name} dal telefono',
@@ -56,14 +59,15 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     open: 'Phones',
     scan: 'Scan it with your phone camera',
     code: 'Code',
-    connecting: 'Setting up the table…',
+    connecting: 'Preparing the QR code…',
     none: 'No phones connected.',
     full: 'no free seat',
     ready: 'ready',
     choosing: 'choosing',
     phone: 'phone',
     screen: 'Main screen',
-    error: 'Cannot open the table: check your connection.',
+    error: 'The QR code is not ready: check your internet connection. The code appears by itself as soon as it is back. Meanwhile you can play on this screen.',
+    retry: 'Try again',
     privacy: 'Phones and screen talk directly (WebRTC), with no game server: as in online play, the other devices can see your IP address.',
     sameWifi: 'Best if everyone is on the same Wi-Fi network.',
     waitPhone: '{name} is playing from their phone',
@@ -80,14 +84,15 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     open: 'Móviles',
     scan: 'Escanéalo con la cámara del móvil',
     code: 'Código',
-    connecting: 'Preparando la mesa…',
+    connecting: 'Preparando el código QR…',
     none: 'Ningún móvil conectado.',
     full: 'no hay sitio libre',
     ready: 'listo',
     choosing: 'eligiendo',
     phone: 'móvil',
     screen: 'Pantalla principal',
-    error: 'No se puede abrir la mesa: revisa la conexión.',
+    error: 'El código QR no está listo: revisa la conexión a internet. En cuanto vuelva, el código aparece solo. Mientras tanto podéis jugar en esta pantalla.',
+    retry: 'Reintentar',
     privacy: 'Los móviles y la pantalla se hablan directamente (WebRTC), sin servidor del juego: como en el juego online, los otros dispositivos ven tu dirección IP.',
     sameWifi: 'Mejor si todos están en la misma red wifi.',
     waitPhone: '{name} juega desde el móvil',
@@ -141,31 +146,25 @@ export function qrSvg(text: string): string {
 interface Link {
   code: string;
   room: HostRoom | null;
-  error: boolean;
+  transport: Transport | null;
+  // wait: rotella · ready: il codice si può inquadrare · slow: la rete non risponde (si continua a provare)
+  status: 'wait' | 'ready' | 'slow';
+  opening: boolean;
+  since: number;
   // posto nella schermata iniziale (indice della riga) di ogni telefono
   rows: Map<string, number>;
 }
 
 let link: Link | null = null;
 let ctxRef: GameContext | null = null;
-let open = readOpen();
+// La scheda è aperta a ogni arrivo sulla schermata iniziale; "Nascondi" vale finché ci si resta.
+let open = true;
 let pending: Map<string, number> | null = null;
 let listening = false;
 
-function readOpen(): boolean {
-  try {
-    return localStorage.getItem(PREF) === '1';
-  } catch {
-    return false;
-  }
-}
-function writeOpen(v: boolean): void {
-  open = v;
-  try {
-    localStorage.setItem(PREF, v ? '1' : '0');
-  } catch {
-    /* niente memoria: si richiede la prossima volta */
-  }
+// Si è usciti dalla schermata iniziale (partita in corso): al prossimo arrivo la scheda si riapre.
+export function leftSetup(): void {
+  open = true;
 }
 
 // Mostra il riquadro del QR sopra la schermata iniziale (e rimette i telefoni nelle loro righe).
@@ -177,8 +176,6 @@ export function mountPhones(app: HTMLElement, ctx: GameContext): void {
     // prima che la schermata iniziale legga il modulo: quale riga diventerà quale posto
     app.addEventListener('submit', (e) => onSubmit(e.target as HTMLFormElement), true);
     // il giocatore uno toglie il posto di un telefono, o ne cambia il personaggio (setup.ts)
-    document.addEventListener('keydown', closeIfOverlay);
-    document.addEventListener('pointerdown', closeIfOverlay, true);
     app.addEventListener('seat-kick', (e) => {
       const peer = (e as CustomEvent<string>).detail;
       link?.room?.kick(peer);
@@ -189,19 +186,30 @@ export function mountPhones(app: HTMLElement, ctx: GameContext): void {
       if (peer) link?.room?.editMember(peer, { look: setupLooks[i] });
     });
   }
-  if (open) ensureLink();
+  if (open && form()) ensureLink();
   if (link?.room) syncRows(link.room.members);
   draw(app);
 }
 
 function ensureLink(): void {
   if (link || !ctxRef) return;
-  const code = tableCode();
-  const l: Link = { code, room: null, error: false, rows: new Map() };
+  const l: Link = { code: tableCode(), room: null, transport: null, status: 'wait', opening: false, since: Date.now(), rows: new Map() };
   link = l;
+  openRoom(l);
+  // il codice si mostra quando il tavolo è davvero raggiungibile, anche se la rete arriva dopo
+  const timer = setInterval(() => {
+    if (link !== l || l.status === 'ready') return clearInterval(timer);
+    if (check(l)) draw();
+  }, CHECK_MS);
+}
+
+function openRoom(l: Link): void {
+  if (l.opening || !ctxRef) return;
+  l.opening = true;
   const ctx = ctxRef;
-  void openTransport(code).then(
+  void openTransport(l.code).then(
     (transport) => {
+      l.opening = false;
       if (link !== l) return transport.leave();
       const room = new HostRoom(transport, ctx, tx('screen'), null);
       room.onLobby = (members) => {
@@ -210,13 +218,25 @@ function ensureLink(): void {
         draw();
       };
       l.room = room;
-      draw();
+      l.transport = transport;
+      if (check(l)) draw();
     },
     () => {
-      l.error = true;
-      draw();
+      // il pezzo di codice della rete non è arrivato: si riprova quando torna la connessione o con "Riprova"
+      l.opening = false;
+      l.status = 'slow';
+      addEventListener('online', () => link === l && openRoom(l), { once: true });
+      if (link === l) draw();
     },
   );
+}
+
+// Aggiorna lo stato del tavolo; true se è cambiato.
+function check(l: Link): boolean {
+  const before = l.status;
+  if (l.transport && (l.transport.connected?.() ?? true)) l.status = 'ready';
+  else if (Date.now() - l.since > SLOW_MS) l.status = 'slow';
+  return l.status !== before;
 }
 
 function form(): HTMLFormElement | null {
@@ -242,6 +262,8 @@ function syncRows(members: Member[]): void {
     if (m.host) continue;
     let i = link.rows.get(m.id) ?? null;
     if (i === null) {
+      // c'è una partita salvata da riprendere: chi si siede col telefono ne vuole una nuova
+      if (f.hidden) document.querySelector<HTMLButtonElement>('.resume [data-new-game]')?.click();
       i = freeRow(f);
       if (i === null) continue;
       link.rows.set(m.id, i);
@@ -362,6 +384,7 @@ export function takeSeats(players: PlayerSetup[]): { room: HostRoom; code: strin
 
 // Il tavolo è stato chiuso (uscita dalla partita): alla prossima schermata iniziale se ne apre uno nuovo.
 export function forget(): void {
+  open = true;
   link = null;
   pending = null;
 }
@@ -390,10 +413,10 @@ function draw(app: HTMLElement | null = null): void {
   }
   const list = phones();
   const rows = link?.rows ?? new Map();
-  const body = link?.error
-    ? `<p class="error">${tx('error')}</p>`
-    : !link?.room
-      ? `<p class="hint">${tx('connecting')}</p>`
+  const body = link?.status === 'slow'
+    ? `<p class="error" role="status">${tx('error')}</p><button type="button" class="phone-qr-hide phone-qr-retry" data-phone-retry>${tx('retry')}</button>`
+    : link?.status !== 'ready'
+      ? `<p class="phone-qr-wait" role="status"><i aria-hidden="true"></i>${tx('connecting')}</p>`
       : `<a class="phone-qr-code" href="${escapeHtml(phoneLink(link.code))}" target="_blank" rel="noopener" aria-label="${escapeHtml(tx('scan'))}: ${escapeHtml(phoneLink(link.code))}">${qrSvg(phoneLink(link.code))}</a>
         <p class="phone-qr-scan">${tx('scan')}<br><span>${tx('code')}: <strong data-phone-code>${link.code}</strong></span></p>`;
   box.innerHTML = `
@@ -407,28 +430,25 @@ function draw(app: HTMLElement | null = null): void {
     <details class="phone-qr-privacy"><summary>Privacy</summary><p>${tx('privacy')} ${tx('sameWifi')}</p></details>`;
 }
 
-// Sul telefono il riquadro sta sopra la pagina: si chiude con Esc, con un tocco fuori o passando a un'altra sezione.
-// Sul computer resta di lato e non copre niente, quindi resta aperto finché non si preme "Nascondi".
-function closeIfOverlay(e: Event): void {
-  if (!open || innerWidth > 900) return;
-  const box = document.querySelector<HTMLElement>('.phone-qr.open:not(.in-game)');
-  if (!box) return;
-  if (e instanceof KeyboardEvent ? e.key !== 'Escape' : box.contains(e.target as Node)) return;
-  writeOpen(false);
-  draw();
-}
-
 function onClick(e: Event): void {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button');
   if (!b) return;
   if (b.hasAttribute('data-phone-show')) {
-    writeOpen(true);
+    open = true;
     ensureLink();
+    draw();
+    document.querySelector<HTMLElement>('.phone-qr [data-phone-hide]')?.focus();
+  } else if (b.hasAttribute('data-phone-retry')) {
+    if (!link) return;
+    link.status = 'wait';
+    link.since = Date.now();
+    if (link.transport) link.transport.wake?.();
+    else openRoom(link);
     draw();
     document.querySelector<HTMLElement>('.phone-qr [data-phone-hide]')?.focus();
   } else if (b.hasAttribute('data-phone-hide')) {
     // il tavolo resta aperto: i telefoni già collegati non perdono il posto
-    writeOpen(false);
+    open = false;
     draw();
     document.querySelector<HTMLElement>('.phone-qr [data-phone-show]')?.focus();
   }
@@ -457,6 +477,12 @@ function injectStyle(): void {
 .phone-qr-code { display: block; width: 184px; margin: 8px auto 4px; padding: 6px; background: #fff; border-radius: 14px; line-height: 0;
   border: 2px solid #fff4e8; box-shadow: 0 3px #50132c; }
 .phone-qr-code svg { width: 100%; height: auto; }
+.phone-qr-wait { display: grid; place-content: center; justify-items: center; gap: 14px; min-height: 236px; margin: 0; padding: 0 8px;
+  text-align: center; font-weight: 700; }
+.phone-qr-wait i { width: 44px; height: 44px; border-radius: 50%; border: 5px solid #dfb7b2; border-top-color: #bf2017;
+  animation: phone-qr-spin 1s linear infinite; }
+@keyframes phone-qr-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .phone-qr-wait i { animation-duration: 4s; } }
 .phone-qr-scan { text-align: center; margin: 4px 0 8px; color: #f3dfe4; }
 .phone-qr-scan strong { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-family: ui-monospace, monospace;
   letter-spacing: .14em; font-size: 1.05rem; background: #8affda; color: #381429; }
@@ -502,6 +528,16 @@ body:has(main.setup) .phone-badge { background: #82f6d0; color: #32152a; border:
   body:has(.phone-qr.open:not(.in-game)) .setup { max-width: min(1120px, calc(100vw - 268px));
     margin-left: max(0px, calc((100vw - 252px - min(1120px, 100vw - 268px)) / 2)); margin-right: 252px; }
   .phone-qr.in-game { z-index: 300; }
+}
+/* finestra stretta con la scheda di lato: un giocatore per riga e niente scorciatoie interne, che si
+   spezzerebbero lettera per lettera */
+@media (min-width: 901px) and (max-width: 1240px) {
+  body:has(.phone-qr.open:not(.in-game)) .setup nav.step-links { display: none; }
+  body:has(.phone-qr.open:not(.in-game)) main.setup .seat-list { grid-template-columns: minmax(0, 1fr); }
+  body:has(.phone-qr.open:not(.in-game)) main.setup .setup-form { grid-template-columns: minmax(0, 1fr) clamp(224px, 26vw, 300px); }
+  body:has(.phone-qr.open:not(.in-game)) main.setup .summary-lines > div { flex-wrap: wrap; }
+  body:has(.phone-qr.open:not(.in-game)) main.setup .summary-lines :is(dt, dd) { overflow-wrap: normal; }
+  body:has(.phone-qr.open:not(.in-game)) main.setup .cover-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .phone-qr.in-game { z-index: 300; bottom: max(16px, env(safe-area-inset-bottom)); }

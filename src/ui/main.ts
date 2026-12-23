@@ -171,6 +171,13 @@ function mySeat(): number | null {
 
 // telefoni collegati col QR nella schermata iniziale (pezzo di codice a parte, ./phones)
 let phones: typeof import('./phones') | null = null;
+let phonesLoading: Promise<void> | null = null;
+function loadPhones(): Promise<void> {
+  return (phonesLoading ??= import('./phones').then(
+    (m) => void (phones = m),
+    () => void (phonesLoading = null),
+  ));
+}
 // partita sullo stesso schermo con i telefoni (null se non lo è)
 function phoneTable(): typeof phones {
   return online?.role === 'host' && online.room.phoneSeats ? phones : null;
@@ -499,10 +506,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     room.onSaid = showSaid;
     room.onRematch = () => render();
     if (restore) {
-      if (restore.phoneSeats) void import('./phones').then((m) => {
-        phones = m;
-        render();
-      });
+      if (restore.phoneSeats) void loadPhones().then(render);
       room.restore(restore);
       return;
     }
@@ -716,10 +720,10 @@ function showSetup(): void {
     onStartTournament: (players, rules) => startTournament(players, rules),
     onResumeTournament: () => resumeTournament(),
   });
-  if (!resume) void import('./phones').then((m) => {
-    phones = m;
-    m.mountPhones(app, ctx);
-  });
+  // la scheda col QR c'è sempre, anche con una partita da riprendere; di solito il suo codice è già
+  // arrivato durante il caricamento e compare insieme alla schermata
+  if (phones) phones.mountPhones(app, ctx);
+  else void loadPhones().then(() => phones?.mountPhones(app, ctx));
   const preview=app.querySelector<HTMLButtonElement>('[data-gallery]')!;
   preview.hidden=!webglAvailable();
   app.classList.toggle('has-gallery',!preview.hidden);
@@ -1271,6 +1275,7 @@ function drawScreen(): void {
     lastSeat = null;
     return showSetup();
   }
+  phones?.leftSetup();
   prepareDirector();
   if (phoneQuery.matches && !phoneUi) {
     // primo ingresso in partita dal telefono: la pagina arriva in un attimo (di solito c'è già)
@@ -2746,6 +2751,7 @@ void (linkCode || savedTable ? loadResumeKit() : restoreFromResume());
 void runLoading([
   ...(viewMode === '3d' ? [{ label: t('board3d.loading'), run: () => load3d(currentBoard()) }] : []),
   ...(phoneQuery.matches ? [{ label: t('phone.loading'), run: loadPhone }] : []),
+  ...(linkCode ? [] : [{ label: t('loading.characters'), run: loadPhones }]),
 ], updating);
 }
 void boot();

@@ -9,6 +9,11 @@ export interface Transport {
   onPeerJoin(cb: (peer: string) => void): void;
   onPeerLeave(cb: (peer: string) => void): void;
   leave(): void;
+  // false finché non si è raggiunto il punto d'incontro (relay): nessuno potrebbe ancora trovarci.
+  // Assente = sempre raggiungibile (test, schede dello stesso browser).
+  connected?(): boolean;
+  // riprova subito a collegarsi, senza aspettare il prossimo tentativo automatico
+  wake?(): void;
 }
 
 // Rete finta per i test: i messaggi arrivano in ordine ma non subito (come in rete),

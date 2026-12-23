@@ -10,6 +10,8 @@ export async function apri(page: Page, prefs: Record<string, string> = {}): Prom
     localStorage.setItem('sdrogopoli-tutorial', '{"on":false}');
     for (const [k, v] of Object.entries(p)) localStorage.setItem(k, v);
   }, prefs);
+  // la scheda del QR si collega da sola: nelle prove i relay pubblici sono finti e rispondono subito
+  await page.routeWebSocket(/^wss:/, () => {});
   await page.goto('./');
   await page.locator('#setup-form').waitFor();
 }

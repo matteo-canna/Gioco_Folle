@@ -56,15 +56,12 @@
 .ph-views svg { width: 20px; height: 20px; }
 .ph.cinema :is(.ph-players, .ph-tools, .ph-dock, .ph-tabs, .ph-sheet, .card-slot) { display: none; }
 
-/* sul tabellone piccolo i nomi sono illeggibili: colori pieni, segni grandi; il nome si legge toccando o ingrandendo */
+/* tabellone piccolo: niente prezzi (si leggono toccando la casella), nomi più grandi e scuri, colori di chi possiede più netti */
 @media (max-width: 600px) {
   .game.ph.game2d .board .space .price { display: none; }
-  .game.ph.game2d .board:not([data-zoom]) .space:not(.corner) .name { display: none; }
-  .game.ph.game2d .board:not([data-zoom]) .space:is(.top, .bottom, .left, .right) .icon svg { width: 17px; height: 17px; }
-  .game.ph.game2d .board:not([data-zoom]) .space:is(.left, .right) .icon { font-size: 1em; }
-  .game.ph.game2d .board:not([data-zoom]) .space.t-property .band { height: 46%; min-height: 12px; }
-  .game.ph.game2d .board:not([data-zoom]) .space.owned { background: color-mix(in srgb, var(--own) 45%, #fff6e9); }
-  .game.ph.game2d .board .space.corner { font-size: 7px; }
+  .game.ph.game2d .board .space .name { font-weight: 800; color: var(--ink-d); }
+  .game.ph.game2d .board .space:is(.left, .right) .name { font-size: 9px; }
+  .game.ph.game2d .board .space.owned { background: color-mix(in srgb, var(--own) 40%, #fff6e9); }
 }
 
 /* dal basso verso l'alto: il riquadro della mossa cresce sopra il tabellone senza spostarlo */

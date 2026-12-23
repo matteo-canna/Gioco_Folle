@@ -13,11 +13,6 @@ for (const locale of ['it-IT', 'en-US', 'es-ES']) {
         await expect(names).toHaveCount(40);
         for (const [width, height] of [[360, 800], [800, 360], [1280, 800]]) {
           await page.setViewportSize({ width, height });
-          // Sul telefono in piedi i nomi sarebbero alti 6 px: si leggono toccando la casella o ingrandendo
-          // il tabellone (paperView.ts mette data-zoom). Qui si guarda che da vicino ci stiano interi.
-          await expect(names.nth(1)).toBeVisible({ visible: width > 600 });
-          await page.locator('.board').first().evaluate((el, on) => el.toggleAttribute('data-zoom', on), width <= 600);
-          await expect(names.nth(1)).toBeVisible();
           const bad = await names.evaluateAll(labels => labels.flatMap(label => {
             const tile = label.closest('button')!;
             const bounds = tile.getBoundingClientRect();

@@ -49,3 +49,4 @@ dialog.settings-dialog:modal [data-lake]{accent-color:#c52232}
 dialog.settings-dialog:modal .lake-slider.range{grid-template-columns:1fr auto;gap:4px}
 dialog.settings-dialog:modal .lake-slider.range input{grid-row:2;grid-column:1/-1}
 dialog.settings-dialog:modal .lake-slider.range output{grid-row:1;grid-column:2}
+[data-local-track] button {min-height:44px;padding:6px 14px;font-weight:700;background:var(--paper,#fff6e9);color:var(--plum);border:2px solid var(--plum);border-radius:12px;cursor:pointer}

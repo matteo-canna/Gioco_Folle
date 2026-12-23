@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { toolIcon, type ToolIconName } from './mapTools';
 import { operationBeatCategory } from './operationStyle';
 import { motionReduced } from './motion';
+import { openScene } from './scene';
 import './styles/direction.css';
 
 // Grammatica dei gesti. L'icona e il verso restano distinguibili senza colore.
@@ -45,13 +46,15 @@ export function direct(script: StepPace, state: GameState) {
   const timers: number[] = [];
   const stage = document.querySelector('.game .stage');
   if (!stage) return;
-  const cancel = () => { timers.forEach(id=>clearTimeout(id)); for (const effect of effects) effect.cancel(); box.replaceChildren(); };
+  const scene = reduced ? undefined : openScene(state);
+  const cancel = () => { scene?.close(); timers.forEach(id=>clearTimeout(id)); for (const effect of effects) effect.cancel(); box.replaceChildren(); };
   const motion = (el:Element, frames:Keyframe[], at:number, ms:number) => {
     const a=el.animate(frames,{delay:at,duration:reduced?Math.min(140,ms):ms,fill:'backwards',easing:'cubic-bezier(.22,.74,.3,1)'});
     effects.push(a);
     return a;
   };
   for (const {beat:b,at,ms,skipped} of script.beats) {
+    if (!skipped && ms) scene?.run(b, at, ms);
     if (skipped || !ms || b.type==='dice' || (b.type==='move' && !b.passGo) || b.type==='card') continue;
     const [icon,start]=cues[b.type];
     const release=b.type==='jail' && b.jail!=='in';

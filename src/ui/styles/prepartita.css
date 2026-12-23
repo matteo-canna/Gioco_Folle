@@ -1,5 +1,5 @@
 /* Pre-partita: stessi colori nei pannelli incorporati e nelle finestre aperte da body. */
-body:has(main.setup) {background:var(--art-setup-surface-23)}
+body:has(main.setup) {background:#17633f}
 main.setup, body:has(main.setup) dialog {accent-color:var(--accent);overflow-wrap:anywhere}
 .setup :is(.setup-steps,.setup-tabs,.modes-grid,.friends-grid,.rules-grid,.seat-list,.city-pages)>* {min-width:0}
 .setup :is(.step h2,.house-rules,.house-rules summary,.tabs,.tab-panel h2) {scroll-margin-top:24px}
@@ -70,7 +70,7 @@ body:has(main.setup) dialog :is(input:not([type=checkbox],[type=radio],[type=ran
   background:white;color:var(--ink);border:1px solid var(--art-setup-stroke-16);min-width:0;max-width:100%;
 }
 body:has(main.setup) dialog button.primary {
-  background:var(--art-setup-surface-5);color:var(--ink);border:2px solid var(--ink);box-shadow:var(--art-setup-box-shadow-19);border-radius:var(--art-setup-corner-3);
+  background:var(--art-setup-surface-5);color:#fff;border:2px solid var(--ink);box-shadow:var(--art-setup-box-shadow-19);border-radius:var(--art-setup-corner-3);
   font:400 1.06rem/1.3 var(--font-title);min-height:46px;padding:10px 20px;
 }
 body:has(main.setup) dialog :is(.link,.hint) {color:var(--muted)}

@@ -107,12 +107,12 @@ export class LakeLens {
       float twilight=4.*night*(1.-night);
       c+=shafts*vec3(.055,.027,.008)*twilight;
       float horizon=smoothstep(8.,18.,length(p.xz))*(1.-smoothstep(3.,7.,p.y));
-      c=mix(c,mix(vec3(.82,.83,.94),vec3(.11,.15,.32),night),horizon*.31);
+      c=mix(c,mix(vec3(.82,.83,.94),vec3(.11,.15,.32),night),horizon*mix(.13,.31,smoothstep(.1,.4,night)));
       if(radius<4.4 && abs(p.y-.09)<.013 && c.b>c.r){
         c+=twilight*vec3(.23,.092,.032)*smoothstep(.2,1.,sin(p.z*58.+clock+p.x*4.));
         c=mix(c,vec3(.68,.42,.49),.12*twilight);
       }
-      c*=mix(vec3(.992,.996,.966),vec3(.73,.755,.82),backdrop);
+      c*=mix(vec3(.992,.996,.966),mix(vec3(.95,.97,1.),vec3(.73,.755,.82),smoothstep(.05,.4,night)),backdrop);
       c*=mix(vec3(1.075,1.008,.935),vec3(.92,.98,1.09),night)*(1.-.12*dot(coord-.5,coord-.5));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>

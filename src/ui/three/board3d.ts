@@ -765,7 +765,7 @@ export class Board3D {
       this.rim.color.copy(this.bounce).lerp(this.skyColor, k.night * 0.5);
       this.rim.intensity = 0.52 + 0.38*dusk + 0.28 * k.night;
       this.night = k.night;
-      this.scene.environmentIntensity = 0.36 - 0.27 * k.night;
+      this.scene.environmentIntensity = 0.38 - 0.16 * k.night;
       this.city.setNight(k.night,k.sunAngle);
     }
     this.sun.intensity=k.sun;
@@ -775,7 +775,7 @@ export class Board3D {
     this.previousPhase=this.skyPhase;
     this.weather.update(dt, this.round, this.reduceMotion, this.level === 'bassa', this.skyColor, this.fog, this.sun, k.night);
     if(this.lake){
-      this.fog.density+=.004+.005*dusk;
+      this.fog.density+=.001+.004*dusk;
       this.fog.color.lerp(this.bounce,.16*dusk);
     }
   }

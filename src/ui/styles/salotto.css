@@ -1,0 +1,295 @@
+/* Il tavolo buono: panno verde, carta, lacca prugna e ottone.
+   Regola unica: quello che si LEGGE sta sulla carta, quello che incornicia è lacca prugna,
+   la mossa da fare è rossa. Si carica con la partita (mobileKit.ts), quindi non pesa sulla copertina. */
+.game {
+  --lacca:#3d1320; --lacca-2:#5b1d30; --lacca-3:#260a13;
+  --carta:#fff6e4; --carta-2:#f6e7c8; --riga:#dcc39a; --china:#381429; --china-2:#6b4456;
+  --ottone:#d9a441; --ottone-2:#f4d58a; --rosso:#c22318; --rosso-2:#7d1220; --prato:#1d6b46;
+  --rilievo:0 1px 0 #ffffffb0 inset, 0 2px 0 #b99a68, 0 9px 18px #04140d66;
+}
+
+/* ---------- il panno: una lampada sopra il tavolo ---------- */
+body:has(.game) {
+  background:
+    radial-gradient(ellipse 72% 70% at 50% 42%, #ffe9a82e 0, #ffe9a80d 45%, transparent 70%),
+    radial-gradient(ellipse 95% 95% at 50% 45%, transparent 40%, #02110bd0 100%),
+    url(../../assets/tavolo/panno.webp) 0 0/192px,
+    #17633f;
+  background-attachment: fixed;
+}
+
+/* ---------- tabellone 2D ---------- */
+.game .board {
+  overflow: visible; gap: 2px; padding: 0; border: 9px solid var(--lacca); border-radius: 14px; background: var(--lacca);
+  box-shadow: inset 0 0 0 1.5px var(--ottone), 0 0 0 1.5px var(--ottone), 0 0 0 5px var(--lacca-2), 0 0 0 6.5px var(--lacca-3), 0 9px 0 5px var(--lacca-3), 0 26px 44px 8px #010b07b8;
+}
+.game2d:not(.ph) .board { width: calc(min(100cqw, 100cqh) - 26px); height: calc(min(100cqw, 100cqh) - 26px); }
+.game .space {
+  background: linear-gradient(150deg, #fffbef, var(--carta) 45%, var(--carta-2)); color: var(--china);
+  border-radius: 3px; box-shadow: inset 0 0 0 1px #fff9; justify-content: center;
+}
+.game .space:hover { background: linear-gradient(150deg, #fff, #ffefc4); }
+.game .space .name { color: var(--china); font-weight: 780; }
+.game .space .price { color: #7a4a1c; font-family: var(--font); font-weight: 800; margin-top: 2px; }
+.game .space.owned {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--own) 20%, #fffbef), color-mix(in srgb, var(--own) 36%, var(--carta-2)));
+}
+.game .space.owned:hover { background: color-mix(in srgb, var(--own) 40%, #fffbef); }
+.game .space.owned.bottom { box-shadow: inset 0 -5px 0 var(--own); }
+.game .space.owned.top { box-shadow: inset 0 5px 0 var(--own); }
+.game .space.owned.left { box-shadow: inset 5px 0 0 var(--own); }
+.game .space.owned.right { box-shadow: inset -5px 0 0 var(--own); }
+.game .space.selected { outline: 3px solid var(--ottone-2); outline-offset: -3px; }
+.game .space.decision-space:not(.in-transit) { outline: 3px solid #ffbe3d; outline-offset: -2px; z-index: 3; }
+
+/* la fascia del quartiere guarda sempre il centro, come sui tabelloni di cartone */
+.game2d .space { --band: clamp(8px, calc(var(--tile) * .235), 17px); }
+.game2d .space .band {
+  position: absolute; margin: 0; border-radius: 0; z-index: 1;
+  box-shadow: inset 0 0 0 1px #ffffff38, inset 0 7px 7px -6px #fff8, 0 0 0 1px #38142959;
+}
+.game2d .space.bottom .band { inset: 0 0 auto; width: 100%; height: var(--band); }
+.game2d .space.top .band { inset: auto 0 0; width: 100%; height: var(--band); }
+.game2d .space.left .band { inset: 0 0 0 auto; width: var(--band); height: 100%; flex-direction: column; }
+.game2d .space.right .band { inset: 0 auto 0 0; width: var(--band); height: 100%; flex-direction: column; }
+.game2d .space.t-property.bottom { padding-top: calc(var(--band) + 1px); }
+.game2d .space.t-property.top { padding-bottom: calc(var(--band) + 1px); }
+.game2d .space.t-property.left { padding-right: calc(var(--band) + 2px); }
+.game2d .space.t-property.right { padding-left: calc(var(--band) + 2px); }
+.game2d .space.owned.left { padding-left: 6px; }
+.game2d .space.owned.right { padding-right: 6px; }
+.game2d .space:is(.left, .right) .pips { flex-direction: column; height: auto; width: 100%; justify-content: center; }
+.game2d .space:is(.left, .right) .pips i { height: auto; width: 82%; min-height: 0; }
+.game2d .space:is(.left, .right) .pips i.hotel { aspect-ratio: 1.15; }
+.game .space.mortgaged::after { background: repeating-linear-gradient(135deg, #3814290d 0 5px, #38142938 5px 8px); }
+
+/* di chi è: gettone sul bordo esterno, lontano dal nome */
+.game2d .space .owner { z-index: 2; border: 1.5px solid #fff; box-shadow: 0 1px 2px #0006; }
+.game2d .space.bottom .owner { top: auto; bottom: 1px; right: 50%; translate: 50% 0; }
+.game2d .space.top .owner { top: 1px; right: 50%; translate: 50% 0; }
+.game2d .space.left .owner { top: 1px; right: auto; left: 1px; }
+.game2d .space.right .owner { top: 1px; right: 1px; }
+.game2d .space.owned.bottom { padding-bottom: 1.4em; }
+.game2d .space.owned.top { padding-top: 1.4em; }
+
+/* figure stampate al posto dei segni a linea */
+.game .space:is(.t-start,.t-jail,.t-free,.t-goToJail,.t-card,.t-tax,.t-station,.t-utility) > .icon {
+  width: var(--fig, 2.5em); height: var(--fig, 2.5em); flex: none; margin: 0 0 2px; font-size: 1em;
+  background: var(--figura) center/contain no-repeat; filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 1.5px 1px #3814294d);
+}
+.game .space > .icon svg { display: none; }
+.game .space.t-start { --figura: url(../../assets/tavolo/partenza.svg); }
+.game .space.t-jail { --figura: url(../../assets/tavolo/caserma.svg); }
+.game .space.t-free { --figura: url(../../assets/tavolo/parco.svg); }
+.game .space.t-goToJail { --figura: url(../../assets/tavolo/manette.svg); }
+.game .space.t-card { --figura: url(../../assets/tavolo/carta.svg); }
+.game .space.t-tax { --figura: url(../../assets/tavolo/tassa.svg); }
+.game .space.t-station { --figura: url(../../assets/tavolo/tram.svg); }
+.game .space.t-utility { --figura: url(../../assets/tavolo/luce.svg); }
+.game .space.t-utility[data-space*=acqu] { --figura: url(../../assets/tavolo/acqua.svg); }
+.game .space.corner { --fig: calc(var(--tile) * .86); border-radius: 7px; gap: 1px; }
+.game2d .space.corner .name { font-size: clamp(6px, calc(var(--tile) * .185), 11px); line-height: 1; }
+.game .space.t-start { background: linear-gradient(150deg, #dff5df, #9ed8ae); }
+.game .space.t-jail { background: linear-gradient(150deg, #ffe3c4, #f0b98b); }
+.game .space.t-free { background: linear-gradient(150deg, #e2f3d0, #b4db98); }
+.game .space.t-goToJail { background: linear-gradient(150deg, #dfe9f3, #aec5dc); }
+.game .space.t-card { background: linear-gradient(150deg, #e2f4ef, #bfe2d9); }
+.game .space.t-tax { background: linear-gradient(150deg, #ffeccb, #f5cf94); }
+.game .space.t-station:not(.owned), .game .space.t-utility:not(.owned) { background: linear-gradient(150deg, #f5f1ec, #ddd3cc); }
+.game2d .space:is(.left, .right):not(.corner):has(> .icon) { flex-direction: row; gap: 3px; --fig: calc(var(--tile) * .5); }
+.game2d .space:is(.left, .right):not(.corner) > .icon + .name { flex: 0 1 auto; min-width: 0; }
+.game2d .space:is(.top, .bottom):not(.corner) { --fig: calc(var(--tile) * .56); }
+
+/* il disegno al centro resta libero: solo una targhetta e i dadi */
+.game .center.has-art { box-shadow: inset 0 0 0 2px var(--lacca), inset 0 0 0 3.5px var(--ottone), inset 0 0 34px #1a0a12a8; }
+.game2d:not(.ph) .center.has-art .title {
+  position: absolute; bottom: 2.6%; left: 50%; translate: -50% 0; transform: none; margin: 0; padding: 5px 18px 4px; font-size: 1.05em; letter-spacing: .05em;
+  color: #4a2410; background: linear-gradient(#f7dfa0, #d39b3b 55%, #b97f28); border: 1.5px solid #6e4413; border-radius: 5px;
+  box-shadow: inset 0 1px 0 #fff3cf, 0 2px 5px #0008; text-shadow: 0 1px 0 #ffe9b5;
+}
+.game2d:not(.ph) .center.has-art { position: relative; }
+.game2d:not(.ph) .center .table-turn { display: none; }
+
+/* ---------- pedine 2D ---------- */
+.game .pawn.art { --size: clamp(18px, calc(var(--tile) * .74), 44px); }
+.game .pawn.art::before { box-shadow: 0 0 0 1.5px #fff, 0 3px 4px #0009; border: 0; background: radial-gradient(ellipse at 40% 25%, #fff9, transparent 60%), var(--c); }
+.game .pawn-img { filter: drop-shadow(0 2px 1.5px #0007); }
+.game .pawn.art.now::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffc33d, 0 0 14px 5px #ffc33dcc; }
+
+/* ---------- computer: carta e lacca ---------- */
+.game:not(.ph) :is(.player, .hud, .operations, .last-moves, .space-card, .final-box, .handoff-box, .game-menu) {
+  --ink: var(--china); --muted: var(--china-2); --panel: #fffaf0; --space: #fbeed6; --line: var(--riga); --line-strong: #9a7650;
+  --accent: var(--rosso); --on-accent: #fff; --accent-soft: #fbd9c9; --mint: #0f6b4b; --paper: var(--china);
+  --tbl-brass: var(--rosso); --tbl-brass-soft: var(--riga); --tbl-hud-2: #fffaf0; --gold: #8a5a12; --danger: #ad1626; color-scheme: light;
+}
+.game:not(.ph) :is(.player, .hud, .space-card, .final-box, .handoff-box, .operations, .last-moves, .game-menu) {
+  background: linear-gradient(170deg, #fffbf1, var(--carta) 40%, #fbecd0); color: var(--china);
+  border: 1px solid #c9a873; border-radius: 12px; box-shadow: var(--rilievo);
+}
+.game:not(.ph) :is(.hud, .player) :is(.hint, .player-meta, .bot-kind, .wait) { color: var(--china-2); }
+
+/* schede dei giocatori: dorso del colore, come una carta di identità del tavolo */
+.game:not(.ph) .player { padding: 10px 12px 10px 20px; overflow: visible; }
+.game:not(.ph) .player::before { inset: -1px auto -1px -1px; width: 10px; height: auto; border: 0; border-radius: 12px 0 0 12px; background: linear-gradient(90deg, #fff5, transparent 60%), var(--c); }
+.game:not(.ph) .player.active {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 30%, #fffbf1), #fffbf1 62%); border-color: var(--ottone);
+  box-shadow: 0 0 0 2.5px var(--ottone-2), 0 2px 0 3px #8c6321, 0 14px 26px #02110bb0; transform: translateX(6px);
+}
+.game:not(.ph) .player .token.portrait { width: 46px; height: 46px; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px var(--c), 0 3px 5px #0005; }
+.game:not(.ph) .player-head strong { font-size: 1.08em; color: var(--china); }
+.game:not(.ph) .player .money { font-family: var(--font-title); font-weight: 400; font-size: 1.32em; color: var(--prato); letter-spacing: 0; }
+.game:not(.ph) .player .money.negative { color: var(--rosso); }
+.game:not(.ph) .player .badge { background: var(--rosso); color: #fff; }
+.game:not(.ph) .chip.mini { width: 24px; height: 28px; border: 1px solid #38142980; border-radius: 4px; box-shadow: inset 0 0 0 1.5px #ffffff59, 0 1.5px 1px #0003; }
+.game:not(.ph) .own-group.full { border: 1.5px solid #b27d22; background: #ffe3a0; border-radius: 6px; }
+.game:not(.ph) .finance :is(summary, span, b) { color: inherit; }
+.game:not(.ph) button.fold-players { background: var(--lacca); color: var(--carta); border: 1.5px solid var(--ottone); box-shadow: 0 3px 8px #0006; }
+.game:not(.ph) button.fold-players:hover { background: var(--lacca-2); color: #fff; }
+
+/* pulsanti: uno rosso, gli altri di carta */
+.game:not(.ph) :is(.actions, .summary-actions, .final-box, .handoff-box, .trade-editor, .summary) button:not(.link, .primary, .danger, .chip, .debt) {
+  background: linear-gradient(#fff, #ffeccc); color: var(--china); border: 1.5px solid var(--china); border-radius: 11px; box-shadow: 0 3px 0 var(--china); font-weight: 750;
+}
+.game:not(.ph) :is(.actions, .trade-editor, .final-box) button:not(.link, .primary, .danger):not(:disabled):hover { background: #ffe3a6; }
+.game:not(.ph) :is(.actions, .final-box, .handoff-box, .trade-editor, .summary, .hud) button:is(.primary, .final-show) {
+  background: linear-gradient(#e23a27, var(--rosso) 55%, #a81a16); color: #fff; border: 1.5px solid var(--rosso-2); border-radius: 13px;
+  box-shadow: inset 0 1.5px 0 #ff9c82, 0 4px 0 var(--rosso-2), 0 9px 16px #0006; text-shadow: 0 1.5px 0 #7d1220;
+}
+.game:not(.ph) :is(.actions, .final-box, .handoff-box, .trade-editor, .hud) button.primary:not(:disabled):hover { background: linear-gradient(#f04c35, #cf2a1c 55%, #b41f19); color: #fff; }
+.game:not(.ph) .actions button:not(:disabled):active { translate: 0 3px; box-shadow: 0 1px 0 var(--rosso-2); }
+.game:not(.ph) .actions button.primary small { color: #ffe5cf; }
+.game:not(.ph) .actions button.danger { background: #fff; color: var(--rosso); border: 1.5px solid var(--rosso); border-radius: 11px; box-shadow: 0 3px 0 var(--rosso-2); }
+
+/* barra del turno: la sponda di lacca del tavolo */
+@media (min-width: 901px) {
+  .game .hud .turn {
+    --ink: var(--carta); --paper: var(--carta); --muted: #e9c7bb;
+    background: linear-gradient(#6a2438, var(--lacca) 40%, #2d0c18); color: var(--carta); border: 0; border-radius: 18px;
+    box-shadow: inset 0 0 0 2px var(--ottone), inset 0 0 0 5px var(--lacca), inset 0 0 0 6px #d9a44166, 0 6px 0 var(--lacca-3), 0 20px 34px #01090699;
+    padding: 9px 26px;
+  }
+  .game .hud .turn .turn-stats b { color: var(--ottone-2); font-family: var(--font-title); font-weight: 400; font-size: 1.12em; }
+  .game .hud .turn .turn-stats > span, .game .hud .turn .pop-speaker > span:last-child, .game .hud .turn strong { color: var(--carta); }
+  .game .hud .turn .pill { background: #ffffff1c; color: var(--carta); border-color: #d9a44180; }
+  .game .hud .turn .token.portrait { width: 62px; height: 62px; border: 3px solid var(--ottone-2); }
+  .game .pop-call { background: none; color: var(--ottone-2); padding: 0; transform: none; font-size: 1.36rem; text-shadow: 0 2px 0 var(--lacca-3); }
+  .game .roll-total { background: var(--ottone-2); color: var(--china); border: 0; border-radius: 9px; }
+  .game .hud .turn .dice { font-size: 1.95em; }
+  .game .hud .turn button.primary { min-height: 56px; }
+}
+
+/* pannello di destra */
+.game:not(.ph) .side > .last-moves { padding: 9px 12px; border-left: 5px solid var(--rosso); }
+.game:not(.ph) .last-moves li, .game:not(.ph) .operations :is(.log li:first-child, header) { color: var(--china); }
+.game:not(.ph) .operations li::marker, .game:not(.ph) .operations header button { color: #8c3a12; }
+.game:not(.ph) .side > :is(.game-menu, .slots-box) { background: linear-gradient(170deg, #fffbf1, #fbecd0); color: var(--china); }
+.game:not(.ph) .side > .game-menu :is(summary, .link, .report-link, .slots-box > summary) { color: var(--china); }
+.game:not(.ph) .side .slots-box > summary, .game:not(.ph) .side .game-menu .slots-box { background: transparent; border-color: var(--riga); }
+.game:not(.ph) .side > .saved { background: none; border: 0; color: #fff1dc; background: #260a13b8; border-radius: 99px; padding: 5px 12px; }
+.game:not(.ph) .side > .quit-link { background: var(--lacca); color: #ffd3c6; border: 1.5px solid #a86a4c; }
+.game:not(.ph) :is(.news, .offer, .trade-editor, .summary, .details, .auction) { background: #fffaf0; color: var(--china); border: 1px solid var(--riga); border-radius: 10px; }
+.game:not(.ph) .offer { border-left: 5px solid var(--rosso); }
+.game:not(.ph) .offer.auction .gavel { color: #8a5a12; }
+.game:not(.ph) :is(.trade-cols fieldset, .offer-cols > div) { background: #fbeed6; color: var(--china); }
+.game:not(.ph) .trade-foot { background: #fdf1da; }
+.game:not(.ph) .bid-price strong { color: var(--rosso); }
+.game:not(.ph) :is(.expedition summary, .expedition p, .mission small, .news h4, .awards p) { color: var(--china-2); }
+.game:not(.ph) .expedition { border-color: var(--riga); }
+.game:not(.ph) .payment-preview b, .game:not(.ph) .pop-main .payment-preview b { color: var(--prato); }
+.game:not(.ph) .hud .turn .payment-preview, .game:not(.ph) .hud .turn .payment-preview b { color: var(--carta); }
+
+/* atto di proprietà */
+.game:not(.ph) .space-card { border: 1px solid #a98450; outline: 1.5px solid #a98450; outline-offset: -7px; box-shadow: 0 3px 0 #b99a68, 0 22px 40px #010b07a8; }
+.game:not(.ph) .space-card .details { background: none; border: 0; color: var(--china); }
+.game:not(.ph) .space-card .details h3 { color: var(--china); border-color: var(--riga); font-weight: 400; text-transform: none; font-size: 1.24em; letter-spacing: 0; }
+.game:not(.ph) .space-card .rents tr.now td { background: #ffe0a0; color: var(--china); }
+
+/* strumenti */
+.game:not(.ph) .view-buttons.overlay { background: linear-gradient(#5b1d30, var(--lacca)); border: 0; box-shadow: inset 0 0 0 1.5px var(--ottone), 0 4px 0 var(--lacca-3), 0 12px 20px #01090680; border-radius: 13px; }
+.game:not(.ph) .view-buttons.overlay button { color: #ffeeda; }
+.game:not(.ph) .view-buttons.overlay button:is(:hover, [aria-pressed=true]) { background: var(--ottone-2); color: var(--china); }
+
+/* ---------- fine partita ---------- */
+.game .final-screen, .game .handoff { background: radial-gradient(ellipse at 50% 30%, #1d6b46f2, #04170ff7 80%); backdrop-filter: none; }
+.game .final-head { background: linear-gradient(#e23a27, #b01c18); color: #fff; border: 0; box-shadow: 0 3px 0 var(--rosso-2); border-radius: 10px 10px 0 0; }
+.game .final-head h2 { color: #fff; text-shadow: 0 2px 0 var(--rosso-2); }
+.game .final-box { background: linear-gradient(170deg, #fffbf1, #fbecd0); color: var(--china); border: 0; }
+.game :is(.final-box, .summary) h4 { color: #8c1d18; text-transform: none; letter-spacing: 0; font-family: var(--font-title); font-weight: 400; font-size: 1.1em; }
+.game .standings li { background: #fff; border: 1px solid var(--riga); color: var(--china); }
+.game .standings li:first-child { background: linear-gradient(90deg, #ffe08a, #fff3cf); border-color: #b27d22; }
+.game .awards li { background: #fffaf0; border: 1px solid var(--riga); color: var(--china); }
+
+/* il gettone del padrone sta a cavallo della cornice: il nome ha tutta la casella */
+.game2d .board .space.owned { overflow: visible; }
+.game2d .board .space .owner { inset: auto; right: auto; width: 1.5em; height: 1.5em; min-width: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: clamp(7px, calc(var(--tile) * .17), 9px); line-height: 1; z-index: 2; }
+.game2d .board .space.bottom .owner { bottom: -8px; left: 50%; translate: -50% 0; }
+.game2d .board .space.top .owner { top: -8px; left: 50%; translate: -50% 0; }
+.game2d .board .space.left .owner { left: -8px; top: 50%; translate: 0 -50%; }
+.game2d .board .space.right .owner { right: -8px; top: 50%; translate: 0 -50%; }
+.game2d .board .space.owned.bottom { padding-bottom: 5px; }
+.game2d .board .space.owned.top { padding-top: 5px; }
+
+/* telefono: stessa stampa, misure più strette */
+@media (max-width: 900px) {
+  .game.ph.game2d .board { border-width: 8px; grid-template-columns: minmax(0, 1.8fr) repeat(var(--track), minmax(0, 1fr)) minmax(0, 1.8fr) !important; width: calc(min(100cqw, 100cqh) - 16px); }
+  .game.ph.game2d .space { --band: 6px; }
+  .game.ph.game2d .space.t-property:is(.top, .bottom) { --band: 7px; }
+  .game.ph.game2d .board .space:is(.left, .right):not(.corner) { padding-inline: 1px; }
+  .game.ph.game2d .board .space.t-property.left { padding-right: 7px; }
+  .game.ph.game2d .board .space.t-property.right { padding-left: 7px; }
+  .game.ph.game2d .board .space.owned.left { box-shadow: inset 2px 0 0 var(--own); padding-left: 2px; }
+  .game.ph.game2d .board .space.owned.right { box-shadow: inset -2px 0 0 var(--own); padding-right: 2px; }
+  .game.ph.game2d .board .space.owned.top { box-shadow: inset 0 2px 0 var(--own); }
+  .game.ph.game2d .board .space.owned.bottom { box-shadow: inset 0 -2px 0 var(--own); }
+  .game.ph.game2d .board .space:is(.left, .right) .name { letter-spacing: -.025em; line-height: 1; }
+}
+
+/* l'acqua e la luce: la sigla sta su una riga */
+.game2d .board .space.t-utility .name { overflow-wrap: normal; hyphens: none; letter-spacing: -.02em; }
+
+/* ---------- classifica finale: il palco ---------- */
+.game .final-box .summary { padding: 4px 16px 16px; background: none; border: 0; }
+.game .final-podium { padding: 26px 10px 0; margin: 6px 0 12px; border-radius: 14px; align-items: end; overflow: hidden;
+  background: radial-gradient(ellipse 34% 90% at 50% 100%, #ffe9a8 0, #ffd36a55 45%, transparent 75%), url(../../assets/tavolo/panno.webp) 0 0/192px, #17633f; box-shadow: inset 0 0 0 2px var(--ottone), inset 0 0 0 6px var(--lacca); }
+.game .final-podium b { color: #fff; font-family: var(--font-title); font-weight: 400; font-size: 1.1em; text-shadow: 0 2px 0 #0a2b1b; }
+.game .final-podium .token.portrait { width: 74px; height: 74px; border: 3px solid #fff; box-shadow: 0 6px 10px #0008; }
+.game .final-podium > div:first-child .token.portrait { width: 104px; height: 104px; border-color: var(--ottone-2); box-shadow: 0 0 0 4px #b27d22, 0 8px 16px #0009; }
+.game .final-podium > div > span:last-child { height: 58px; font-family: var(--font-title); font-size: 1.7em; color: var(--ottone-2); border-radius: 6px 6px 0 0; background: linear-gradient(#ffffff2e 0 5px, transparent 5px), linear-gradient(#742941, var(--lacca)); }
+.game .final-podium > div:first-child > span:last-child { height: 92px; font-size: 2.4em; }
+.game .final-podium > div:nth-child(3) > span:last-child { height: 38px; font-size: 1.35em; }
+.game .standings li { justify-content: flex-start; text-align: left; padding: 9px 12px; }
+.game .standings .medal { margin: 0; flex: none; font-family: var(--font-title); font-size: 1.15em; color: #8c1d18; }
+.game .standings .what { color: var(--china-2); }
+.game .summary .chart svg { background: #fffdf6; border: 1px solid var(--riga); }
+.game .summary .chart .grid { stroke: #cdb384; }
+.game .summary .chart-y { background: #fff6e4; color: var(--china); }
+.game .summary .chart polyline { stroke-width: 3.5; }
+@media (max-width: 600px) {
+  .game.ph.game2d .board .space:is(.top, .bottom) .name { letter-spacing: -.04em; line-height: 1; }
+  .game.ph.game2d .board .space:is(.top, .bottom):not(.corner):has(.name.long) > .icon { display: none; }
+  .game .final-podium .token.portrait { width: 60px; height: 60px; }
+  .game .final-podium > div:first-child .token.portrait { width: 82px; height: 82px; }
+  .game .final-podium > div { width: 32%; }
+}
+/* il disegno dei Venti ha già il nome sul nastro */
+.game2d .center[style*=board_venti] .title { display: none; }
+.game:not(.ph).game3d .view-buttons.overlay button[data-action=camera] { background: #ffffff1f; color: #ffeeda; border-radius: 9px; }
+.game:not(.ph).game3d .view-buttons.overlay button[data-action=camera]:hover { background: var(--ottone-2); color: var(--china); }
+
+/* dalla copertina al tavolo: il panno si scopre una volta sola */
+body:has(.game)::before { content: ''; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; background: #17633f; }
+html:not([data-motion=ridotto], [data-pace=istantanea]) body:has(.game)::before { animation: scopri-tavolo .5s cubic-bezier(.4, 0, .2, 1) backwards; }
+@keyframes scopri-tavolo { from { opacity: 1; } }
+/* il podio cresce da terra: terzo, secondo, primo */
+html:not([data-motion=ridotto], [data-pace=istantanea]) .game .final-podium > div { animation: sale-podio .6s cubic-bezier(.16, 1, .3, 1) backwards; }
+html:not([data-motion=ridotto], [data-pace=istantanea]) .game .final-podium > div:nth-child(3) { animation-delay: .15s; }
+html:not([data-motion=ridotto], [data-pace=istantanea]) .game .final-podium > div:nth-child(2) { animation-delay: .5s; }
+html:not([data-motion=ridotto], [data-pace=istantanea]) .game .final-podium > div:first-child { animation-delay: .9s; }
+@keyframes sale-podio { from { transform: translateY(105%); } }
+@media (prefers-reduced-motion: reduce) { body:has(.game)::before, .game .final-podium > div { animation: none !important; } }
+/* finestre informative: anche qui carta */
+body:has(.game) .info-modal { --ink: #381429; --muted: #6b4456; --line: #dcc39a; --panel: #fffaf0; --space: #fbeed6; --accent: #c22318; --gold: #8a5a12; color: #381429; background: linear-gradient(170deg, #fffbf1, #fff6e4 40%, #fbecd0); border: 1px solid #c9a873; border-radius: 14px; box-shadow: 0 3px 0 #b99a68, 0 26px 44px #010b07b8; color-scheme: light; }
+body:has(.game) .info-modal :is(h3, th, td, button:not(.primary)) { color: #381429; text-shadow: none; }
+body:has(.game) .info-modal h3 { font-family: Titan, "Titan Fallback", sans-serif; font-weight: 400; background: none; }
+body:has(.game) .info-modal :is(th, td) { border-color: #dcc39a; background: none; font-family: var(--font); }
+.game:not(.ph) .space-card .card-close { background: #3d1320; color: #fff6e4; border: 1.5px solid #d9a441; }

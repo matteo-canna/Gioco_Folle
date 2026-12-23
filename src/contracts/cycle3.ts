@@ -311,4 +311,4 @@ export interface SiteVersion {
 export type VersionVerdict = 'same' | 'guestOld' | 'hostOld' | 'incompatible';
 
 // Fattore comune per animazioni, battute e pause della partita.
-export const GAME_PACE_SCALE = 0.725 * 0.7;
+export const GAME_PACE_SCALE = 0.725;

@@ -1,10 +1,12 @@
 // Un ospite: si presenta all'oste, aspetta l'inizio, manda le sue mosse e mostra lo stato che riceve.
-import { actingPlayer, cityRules, ensureCityRules, usesCityRules, type Action, type Appearance, type GameState } from '../engine';
+import { actingPlayer, cityRules, ensureCityRules, usesCityRules, type Action, type Appearance, type BoardData, type GameState } from '../engine';
 import { PROTOCOL_VERSION, type Member, type NetMessage } from './protocol';
 import { cleanLook, cleanName, cleanRematchProposal } from './sanitize';
 import { sayText } from './chat';
 import type { Transport } from './transport';
 import { DEFAULT_BOARD } from '../data/boards';
+import { cards } from '../data';
+import { validateBoard } from '../engine/boardCheck';
 import { CONTENT_VERSION } from '../contracts/cycle2';
 import { ACTION_RETRY_MS, MAX_ACTION_RETRIES } from './continuity';
 import { cleanPrivateView } from './privateView';
@@ -58,7 +60,9 @@ export class GuestRoom {
   onPresence: (() => void) | null = null;
   onSaid: ((seat: number, id: string) => void) | null = null;
   onRematch: (() => void) | null = null;
-  onBoard: ((boardId: string) => void) | null = null;
+  onBoard: ((boardId: string, board?: BoardData) => void) | null = null;
+  // tabellone di chi ospita, se non è uno di quelli del gioco (già controllato)
+  private hostBoard = '';
   // l'oste è tornato dopo essere uscito
   onHostBack: (() => void) | null = null;
   private hadHost = false;
@@ -127,13 +131,13 @@ export class GuestRoom {
         this.members = msg.members.map((m, i) => ({ ...m, name: cleanName(m.name, t('setup.playerN', { n: i + 1 })), look: m.look ? cleanLook(m.look, i) : null }));
         if (typeof msg.you === 'string') this.myId = msg.you;
         this.computers = msg.computers;
-        this.syncBoard(msg.boardId);
+        this.syncBoard(msg.boardId, msg.board);
         this.onLobby?.(this.members);
         return;
       case 'welcome':
         if (msg.seat !== this.seat) this.priv = null;
         this.seat = msg.seat;
-        this.syncBoard(msg.boardId);
+        this.syncBoard(msg.boardId, msg.board);
         return;
       case 'presence':
         this.offline = Array.isArray(msg.offline) ? msg.offline.filter(Number.isInteger) : [];
@@ -207,10 +211,16 @@ export class GuestRoom {
     this.onPrivate?.(view);
   }
 
-  private syncBoard(boardId: string | undefined): void {
-    if (typeof boardId !== 'string' || !boardId || boardId === this.boardId) return;
+  // "raw" arriva da un altro dispositivo: si controlla come un tabellone importato.
+  private syncBoard(boardId: string | undefined, raw?: unknown): void {
+    if (typeof boardId !== 'string' || !boardId) return;
+    const check = raw === undefined ? null : validateBoard(raw, cards);
+    const board = check?.ok ? check.data : undefined;
+    const print = board ? JSON.stringify(board) : '';
+    if (boardId === this.boardId && (!board || print === this.hostBoard)) return;
     this.boardId = boardId;
-    this.onBoard?.(boardId);
+    this.hostBoard = print;
+    this.onBoard?.(boardId, board);
   }
 
   setReady(ready: boolean): void {

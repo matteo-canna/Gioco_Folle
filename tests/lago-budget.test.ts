@@ -17,6 +17,13 @@ it('Lago riduce progressivamente il carico e recupera solo con margine stabile',
   expect(b.ratio(1280,720,1,false)).toBe(1);
 });
 
+it('sui dispositivi lenti i nomi delle caselle restano leggibili',()=>{
+  const b=new LakeBudget();
+  b.level=3;
+  expect(900*b.ratio(1440,900,1,false)).toBeGreaterThanOrEqual(560);
+  expect(b.ratio(1280,620,.65,false)).toBe(.65);
+});
+
 it('salvaguarda anche il rendering con fotogrammi sopra un secondo',()=>{
   const b=new LakeBudget();
   expect(b.sample(2)).toBe(false);

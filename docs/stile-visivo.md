@@ -20,4 +20,4 @@ In src/ui/styles/base.css le variabili semantiche dipendono dal contesto. I valo
 
 [Da evitare](anteprime-ciclo-4/prima-pedine.webp) · Il contorno scuro del cilindro avvicina il banchiere al mago. Nella stessa tavola il premio dell’atleta e il dolce della pasticcera hanno quasi la stessa sagoma.
 
-[Versione corretta](anteprime-ciclo-4/dopo-pedine.webp) · Il berretto basso lascia riconoscere il banchiere anche in piccolo. Per distinguere la coppa si leggono i manici, per il dolce la fascia di glassa. Controllare queste differenze anche in assenza del colore del giocatore.
+[Versione corretta](anteprime-ciclo-4/dopo-pedine.webp) · Dal 23 dicembre il banchiere ha di nuovo cilindro e baffi, come nel ritratto: lo distinguono dal mago la fascia blu e la giacca verde. Per distinguere la coppa si leggono i manici, per il dolce la fascia di glassa. Controllare queste differenze anche in assenza del colore del giocatore.

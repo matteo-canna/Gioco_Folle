@@ -22,7 +22,7 @@ Integrazione di Claude fino a #121. Le prove precedenti al ciclo provengono da 7
 
 | Mestiere | Problema e intervento |
 |---|---|
-|Banchiere|Silhouette troppo simile al mago. Berretto verde basso, senza baffi.|
+|Banchiere|Silhouette troppo simile al mago. Fascia blu come nel ritratto; cilindro con nastro dorato e baffi (dal 23 dicembre, per restare uguale al personaggio scelto).|
 |Poliziotto|Spalle scure indistinte. Gradi dorati.|
 |Ladro|Viso scoperto poco identificabile. Mascherina dietro gli occhi.|
 |Muratore|Busto uniforme. Bretelle blu a contrasto.|

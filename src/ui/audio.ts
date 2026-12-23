@@ -1,4 +1,4 @@
-// Effetti e colonna sonora originale in Web Audio, brano MP3 in streaming. Il browser permette l'audio solo dopo un tocco dell'utente.
+// Effetti e colonna sonora originali in Web Audio, nessun file audio. Il browser permette l'audio solo dopo un tocco dell'utente.
 // In più: paesaggio sonoro per mappa (setScene), musica che cambia con la partita (setMood) e
 // posizione stereo e distanza facoltative degli effetti (play con il secondo argomento).
 // Senza Web Audio (o in un test) tutto diventa silenzioso e il gioco funziona lo stesso.
@@ -10,7 +10,6 @@ import type { BurstGate, VoiceLimiter } from './audioMix';
 import type { CueGate } from './uiSounds';
 import type { Beat, BeatWeight, UiCue } from '../contracts/cycle3';
 import {lakePrefs} from './lakePrefs';
-import { localMusicAllowed } from './platform';
 import { sceneKeyFor, type Mood } from './audioKeys';
 import { DEFAULT_ENVIRONMENT, type AudioEnvironment, type MusicState } from '../contracts/cycle2';
 
@@ -96,19 +95,6 @@ export class AudioEngine {
   private nextBeat = 0;
   private beat = 0;
   sfxOn = readPref(PREF_SFX, true);
-  passion=readPref('sdrogopoli-passion',true);
-  private song?:HTMLAudioElement;
-  private unavailable=false;
-  get localTrackAvailable(): boolean {
-    return localMusicAllowed();
-  }
-  choose(passion:boolean){
-    this.stopMusic();
-    const next = passion && this.localTrackAvailable;
-    writePref('sdrogopoli-passion',this.passion=next);
-    this.unavailable=false;
-    this.unlock();
-  }
   musicOn = readPref(PREF_MUSIC, true);
   // volumi da 0 a 1 (impostazioni): 1 è il livello di sempre
   private sfxLevel = 1;
@@ -631,21 +617,6 @@ export class AudioEngine {
 
   private startMusic(): void {
     if (!this.ctx || this.musicTimer) return;
-    if(this.passion && this.localTrackAvailable && typeof Audio!=='undefined' && !this.unavailable){
-      if(!this.song){
-        const song=this.song=new Audio(import.meta.env.BASE_URL+'la-passion.mp3');
-        song.loop=true;
-        this.ctx.createMediaElementSource(song).connect(this.musicGain!);
-      }
-      this.musicGain!.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.musicGain!.gain.setTargetAtTime(this.musicVolume(),this.ctx.currentTime,.04);
-      if(this.song.paused)void this.song.play().catch(e=>{
-        if(e.name==='AbortError'||!this.musicOn||!this.passion)return;
-        this.unavailable=true;
-        this.startMusic();
-      });
-      return;
-    }
     if(!this.lib)return;
     const { MOOD_STYLES } = this.lib.scenes;
     this.musicGain!.gain.cancelScheduledValues(this.ctx.currentTime);
@@ -662,7 +633,6 @@ export class AudioEngine {
   }
 
   private stopMusic(): void {
-    this.song?.pause();
     if (this.musicTimer) clearInterval(this.musicTimer);
     this.musicTimer = null;
     if (this.ctx && this.musicGain) {
@@ -671,7 +641,7 @@ export class AudioEngine {
   }
 
   get musicPlaying(): boolean {
-    return this.musicTimer !== null || this.song?.paused===false;
+    return this.musicTimer !== null;
   }
 
   private schedule(): void {

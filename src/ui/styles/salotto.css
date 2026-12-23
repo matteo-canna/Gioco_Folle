@@ -299,9 +299,8 @@ body:has(.game) .info-modal :is(th, td) { border-color: #dcc39a; background: non
 @media (max-height: 500px) { .game.ph.game2d .board .space:is(.top, .bottom):not(.corner) > .icon { display: none; } }
 /* nomi lunghi sul computer: riga stretta, e la figura cede il posto al testo */
 .game.game2d:not(.ph) .board .space:not(.corner) .name.long { line-height: .98; letter-spacing: -.035em; }
-.game.game2d:not(.ph) .board .space:is(.top, .bottom):not(.corner) .name.long { font-size: calc(var(--tile) * .142); }
-.game.game2d:not(.ph) .board .space:is(.left, .right):not(.corner) .name.long { font-size: calc(var(--tile) * .125); }
 .game.game2d:not(.ph) .board .space:is(.top, .bottom):not(.corner):has(.name.long) > .icon { display: none; }
+.game.game2d:not(.ph) .board .space:is(.left, .right):not(.corner):has(.name.long) { --fig: calc(var(--tile) * .36); padding-block: 0; }
 @media (max-width: 1100px) {
   .game.game2d:not(.ph) .board .space:not(.corner) .name { line-height: .98; }
   .game.game2d:not(.ph) .board .space:is(.top, .bottom):not(.corner) > .icon,
@@ -310,3 +309,4 @@ body:has(.game) .info-modal :is(th, td) { border-color: #dcc39a; background: non
 /* consigli: stessi colori del tavolo, non l'azzurro di prima */
 .game .tip { border-left-color: #c8962e; }
 .game:not(.ph) .tip-buttons button:not(.link) { background: #5a1529; border-color: #5a1529; color: #fff9ec; }
+.game:not(.ph) .player.out { opacity: 1; filter: grayscale(.85) brightness(.86); }

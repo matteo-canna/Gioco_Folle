@@ -60,6 +60,8 @@ dialog.atlas, dialog.gallery {
 .finance,.ledger,.trade-delta {font-size:.84em;overflow-wrap:anywhere}
 .finance summary,.ledger summary,.chapters summary {font-weight:700;cursor:pointer}
 .finance div {display:grid;gap:6px;max-height:var(--finance-height,140px);overflow:auto;padding:8px 0}
+.finance:not([open]) {padding-block:0}
+.finance summary {padding-block:11px}
 .finance input {display:none}
 .chapters div,.draft-actions {display:flex;flex-wrap:wrap;gap:5px;margin-block:7px}
 .chapters select {max-width:100%}
@@ -251,7 +253,8 @@ dialog.atlas, dialog.gallery {
 .bid-scale i {
   grid-column: 1/-1;
   background: var(--muted);
-  height: 5px;
+  height: 10px;
+  border-radius: 5px;
   transform-origin: left;
   transform: scaleX(var(--ratio));
 }

@@ -5,12 +5,19 @@ _Aggiornare alla fine di ogni sessione di lavoro._
 ## Obiettivo attuale
 Prototipo giocabile nel browser, completamente gratuito (niente server, pubblicità o acquisti).
 
-## Stato attuale (21 dicembre 2026)
+## Stato attuale (23 dicembre 2026)
+- **Correzioni dopo il controllo del 23 dicembre** (tutte le modifiche dalla PR #122 alla #146):
+  - Tolto il brano esterno `la-passion.mp3` (non risulta un permesso d'uso) con il suo menu; resta la musica originale del gioco. Il file è ancora nella storia di git.
+  - Turni dei computer da circa 4,4 a 2,9 secondi (`GAME_PACE_SCALE` 0,725); la scena 3D del caricamento parte solo per chi gioca in 3D.
+  - Modello "Torino" dell'app per Mac: oltre a nomi e prezzi usa anche affitti, ipoteche e costo delle case (`applyModel` in `src/data/boards.ts`). Tabelloni dell'editor e modelli locali ora arrivano anche ai telefoni e agli ospiti online (`board` in `lobby`/`welcome`, controllato con `validateBoard`).
+  - Computer: ultime tre mosse sempre in cima al pannello, scambio e cantiere accanto alla mossa principale, stesso HUD su tutte le mappe, colori vino al posto di viola e verde, cifre sull'asse del grafico finale.
+  - Banchiere 3D di nuovo con cilindro e baffi, più una fascia blu che lo distingue dal mago.
+  - Lago in automatico: la risoluzione non scende sotto 560 righe. I fotogrammi al secondo su dispositivi lenti veri restano da misurare.
+- **Telefono rifatto da zero** (PR #146) e **Lago dell'Imbarcadero in 3D** (PR #122-#145 di Codex).
 - **Audit tecnico e consolidamento** (21 dicembre):
-  - `la-passion.mp3` (9,8 MB) escluso dal precache del Service Worker, dalla pubblicazione GitHub Pages e dallo zip itch.io; il brano resta attivo solo in locale / nell'app per PC/Mac (`localMusicAllowed()` in `src/ui/platform.ts`).
   - Riparato il code-splitting di `audioMix`/`audioScenes` e reso lazy `src/ui/online.ts` (estratto `src/ui/onlineCode.ts`); il margine gzip di `npm run peso` risale da 0,81 KB a ~6 KB.
   - Spezzati i tre diorami 3D (`lago.json`, `alpi.json`, `venti.json`, ~315 KB) in chunk caricati su richiesta (`loadDiorama` in `src/ui/three/diorama.ts` / `lazy3d.ts`), alleggerendo `three-*.js`.
-  - Aggiunte `sdrogopoli-lago-opzioni`, `sdrogopoli-lago-ultra` e `sdrogopoli-passion` ad `ACCOUNT_KEYS` (`src/progression/accounts.ts`) e portati i testi di `options.ts`, `lakeControls.ts`, `lakeHud.ts`, `meter.ts` e `trackMenu.ts` dentro `src/i18n/` (IT/EN/ES).
+  - Aggiunte `sdrogopoli-lago-opzioni` e `sdrogopoli-lago-ultra` ad `ACCOUNT_KEYS` (`src/progression/accounts.ts`) e portati i testi di `options.ts`, `lakeControls.ts`, `lakeHud.ts` e `meter.ts` dentro `src/i18n/` (IT/EN/ES).
   - Risolti i leak WebGL in `City` (`localNightMaterials`, `City.dispose()`) e `Board3D.dispose()` tramite `src/ui/three/dispose.ts`.
   - Aggiunta la verifica SHA-256 dello zip nell'auto-updater dell'app Mac (`mac.yml`, `src-tauri/src/update.rs`, `src/ui/desktopUpdate.ts`) e supporto locale `es-ES` in `buildLabel()` (`src/ui/build.ts`).
   - Separata la suite Vitest veloce (`npm test`, `pool: 'threads'`) dalle simulazioni pesanti (`npm run test:sim`), mantenendo tutto in CI (`npm run test:all`).

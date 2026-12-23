@@ -21,7 +21,7 @@ function frame(){
 }
 async function painted(){await frame();await frame();}
 
-export function matchLoading(state:GameState,phones:Set<number>){
+export function matchLoading(state:GameState,phones:Set<number>,three:boolean){
   const [title,gather,dress,build,place,ready,phone]=labels[getLang()];
   const screen=document.createElement('dialog');
   screen.className='match-load';
@@ -84,7 +84,7 @@ export function matchLoading(state:GameState,phones:Set<number>){
   return {
     async prepare(){
       await painted();
-      if(webglAvailable()){
+      if(three && webglAvailable()){
         try{
           const module=await Promise.race([load3d(),wait(8000)]);
           if(module)cast=module.lineup(stage);
@@ -103,7 +103,6 @@ export function matchLoading(state:GameState,phones:Set<number>){
         await frame();
       }
       cast?.show();
-      if(cast && !quick)await wait(1050);
       show(build);
       await painted();
     },
@@ -113,7 +112,7 @@ export function matchLoading(state:GameState,phones:Set<number>){
       await painted();
       done=total;
       show(ready);
-      await wait(quick ? 80 : 320);
+      await wait(quick ? 80 : 160);
     },
     close(){
       window.removeEventListener('resize',arrange);

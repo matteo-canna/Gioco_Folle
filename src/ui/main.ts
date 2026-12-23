@@ -18,7 +18,7 @@ import { toolIcon, type ToolIconName } from './mapTools';
 // Le parti più grandi stanno in moduli separati: schermata iniziale (setup.ts), partita salvata
 // e "Annulla" (session.ts), turni del computer (bots.ts), suoni (sounds.ts), preferenze (prefs.ts).
 import './style.css';
-import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard } from '../data';
+import { board, cards, currentBoard, DEFAULT_BOARD, isLegacyBoard, setBoard, visitBoard } from '../data';
 import { botPlans, actingPlayer, applyAction, chooseBotAction, createGame, createScenarioGame, emptyStats, findScenario, openRound, raiseMoney, RuleError, SAVE_VERSION, SEAT_BONUS, type SprintFace, type SeatAction, type Action, type LandmarkId, type Appearance, type GameContext, type GameRules, type GameState, type PlayerSetup, type SaveFile } from '../engine';
 import { boardParts, escapeHtml, money, playerBadge, renderBoardBox, renderEvents, spaceLabel, renderDice, renderOverviewModal, renderPlayers, renderShortcutsModal, renderSpaceCard, renderTradeEditor, renderTurnActions, tradeRecapHtml, tradeSummaryHtml, type TradeDraft } from './view';
 import type { Board3D } from './three/board3d';
@@ -456,7 +456,9 @@ setInterval(() => {
 async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSnapshot): Promise<void> {
   bots.cancel();
   destroy3d();
-  if (role === 'host') useBoard(restore?.boardId ?? currentBoard());
+  visitBoard(null);
+  // l'ospite parte dal tabellone predefinito finché chi ospita non dice il suo
+  useBoard(role === 'host' ? restore?.boardId ?? currentBoard() : DEFAULT_BOARD);
   // la partita su questo dispositivo resta salvata: si riprende uscendo dal tavolo
   session.clear();
   resumeOffered = false;
@@ -483,6 +485,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
   } catch {
     lobbyStatus = t('online.cannotOpen');
     online = null;
+    if (role === 'guest') ownBoard();
     session.load();
     resumeOffered = !!session.state;
     render();
@@ -508,7 +511,8 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     online = { role, room, code };
     room.onLobby = () => render();
     room.onChange = onTableChange;
-    room.onBoard = (boardId) => {
+    room.onBoard = (boardId, data) => {
+      visitBoard(boardId, data);
       useBoard(boardId);
       destroy3d();
       render();
@@ -559,8 +563,15 @@ function slowDownNote(ms: number): void {
   render();
 }
 
+// Chi era ospite torna al tabellone scelto su questo dispositivo.
+function ownBoard(): void {
+  visitBoard(null);
+  const own = readPref(KEYS.board);
+  useBoard(isLegacyBoard(own) ? DEFAULT_BOARD : own);
+}
 function leaveTable(): void {
   if (!online) return;
+  const wasGuest = online.role === 'guest';
   bots.cancel();
   if (online.role === 'host') online.room.close();
   else online.room.leave();
@@ -575,6 +586,7 @@ function leaveTable(): void {
   tradeDraft = null;
   destroy3d();
   history.replaceState(null, '', location.pathname + location.search);
+  if (wasGuest) ownBoard();
   session.clear();
   session.load();
   resumeOffered = !!session.state;
@@ -791,7 +803,7 @@ async function startGame(choice: SetupChoice, keepTournament = false): Promise<v
     }
     try {
       const {matchLoading}=await import('./matchLoading');
-      loading=matchLoading(state,new Set(link?.seats.values()));
+      loading=matchLoading(state,new Set(link?.seats.values()),viewMode==='3d');
       await loading.prepare();
     } catch {
       // La partita resta avviabile se mancano le risorse della presentazione.
@@ -1405,10 +1417,11 @@ function gameShell(stage: string, mode: ViewMode): string {
         ${stage}
         <div class="view-buttons overlay"></div>
         <div class="card-slot"></div>
-        ${mode==='3d' && currentBoard()==='lago' ? '<button class="lake-photo" data-action="lakePhoto">📷 PNG</button>' : ''}
+        ${mode==='3d' && currentBoard()==='lago' ? '<button class="lake-photo" data-action="lakePhoto">'+toolIcon('cinema')+' PNG</button>' : ''}
         ${mode === '3d' ? `<button class="leave-film" data-action="cinema">${toolIcon('backward')} ${t('tools.return')}</button>` : ''}
       </div>
       <aside class="side" aria-label="${t('side.label')}">
+        <ol class="last-moves" aria-hidden="true"></ol>
         <div class="hud"></div>
         <div class="players-list"></div>
         ${savedNote()}
@@ -1518,7 +1531,7 @@ function fillPanels(s: GameState): void {
   if (finalSlot) finalSlot.innerHTML = finalHtml(s);
   for(const b of app.querySelectorAll<HTMLButtonElement>('[data-action=restoreDraft]'))
     b.disabled=savedDraft?.state!==s || !!savedDraft?.draft.counter!==!!tradeDraft?.counter;
-  if(!phone && currentBoard()==='lago') kit?.lakeHud(game,s,gameRate(),selected);
+  if(!phone) kit?.lakeHud(game,s,gameRate(),selected);
   const handoffSlot = app.querySelector('.handoff-slot');
   if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
   const passing=!!handoffSlot?.innerHTML;
@@ -1552,6 +1565,8 @@ function fillDesktop(game: HTMLElement, s: GameState): void {
         log.insertAdjacentHTML('afterbegin',rows.slice(0,offset).join(''));
         log.firstElementChild?.removeAttribute('data-filter');
       }else log.innerHTML = rows.join('');
+      // le ultime mosse restano in vista anche mentre si decide (il registro intero può essere più in basso)
+      game.querySelector('.last-moves')!.innerHTML = rows.slice(0, 3).join('');
       if (top > 0) log.scrollTop = top + log.scrollHeight - height;
     }
     operationLog.set(log, { state: s, language: getLang(), newsFrom, rows,total });
@@ -1561,21 +1576,13 @@ function fillDesktop(game: HTMLElement, s: GameState): void {
   const primary = actions?.querySelector<HTMLButtonElement>(':scope > button.primary');
   if (primary && actions) {
     const optional = actions.querySelectorAll<HTMLButtonElement>(':scope > button:is([data-action=openTrade],[data-action=openBuild])');
-    if (optional.length) {
-      const menu = document.createElement('details');
-      menu.className = 'turn-more';
-      menu.dataset.panel = 'turn-more';
-      const summary = document.createElement('summary');
-      summary.textContent = t('table.moreActions');
-      menu.append(summary, ...optional);
-      actions.append(menu);
-    }
+    // Scambio e cantiere stanno accanto alla mossa principale, sempre in vista.
     // Le fasi con più alternative restano leggibili nel pannello, con il pulsante principale per primo.
     if (!s.trade && !s.players[s.current].inJail && primary.matches('[data-action=roll],[data-action=endTurn],[data-action=buy]')) {
       const slot = document.createElement('div');
       slot.className = 'actions pop-main';
       slot.dataset.skip = t('board3d.skip');
-      slot.append(...actions.querySelectorAll(':scope > .payment-preview'), primary);
+      slot.append(...actions.querySelectorAll(':scope > .payment-preview'), primary, ...optional);
       game.querySelector('.hud > .turn')!.append(slot);
     }
   }

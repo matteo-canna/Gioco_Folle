@@ -103,7 +103,7 @@ body:has(.game) {
 .game .side > .game-menu > summary {cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-weight:700;padding:0 6px}
 .game .side > .game-menu > summary svg {width:18px;height:18px}
 .game .side > .game-menu .link,.game .side > .game-menu .report-link {color:var(--paper);background:none}
-.game .side > .quit-link,.game3d .side > .quit-link {text-decoration:none;background:none;color:var(--art-partita-surface-detail-113);font-weight:700;margin-top:6px;border:1px solid var(--art-partita-surface-detail-114);border-radius:var(--art-game-corner-8);min-height:40px}
+.game .side > .quit-link,.game3d .side > .quit-link {text-decoration:none;background:var(--art-game-surface-13);color:var(--art-partita-surface-detail-113);font-weight:700;margin-top:6px;padding-inline:14px;align-self:stretch;justify-content:center;border:1px solid var(--art-partita-surface-detail-114);border-radius:var(--art-game-corner-8);min-height:40px}
 /* Barra degli strumenti: ogni icona con il suo nome breve sotto, anche sul telefono */
 .game .view-buttons.overlay button {display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:50px;padding:4px 5px;line-height:1}
 .game .view-buttons.overlay button svg {width:20px;height:20px;flex:none}
@@ -116,3 +116,7 @@ body:has(.game) {
   .game .hud .turn:has(.pop-main > button + button) .pop-speaker {max-width:16vw}
   .game .hud .turn .pop-main > button:not(.primary) {flex:none;width:auto;white-space:nowrap;min-height:44px;padding:6px 14px}
 }
+/* I riquadri dentro i pannelli della partita: vino scuro, come la cornice (prima erano verdi). */
+.game {--space:#300e1a}
+.game .final-head .final-close {background:var(--paper);color:var(--plum);border-color:var(--plum)}
+.game:not(.ph) :is(.trade-cols fieldset,.offer-cols > div) {background:var(--space)}

@@ -2,7 +2,7 @@
 // deve giocare e manda lo stato a tutti. Muove il computer per i posti dei computer, per chi si è
 // scollegato e per chi ha lasciato scadere il tempo della mossa.
 import { actingPlayer, applyAction, isSeatAction, type SeatAction, BOT_STYLES, chooseBotAction, createGame, openRound, RuleError, type Action, type Appearance, type BoardData, type GameContext, type GameRules, type GameState, type PlayerSetup } from '../engine';
-import { DEFAULT_BOARD } from '../data/boards';
+import { boardForGuests, DEFAULT_BOARD } from '../data/boards';
 import { MAX_SEATS, PROTOCOL_VERSION, REMATCH_TIMEOUT_MS, type Member, type NetMessage } from './protocol';
 import { cleanLook, cleanName, cleanRematchReply, uniqueColors } from './sanitize';
 import { FLOOD_BURST, FLOOD_EVERY_MS, RateLimiter, SAY_BURST, SAY_EVERY_MS, SAY_GAP_MS, sayText } from './chat';
@@ -101,6 +101,12 @@ export class HostRoom {
     this.publishLobby();
   }
 
+  // Il tabellone per gli altri dispositivi: l'id e, se loro non possono averlo, anche i dati.
+  private boardInfo(): { boardId: string; board?: BoardData } {
+    const board = boardForGuests(this.boardId, this.ctx.board);
+    return { boardId: this.boardId, ...(board ? { board } : {}) };
+  }
+
   setComputers(n: number): void {
     this.computers = Math.max(0, Math.min(n, MAX_SEATS - this.members.length));
     this.publishLobby();
@@ -143,7 +149,7 @@ export class HostRoom {
     if (this.started) return;
     // a ciascuno il suo: così ognuno sa quale riga dell'elenco è la sua
     for (const m of this.members) {
-      if (!m.host) this.transport.send({ t: 'lobby', members: this.members, computers: this.computers, you: m.id, boardId: this.boardId }, m.id);
+      if (!m.host) this.transport.send({ t: 'lobby', members: this.members, computers: this.computers, you: m.id, ...this.boardInfo() }, m.id);
     }
     this.onLobby?.(this.members);
   }
@@ -277,7 +283,7 @@ export class HostRoom {
       const seat = this.seatFor(from);
       if (seat === null) this.watchers.add(from);
       else this.watchers.delete(from);
-      this.transport.send({ t: 'welcome', seat, boardId: this.boardId }, from);
+      this.transport.send({ t: 'welcome', seat, ...this.boardInfo() }, from);
       this.sendState(from, null);
       if (seat !== null) {
         this.publishPresence();
@@ -394,7 +400,7 @@ export class HostRoom {
     for (const m of this.members) {
       if (m.host || seats.has(m.id)) continue;
       this.watchers.add(m.id);
-      this.transport.send({ t: 'welcome', seat: null, boardId: this.boardId }, m.id);
+      this.transport.send({ t: 'welcome', seat: null, ...this.boardInfo() }, m.id);
     }
     this.startWith(state, seats);
   }
@@ -421,7 +427,7 @@ export class HostRoom {
       if (key !== undefined) this.seatOfKey.set(key, seat);
     }
     this.lastMoveAt = this.now();
-    for (const [peer, seat] of this.seats) this.transport.send({ t: 'welcome', seat, boardId: this.boardId }, peer);
+    for (const [peer, seat] of this.seats) this.transport.send({ t: 'welcome', seat, ...this.boardInfo() }, peer);
     this.broadcastState(null);
     this.publishPresence();
     this.onChange?.(null, state, null);
@@ -476,7 +482,7 @@ export class HostRoom {
         if (s !== seat) continue;
         this.seats.delete(peer);
         this.watchers.add(peer);
-        this.transport.send({ t: 'welcome', seat: null, boardId: this.boardId }, peer);
+        this.transport.send({ t: 'welcome', seat: null, ...this.boardInfo() }, peer);
       }
       for (const [k, s] of [...this.seatOfKey]) if (s === seat) this.seatOfKey.delete(k);
       this.phoneSeats?.delete(seat);

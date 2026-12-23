@@ -31,7 +31,9 @@ export class LakeBudget {
   ratio(width:number,height:number,dpr:number,ultra:boolean){
     if(ultra)return dpr;
     const limit=2050000*[1,.74,.5,.31][this.level];
-    return Math.min(dpr*[1,.88,.74,.53][this.level],Math.sqrt(limit/Math.max(1,width*height)));
+    const ratio=Math.min(dpr*[1,.88,.74,.53][this.level],Math.sqrt(limit/Math.max(1,width*height)));
+    // Sotto 560 righe i nomi e i prezzi sulle caselle non si leggono più: oltre non si scende.
+    return Math.max(ratio,Math.min(dpr,560/Math.max(1,height)));
   }
 }
 

@@ -135,11 +135,11 @@ main.setup, body:has(main.setup) dialog {
 }
 .game {
   --font-title:Titan,"Titan Fallback",var(--font);
-  --plum:#381429;
+  --plum:#3d1320;
   --mint:#8affda;
   --paper:#fff6e9;
-  --tbl-hud:#411830;
-  --tbl-hud-2:#54233e;
+  --tbl-hud:#471725;
+  --tbl-hud-2:#5a2331;
   --tbl-brass:#90fbd8;
   --tbl-brass-soft:#f5b5bc80;
   --tbl-tile:#fff6e9;
@@ -231,7 +231,7 @@ main.setup, body:has(main.setup) dialog {
   --art-game-stroke: #fff4e8;
   --art-game-box-shadow-2: 0 5px #50132c;
   --art-game-surface-6: #972038;
-  --art-game-surface-7: #531730;
+  --art-game-surface-7: #5c1829;
   --art-game-box-shadow-3: 0 4px var(--plum),inset 4px 0 var(--mint);
   --art-game-corner-3: 13px;
   --art-game-corner-4: 24px;
@@ -243,18 +243,18 @@ main.setup, body:has(main.setup) dialog {
   --art-game-ink: #bb201c;
   --art-game-corner-6: 14px 14px 14px 2px;
   --art-game-time: .46s;
-  --art-game-surface-10: #481831;
-  --art-game-surface-11: #2c0f23e8;
+  --art-game-surface-10: #4d1828;
+  --art-game-surface-11: #300e19e8;
   --art-game-time-2: .4s;
   --art-game-time-3: .52s;
   --art-game-time-4: 3.2s;
   --art-game-time-5: .35s;
   --art-game-box-shadow-6: 0 5px #55162d;
-  --art-game-surface-12: #591932;
+  --art-game-surface-12: #5f1a2b;
   --art-game-corner-7: 20px 20px 0 0;
   --art-game3d-text-shadow: 0 .09em var(--plum),.06em .14em #ec3824;
-  --art-game-surface-13: #381429ed;
-  --art-game3d-surface: #53243e;
+  --art-game-surface-13: #3d1320f7;
+  --art-game3d-surface: #5a2333;
   --art-game-surface-14: #0c2619;
   --art-game-surface-15: #1c1510;
   --art-game-stroke-2: #3c2618;
@@ -662,8 +662,8 @@ main.setup, body:has(main.setup) dialog {
   --art-final-podium-surface: #bc954b55;
   --art-final-podium-corner: 7px 7px 0 0;
   --art-final-podium-ink: #fff6de;
-  --art-final-podium-surface-2: #385447;
-  --art-final-podium-surface-3: #152820;
+  --art-final-podium-surface-2: #8a2f3c;
+  --art-final-podium-surface-3: #3a111c;
   --art-final-podium-ink-2: #ffe29b;
   --art-beat-mark-ink: #ffe69d;
   --art-beat-mark-surface: #153e34;
@@ -776,10 +776,10 @@ main.setup, body:has(main.setup) dialog {
   main.setup, body:has(main.setup) dialog {--panel:#fff5ee;--space:#ffece6}
 }
 @media(prefers-color-scheme:light) {
-  .game {--plum:#461932;--paper:#fffaf0;--tbl-tile:#fffaf0}
+  .game {--plum:#4b1626;--paper:#fffaf0;--tbl-tile:#fffaf0}
 }
 :root {
-  --ticket-paper:#fff7e8; --ticket-ink:#39182b; --ticket-edge:#8a3743;
+  --ticket-paper:#fff7e8; --ticket-ink:#3e1722; --ticket-edge:#8a3743;
   --ticket-shadow:0 3px 0 #522036,0 8px 18px #24112038;
   --ticket-foil:#ffcc90; --ticket-harbour:#13625d; --ticket-site:#743c21;
   --ticket-deal:657ms; --ticket-turn:329ms; --ticket-seal:50%;
@@ -800,7 +800,7 @@ html[data-pace=lenta]{--ticket-deal:1029ms;--ticket-turn:514ms}
   --art-gallery-surface-detail-110: #c98a1b;
   --art-rosso-edge-detail-111: 0 3px #65172c;
   --art-accounts-edge-detail-112: inset 0 0 0 2px rgba(255,255,255,.7);
-  --art-partita-surface-detail-113: #ff9c8f;
+  --art-partita-surface-detail-113: #ffc4ba;
   --art-partita-surface-detail-114: #ff9c8f80;
 }
 

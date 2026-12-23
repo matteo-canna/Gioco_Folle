@@ -1,9 +1,9 @@
 import {expect,test} from '@playwright/test';
 import {apri} from './aiuti';
 
-test('il gruppo 3D accompagna il caricamento fino al primo turno',async({page})=>{
+for(const vista of ['2d','3d'])test(`il gruppo accompagna il caricamento fino al primo turno · ${vista}`,async({page})=>{
   await page.setViewportSize({width:390,height:800});
-  await apri(page,{'sdrogopoli-vista':'2d'});
+  await apri(page,{'sdrogopoli-vista':vista});
   await page.fill('[name=p0]','Ada & Leo');
   await page.fill('[name=p1]','Bruno');
   const progress=page.evaluate(()=>new Promise<number[]>(resolve=>{
@@ -19,8 +19,10 @@ test('il gruppo 3D accompagna il caricamento fino al primo turno',async({page})=
   const dialog=page.locator('.match-load');
   await expect(dialog.locator('.ml-seat span')).toHaveText(['Ada & Leo','Bruno']);
   await expect(dialog.locator('.ml-seat svg')).toHaveCount(0);
-  await expect(dialog.locator('.in-3d canvas')).toBeVisible({timeout:15000});
-  await expect(page.locator('.game')).toBeVisible({timeout:20000});
+  // la scena 3D si carica solo per chi gioca in 3D: in 2D le figurine bastano e si parte prima
+  if(vista==='3d')await expect(dialog.locator('.in-3d canvas')).toBeVisible({timeout:15000});
+  await expect(page.locator('.game')).toBeVisible({timeout:30000});
+  if(vista==='2d')await expect(page.locator('canvas:visible')).toHaveCount(0);
   const values=await progress;
   expect(values[0]).toBe(0);
   expect(values.at(-1)).toBe(100);

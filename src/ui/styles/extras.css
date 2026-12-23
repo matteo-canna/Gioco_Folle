@@ -22,6 +22,10 @@
 .chart figcaption { font-size: 0.85em; color: var(--muted); margin-bottom: 2px; }
 .chart svg { width: 100%; height: 140px; display: block; background: var(--space); border-radius: var(--art-own-group-corner); }
 .chart .axis { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.chart .plot-area { position: relative; }
+.chart .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
+.chart-y { position: absolute; left: 6px; transform: translateY(-50%); font-size: .72em; font-variant-numeric: tabular-nums; color: var(--paper, #fffaf0); padding: 0 4px; border-radius: 4px; background: #2c0e18cc; pointer-events: none; }
+.summary .chart svg { background: #2c0e18; }
 .chart-scale { display: flex; justify-content: space-between; font-size: 0.75em; color: var(--muted); }
 .awards { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .awards li { display: flex; gap: 8px; align-items: flex-start; }

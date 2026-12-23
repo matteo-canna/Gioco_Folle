@@ -49,35 +49,46 @@ export const BOARDS: BoardChoice[] = [
   { id: 'venti', data: withCards(ventiJson as BoardData, ventiCards.cards as Card[]), names: ventiEn as Record<string, string>, namesEs: ventiEs as Record<string, string> },
 ];
 
-// Il laboratorio sovrappone le sole etichette e cifre visibili. Le partite mantengono
-// gli id della propria mappa, inclusi i bersagli delle carte e la scena illustrata.
+// Le caselle del modello "Torino" fatto con l'editor sulle tre mappe illustrate: nomi e tutta l'economia
+// (prezzi, affitti, ipoteche, costo delle case), così le cifre restano coerenti tra loro. Gli id, i
+// quartieri e la scena restano quelli della mappa. Se le cifre non reggono, valgono solo i nomi.
+const MODEL_FIELDS = ['price', 'mortgage', 'rent', 'housePrice', 'diceMultiplier', 'amount', 'salary'];
+// Stesse regole dell'editor (validateBoard), che qui non si può importare: dipende da questi dati.
+const int = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+function soundFigures(s: Record<string, any>, own: Record<string, any>): boolean {
+  const list = s.rent ?? s.diceMultiplier;
+  return ['price', 'mortgage', 'housePrice', 'amount', 'salary'].every((k) => !(k in own) || int(s[k], 2000)) &&
+    (!('price' in own) || (s.price > 0 && s.mortgage < s.price)) &&
+    (!('housePrice' in own) || (s.housePrice > 0 && s.housePrice <= 1000)) &&
+    (list === undefined || (Array.isArray(list) && list.length === (own.rent ?? own.diceMultiplier).length &&
+      list.every((v, i) => int(v, 'rent' in own ? 5000 : 50) && (own.type !== 'property' || !i || v > list[i - 1]))));
+}
+export function applyModel(data: BoardData, rows: unknown): BoardData | null {
+  if (!Array.isArray(rows) || rows.length !== data.spaces.length ||
+      !rows.every((r, i) => r?.type === data.spaces[i].type && typeof r.name === 'string' && r.name.length <= 40 && !/[<>&"`]/.test(r.name))) return null;
+  const spaces = data.spaces.map((s, i) => ({
+    ...s,
+    ...Object.fromEntries(MODEL_FIELDS.filter((k) => k in s && rows[i][k] !== undefined).map((k) => [k, rows[i][k]])),
+    name: rows[i].name,
+  })) as BoardData['spaces'];
+  if (spaces.every((s, i) => soundFigures(s, data.spaces[i]))) return { ...data, spaces };
+  return { ...data, spaces: data.spaces.map((s, i) => ({ ...s, name: rows[i].name })) };
+}
+const namesOf = (data: BoardData) => Object.fromEntries(data.spaces.map((s) => [s.id, s.name]));
+
 if (import.meta.env.MODE === 'desktop') {
-  type Label = { type: string; name: string; price?: number; amount?: number; salary?: number };
-  let labels: Label[] | undefined;
   try {
     const saved = JSON.parse(localStorage.getItem('sdrogopoli-tabelloni') ?? '[]');
-    const template = saved.findLast((item: {data?:BoardData}) => item.data?.title === 'Torino');
-    const rows = template?.data?.spaces;
-    if (Array.isArray(rows) && rows.every(s=>typeof s?.name==='string' && s.name.length<=40 &&
-        !/[<>&"`]/.test(s.name) && ['price','amount','salary'].every(k=>s[k]===undefined ||
-        Number.isInteger(s[k]) && s[k]>=0 && s[k]<=2000))) labels=rows;
-  } catch { /* Archiviazione non disponibile. */ }
-  const preset = labels;
-  if (preset && BOARDS.every(({data}) => data.spaces.length === preset.length &&
-      data.spaces.every((s, i) => s.type === preset[i].type))) {
-    for (const choice of BOARDS) {
-      choice.localNames = true;
-      const spaces = choice.data.spaces.map((s, i) => {
-        const {name, price, amount, salary} = preset[i];
-        if ('price' in s) return {...s, name, price: price ?? s.price};
-        if (s.type === 'tax') return {...s, name, amount: amount ?? s.amount};
-        if (s.type === 'start') return {...s, name, salary: salary ?? s.salary};
-        return {...s, name};
+    const template = saved.findLast((item: { data?: BoardData }) => item.data?.title === 'Torino');
+    const done = template && BOARDS.map(({ data }) => applyModel(data, template.data.spaces));
+    if (done?.every(Boolean)) {
+      BOARDS.forEach((choice, i) => {
+        choice.localNames = true;
+        choice.data = done[i];
+        choice.names = choice.namesEs = namesOf(done[i]);
       });
-      choice.data = {...choice.data, spaces};
-      choice.names = choice.namesEs = Object.fromEntries(spaces.map(s => [s.id, s.name]));
     }
-  }
+  } catch { /* Archiviazione non disponibile. */ }
 }
 
 // I tabelloni di prima: non si scelgono più, ma restano per riprendere partite salvate, repliche e link vecchi.
@@ -119,7 +130,31 @@ export function isBuiltinBoard(id: string | undefined | null): boolean {
   return ALL_BUILTIN_BOARDS.some((b) => b.id === id);
 }
 
+// Il tabellone di chi ospita la partita (telefoni col QR, online) quando non è uno di quelli del gioco:
+// fatto con l'editor, o una mappa con i nomi e le cifre di chi ospita. Vale finché si resta al tavolo.
+let visiting: BoardChoice | null = null;
+export function visitBoard(id: string | null, data?: BoardData): void {
+  visiting = null;
+  if (!id || !data) return;
+  const own = BOARDS.find((b) => b.id === id);
+  if (!own) {
+    if (id.startsWith('mio-')) visiting = { id, data, names: {}, custom: true };
+    return;
+  }
+  const mine = applyModel(own.data, data.spaces);
+  if (mine) visiting = { id, data: { ...mine, startingMoney: data.startingMoney }, names: namesOf(mine), namesEs: namesOf(mine), localNames: true };
+}
+
+// Quello che serve agli altri dispositivi per disegnare questo tabellone (niente se ce l'hanno già).
+export function boardForGuests(id: string, data: BoardData): BoardData | undefined {
+  const choice = boardChoice(id);
+  if (choice.id !== id || !(choice.custom || choice.localNames)) return undefined;
+  const { cards: _cards, ...rest } = data;
+  return rest;
+}
+
 // Il tabellone con questo id; se non esiste (salvataggio vecchio o rovinato) quello predefinito.
 export function boardChoice(id: string | undefined | null): BoardChoice {
+  if (visiting && visiting.id === id) return visiting;
   return ALL_BUILTIN_BOARDS.find((b) => b.id === id) ?? custom.find((b) => b.id === id) ?? BOARDS[0];
 }

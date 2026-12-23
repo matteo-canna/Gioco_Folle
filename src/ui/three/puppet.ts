@@ -5,7 +5,7 @@ import { characterDef } from '../characters';
 const ink = 0x182137, gold = 0xffc64a, ivory = 0xfff8dc, red = 0xc53539;
 type Uniform = [number, number, number, string, string, number];
 const styles: Record<string, Uniform> = {
-  banchiere: [0x127854, ink, 0x765033, 'cap', 'coin', 1.05],
+  banchiere: [0x127854, ink, 0x765033, 'top', 'coin', 1.05],
   poliziotto: [0x274370, 0x213152, 0x542a20, 'cap', 'badge', 0.96],
   ladro: [ink, 0x344256, 0x3e241e, 'beanie', 'bag', 1.23],
   muratore: [0xe4891c, 0x234374, 0x6a3621, 'hard', 'brick', 0.91],
@@ -98,7 +98,7 @@ export function puppet(look: Appearance,lake=false) {
 
   add(chest, cone, coat, 0, 0.01, 0, 0.335, 0.59, 0.247);
   add(chest, cone, ivory, 0, 0.235, 0, 0.242, 0.13, 0.215);
-  add(chest, box, id === 'sindaco' ? 0x31a666 : gold, 0, 0.055, 0.228, 0.073, 0.52, 0.032, 0.68);
+  add(chest, box, id === 'sindaco' ? 0x31a666 : id === 'banchiere' ? 0x2456a8 : gold, 0, 0.055, 0.228, 0.073, 0.52, 0.032, 0.68);
   add(chest, barrel, ink, 0, -0.18, 0, 0.332, 0.075, 0.245);
   add(chest, box, gold, 0, -0.18, 0.252, 0.12, 0.08, 0.028);
   add(chest, ball, id === 'banchiere' ? ink : red, 0, 0.23, 0.22, 0.102, 0.064, 0.055);
@@ -136,7 +136,7 @@ export function puppet(look: Appearance,lake=false) {
     add(pupils, ball, ink, s * 0.17, 0, 0.042, 0.065, 0.095, 0.03);
     add(pupils, ball, 0xffffff, s * 0.17 - 0.017, 0.038, 0.071, 0.022, 0.026, 0.012);
     add(brows[s < 0 ? 0 : 1], ball, hair, 0, 0, 0, 0.105, 0.025, 0.022, -s * 0.12);
-    if (['mago','capitano','chef','sindaco'].includes(id))
+    if (['mago','banchiere','capitano','chef','sindaco'].includes(id))
       add(head, ball, hair, s * 0.096, -0.157, 0.429, 0.131, 0.045, 0.045, s * 0.21);
     if (id === 'banchiere' || id === 'giornalista' || id === 'affarista')
       add(head, hoop, id === 'banchiere' ? gold : ink, s * 0.18, 0, 0.476, 0.14, 0.145, 0.118);

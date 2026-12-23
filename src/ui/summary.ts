@@ -113,6 +113,10 @@ export function chartSvg(state: GameState): string {
   const H = 140;
   const pad = 6;
   const max = Math.max(1, ...h.flat());
+  // due o tre cifre tonde sull'asse, così si legge quanto vale ogni linea
+  const unit = 10 ** Math.floor(Math.log10(max));
+  const step = [0.2, 0.5, 1, 2, 5].map((k) => k * unit).find((k) => max / k <= 3.2) ?? max;
+  const ticks = [1, 2, 3].map((n) => Math.round(n * step)).filter((v) => v > 0 && v <= max);
   const x = (i: number) => pad + (i / (h.length - 1)) * (W - pad * 2);
   const y = (v: number) => H - pad - (v / max) * (H - pad * 2);
   const lines = state.players
@@ -123,10 +127,11 @@ export function chartSvg(state: GameState): string {
     .join('');
   return `<figure class="chart">
       <figcaption>${t('chart.caption')}</figcaption>
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${t('chart.label', { n: h.length - 1 })}">
+      <div class="plot-area"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${t('chart.label', { n: h.length - 1 })}">
+        ${ticks.map((v) => `<line x1="${pad}" x2="${W - pad}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="grid"/>`).join('')}
         <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" class="axis"/>
         ${lines}
-      </svg>
+      </svg>${ticks.map((v) => `<span class="chart-y" aria-hidden="true" style="top:${((y(v) / H) * 100).toFixed(1)}%">${SYMBOL()} ${v}</span>`).join('')}</div>
       <div class="chart-scale"><span>${t('chart.start')}</span><span>${t('chart.max', { amount: `${SYMBOL()} ${max}` })}</span><span>${t('chart.end')}</span></div>
     </figure>`;
 }

@@ -36,7 +36,7 @@ function offline(): Plugin {
       const precache = Object.values(bundle)
         .filter((c) => (c.type === 'chunk' ? staticChunks.has(c.fileName) : !c.fileName.endsWith('.map')))
         .map((c) => c.fileName);
-      const swPublic = publicFiles().filter((f) => f !== 'icone/anteprima.png' && f !== 'la-passion.mp3');
+      const swPublic = publicFiles().filter((f) => f !== 'icone/anteprima.png');
       const files = ['./', ...precache, ...swPublic, 'licenze.txt'];
       const later = [
         ...Object.values(bundle).filter((c) => c.type === 'chunk' && !staticChunks.has(c.fileName)).map((c) => c.fileName),
@@ -91,7 +91,7 @@ function offline(): Plugin {
         '',
         '-'.repeat(60),
         '',
-        "Pedine illustrate, icone, tabellone, testi, suoni e musica generativa sono originali di Gioco Folle! Brano esterno escluso dalla licenza del progetto · La Passion Medley With Rectangle – Tanzen Vision.",
+        "Pedine illustrate, icone, tabellone, testi, suoni e musica generativa sono originali di Gioco Folle!",
         '',
       ].join('\n');
       this.emitFile({ type: 'asset', fileName: 'licenze.txt', source: licenses });

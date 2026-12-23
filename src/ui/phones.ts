@@ -23,6 +23,8 @@ export const PUBLIC_URL = 'https://matteo-canna.github.io/Gioco_Folle/';
 // Oltre questo tempo senza rete la rotella lascia il posto a un avviso (il codice compare lo stesso appena la rete torna).
 const SLOW_MS = 15_000;
 const CHECK_MS = 300;
+// se il pezzo di codice della rete non si scarica, si riprova da soli con questo intervallo
+const REOPEN_MS = 3000;
 
 // Testi della funzione nelle tre lingue (qui e non nei cataloghi, per non appesantire l'avvio).
 const TEXTS: Record<Lang, Record<string, string>> = {
@@ -150,6 +152,7 @@ interface Link {
   // wait: rotella · ready: il codice si può inquadrare · slow: la rete non risponde (si continua a provare)
   status: 'wait' | 'ready' | 'slow';
   opening: boolean;
+  tried: number;
   since: number;
   // posto nella schermata iniziale (indice della riga) di ogni telefono
   rows: Map<string, number>;
@@ -193,12 +196,13 @@ export function mountPhones(app: HTMLElement, ctx: GameContext): void {
 
 function ensureLink(): void {
   if (link || !ctxRef) return;
-  const l: Link = { code: tableCode(), room: null, transport: null, status: 'wait', opening: false, since: Date.now(), rows: new Map() };
+  const l: Link = { code: tableCode(), room: null, transport: null, status: 'wait', opening: false, tried: 0, since: Date.now(), rows: new Map() };
   link = l;
   openRoom(l);
   // il codice si mostra quando il tavolo è davvero raggiungibile, anche se la rete arriva dopo
   const timer = setInterval(() => {
     if (link !== l || l.status === 'ready') return clearInterval(timer);
+    if (!l.room && Date.now() - l.tried > REOPEN_MS) openRoom(l);
     if (check(l)) draw();
   }, CHECK_MS);
 }
@@ -222,10 +226,11 @@ function openRoom(l: Link): void {
       if (check(l)) draw();
     },
     () => {
-      // il pezzo di codice della rete non è arrivato: si riprova quando torna la connessione o con "Riprova"
+      // il pezzo di codice della rete non è arrivato: si riprova tra poco, o subito con "Riprova"
       l.opening = false;
+      l.tried = Date.now();
+      if (l.status === 'slow') return;
       l.status = 'slow';
-      addEventListener('online', () => link === l && openRoom(l), { once: true });
       if (link === l) draw();
     },
   );

@@ -69,5 +69,17 @@ test('se il codice della rete non si scarica, "Riprova" lo riprende', async ({ p
   await expect(page.locator('.phone-qr [data-phone-retry]')).toBeVisible();
   rotto = false;
   await page.click('[data-phone-retry]');
+  // se fallisce, il messaggio dice che cosa mostrava la scheda
+  await expect(page.locator('.phone-qr')).toContainText('Inquadra con la fotocamera', { timeout: 15_000 });
   await expect(codice(page)).toBeVisible();
+});
+
+test('se il codice della rete non si scarica, si riprova anche da soli', async ({ page }) => {
+  await page.routeWebSocket(/^wss:/, () => {});
+  let rotto = true;
+  await page.route(/assets\/trystero-/, (r) => (rotto ? r.abort() : r.continue()));
+  await vai(page);
+  await expect(page.locator('.phone-qr [data-phone-retry]')).toBeVisible();
+  rotto = false;
+  await expect(page.locator('.phone-qr')).toContainText('Inquadra con la fotocamera', { timeout: 15_000 });
 });

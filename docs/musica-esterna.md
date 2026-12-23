@@ -29,3 +29,14 @@ spegne anche gli effetti.
 
 Codice: `src/ui/ownMusic.ts` (caricato con le impostazioni), `AudioEngine.setOwnMusic`.
 Chiavi: `sdrogopoli-musica-mia`, `sdrogopoli-musica-link`.
+
+## Mini lettore nell'app per Mac
+
+Matteo ha poi chiesto di comandare dal gioco l'app Spotify installata sul Mac. Si fa con AppleScript, il modo di
+macOS per far parlare due app: l'app Spotify pubblica i suoi comandi (play, pausa, avanti, volume). Non servono
+account, chiavi, Web API o SDK, e la musica la riproduce solo Spotify.
+
+I [Developer Terms](https://developer.spotify.com/terms) valgono per la "Spotify Platform": strumenti, API e SDK
+descritti sul sito per sviluppatori. I comandi AppleScript non risultano tra questi, ma Spotify non dice nemmeno in
+modo esplicito che nei giochi vanno bene: è una nostra lettura, non un'approvazione. Per questo il mini lettore
+resta gratuito, facoltativo, senza logo di Spotify e solo nell'app per Mac.

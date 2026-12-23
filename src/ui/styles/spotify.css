@@ -1,0 +1,29 @@
+/* Mini lettore di Spotify (solo app per Mac, ../spotify.ts) */
+.spotify{position:fixed;left:16px;bottom:112px;z-index:30;box-sizing:border-box;width:290px;padding:0 14px 12px;border:2px solid #d9a441;border-radius:18px;background:#fff9f3;color:#30253d;box-shadow:0 8px 24px #1c0f1b66;color-scheme:light;font-size:.95rem}
+.spotify [hidden]{display:none}
+.spotify p{margin:0}
+.spotify header{display:flex;align-items:center;justify-content:space-between;margin:0 -8px 0 0;cursor:grab;touch-action:none;user-select:none}
+.spotify header:active{cursor:grabbing}
+.spotify header strong{font-family:var(--font-title);color:#9e1728}
+.spotify button{min-height:40px;padding:4px 12px;font:inherit;font-weight:700;background:#fff6e9;color:#542c40;border:2px solid #542c40;border-radius:12px;box-shadow:none;text-shadow:none;cursor:pointer}
+.spotify header button{width:40px;padding:0;border:0;background:none;font-size:1.4rem;line-height:1}
+.spotify-say,.spotify-on,.spotify-more,.spotify form,.spotify label{display:grid;gap:8px}
+.spotify-song{display:flex;align-items:center;gap:10px;min-width:0}
+.spotify-song img{flex:none;width:52px;height:52px;border-radius:6px;object-fit:cover}
+.spotify-song p{display:grid;min-width:0}
+.spotify-song b,.spotify-song span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spotify-song span{color:#675564}
+.spotify-time{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font-size:.85rem;font-variant-numeric:tabular-nums}
+.spotify input[type=range]{width:100%;min-width:0;margin:0;accent-color:#cf2932}
+.spotify-keys{display:flex;align-items:center;gap:8px}
+.spotify-keys button[title]{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%}
+.spotify-keys [data-k=toggle]{width:50px;height:50px;background:#cf2932;border-color:#972332;color:white}
+.spotify-keys [data-k=more]{margin-left:auto}
+.spotify-more{padding-top:10px;border-top:1px solid #efd6cf}
+.spotify label{gap:4px;font-weight:700}
+.spotify-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.spotify button[aria-pressed=true]{background:#542c40;color:white}
+.spotify input[type=url]{box-sizing:border-box;width:100%;min-height:40px;padding:8px;font:inherit;font-weight:400;background:#fff4ec;color:#40213b;border:1px solid #b98a80;border-radius:10px}
+.spotify #spotify-bad{color:#9e1728}
+.spotify #spotify-bad:empty{display:none}
+@media (max-width:1100px){.spotify{bottom:184px}}

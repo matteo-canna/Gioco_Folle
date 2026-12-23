@@ -6,6 +6,7 @@ export const paths = {
   online: 'M8 8a3 3 0 1 1 0 6 3 3 0 1 1 0-6 M2 21v-1a6 6 0 0 1 12 0v1 M16 6q3 3 0 6 M19 3q6 6 0 12',
   warning: 'M12 3l10 18H2z M12 10v5 M12 18h.1',
   help: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20 M9 9a3 3 0 1 1 4 3l-1 2M12 17h.1',
+  disc: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M6.5 12A5.5 5.5 0 0 1 12 6.5',
   collection: 'M8 3h12v16H8z M5 6H3v16h13 M11 7h6M11 11h4',
   career: 'M3 20h18V5h-6v5H9v5H3z M3 9l6-6M4 3h5v5',
   house: 'M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7',

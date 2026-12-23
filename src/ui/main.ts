@@ -1224,6 +1224,8 @@ function viewButtons(): string {
     button('toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
     // solo app per Mac: lettore con le canzoni del giocatore (./localTrack)
     DESKTOP ? ((name) => button('openSongs', 'collection', name, name))({ it: 'Canzoni', en: 'Songs', es: 'Canciones' }[getLang()]) : '',
+    // mini lettore che comanda l'app Spotify dello stesso Mac (./spotify)
+    DESKTOP ? button('spotify', 'disc', 'Spotify', 'Spotify') : '',
   ].join('');
 }
 
@@ -2318,6 +2320,9 @@ app.addEventListener('click', (e) => {
     case 'openSongs':
       if (DESKTOP) void import('./localTrack').then((m) => m.openSongs(render));
       return;
+    case 'spotify':
+      if (DESKTOP) void import('./spotify').then((m) => m.toggleSpotify(render));
+      return;
     case 'toggleMusic':
       audio.setMusic(!audio.musicOn);
       return render();
@@ -2703,6 +2708,7 @@ if (!DESKTOP) setupOffline();
 // app per Mac: già nella schermata di caricamento controlla se su GitHub c'è una versione più nuova
 // e, se c'è, la installa da sola e riapre il gioco (la schermata resta finché non ha finito)
 if (DESKTOP) void import('./localTrack').then((m) => m.restoreTrack()).catch(() => {});
+if (DESKTOP) void import('./spotify').then((m) => m.restoreSpotify(render)).catch(() => {});
 const updating = DESKTOP ? import('./desktopUpdate').then((m) => m.updateOnSplash()) : undefined;
 setupDesktopLinks();
 

@@ -126,6 +126,11 @@ export function openSettings(onChange: (s: Settings) => void): void {
   dialog.onclick=e=>{
     const tab=(e.target as Element).closest<HTMLButtonElement>('[role=tab]');
     if(tab)select(tab.dataset.category!,true);
+    // il mini lettore sta sul tavolo: si chiude la finestra per vederlo
+    if(DESKTOP && (e.target as Element).closest('[data-spotify]')){
+      dialog.close();
+      void import('./spotify').then((m)=>m.showSpotify(()=>onChange(loadSettings())));
+    }
   };
   dialog.onkeydown=e=>{
     const list=tabs(),i=list.indexOf(e.target as HTMLButtonElement);

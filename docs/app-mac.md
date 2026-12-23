@@ -58,6 +58,20 @@ lettore con i file musicali scelti dal computer (mp3, m4a, wav): elenco, pausa, 
 si susseguono da sole e, dove il Mac lo permette, rispondono ai tasti musica della tastiera. I file sono copiati
 nell'archivio dell'app su quel Mac: non vanno online e non fanno parte del gioco (`src/ui/localTrack.ts`).
 
+## Mini lettore di Spotify
+
+Il pulsante **Spotify** nella barra della partita (o **Impostazioni** → **Audio** → **La mia**) mostra un riquadro
+che comanda l'app Spotify installata sullo stesso Mac: titolo e copertina, pausa, avanti, indietro, punto della
+canzone, volume, casuale, ripeti e avvio di una playlist da un link. La musica esce da Spotify; quella del gioco
+tace da sola e gli effetti restano. Il riquadro si sposta trascinando il titolo.
+
+- La prima volta il Mac chiede se il gioco può controllare Spotify: serve **Consenti**. Se si è detto di no, si
+  cambia in **Impostazioni di Sistema** → **Privacy e sicurezza** → **Automazione**. L'app non ha la firma Apple,
+  quindi dopo un aggiornamento il Mac può chiederlo di nuovo.
+- Come funziona: `src/ui/spotify.ts` chiama `spotify_command` (`src-tauri/src/spotify.rs`), che esegue
+  `spotify.applescript` con `osascript`. Comandi e valori sono controllati prima. Perché non si usa l'account:
+  `docs/musica-esterna.md`.
+
 ## Costruirla sul proprio Mac (facoltativo)
 
 Servono Node 22 e Rust (https://rustup.rs). Dalla cartella del progetto:

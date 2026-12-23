@@ -32,7 +32,7 @@ dialog.settings-dialog[aria-labelledby="settings-title"]:modal {
   & .own-music input[aria-invalid=true]{border-color:#bc2732}
   & #music-link-error{color:#9e1728}
   & #music-link-error:empty{display:none}
-  & .own-music-open{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:9px 18px;border-radius:14px;background:#cf2932;color:white;font-weight:800;text-decoration:none;box-shadow:0 3px #972332}
+  & .own-music-open{border:0;justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:9px 18px;border-radius:14px;background:#cf2932;color:white;font-weight:800;text-decoration:none;box-shadow:0 3px #972332}
   & label:has(select){width:100%;min-width:0}
   & select{display:block;width:100%;max-width:100%;background:#fff4ec;color:#40213b;border:1px solid #edc8bd;border-radius:12px;padding:10px}
   & form[method=dialog]{grid-column:2;margin:0;padding:12px 20px 16px;background:white;border-top:1px solid #efdad4}

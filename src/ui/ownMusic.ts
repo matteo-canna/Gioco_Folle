@@ -18,6 +18,7 @@ const IT = {
   link: 'Link della tua playlist (facoltativo)',
   bad: 'Incolla un link completo, che comincia con https://',
   open: 'Apri la mia musica',
+  mini: 'Mostra il mini lettore di Spotify',
 };
 type Text = keyof typeof IT;
 const TEXTS: Record<Lang, Record<Text, string>> = {
@@ -31,6 +32,7 @@ const TEXTS: Record<Lang, Record<Text, string>> = {
     link: 'Link to your playlist (optional)',
     bad: 'Paste a full link that starts with https://',
     open: 'Open my music',
+    mini: 'Show the Spotify mini player',
   },
   es: {
     title: 'Qué música escuchas',
@@ -41,6 +43,7 @@ const TEXTS: Record<Lang, Record<Text, string>> = {
     link: 'Enlace de tu playlist (opcional)',
     bad: 'Pega un enlace completo que empiece por https://',
     open: 'Abrir mi música',
+    mini: 'Mostrar el mini reproductor de Spotify',
   },
 };
 const tx = (key: Text): string => (TEXTS[getLang()] ?? IT)[key];
@@ -70,9 +73,9 @@ export function ownMusicHtml(own: boolean): string {
   return `<fieldset><legend>${tx('title')}</legend>${radio('game', tx(DESKTOP ? 'inside' : 'game'), !own)}${radio('own', tx('own'), own)}
       <div class="own-music" ${own ? '' : 'hidden'}>
         <p class="hint">${tx('help')}</p>
-        <label>${tx('link')} <input type="url" name="musicLink" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…" aria-describedby="music-link-error"></label>
+        ${DESKTOP ? `<button type="button" class="own-music-open" data-spotify>${tx('mini')}</button>` : `<label>${tx('link')} <input type="url" name="musicLink" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…" aria-describedby="music-link-error"></label>
         <p class="hint" id="music-link-error" role="alert"></p>
-        <a class="own-music-open" target="_blank" rel="noopener noreferrer">${tx('open')}</a>
+        <a class="own-music-open" target="_blank" rel="noopener noreferrer">${tx('open')}</a>`}
       </div></fieldset>`;
 }
 

@@ -1,0 +1,24 @@
+# Prova temporanea: lo script del mini lettore contro la vera app Spotify.
+name: Prova Spotify
+on:
+  push:
+    branches: [claude/project-thread-n3kz5r]
+jobs:
+  prova:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Senza Spotify
+        run: osascript -e "$(cat src-tauri/src/spotify.applescript)" status "" || true
+      - run: brew install --cask spotify
+      - name: Compila
+        run: osacompile -o /tmp/s.scpt src-tauri/src/spotify.applescript && osadecompile /tmp/s.scpt | head -60
+      - name: Prova
+        run: |
+          S="$(cat src-tauri/src/spotify.applescript)"
+          q() { echo "== $*"; perl -e 'alarm 25; exec @ARGV' osascript -e "$S" "$1" "$2" | tr '\037' '|' || echo "uscita $?"; }
+          q status ""
+          open -g -b com.spotify.client; sleep 12
+          q status ""; q volume 40; q shuffle ""; q repeat ""; q toggle ""; q next ""; q previous ""; q link spotify:playlist:37i9dQZF1DXcBWIGoYBM5M
+          cd src-tauri && rustc --edition 2021 --test src/spotify.rs -o /tmp/t && /tmp/t

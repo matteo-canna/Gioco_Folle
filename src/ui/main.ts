@@ -1222,6 +1222,8 @@ function viewButtons(): string {
     button('openShortcuts', 'keyboard', t('shortcuts.title'), t('shortcuts.button').replace(/^\S+ /, '')),
     button('toggleSfx', audio.sfxOn ? 'sound' : 'muted', t('tools.sfx'), t('tools.sfxShort'), audio.sfxOn),
     button('toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
+    // solo app per Mac: lettore con le canzoni del giocatore (./localTrack)
+    DESKTOP ? ((name) => button('openSongs', 'collection', name, name))({ it: 'Canzoni', en: 'Songs', es: 'Canciones' }[getLang()]) : '',
   ].join('');
 }
 
@@ -2307,6 +2309,9 @@ app.addEventListener('click', (e) => {
       });
       return;
     }
+    case 'openSongs':
+      if (DESKTOP) void import('./localTrack').then((m) => m.openSongs(render));
+      return;
     case 'toggleMusic':
       audio.setMusic(!audio.musicOn);
       return render();

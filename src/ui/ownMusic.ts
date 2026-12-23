@@ -4,6 +4,7 @@
 // l'account collegato sia con il lettore incorporato (docs/musica-esterna.md). C'è solo un link normale,
 // che apre la playlist nell'app o nel sito del servizio. Si carica con la finestra delle impostazioni.
 import { getLang, type Lang } from '../i18n';
+import { DESKTOP } from './platform';
 
 export const PREF_MUSIC_LINK = 'sdrogopoli-musica-link';
 export const DEFAULT_MUSIC_LINK = 'https://open.spotify.com/';
@@ -11,6 +12,7 @@ export const DEFAULT_MUSIC_LINK = 'https://open.spotify.com/';
 const IT = {
   title: 'Che musica ascolti',
   game: 'Quella del gioco',
+  inside: 'Dentro il gioco',
   own: 'La mia (Spotify o altra app)',
   help: 'La musica del gioco tace e restano gli effetti. Fai partire la tua da Spotify o da un’altra app, poi torna qui: il gioco non la ferma. Su iPhone, con l’interruttore silenzioso acceso, gli effetti non si sentono.',
   link: 'Link della tua playlist (facoltativo)',
@@ -23,6 +25,7 @@ const TEXTS: Record<Lang, Record<Text, string>> = {
   en: {
     title: 'What you listen to',
     game: 'The game’s music',
+    inside: 'Inside the game',
     own: 'My own (Spotify or another app)',
     help: 'The game’s music goes quiet and the sound effects stay. Start yours in Spotify or another app, then come back: the game won’t stop it. On iPhone, sound effects are muted while silent mode is on.',
     link: 'Link to your playlist (optional)',
@@ -32,6 +35,7 @@ const TEXTS: Record<Lang, Record<Text, string>> = {
   es: {
     title: 'Qué música escuchas',
     game: 'La del juego',
+    inside: 'Dentro del juego',
     own: 'La mía (Spotify u otra app)',
     help: 'La música del juego se calla y quedan los efectos. Pon la tuya en Spotify o en otra app y vuelve aquí: el juego no la detiene. En iPhone, con el modo silencio activado, los efectos no se oyen.',
     link: 'Enlace de tu playlist (opcional)',
@@ -63,7 +67,7 @@ export function savedMusicLink(): string {
 export function ownMusicHtml(own: boolean): string {
   const radio = (value: string, label: string, on: boolean) =>
     `<label class="check"><input type="radio" name="musicSource" value="${value}" ${on ? 'checked' : ''}> ${label}</label>`;
-  return `<fieldset><legend>${tx('title')}</legend>${radio('game', tx('game'), !own)}${radio('own', tx('own'), own)}
+  return `<fieldset><legend>${tx('title')}</legend>${radio('game', tx(DESKTOP ? 'inside' : 'game'), !own)}${radio('own', tx('own'), own)}
       <div class="own-music" ${own ? '' : 'hidden'}>
         <p class="hint">${tx('help')}</p>
         <label>${tx('link')} <input type="url" name="musicLink" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…" aria-describedby="music-link-error"></label>

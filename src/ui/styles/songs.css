@@ -1,0 +1,26 @@
+/* Lettore delle canzoni del giocatore (solo app per Mac, ../localTrack.ts) */
+[data-local-track]{display:grid;gap:12px;min-width:0}
+[data-local-track] button{min-height:44px;padding:6px 14px;font-weight:700;background:var(--paper,#fff6e9);color:#542c40;border:2px solid #542c40;border-radius:12px;cursor:pointer;box-shadow:none;text-shadow:none}
+[data-local-track] button:disabled{opacity:.5;cursor:default}
+[data-local-track] p{margin:0}
+.songs-now{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;width:100%;color:#44273b}
+.songs-now p{display:grid;flex:1 1 180px;min-width:0}
+.songs-now strong{overflow-wrap:anywhere}
+.songs-keys,.songs-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.songs-keys button{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%}
+.songs-keys .songs-play{width:58px;height:58px;background:#cf2932;border-color:#972332;color:white}
+[data-local-track] ol{list-style:none;margin:0;padding:0;width:100%;max-height:236px;overflow:auto;border:1px solid #efd6cf;border-radius:14px}
+[data-local-track] li{display:flex;border-bottom:1px solid #f4ded6}
+[data-local-track] li:last-child{border:0}
+[data-local-track] li button{border:0;border-radius:0;background:transparent}
+[data-local-track] li button:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+[data-local-track] li button:hover{background:#ffede4}
+[data-local-track] li [aria-current]{background:#ffe5de;color:#9e1728}
+[data-local-track] li button:focus-visible{outline-offset:-3px}
+.songs-dialog{width:min(480px,94vw);max-height:88dvh;overflow:auto;padding:18px;border:3px solid white;border-radius:26px;background:#fff9f3;color:#30253d;color-scheme:light}
+.songs-dialog::backdrop{background:#21162b80}
+.songs-dialog fieldset{border:0;margin:0;padding:0}
+.songs-dialog legend{padding:0 0 10px;font:900 1.5rem var(--font-title);color:#9e1728}
+.songs-dialog .hint{color:#675564;font-size:.9rem}
+.songs-dialog form{margin-top:12px;text-align:right}
+.songs-dialog form button{min-height:44px;padding:8px 20px;border:0;border-radius:14px;background:#cf2932;color:white;font-weight:800;box-shadow:0 3px #972332;cursor:pointer}

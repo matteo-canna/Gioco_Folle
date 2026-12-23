@@ -204,7 +204,7 @@ export class AudioEngine {
     }
   }
 
-  // Brano personale scelto nell'app per Mac (localTrack.ts): sta solo sul computer di chi gioca.
+  // Lettore delle canzoni personali dell'app per Mac (localTrack.ts): i file stanno solo sul computer di chi gioca.
   // null = musica originale del gioco.
   private song: HTMLAudioElement | null = null;
   setSong(song: HTMLAudioElement | null): void {
@@ -217,8 +217,11 @@ export class AudioEngine {
   private wireSong(): void {
     if (!this.song || this.wired.has(this.song)) return;
     this.wired.add(this.song);
-    this.song.loop = true;
-    this.ctx!.createMediaElementSource(this.song).connect(this.musicGain!);
+    // la musica del gioco è un sottofondo molto basso: una canzone vera a quel livello quasi non si sente
+    const boost = this.ctx!.createGain();
+    boost.gain.value = 4;
+    boost.connect(this.musicGain!);
+    this.ctx!.createMediaElementSource(this.song).connect(boost);
   }
 
   setSfx(on: boolean): void {

@@ -149,7 +149,14 @@ export function openSettings(onChange: (s: Settings) => void): void {
     const box = dialog.querySelector<HTMLElement>('[data-app-update]');
     if (box) void import('./desktopUpdate').then((m) => m.mountUpdatePanel(box));
     const track = dialog.querySelector<HTMLElement>('[data-local-track]');
-    if (track) void import('./localTrack').then((m) => m.mountTrackPanel(track));
+    if (track) void import('./localTrack').then((m) => m.mountTrackPanel(track, () => {
+      // scegliere una canzone nel gioco vuol dire non ascoltare più la propria da un'altra app
+      const source = dialog.querySelector<HTMLInputElement>(`input[name=musicSource][value=${audio.ownMusic ? 'own' : 'game'}]`);
+      if (source) source.checked = true;
+      const own = dialog.querySelector<HTMLElement>('.own-music');
+      if (own) own.hidden = !audio.ownMusic;
+      onChange(loadSettings());
+    }));
   };
   render(loadSettings());
   let revision=0;
@@ -164,6 +171,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
       return;
     }
     if (handleOwnMusic(input, dialog, (on) => audio.setOwnMusic(on))) {
+      if(DESKTOP)mountUpdate();
       onChange(next);
       return;
     }

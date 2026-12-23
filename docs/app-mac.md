@@ -51,6 +51,13 @@ Se il Mac dice che l'app "è danneggiata", nel Terminale:
 xattr -dr com.apple.quarantine "/Applications/Gioco Folle!.app"
 ```
 
+## Le tue canzoni
+
+Il pulsante **Canzoni** nella barra della partita (o **Impostazioni** → **Audio** → **Le tue canzoni**) apre un
+lettore con i file musicali scelti dal computer (mp3, m4a, wav): elenco, pausa, avanti e indietro. Le canzoni
+si susseguono da sole e, dove il Mac lo permette, rispondono ai tasti musica della tastiera. I file sono copiati
+nell'archivio dell'app su quel Mac: non vanno online e non fanno parte del gioco (`src/ui/localTrack.ts`).
+
 ## Costruirla sul proprio Mac (facoltativo)
 
 Servono Node 22 e Rust (https://rustup.rs). Dalla cartella del progetto:

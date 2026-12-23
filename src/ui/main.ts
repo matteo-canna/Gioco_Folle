@@ -2284,8 +2284,11 @@ app.addEventListener('click', (e) => {
     }
     case 'settings': {
       const oldSymbols=loadSettings().symbols;
+      let music=audio.musicOn;
       openSettings((next) => {
         audio.setVolumes(next.sfxVolume, next.musicVolume);
+        // il pulsante Musica segue la scelta "La mia musica"
+        if(audio.musicOn!==music){ music=audio.musicOn; render(); }
         if(board3d && next.symbols!==oldSymbols){ destroy3d(); render(); }
         else if (board3d) {
           board3d.speed=gameRate();

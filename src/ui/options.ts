@@ -7,6 +7,8 @@ import {currentBoard} from '../data';
 import {QUALITIES} from './quality';
 import {DESKTOP} from './platform';
 import {BACKGROUNDS} from './setupBackground';
+import {audio} from './audio';
+import {fillOwnMusic,handleOwnMusic,ownMusicHtml} from './ownMusic';
 import {type Settings,TEXT_SIZES,MOTIONS,LANG_EVENT,loadSettings,saveSettings,parseSettings,applySettings,resolveLang} from './settings';
 
 const categories = [
@@ -63,6 +65,7 @@ function dialogHtml(s: Settings): string {
       <fieldset><legend>${t('settings.background')}</legend>${radios('background', BACKGROUNDS.map((b) => ({ id: b, label: t(`settings.background.${b}` as MsgKey) })), s.background)}</fieldset>
       </section>
       ${panel('audio')}
+      ${ownMusicHtml(audio.ownMusic)}
       <fieldset><legend>${t('settings.volumes')}</legend>
         <label class="range">${toolIcon('sound')} ${t('tools.sfxShort')} <input type="range" name="sfxVolume" min="0" max="100" step="5" value="${s.sfxVolume}"><output>${s.sfxVolume}%</output></label>
         <label class="range">${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
@@ -137,6 +140,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
     dialog.innerHTML=dialogHtml(settings);
     if(meter)dialog.querySelector('[data-quality-hint]')?.after(meter);
     select(active);
+    fillOwnMusic(dialog);
     if(DESKTOP)mountUpdate();
   }
   document.body.append(dialog);
@@ -156,6 +160,10 @@ export function openSettings(onChange: (s: Settings) => void): void {
     if(input.dataset.lake){
       changeLake(input.dataset.lake as LakeKey,input.type==='checkbox'?Number(input.checked):Number(input.value));
       if(input.type==='range')input.nextElementSibling!.textContent=input.value+'%';
+      onChange(next);
+      return;
+    }
+    if (handleOwnMusic(input, dialog, (on) => audio.setOwnMusic(on))) {
       onChange(next);
       return;
     }
@@ -181,6 +189,10 @@ export function openSettings(onChange: (s: Settings) => void): void {
       dialog.querySelector<HTMLInputElement>(`input[name="lang"][value="${next.lang}"]`)?.focus();
       window.dispatchEvent(new Event(LANG_EVENT));
     }
+  });
+  // Invio nel campo del link non deve ricaricare la pagina
+  dialog.addEventListener('submit', (e) => {
+    if ((e.target as Element).matches('[data-settings]')) e.preventDefault();
   });
   dialog.addEventListener('close', () => {
     dialog.remove();

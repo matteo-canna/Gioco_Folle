@@ -26,6 +26,13 @@ dialog.settings-dialog[aria-labelledby="settings-title"]:modal {
   & .hint{width:100%;margin:4px;color:#675564;font-size:.9rem;line-height:1.45}
   & .range{width:100%;grid-template-columns:auto auto minmax(48px,1fr) auto}
   & output{color:var(--berry);font-weight:900}
+  & .own-music:not([hidden]){display:grid;gap:9px;width:100%;min-width:0}
+  & .own-music label{display:grid;gap:6px;font-weight:700;color:#443249}
+  & .own-music input{width:100%;min-height:44px;padding:10px;font:inherit;background:#fff4ec;color:#40213b;border:1px solid #b98a80;border-radius:12px}
+  & .own-music input[aria-invalid=true]{border-color:#bc2732}
+  & #music-link-error{color:#9e1728}
+  & #music-link-error:empty{display:none}
+  & .own-music-open{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:9px 18px;border-radius:14px;background:#cf2932;color:white;font-weight:800;text-decoration:none;box-shadow:0 3px #972332}
   & label:has(select){width:100%;min-width:0}
   & select{display:block;width:100%;max-width:100%;background:#fff4ec;color:#40213b;border:1px solid #edc8bd;border-radius:12px;padding:10px}
   & form[method=dialog]{grid-column:2;margin:0;padding:12px 20px 16px;background:white;border-top:1px solid #efdad4}

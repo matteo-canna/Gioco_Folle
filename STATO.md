@@ -139,6 +139,7 @@ Prototipo giocabile nel browser, completamente gratuito (niente server, pubblici
 
 
 - 18 dicembre 2026 · Ciclo grafico 4 (sorgenti 0.2.4). Copertina e tavolo condividono la scala visiva. Carte della città, sigilli delle mosse e accessori dei venti personaggi sono stati rivisti insieme alle schermate di decisione. [Prove, confronti e limiti](docs/stato-grafica-v4.md).
+- 23 dicembre 2026: il tavolo buono, nuova veste grafica di tutto il gioco (tabellone 2D e 3D, pannelli, copertina, fine partita) e scene animate per dadi, acquisti, carte, case, aste e caserma. Prove in `e2e/scene.spec.ts`.
 
 ## Prossimi passi possibili
 - Giro finale di rifinitura grafica (ciclo 4, Codex): vedi la voce del 15 dicembre e `docs/stato-grafica-v3.md` per i punti aperti.

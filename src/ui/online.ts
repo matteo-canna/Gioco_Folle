@@ -18,8 +18,23 @@ export { CODE_LENGTH, cleanCode, codeFromHash, tableCode, tableLink } from './on
 // le schede dello stesso browser si parlano direttamente: serve per i test e per provare da soli.
 export async function openTransport(code: string): Promise<Transport> {
   if (new URLSearchParams(location.search).get('rete') === 'locale') return new BroadcastTransport(code);
-  const { TrysteroTransport } = await import('../net/trystero');
+  const { TrysteroTransport } = await loadTrystero();
   return new TrysteroTransport(code);
+}
+
+// Safari e i Chrome meno recenti ricordano uno scaricamento fallito: la stessa import() fallirebbe per
+// sempre, anche con la rete tornata. Dopo un errore si chiede lo stesso file con un indirizzo diverso.
+let failedUrl = '';
+let retries = 0;
+async function loadTrystero(): Promise<typeof import('../net/trystero')> {
+  try {
+    return await (failedUrl ? import(/* @vite-ignore */ `${failedUrl}?r=${++retries}`) : import('../net/trystero'));
+  } catch (e) {
+    // l'indirizzo è nel messaggio d'errore; Safari non lo scrive, ma il file è tra quelli chiesti dalla pagina
+    failedUrl ||= /\S+\/trystero-[\w-]+\.js/.exec(String(e))?.[0]
+      ?? performance.getEntriesByType('resource').find((x) => /\/trystero-[\w-]+\.js$/.test(x.name))?.name ?? '';
+    throw e;
+  }
 }
 
 // Durate e tempi per mossa proposti nella sala d'attesa (valore, testo nella lingua scelta).

@@ -68,7 +68,10 @@ test('se il codice della rete non si scarica, "Riprova" lo riprende', async ({ p
   await vai(page);
   await expect(page.locator('.phone-qr [data-phone-retry]')).toBeVisible();
   rotto = false;
+  // indirizzo diverso: alcuni browser ricordano il primo errore
+  const nuovo = page.waitForRequest(/assets\/trystero-.*\?r=/);
   await page.click('[data-phone-retry]');
+  await nuovo;
   // se fallisce, il messaggio dice che cosa mostrava la scheda
   await expect(page.locator('.phone-qr')).toContainText('Inquadra con la fotocamera', { timeout: 15_000 });
   await expect(codice(page)).toBeVisible();

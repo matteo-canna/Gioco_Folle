@@ -654,17 +654,7 @@ export class AudioEngine {
   }
 
   // ---------- musica ----------
-  // Un piccolo brano originale: accordi morbidi e un arpeggio leggero, in loop.
-
-  // giro di accordi (note MIDI): Do, La minore, Fa, Sol, Mi minore, Fa, Re minore, Sol
-  private static readonly CHORDS = [
-    [60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62],
-    [52, 55, 59], [53, 57, 60], [50, 53, 57], [55, 59, 62],
-  ];
-  // schema dell'arpeggio sugli 8 ottavi di ogni battuta (indice della nota dell'accordo, -1 = pausa)
-  private static readonly ARP = [0, 2, 1, 2, 0, -1, 2, 1];
-  // melodia: un ottavo ogni due, sopra l'accordo (gradi della scala di Do)
-  private static readonly MELODY = [76, -1, 74, 72, 69, -1, 72, -1, 72, -1, 71, 69, 67, -1, -1, -1];
+  // Le partiture originali per ciascuna mappa (base, lago, alpi, isola) stanno in audioScenes.ts.
 
   private midi(n: number): number {
     return 440 * Math.pow(2, (n - 69) / 12);

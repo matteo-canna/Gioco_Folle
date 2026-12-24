@@ -8,7 +8,8 @@ import { createPairwiseTracker, extractPairwiseFromFrames, mergeHeadToHead, pars
 import { emptyProfile, updateProfile } from '../src/ui/achievements';
 import { mergeProgress, parseProfileFile, profileFile } from '../src/ui/profile';
 import { emptyProgress, parseProgress, KEYS } from '../src/ui/prefs';
-import { applyBundle, snapshot, type StorageLike } from '../src/progression/accounts';
+import { applyBundle, snapshot } from '../src/progression/accounts';
+import type { StorageLike } from '../src/progression/safeStore';
 import { ctxWith, indexOf, own } from './helpers';
 
 class FakeStore implements StorageLike {

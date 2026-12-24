@@ -21,21 +21,31 @@ describe('trattini morbidi nei nomi delle caselle', () => {
     expect(softHyphens('Caffè')).toBe('Caffè');
   });
 
-  it('non cambia il testo: tolti i trattini il nome resta lo stesso, con almeno due lettere per parte', () => {
-    for (const b of BOARDS) {
-      setBoard(b.id);
-      for (const space of board.spaces) {
-        const name = tileCaption(space.id);
-        const out = softHyphens(name);
-        expect(out.replace(/­/g, '')).toBe(name);
-        for (const word of out.split(/[^\p{L}­]+/u)) for (const piece of word.split('­')) if (word.includes('­')) expect(piece.length).toBeGreaterThanOrEqual(2);
+  it('non cambia il testo in nessuna delle tre lingue: tolti i trattini il nome resta identico, con almeno due lettere per parte', () => {
+    for (const lang of ['it', 'en', 'es'] as const) {
+      setLang(lang);
+      for (const b of BOARDS) {
+        setBoard(b.id);
+        for (const space of board.spaces) {
+          const name = tileCaption(space.id);
+          const out = softHyphens(name, space.type === 'property');
+          expect(out.replace(/­/g, '')).toBe(name);
+          for (const word of out.split(/[^\p{L}­]+/u)) {
+            if (!word.includes('­')) continue;
+            for (const piece of word.split('­')) expect(piece.length).toBeGreaterThanOrEqual(2);
+          }
+        }
       }
     }
   });
 
-  it("in inglese lascia fare al browser", () => {
+  it('in inglese divide bene le parole lunghe delle caselle (non solo quelle italiane)', () => {
     setLang('en');
-    expect(softHyphens('Lakeside')).toBe('Lakeside');
+    expect(shown(softHyphens('Surprises'))).toBe('Sur-pris-es');
+    expect(shown(softHyphens('Surprise'))).toBe('Sur-prise');
+    expect(shown(softHyphens('Lingotto Station'))).toBe('Lin-got-to Sta-tion');
+    expect(shown(softHyphens('Disabled Parking Fine'))).toBe('Dis-abled Park-ing Fine');
+    expect(shown(softHyphens('Lakeside'))).toBe('Lake-side');
     expect(shown(softHyphens('Parco Valentino', true))).toBe('Parco Va-len-ti-no');
   });
 });

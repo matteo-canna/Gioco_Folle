@@ -1670,6 +1670,13 @@ export const it = {
   'lake.collapse': 'Riduci',
   'lake.details': 'Dettagli',
   'lake.suggestedCap': 'Limite consigliato',
+  // ---- testa a testa tra amici ----
+  'h2h.title': 'Testa a testa',
+  'h2h.empty': 'Finisci una partita con un amico per vedere i confronti diretti.',
+  'h2h.row': '{games} partite · {wins}–{losses} · affitti {paid} / {received} · {trades} scambi · {streak}',
+  'h2h.streakWin': 'serie +{n}',
+  'h2h.streakLoss': 'serie −{n}',
+  'h2h.streakNone': 'nessuna serie',
 } as const;
 
 export type MsgKey = keyof typeof it;

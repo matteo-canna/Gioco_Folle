@@ -6,6 +6,7 @@ import { t, type MsgKey } from '../i18n';
 import type { ToolIconName } from './mapTools';
 import { recordCareerGame, type Career } from '../progression/career';
 import { recordStyle, type StyleTotals } from '../progression/playStyle';
+import { recordHeadToHead, type HeadToHeadMap, type PairwiseTracker } from '../progression/headToHead';
 
 export const MAX_HISTORY = 30;
 
@@ -42,15 +43,19 @@ export interface Profile {
   specs?: import('../contracts/cycle2').SpecProgress;
   // totali per "Il tuo stile di gioco" (src/progression/playStyle.ts; assente nei profili di prima)
   style?: StyleTotals;
+  // confronto diretto con gli amici incontrati (src/progression/headToHead.ts; assente nei profili di prima)
+  headToHead?: HeadToHeadMap;
 }
 
-// Opzioni facoltative di updateProfile per la carriera.
+// Opzioni facoltative di updateProfile per la carriera e il testa a testa.
 export interface CareerOptions {
   // chi guarda soltanto o una partita rivista non prende XP
   spectator?: boolean;
   replay?: boolean;
   // scarto dell'ora locale in minuti per calcolare la settimana (predefinito: quello di "now")
   offsetMinutes?: number;
+  // affitti e scambi diretti di coppia raccolti nella partita (C1)
+  pairwise?: PairwiseTracker;
 }
 
 export function emptyProfile(): Profile {
@@ -176,6 +181,8 @@ export function updateProfile(profile: Profile, a: Omit<AchievementCtx, 'profile
   if (!opts.spectator && !opts.replay) {
     const me = a.state.players[a.seat];
     next.style = recordStyle(profile.style, a.stats, me.bankrupt ? 0 : me.money, me.bankrupt ? 0 : myWorth);
+    const h2h = recordHeadToHead(profile.headToHead, a.state, a.seat, opts.pairwise, now);
+    if (h2h) next.headToHead = h2h;
   }
   next.games++;
   next.bestWorth = Math.max(next.bestWorth, myWorth);

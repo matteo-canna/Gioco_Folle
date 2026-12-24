@@ -8,6 +8,7 @@ import { ACHIEVEMENTS, emptyProfile, MAX_HISTORY, unlockedTitles, type MatchHist
 import { parseSpecs } from '../progression/specializations';
 import { parseCareer } from '../progression/career';
 import { parseStyle } from '../progression/playStyle';
+import { parseHeadToHead } from '../progression/headToHead';
 import { isProtected, readText, safeRemove, safeWrite } from '../progression/safeStore';
 
 // Le chiavi tengono il prefisso del vecchio nome ("sdrogopoli-"): cambiarle farebbe perdere
@@ -176,6 +177,8 @@ export function parseProgress(raw: string | null): Progress {
     if (career) profile.career = career;
     const style = parseStyle(p.style);
     if (style) profile.style = style;
+    const headToHead = parseHeadToHead(p.headToHead);
+    if (headToHead) profile.headToHead = headToHead;
     const titles = unlockedTitles(unlocked as string[]);
     return { profile, unlocked: unlocked as string[], title: titles.includes(o.title) ? o.title : base.title };
   } catch {

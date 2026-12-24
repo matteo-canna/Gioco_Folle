@@ -1679,4 +1679,11 @@ export const en: Record<MsgKey, string> = {
   'lake.collapse': 'Collapse',
   'lake.details': 'Details',
   'lake.suggestedCap': 'Suggested cap',
+  // ---- head-to-head friend stats ----
+  'h2h.title': 'Head to head',
+  'h2h.empty': 'Finish a match with a friend to see direct head-to-head stats.',
+  'h2h.row': '{games} games · {wins}–{losses} · rents {paid} / {received} · {trades} trades · {streak}',
+  'h2h.streakWin': '+{n} streak',
+  'h2h.streakLoss': '−{n} streak',
+  'h2h.streakNone': 'no streak',
 };

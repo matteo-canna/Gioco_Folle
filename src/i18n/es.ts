@@ -1681,4 +1681,11 @@ export const es: Record<MsgKey, string> = {
   'lake.collapse': 'Reducir',
   'lake.details': 'Detalles',
   'lake.suggestedCap': 'Límite recomendado',
+  // ---- cara a cara entre amigos ----
+  'h2h.title': 'Cara a cara',
+  'h2h.empty': 'Termina una partida con un amigo para ver los duelos directos.',
+  'h2h.row': '{games} partidas · {wins}–{losses} · alquileres {paid} / {received} · {trades} intercambios · {streak}',
+  'h2h.streakWin': 'racha +{n}',
+  'h2h.streakLoss': 'racha −{n}',
+  'h2h.streakNone': 'sin racha',
 };

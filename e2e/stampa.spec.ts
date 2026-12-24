@@ -8,6 +8,8 @@ for (const locale of ['it-IT', 'en-US', 'es-ES']) {
       test(`stampa di ${city} · nomi interi e scheda accessibile`, async ({ page }) => {
         await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-tabellone': city });
         await nuovaPartita(page);
+        // il tavolo compare subito, la sua veste (mobileKit) può arrivare un attimo dopo
+        await page.waitForFunction(() => [...document.styleSheets].some((s) => s.href?.includes('mobileKit')));
         await page.evaluate(() => document.fonts.ready);
         const names = page.locator('.board .space .name');
         await expect(names).toHaveCount(40);

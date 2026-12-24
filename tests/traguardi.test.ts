@@ -17,9 +17,9 @@ function hasGoal(ctx: Omit<AchievementCtx, 'profile'>, id: string): boolean {
 }
 
 describe('traguardi', () => {
-  it('sono 40, con id diversi e tutte le frasi nelle due lingue', () => {
-    expect(ACHIEVEMENTS).toHaveLength(40);
-    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(40);
+  it('sono 50, con id diversi e tutte le frasi nelle tre lingue', () => {
+    expect(ACHIEVEMENTS).toHaveLength(50);
+    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(50);
     for (const a of ACHIEVEMENTS) {
       expect(Object.hasOwn(itMsgs, `goal.${a.id}`), a.id).toBe(true);
       expect(Object.hasOwn(itMsgs, `goalText.${a.id}`), a.id).toBe(true);
@@ -220,6 +220,88 @@ describe('traguardi', () => {
       s.winner = 0;
       s.history = [[1500, 1500], [600, 1900], [2400, 0]];
       expect(hasGoal(base(s, 0), 'grande-rimonta')).toBe(false);
+    });
+  });
+
+  describe('i 10 traguardi per le regole nuove (C2)', () => {
+    it('mecenate: si sblocca versando in un progetto, non senza versamenti', () => {
+      const s = newGame();
+      s.projects = { 'lago-mercato': { id: 'lago-mercato', boardId: 'lago', stage: 0, progress: 40, target: 180, contributors: { 0: 40 }, completed: false } };
+      expect(hasGoal(base(s, 0), 'mecenate')).toBe(true);
+      expect(hasGoal(base(s, 1), 'mecenate')).toBe(false);
+    });
+
+    it('grande-opera: si sblocca completando una fase con contributo, non a fase 0', () => {
+      const s = newGame();
+      s.projects = { 'lago-mercato': { id: 'lago-mercato', boardId: 'lago', stage: 1, progress: 0, target: 280, contributors: { 0: 100 }, completed: false } };
+      expect(hasGoal(base(s, 0), 'grande-opera')).toBe(true);
+      s.projects['lago-mercato'].stage = 0;
+      expect(hasGoal(base(s, 0), 'grande-opera')).toBe(false);
+    });
+
+    it('lungimirante: si sblocca con una catena risolta (paid), non se void o altrui', () => {
+      const s = newGame();
+      s.chains = { pending: [], scheduled: [], resolved: [{ chainId: 'lago-foto-turisti', option: 'a', player: 0, round: 5, amount: 140, outcome: 'paid' }] };
+      expect(hasGoal(base(s, 0), 'lungimirante')).toBe(true);
+      expect(hasGoal(base(s, 1), 'lungimirante')).toBe(false);
+      s.chains.resolved[0].outcome = 'void';
+      expect(hasGoal(base(s, 0), 'lungimirante')).toBe(false);
+    });
+
+    it('senza-debiti: si sblocca vincendo con loans attivi e prestito a 0, non con debito residuo', () => {
+      const s = createGame(['A', 'B'], ctx, { loans: true });
+      s.winner = 0;
+      expect(hasGoal(base(s, 0), 'senza-debiti')).toBe(true);
+      s.players[0].loan = 230;
+      expect(hasGoal(base(s, 0), 'senza-debiti')).toBe(false);
+    });
+
+    it('obiettivo-nascosto: si sblocca completando il proprio obiettivo segreto, non prima', () => {
+      const s = createGame(['A', 'B'], ctx, { secretGoals: true });
+      expect(hasGoal(base(s, 0), 'obiettivo-nascosto')).toBe(false);
+      s.secretGoals![0].doneRound = 7;
+      expect(hasGoal(base(s, 0), 'obiettivo-nascosto')).toBe(true);
+    });
+
+    it('campagna-citta: si sblocca vincendo con progetti e catene, non se manca una regola', () => {
+      const s = createGame(['A', 'B'], ctx, { projects: true, chains: true });
+      s.winner = 0;
+      expect(hasGoal(base(s, 0), 'campagna-citta')).toBe(true);
+      const onlyProj = createGame(['A', 'B'], ctx, { projects: true, chains: false });
+      onlyProj.winner = 0;
+      expect(hasGoal(base(onlyProj, 0), 'campagna-citta')).toBe(false);
+    });
+
+    it('busta-vincente: si sblocca vincendo con aste segrete, non perdendo o senza regola', () => {
+      const s = createGame(['A', 'B'], ctx, { secretAuctions: true });
+      s.winner = 0;
+      expect(hasGoal(base(s, 0), 'busta-vincente')).toBe(true);
+      expect(hasGoal(base(s, 1), 'busta-vincente')).toBe(false);
+    });
+
+    it('eroe-citta: si sblocca vincendo in modalità Eroi, non senza regola', () => {
+      const s = createGame(['A', 'B'], ctx, { heroes: true });
+      s.winner = 0;
+      expect(hasGoal(base(s, 0), 'eroe-citta')).toBe(true);
+      const plain = newGame();
+      plain.winner = 0;
+      expect(hasGoal(base(plain, 0), 'eroe-citta')).toBe(false);
+    });
+
+    it('contribuente-doro: si sblocca vincendo con tassa patrimoniale, non perdendo', () => {
+      const s = createGame(['A', 'B'], ctx, { wealthTax: true });
+      s.winner = 0;
+      expect(hasGoal(base(s, 0), 'contribuente-doro')).toBe(true);
+      expect(hasGoal(base(s, 1), 'contribuente-doro')).toBe(false);
+    });
+
+    it('cantiere-aperto: si sblocca vincendo con buildCards e >= 6 case, non con meno di 6', () => {
+      const s = createGame(['A', 'B'], ctx, { buildCards: true });
+      s.winner = 0;
+      s.stats[0].built = 6;
+      expect(hasGoal(base(s, 0), 'cantiere-aperto')).toBe(true);
+      s.stats[0].built = 5;
+      expect(hasGoal(base(s, 0), 'cantiere-aperto')).toBe(false);
     });
   });
 });

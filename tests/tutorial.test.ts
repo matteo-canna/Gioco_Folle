@@ -47,4 +47,46 @@ describe('tutorial', () => {
     const s = newGame();
     expect(tutorialTip(s, ctx, new Set(TIP_IDS))).toBeNull();
   });
+
+  it('mostra i 7 nuovi consigli una volta sola e uno alla volta per le regole nuove (C2)', () => {
+    // 1) carta a scelta
+    const cardState = newGame();
+    cardState.phase = 'cardChoice';
+    expect(tutorialTip(cardState, ctx, new Set())?.id).toBe('cardChoice');
+    expect(tutorialTip(cardState, ctx, new Set(['cardChoice']))).toBeNull();
+
+    // 2) asta segreta
+    const secAuc = createGame(['A', 'B'], ctx, { secretAuctions: true });
+    secAuc.phase = 'auction';
+    secAuc.auction = { spaceId: 'borgo-1', highestBid: 0, highestBidder: null, bidders: [0, 1], turn: 0, secret: true };
+    expect(tutorialTip(secAuc, ctx, new Set())?.id).toBe('secretAuction');
+    expect(tutorialTip(secAuc, ctx, new Set(['secretAuction']))).toBeNull();
+
+    // 3) catena di conseguenze
+    const chainState = createGame(['A', 'B'], ctx, { chains: true });
+    chainState.chains = { pending: [{ chainId: 'lago-foto-turisti', player: 0, offeredRound: 1, armed: true }], scheduled: [], resolved: [] };
+    expect(tutorialTip(chainState, ctx, new Set())?.id).toBe('chain');
+
+    // 4) ipoteca (sia in mortgageChoice sia possedendo una casella ipotecata)
+    const mortState = newGame();
+    mortState.phase = 'endTurn';
+    own(mortState, 'borgo-1', 0);
+    mortState.ownership['borgo-1'].mortgaged = true;
+    expect(tutorialTip(mortState, ctx, new Set())?.id).toBe('mortgage');
+
+    // 5) prestito bancario
+    const loanState = createGame(['A', 'B'], ctx, { loans: true });
+    loanState.phase = 'endTurn';
+    loanState.players[0].money = 180;
+    expect(tutorialTip(loanState, ctx, new Set())?.id).toBe('loan');
+
+    // 6) obiettivo segreto (dopo start)
+    const goalState = createGame(['A', 'B'], ctx, { secretGoals: true });
+    expect(tutorialTip(goalState, ctx, new Set(['start']))?.id).toBe('secretGoal');
+
+    // 7) progetto cittadino (dopo start)
+    const projState = createGame(['A', 'B'], ctx, { projects: true });
+    projState.projects = { 'lago-mercato': { id: 'lago-mercato', boardId: 'lago', stage: 0, progress: 0, target: 180, contributors: {}, completed: false } };
+    expect(tutorialTip(projState, ctx, new Set(['start']))?.id).toBe('project');
+  });
 });

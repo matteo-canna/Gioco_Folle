@@ -31,6 +31,25 @@ describe('Regia del tabellone', () => {
     }
   });
 
+  it('il pannello del telefono che si allunga sposta il quadro con calma; un giro di schermo lo sposta subito', () => {
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 140);
+    const rig = new CameraRig(camera);
+    const top = () => camera.view!.offsetY;
+    rig.resize(390, 360, 0, 0, 0, 68);
+    expect(top()).toBe(-34);
+    rig.update(1 / 60, null, false);
+    rig.resize(390, 360, 0, 0, 160, 68);
+    expect(top()).toBe(-34);
+    rig.update(1 / 60, null, false);
+    expect(top()).toBeGreaterThan(-34);
+    expect(top()).toBeLessThan(0);
+    expect(rig.settled).toBe(false);
+    for (let i = 0; i < 240; i++) rig.update(1 / 60, null, false);
+    expect(top()).toBe(46);
+    rig.resize(780, 300, 0, 0, 0, 68);
+    expect(top()).toBe(-34);
+  });
+
   it('il salto delle animazioni mantiene le sei facce corrette sulla cornice', () => {
     const scene = new THREE.Scene();
     const dice = new Dice3D(scene);

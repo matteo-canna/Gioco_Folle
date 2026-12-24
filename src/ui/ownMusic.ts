@@ -11,39 +11,48 @@ export const DEFAULT_MUSIC_LINK = 'https://open.spotify.com/';
 
 const IT = {
   title: 'Che musica ascolti',
-  game: 'Quella del gioco',
-  inside: 'Dentro il gioco',
-  own: 'La mia (Spotify o altra app)',
-  help: 'La musica del gioco tace e restano gli effetti. Fai partire la tua da Spotify o da un’altra app, poi torna qui: il gioco non la ferma. Su iPhone, con l’interruttore silenzioso acceso, gli effetti non si sentono.',
+  game: 'Musica del gioco',
+  songs: 'Le mie canzoni',
+  own: 'Spotify o un’altra app',
+  help: 'La musica del gioco tace, gli effetti restano. Fai partire la tua da Spotify o da un’altra app e torna qui: il gioco non la ferma.',
+  silent: 'Con l’interruttore silenzioso acceso, su iPhone non si sentono gli effetti.',
   link: 'Link della tua playlist (facoltativo)',
   bad: 'Incolla un link completo, che comincia con https://',
-  open: 'Apri la mia musica',
-  mini: 'Mostra il mini lettore di Spotify',
+  open: 'Apri Spotify',
+  openLink: 'Apri la mia playlist',
+  mini: 'Mostra i comandi di Spotify',
+  miniHelp: 'La musica del gioco tace, gli effetti restano. I comandi compaiono sopra il gioco: canzone, pausa, avanti, indietro.',
 };
 type Text = keyof typeof IT;
 const TEXTS: Record<Lang, Record<Text, string>> = {
   it: IT,
   en: {
     title: 'What you listen to',
-    game: 'The game’s music',
-    inside: 'Inside the game',
-    own: 'My own (Spotify or another app)',
-    help: 'The game’s music goes quiet and the sound effects stay. Start yours in Spotify or another app, then come back: the game won’t stop it. On iPhone, sound effects are muted while silent mode is on.',
+    game: 'Game music',
+    songs: 'My songs',
+    own: 'Spotify or another app',
+    help: 'The game’s music goes quiet, the sound effects stay. Start yours in Spotify or another app, then come back: the game won’t stop it.',
+    silent: 'On iPhone, sound effects are muted while silent mode is on.',
     link: 'Link to your playlist (optional)',
     bad: 'Paste a full link that starts with https://',
-    open: 'Open my music',
-    mini: 'Show the Spotify mini player',
+    open: 'Open Spotify',
+    openLink: 'Open my playlist',
+    mini: 'Show the Spotify controls',
+    miniHelp: 'The game’s music goes quiet, the sound effects stay. The controls appear over the game: song, pause, next, previous.',
   },
   es: {
     title: 'Qué música escuchas',
-    game: 'La del juego',
-    inside: 'Dentro del juego',
-    own: 'La mía (Spotify u otra app)',
-    help: 'La música del juego se calla y quedan los efectos. Pon la tuya en Spotify o en otra app y vuelve aquí: el juego no la detiene. En iPhone, con el modo silencio activado, los efectos no se oyen.',
+    game: 'Música del juego',
+    songs: 'Mis canciones',
+    own: 'Spotify u otra app',
+    help: 'La música del juego se calla, los efectos siguen. Pon la tuya en Spotify o en otra app y vuelve aquí: el juego no la detiene.',
+    silent: 'En iPhone, con el modo silencio activado, los efectos no se oyen.',
     link: 'Enlace de tu playlist (opcional)',
     bad: 'Pega un enlace completo que empiece por https://',
-    open: 'Abrir mi música',
-    mini: 'Mostrar el mini reproductor de Spotify',
+    open: 'Abrir Spotify',
+    openLink: 'Abrir mi playlist',
+    mini: 'Mostrar los mandos de Spotify',
+    miniHelp: 'La música del juego se calla, los efectos siguen. Los mandos aparecen sobre el juego: canción, pausa, siguiente, anterior.',
   },
 };
 const tx = (key: Text): string => (TEXTS[getLang()] ?? IT)[key];
@@ -66,33 +75,56 @@ export function savedMusicLink(): string {
   }
 }
 
-// Riquadro nelle impostazioni, scheda Audio. Il link salvato si scrive da fillOwnMusic, mai nell'HTML.
-export function ownMusicHtml(own: boolean): string {
-  const radio = (value: string, label: string, on: boolean) =>
-    `<label class="check"><input type="radio" name="musicSource" value="${value}" ${on ? 'checked' : ''}> ${label}</label>`;
-  return `<fieldset><legend>${tx('title')}</legend>${radio('game', tx(DESKTOP ? 'inside' : 'game'), !own)}${radio('own', tx('own'), own)}
-      <div class="own-music" ${own ? '' : 'hidden'}>
-        <p class="hint">${tx('help')}</p>
+export type MusicSource = 'game' | 'songs' | 'own';
+
+// Riquadro nelle impostazioni, scheda Audio: una scelta sola, e sotto compare solo quello che le serve.
+// Le canzoni dal computer ci sono solo nell'app per Mac. Il link salvato si scrive da fillOwnMusic, mai nell'HTML.
+export function ownMusicHtml(source: MusicSource): string {
+  const radio = (value: MusicSource) =>
+    `<label class="check"><input type="radio" name="musicSource" value="${value}" ${value === source ? 'checked' : ''}> ${tx(value)}</label>`;
+  const iphone = typeof navigator !== 'undefined' && /iPhone|iPad/.test(navigator.userAgent);
+  return `<fieldset><legend>${tx('title')}</legend>${radio('game')}${DESKTOP ? radio('songs') : ''}${radio('own')}
+      <div class="own-music" ${source === 'own' ? '' : 'hidden'}>
+        <p class="hint">${tx(DESKTOP ? 'miniHelp' : 'help')}${!DESKTOP && iphone ? ` ${tx('silent')}` : ''}</p>
         ${DESKTOP ? `<button type="button" class="own-music-open" data-spotify>${tx('mini')}</button>` : `<label>${tx('link')} <input type="url" name="musicLink" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://open.spotify.com/playlist/…" aria-describedby="music-link-error"></label>
         <p class="hint" id="music-link-error" role="alert"></p>
-        <a class="own-music-open" target="_blank" rel="noopener noreferrer">${tx('open')}</a>`}
-      </div></fieldset>`;
+        <a class="own-music-open" target="_blank" rel="noopener noreferrer"></a>`}
+      </div></fieldset>
+      ${DESKTOP ? `<fieldset data-local-track ${source === 'songs' ? '' : 'hidden'}></fieldset>` : ''}`;
+}
+
+// Mostra solo il riquadro della scelta fatta; il volume della musica serve quando suona nel gioco.
+export function showMusicSource(root: ParentNode, source: MusicSource): void {
+  const show = (selector: string, on: boolean) => {
+    const el = root.querySelector<HTMLElement>(selector);
+    if (el) el.hidden = !on;
+  };
+  const radio = root.querySelector<HTMLInputElement>(`[name=musicSource][value=${source}]`);
+  if (radio) radio.checked = true;
+  show('.own-music', source === 'own');
+  show('[data-local-track]', source === 'songs');
+  show('[data-music-volume]', source !== 'own');
+}
+
+function setOpenLink(root: ParentNode, link: string | null): void {
+  const open = root.querySelector<HTMLAnchorElement>('a.own-music-open');
+  if (!open) return;
+  open.href = link || DEFAULT_MUSIC_LINK;
+  open.textContent = tx(link ? 'openLink' : 'open');
 }
 
 export function fillOwnMusic(root: ParentNode): void {
   const link = savedMusicLink();
   const input = root.querySelector<HTMLInputElement>('[name=musicLink]');
-  const open = root.querySelector<HTMLAnchorElement>('.own-music-open');
   if (input) input.value = link;
-  if (open) open.href = link || DEFAULT_MUSIC_LINK;
+  setOpenLink(root, link);
 }
 
 // true se la modifica riguardava questo riquadro (e quindi è già stata gestita).
-export function handleOwnMusic(input: HTMLInputElement, root: ParentNode, setOwn: (on: boolean) => void): boolean {
+export function handleOwnMusic(input: HTMLInputElement, root: ParentNode, choose: (source: MusicSource) => void): boolean {
   if (input.name === 'musicSource') {
-    const own = input.value === 'own';
-    root.querySelector<HTMLElement>('.own-music')!.hidden = !own;
-    setOwn(own);
+    showMusicSource(root, input.value as MusicSource);
+    choose(input.value as MusicSource);
     return true;
   }
   if (input.name !== 'musicLink') return false;
@@ -107,6 +139,6 @@ export function handleOwnMusic(input: HTMLInputElement, root: ParentNode, setOwn
   } catch {
     /* archiviazione non disponibile */
   }
-  root.querySelector<HTMLAnchorElement>('.own-music-open')!.href = link ?? DEFAULT_MUSIC_LINK;
+  setOpenLink(root, link);
   return true;
 }

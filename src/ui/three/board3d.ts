@@ -253,6 +253,8 @@ export class Board3D {
       this.wake();
     });
     this.resizeObserver.observe(container);
+    const dock = this.phoneDock();
+    if (dock) this.resizeObserver.observe(dock);
     this.resize();
     const canvas = this.renderer.domElement;
     canvas.addEventListener('pointerdown', this.onPointerDown);
@@ -1124,6 +1126,15 @@ export class Board3D {
     this.wake();
   }
 
+  private phoneDock = () => this.container.closest('.game.ph')?.querySelector<HTMLElement>('.ph-dock') ?? null;
+
+  // Telefono in verticale: quanto tabellone copre il pannello in basso quando si allunga.
+  private dockOverlap(): number {
+    const dock = this.phoneDock();
+    if (!dock || getComputedStyle(dock).position !== 'absolute') return 0;
+    return Math.max(0, this.container.getBoundingClientRect().bottom - dock.getBoundingClientRect().top);
+  }
+
   private resize(): void {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
@@ -1143,7 +1154,7 @@ export class Board3D {
       return el && getComputedStyle(el).position === 'fixed' ? el.offsetWidth + gap : 0;
     };
     const desktop = window.matchMedia('(min-width: 901px)').matches;
-    this.rig.resize(w, h, desktop ? width('.players-list') : 0, desktop ? width('.side') : 0, 0, desktop ? 76 : 68);
+    this.rig.resize(w, h, desktop ? width('.players-list') : 0, desktop ? width('.side') : 0, this.dockOverlap(), desktop ? 76 : 68);
   }
 
   // ---------- gesti: tocco, trascinamento, pizzico, rotella ----------

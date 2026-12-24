@@ -18,12 +18,12 @@ Se Spotify dà un'approvazione scritta, si può riconsiderare il lettore incorpo
 
 ## Che cosa fa il gioco
 
-In Impostazioni, Audio, "Che musica ascolti": con "La mia" la musica e il paesaggio sonoro del gioco tacciono,
+In Impostazioni, Audio, "Che musica ascolti": con "Spotify o un'altra app" la musica e il paesaggio sonoro del gioco tacciono,
 gli effetti restano e un link normale apre la playlist nell'app o nel sito del servizio. Il gioco non usa
 strumenti di Spotify, non legge che cosa suona e non lo comanda.
 
 Su iPhone (Safari 17 e successivi) il gioco usava sempre la sessione audio `playback`, che ferma la musica
-delle altre app. Con "La mia" usa `ambient`, che si mescola
+delle altre app. Con quella scelta usa `ambient`, che si mescola
 ([MDN](https://developer.mozilla.org/docs/Web/API/AudioSession/type)). In cambio l'interruttore silenzioso
 spegne anche gli effetti.
 

@@ -6,11 +6,11 @@ import { getLang } from '../i18n';
 import { audio } from './audio';
 import { toolIcon, type ToolIconName } from './mapTools';
 
-const it = { title: 'Le tue canzoni', empty: 'Aggiungi i tuoi file musicali (mp3, m4a, wav) e ascoltali mentre giochi.', game: 'Adesso c’è la musica del gioco', playing: 'In ascolto', paused: 'In pausa', prev: 'Canzone precedente', play: 'Ascolta', pause: 'Pausa', next: 'Canzone successiva', list: 'Elenco delle canzoni', add: 'Aggiungi canzoni…', back: 'Torna alla musica del gioco', remove: 'Rimuovi', bad: 'Non si riesce a riprodurre', full: 'Non è stato possibile salvare', hint: 'I file restano solo su questo Mac.', close: 'Chiudi' };
+const it = { title: 'Le mie canzoni', empty: 'Aggiungi i tuoi file musicali (mp3, m4a, wav) e ascoltali mentre giochi.', game: 'Adesso c’è la musica del gioco', playing: 'In ascolto', paused: 'In pausa', prev: 'Canzone precedente', play: 'Ascolta', pause: 'Pausa', next: 'Canzone successiva', list: 'Elenco delle canzoni', add: 'Aggiungi canzoni…', back: 'Torna alla musica del gioco', remove: 'Rimuovi', bad: 'Non si riesce a riprodurre', full: 'Non è stato possibile salvare', hint: 'I file restano solo su questo Mac.', close: 'Chiudi' };
 const copy: Record<'it' | 'en' | 'es', typeof it> = {
   it,
-  en: { title: 'Your songs', empty: 'Add your own music files (mp3, m4a, wav) and listen while you play.', game: 'The game music is on', playing: 'Now playing', paused: 'Paused', prev: 'Previous song', play: 'Play', pause: 'Pause', next: 'Next song', list: 'Song list', add: 'Add songs…', back: 'Back to the game music', remove: 'Remove', bad: 'Cannot be played', full: 'Could not be saved', hint: 'The files stay on this Mac only.', close: 'Close' },
-  es: { title: 'Tus canciones', empty: 'Añade tus archivos de música (mp3, m4a, wav) y escúchalos mientras juegas.', game: 'Ahora está la música del juego', playing: 'Sonando', paused: 'En pausa', prev: 'Canción anterior', play: 'Escuchar', pause: 'Pausa', next: 'Canción siguiente', list: 'Lista de canciones', add: 'Añadir canciones…', back: 'Volver a la música del juego', remove: 'Quitar', bad: 'No se puede reproducir', full: 'No se ha podido guardar', hint: 'Los archivos se quedan solo en este Mac.', close: 'Cerrar' },
+  en: { title: 'My songs', empty: 'Add your own music files (mp3, m4a, wav) and listen while you play.', game: 'The game music is on', playing: 'Now playing', paused: 'Paused', prev: 'Previous song', play: 'Play', pause: 'Pause', next: 'Next song', list: 'Song list', add: 'Add songs…', back: 'Back to the game music', remove: 'Remove', bad: 'Cannot be played', full: 'Could not be saved', hint: 'The files stay on this Mac only.', close: 'Close' },
+  es: { title: 'Mis canciones', empty: 'Añade tus archivos de música (mp3, m4a, wav) y escúchalos mientras juegas.', game: 'Ahora está la música del juego', playing: 'Sonando', paused: 'En pausa', prev: 'Canción anterior', play: 'Escuchar', pause: 'Pausa', next: 'Canción siguiente', list: 'Lista de canciones', add: 'Añadir canciones…', back: 'Volver a la música del juego', remove: 'Quitar', bad: 'No se puede reproducir', full: 'No se ha podido guardar', hint: 'Los archivos se quedan solo en este Mac.', close: 'Cerrar' },
 };
 
 export interface Song { id: string; name: string; type: string }
@@ -141,12 +141,19 @@ async function start(song: Song | null, dir: 1 | -1 = 1, play = true): Promise<v
 }
 const step = (dir: 1 | -1) => start(neighbour(list.songs, list.current, dir), dir);
 
-function useGameMusic(): void {
+export function useGameMusic(): void {
   ask++;
   list = { ...list, active: false };
   audio.setSong(null);
   changed();
   void saveList().catch(() => {});
+}
+
+export const songsActive = () => list.active;
+// Scelta "Le mie canzoni" nelle impostazioni: riprende l'ultima ascoltata, se ce n'è una.
+export async function useSongs(): Promise<void> {
+  await restoreTrack().catch(() => {});
+  if (!songOn()) await start(list.songs.find((s) => s.id === list.current) ?? list.songs[0] ?? null);
 }
 
 const songOn = () => list.active && audio.musicOn;
@@ -227,7 +234,8 @@ export function restoreTrack(): Promise<void> {
 // ---------- pannello ----------
 const label = (song: Song) => song.name.replace(/\.[a-z0-9]{2,4}$/i, '');
 
-export function mountTrackPanel(box: HTMLElement, onChange: () => void = () => {}): void {
+// inSettings: lì la musica del gioco si sceglie sopra, quindi il pulsante per tornarci non serve.
+export function mountTrackPanel(box: HTMLElement, onChange: () => void = () => {}, inSettings = false): void {
   const ui = copy[getLang()];
   let message = '';
   let busy = false;
@@ -295,7 +303,7 @@ export function mountTrackPanel(box: HTMLElement, onChange: () => void = () => {
     };
     const row = make('div', box, '', 'songs-row');
     button(row, 'add', ui.add, () => input.click()).disabled = busy;
-    if (list.active) button(row, 'game', ui.back, useGameMusic);
+    if (list.active && !inSettings) button(row, 'game', ui.back, useGameMusic);
     if (message) make('p', box, message).setAttribute('role', 'alert');
     make('p', box, ui.hint, 'hint');
     if (focus) (box.querySelector<HTMLElement>(`[data-key="${focus}"]`) ?? box.querySelector<HTMLElement>('[data-key=add]'))?.focus();

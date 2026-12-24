@@ -4,7 +4,7 @@
 .spotify p{margin:0}
 .spotify header{display:flex;align-items:center;justify-content:space-between;margin:0 -8px 0 0;cursor:grab;touch-action:none;user-select:none}
 .spotify header:active{cursor:grabbing}
-.spotify header strong{font-family:var(--font-title);color:#9e1728}
+.spotify header strong{font-weight:400;font-family:Titan,var(--font-title);color:#9e1728}
 .spotify button{min-height:40px;padding:4px 12px;font:inherit;font-weight:700;background:#fff6e9;color:#542c40;border:2px solid #542c40;border-radius:12px;box-shadow:none;text-shadow:none;cursor:pointer}
 .spotify header button{width:40px;padding:0;border:0;background:none;font-size:1.4rem;line-height:1}
 .spotify-say,.spotify-on,.spotify-more,.spotify form,.spotify label{display:grid;gap:8px}

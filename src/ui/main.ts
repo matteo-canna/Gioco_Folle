@@ -940,12 +940,13 @@ function handHtml(): string {
 // Il fumetto è decorativo. Le informazioni del turno restano nel testo accessibile.
 function turnCall(s: GameState): string {
   const calls = {
-    it: ['Si parte!', 'Bis!', 'Affare in vista!', 'Chi offre di più?', 'Che giro!', 'Via coi dadi!', 'In pista!'],
-    en: ["Let's go!", 'Encore!', 'Deal time!', 'Any bids?', 'What a ride!', 'Roll away!', 'Game on!'],
-    es: ['¡Vamos!', '¡Otra vez!', '¡Qué oferta!', '¿Quién da más?', '¡Qué vuelta!', '¡A tirar!', '¡En marcha!'],
+    it: ['Si parte!', 'Bis!', 'Affare in vista!', 'Chi offre di più?', 'Che giro!', 'Via coi dadi!', 'A te la scelta!', 'Conti da saldare!', 'Dietro le sbarre!'],
+    en: ["Let's go!", 'Encore!', 'Deal time!', 'Any bids?', 'What a ride!', 'Roll away!', 'Your call!', 'Time to pay up!', 'Behind bars!'],
+    es: ['¡Vamos!', '¡Otra vez!', '¡Qué oferta!', '¿Quién da más?', '¡Qué vuelta!', '¡A tirar!', '¡Tú eliges!', '¡A saldar cuentas!', '¡Entre rejas!'],
   };
-  const n = s.phase === 'auction' ? 3 : s.phase === 'buy' ? 2 : s.phase === 'endTurn' ? 4 :
-    s.phase === 'roll' ? (s.extraRoll ? 1 : s.round % 2 ? 0 : 5) : 6;
+  const p = s.players[s.current];
+  const n = s.phase === 'auction' ? 3 : p.money < 0 ? 7 : s.phase === 'buy' ? 2 : s.phase === 'endTurn' ? 4 :
+    s.phase === 'roll' ? (p.inJail ? 8 : s.extraRoll ? 1 : s.round === 1 ? 0 : 5) : 6;
   return (calls[getLang()] ?? calls.it)[n];
 }
 

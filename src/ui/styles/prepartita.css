@@ -126,4 +126,4 @@ body:has(main.setup) .settings-dialog form[method=dialog] {bottom:0;text-align:r
 .setup .goal-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}
 .setup .goal {opacity:1;padding:12px;line-height:1.45}
 .setup .goal.done {background:var(--art-setup-surface-37)}
-.setup .model-options button[aria-pressed=true] {background:var(--art-setup-surface-38);color:var(--ink);border-color:var(--art-setup-stroke-17)}
+.setup .model-options button[aria-pressed=true] {background:var(--accent-soft);color:var(--ink);border-color:var(--accent)}

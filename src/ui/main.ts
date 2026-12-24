@@ -528,6 +528,11 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     room.onChange = onTableChange;
     room.onSaid = showSaid;
     room.onRematch = () => render();
+    room.onDemoted = () => {
+      if (online?.room !== room) return;
+      showNotices([{ k: 'online.hostDemoted' }], 1.5);
+      void enterTable('guest', code);
+    };
     if (restore) {
       if (restore.phoneSeats) void loadPhones().then(render);
       room.restore(restore);
@@ -567,6 +572,10 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
       error = '';
       render();
     };
+    room.onTakeover = (payload) => {
+      if (online?.room !== room) return;
+      void promoteGuestToHost(room, code, payload);
+    };
     room.onPresence = () => render();
     room.onSaid = showSaid;
     room.onSlowDown = (ms) => slowDownNote(ms);
@@ -581,6 +590,30 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     history.replaceState(null, '', `#tavolo=${code}`);
   }
   render();
+}
+
+// Ciclo 5 (B1): questo ospite ha vinto l'elezione e diventa il nuovo oste sullo stesso canale.
+async function promoteGuestToHost(guest: GuestRoom, code: string, payload: import('../net/failover').TakeoverPayload): Promise<void> {
+  const { HostRoom: HostRoomClass } = await import('../net/host');
+  if (online?.room !== guest) return;
+  guest.detach();
+  const hostName = onlineName || guest.name || t('online.hostName');
+  const room = new HostRoomClass(guest.transport, ctx, hostName, onlineLook, () => Date.now(), payload.boardId || currentBoard());
+  online = { role: 'host', room, code };
+  room.onLobby = () => render();
+  room.onChange = onTableChange;
+  room.onSaid = showSaid;
+  room.onRematch = () => render();
+  room.onDemoted = () => {
+    if (online?.room !== room) return;
+    showNotices([{ k: 'online.hostDemoted' }], 1.5);
+    void enterTable('guest', code);
+  };
+  error = '';
+  lobbyStatus = '';
+  room.takeover({ ...payload, seed: randomSeed() });
+  showNotices([{ k: 'online.hostTaken' }], 1.5);
+  bots.schedule();
 }
 
 // Ciclo 3 (L10): troppe reazioni di fila, l'oste chiede di aspettare
@@ -1016,6 +1049,7 @@ function controlsHtml(s: GameState): string {
     ${waiting || (buildOpen && kit) ? '' : helpHtml(s)}
     ${saysHtml()}
     ${error && !(tradeDraft && !waiting) ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+    ${online?.role === 'guest' && online.room.canTakeover ? `<div class="actions"><button type="button" class="primary" data-action="takeHost">${t('online.takeHost')}</button><button type="button" data-action="detachLocal">${t('online.saveLocal')}</button></div>` : ''}
     ${tipHtml(s)}`;
 }
 
@@ -2521,6 +2555,27 @@ app.addEventListener('click', (e) => {
       cameraMode = cameraMode === 'follow' ? 'overview' : 'follow';
       if (board3d) board3d.cameraMode = cameraMode;
       return render();
+    case 'takeHost':
+      if (online?.role === 'guest') online.room.requestTakeover();
+      return;
+    case 'detachLocal': {
+      if (online?.role !== 'guest' || !online.room.state) return;
+      const snap = online.room.state;
+      const seat = online.room.seat;
+      void import('../net/failover').then(({ detachToLocalState }) => {
+        const local = detachToLocalState(snap, ctx, seat, randomSeed());
+        leaveTable();
+        session.start(local);
+        resumeOffered = false;
+        error = '';
+        newsFrom = local.eventCount ?? 0;
+        persist(true);
+        showNotices([{ k: 'online.detachedLocal' }], 1.5);
+        render();
+        bots.schedule();
+      });
+      return;
+    }
     case 'newGame':
     case 'quit':
       if (action === 'quit' && !confirmTwice(target)) return;

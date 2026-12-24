@@ -1693,4 +1693,10 @@ export const en: Record<MsgKey, string> = {
   'save.future': 'This match was saved by a newer version of the game: update the page to open it.',
   'save.quota': 'Browser storage is full: could not save the match. Export a .folle file or free up space.',
   'save.otherTab': 'This match progressed in another tab: reload this page so no moves are lost.',
+  // ---- online host failover ----
+  'online.takeHost': 'Take over as host',
+  'online.saveLocal': 'Save and continue against bots',
+  'online.hostTaken': 'You are now hosting the table: the match continues.',
+  'online.hostDemoted': 'Another player took over the table: rejoining as a guest.',
+  'online.detachedLocal': 'Match saved on this device: bots will play the other seats.',
 };

@@ -1684,6 +1684,12 @@ export const it = {
   'save.future': 'Questa partita è stata salvata con una versione più nuova del gioco: aggiorna la pagina per aprirla.',
   'save.quota': 'Memoria del browser piena: impossibile salvare la partita. Esporta un file .folle o libera spazio.',
   'save.otherTab': 'La partita è andata avanti in un\'altra scheda: ricarica questa pagina per non perdere le mosse.',
+  // ---- cambio d'oste online ----
+  'online.takeHost': 'Prendi la guida del tavolo',
+  'online.saveLocal': 'Salva e continua contro i computer',
+  'online.hostTaken': 'Ora tieni tu il tavolo: la partita continua.',
+  'online.hostDemoted': 'Un altro giocatore ha preso la guida del tavolo: rientri come ospite.',
+  'online.detachedLocal': 'Partita salvata sul dispositivo: gli altri posti li gioca il computer.',
 } as const;
 
 export type MsgKey = keyof typeof it;

@@ -3,6 +3,7 @@
 // Qui non si usa nessuno strumento per sviluppatori di Spotify: le sue regole vietano i giochi, sia con
 // l'account collegato sia con il lettore incorporato (docs/musica-esterna.md). C'è solo un link normale,
 // che apre la playlist nell'app o nel sito del servizio. Si carica con la finestra delle impostazioni.
+import { audio } from './audio';
 import { getLang, type Lang } from '../i18n';
 import { DESKTOP } from './platform';
 
@@ -91,6 +92,24 @@ export function ownMusicHtml(source: MusicSource): string {
         <a class="own-music-open" target="_blank" rel="noopener noreferrer"></a>`}
       </div></fieldset>
       ${DESKTOP ? `<fieldset data-local-track ${source === 'songs' ? '' : 'hidden'}></fieldset>` : ''}`;
+}
+
+// Che cosa si ascolta adesso: solo l'app per Mac ha anche le canzoni del giocatore.
+export async function currentMusicSource(): Promise<MusicSource> {
+  if (audio.ownMusic) return 'own';
+  if (!DESKTOP) return 'game';
+  const m = await import('./localTrack');
+  await m.restoreTrack().catch(() => {});
+  return m.songsActive() ? 'songs' : 'game';
+}
+
+// Una sola musica per volta: chi suonava prima si ferma.
+export async function applyMusicSource(source: MusicSource): Promise<void> {
+  if ((source === 'own') !== audio.ownMusic) audio.setOwnMusic(source === 'own');
+  if (!DESKTOP || source === 'own') return;
+  const m = await import('./localTrack');
+  if (source === 'songs') await m.useSongs();
+  else m.useGameMusic();
 }
 
 // Mostra solo il riquadro della scelta fatta; il volume della musica serve quando suona nel gioco.

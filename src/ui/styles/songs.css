@@ -24,3 +24,12 @@
 .songs-dialog .hint{color:#675564;font-size:.9rem}
 .songs-dialog form{margin-top:12px;text-align:right}
 .songs-dialog form button{min-height:44px;padding:8px 20px;border:0;border-radius:14px;background:#cf2932;color:white;font-weight:800;box-shadow:0 3px #972332;cursor:pointer}
+.songs-dialog [hidden]{display:none}
+.songs-dialog .check{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;margin-bottom:8px;border-radius:13px;background:#f6f2f6;font-weight:700;cursor:pointer}
+.songs-dialog .check:has(input:checked){background:#ffe5de;color:#9e1728;box-shadow:inset 0 0 0 2px #ee483c}
+.songs-dialog .check input{width:18px;height:18px;margin:0;accent-color:#bc2732}
+.songs-dialog fieldset[data-local-track]{margin-top:12px}
+.songs-dialog fieldset[data-local-track] legend{font-size:1.1rem}
+.songs-dialog .own-music-open,.songs-dialog .music-switch{min-height:44px;padding:8px 18px;font:inherit;font-weight:700;background:#fff6e9;color:#542c40;border:2px solid #542c40;border-radius:12px;cursor:pointer}
+.songs-dialog :focus-visible{outline:3px solid #177d79;outline-offset:2px}
+.songs-dialog .own-music .hint{margin:4px 0 12px}

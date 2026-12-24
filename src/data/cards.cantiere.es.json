@@ -7,7 +7,7 @@
   "cantiere-06": { "text": "Los vecinos hacen una colecta para agradecerte la acera nueva. Cada jugador te da 20." },
   "cantiere-07": { "text": "Inspección extraordinaria de los andamios. Paga 20 por cada casa y 70 por cada palacio." },
   "cantiere-08": { "text": "El proveedor de ladrillos te hace un descuento por volumen. Cobra 35." },
-  "cantiere-09": { "text": "Obra abierta sin el cartel reglamentario: los guardias te llevan al Cuartel." },
+  "cantiere-09": { "text": "Obra abierta sin el cartel reglamentario: los guardias te llevan a {jail}." },
   "cantiere-10": { "text": "Vuelves al almacén a por los sacos de cal: retrocede 2 casillas." },
   "cantiere-11": {
     "text": "Las obras terminan antes de tiempo: ¿cómo lo celebras con el equipo?",

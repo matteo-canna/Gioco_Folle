@@ -142,18 +142,19 @@ export class StageSession {
     const title=this.day?t('spec.calendar')+' · '+this.day.date:def?t(('chapter.'+def.id) as MsgKey):t('town.title');
     const eventTitle=(id:string)=>findChain(id)?t(('event2.'+id) as MsgKey):t('book.chain');
     return `<details class="city-tasks" data-panel="stage-${def?.id??'city'}" ${choices.length?'open':''}>
-      <summary>${title}${def?' · '+objective(def.main):''} ${choices.length?'◆':''}</summary>
+      <summary>${title}${def?' · '+objective(def.main):''} ${choices.length?`<b class="chain-todo">${t('town.todo')}</b>`:''}</summary>
       ${def?.optional.map(g=>`<small>◇ ${objective(g)}</small>`).join('')??''}
       ${scheduled.map(c=>`<small class="chain-date"><b>${t('round.n',{n:c.dueRound})}</b> ${eventTitle(c.chainId)} · ${money(c.amount)}${c.ifOwnsGroupStreet?' · '+esc(t('town.condition',{group:groupName(c.ifOwnsGroupStreet)})):''}</small>`).join('')}
-      ${choices.length?`<p class="chain-pick-title"><strong>${t('town.pick')}</strong></p>`:''}
-      ${choices.map(c=>{
+      ${choices.map((c,i)=>{
         const conditional=findChain(c.chainId)?.options.find(o=>o.id===c.option)?.later.ifOwnsGroupStreet;
-        return `<button type="button" data-action="chainPick" data-chain="${esc(c.chainId)}" data-option="${c.option}" ${c.legal?'':'disabled'}>
-        <strong>${c.option.toUpperCase()} · ${eventTitle(c.chainId)}</strong>
-        <span>${t('round.n',{n:s.round})} · ${money(c.now)}</span>
-        <span>${t('round.n',{n:s.round+c.delay})} · ${money(c.later)}</span>
-        ${conditional?' · '+esc(t('town.condition',{group:groupName(conditional)})):''}
-        <small>${t('town.cost')} ${money(c.maxCost)}${c.fallback?' · '+t('town.auto'):''}</small></button>`;
+        // l'evento si nomina una volta sola; ogni pulsante dice che cosa succede scegliendolo
+        const heading=choices[i-1]?.chainId===c.chainId?'':`<p class="chain-pick-title"><strong>${eventTitle(c.chainId)}</strong> · ${t('town.pick')}</p>`;
+        const now=t(c.now<0?'town.payNow':c.now>0?'town.getNow':'town.waitNow',{amount:money(Math.abs(c.now))});
+        const later=t(c.later<0?'town.payLater':c.later>0?'town.getLater':'town.noLater',{n:s.round+c.delay,amount:money(Math.abs(c.later))});
+        return `${heading}<button type="button" data-action="chainPick" data-chain="${esc(c.chainId)}" data-option="${c.option}" ${c.legal?'':'disabled'}>
+        <strong>${now}</strong>
+        <span>${later}${conditional?', '+esc(t('town.condition',{group:groupName(conditional)}).replace(/^./,(x)=>x.toLowerCase())):''}</span>
+        ${c.fallback?`<small>${t('town.auto')}</small>`:''}</button>`;
       }).join('')}
       ${projectView(s).map(p => {
         const def = findProject(p.id);

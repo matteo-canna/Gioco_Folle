@@ -79,7 +79,7 @@ export function applyModel(data: BoardData, rows: unknown): BoardData | null {
 }
 const namesOf = (data: BoardData) => Object.fromEntries(data.spaces.map((s) => [s.id, s.name]));
 
-if (import.meta.env.MODE === 'desktop') {
+if (import.meta.env?.MODE === 'desktop') {
   try {
     const saved = JSON.parse(localStorage.getItem('sdrogopoli-tabelloni') ?? '[]');
     const template = saved.findLast((item: { data?: BoardData }) => item.data?.title === 'Torino');

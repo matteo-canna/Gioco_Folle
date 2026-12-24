@@ -7,7 +7,7 @@ import { getLang, t } from '../i18n';
 const ISSUES = 'https://github.com/matteo-canna/Gioco_Folle/issues/new';
 const REPORT_LOG_LINES = 30;
 
-export function reportUrl(state: GameState | null, view: string, ua = navigator.userAgent): string {
+export function reportUrl(state: GameState | null, view: string, ua = navigator.userAgent, extraError?: string): string {
   const lines = [
     `**${t('report.what')}**`,
     '',
@@ -19,6 +19,7 @@ export function reportUrl(state: GameState | null, view: string, ua = navigator.
     `- Browser: ${ua}`,
     `- Schermo: ${window.innerWidth}×${window.innerHeight}, vista ${view}, lingua ${getLang()}`,
   ];
+  if (extraError) lines.push(`- Errore: ${extraError.replace(/\s+/g, ' ').trim().slice(0, 240)}`);
   if (state) {
     lines.push(`- Giro ${state.round}, ${state.players.length} giocatori, fase ${state.phase}`);
     const recent = logToText(state, 'it').split('\n').filter(Boolean).slice(-REPORT_LOG_LINES);

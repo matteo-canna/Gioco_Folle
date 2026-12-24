@@ -1670,6 +1670,26 @@ export const it = {
   'lake.collapse': 'Riduci',
   'lake.details': 'Dettagli',
   'lake.suggestedCap': 'Limite consigliato',
+  // ---- recupero da errori imprevisti ----
+  'crash.title': 'Qualcosa è andato storto',
+  'crash.body': 'Si è verificato un errore imprevisto. La partita salvata è al sicuro: puoi riprenderla o tornare all\'inizio.',
+  'crash.loopBody': 'L\'errore si è ripetuto più volte di seguito. Per evitare blocchi torna all\'inizio oppure segnala il problema.',
+  'crash.resume': 'Riprendi dall\'ultimo salvataggio',
+  'crash.home': 'Torna all\'inizio',
+  'crash.report': 'Segnala il problema',
+  'crash.details': 'Dettagli tecnici',
+  'crash.privacy': 'Nessun dato viene inviato da solo.',
+  // ---- salvataggi a prova di guasto ----
+  'save.recovered': 'Il salvataggio era rovinato: è stata ripresa la copia precedente.',
+  'save.future': 'Questa partita è stata salvata con una versione più nuova del gioco: aggiorna la pagina per aprirla.',
+  'save.quota': 'Memoria del browser piena: impossibile salvare la partita. Esporta un file .folle o libera spazio.',
+  'save.otherTab': 'La partita è andata avanti in un\'altra scheda: ricarica questa pagina per non perdere le mosse.',
+  // ---- cambio d'oste online ----
+  'online.takeHost': 'Prendi la guida del tavolo',
+  'online.saveLocal': 'Salva e continua contro i computer',
+  'online.hostTaken': 'Ora tieni tu il tavolo: la partita continua.',
+  'online.hostDemoted': 'Un altro giocatore ha preso la guida del tavolo: rientri come ospite.',
+  'online.detachedLocal': 'Partita salvata sul dispositivo: gli altri posti li gioca il computer.',
 } as const;
 
 export type MsgKey = keyof typeof it;

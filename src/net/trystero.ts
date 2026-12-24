@@ -6,7 +6,7 @@ import type { Transport } from './transport';
 import { turnServers } from './turn';
 
 // server TURN di riserva, se configurati alla build (vedi turn.ts)
-export const TURN = turnServers(import.meta.env as Record<string, string | undefined>);
+export const TURN = turnServers((import.meta.env ?? {}) as Record<string, string | undefined>);
 
 const APP_ID = 'matteo-canna.github.io/sdrogopoli';
 

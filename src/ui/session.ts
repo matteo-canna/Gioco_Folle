@@ -3,8 +3,11 @@
 import { actingPlayer, applyAction, ensureCityRules, ensureSeatRules, isSeatAction, usesCityRules, fileBoard, fileBoardData, isUndoable, newSave, raiseMoney, readSave, SAVE_VERSION, type Action, type GameRules, type PlayerSetup, type SaveFile, type GameContext, type GameState } from '../engine';
 import { board, boardChoice, cards, currentBoard, currentChoice, setBoard } from '../data';
 import { adoptBoard } from './boardStore';
-import { KEYS, readPref, removePref, writePref } from './prefs';
+import { KEYS } from './prefs';
 import { standings } from './summary';
+import { get as getStored, safeRead, safeRemove, safeWrite, type StorageLike } from '../progression/safeStore';
+import { SaveTabGuard } from '../progression/tabGuard';
+import type { SaveCode } from '../contracts/cycle2';
 
 export function randomSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
@@ -77,8 +80,23 @@ export class GameSession {
   actions: Action[] = [];
   // stati da ripristinare con "Annulla" (solo azioni della persona di turno dopo l'ultimo lancio)
   private undoStack: { state: GameState; actions: number }[] = [];
+  readonly tabGuard = new SaveTabGuard(KEYS.save);
+  lastLoadCode: SaveCode = 'ok';
+  lastSaveCode: SaveCode | 'conflict' = 'ok';
 
-  constructor(private ctx: GameContext) {}
+  constructor(
+    private ctx: GameContext,
+    private storage?: StorageLike | null,
+  ) {}
+
+  private store(): StorageLike | null {
+    if (this.storage !== undefined) return this.storage;
+    try {
+      return localStorage;
+    } catch {
+      return null;
+    }
+  }
 
   // Il tabellone della partita: lo mette anche nel contesto, che è condiviso con l'interfaccia.
   // Un tabellone fatto con l'editor arriva coi suoi dati dentro il salvataggio.
@@ -87,19 +105,30 @@ export class GameSession {
     this.ctx.board = board;
   }
 
-  // Riprende la partita salvata nel browser, se c'è.
-  load(): void {
-    try {
-      const raw = readPref(KEYS.save);
-      const parsed: unknown = raw ? JSON.parse(raw) : null;
-      // il tabellone va scelto prima di leggere lo stato: i dati servono già per completarlo
-      if (parsed) this.useBoard(fileBoard(parsed), fileBoardData(parsed));
-      // le partite salvate senza seme ricevono un generatore nuovo
-      const file = parsed ? readSave(parsed, this.ctx, randomSeed()) : null;
-      if (file) this.open(file);
-    } catch {
-      /* salvataggio rovinato: si parte dalla schermata iniziale */
+  // Riprende la partita salvata nel browser, se c'è (con recupero dalla copia ~prec).
+  load(): SaveCode {
+    const store = this.store();
+    const res = safeRead(store, KEYS.save, {
+      maxVersion: SAVE_VERSION,
+      parse: (raw) => {
+        try {
+          // il tabellone va scelto prima di leggere lo stato: i dati servono già per completarlo
+          this.useBoard(fileBoard(raw), fileBoardData(raw));
+          // le partite salvate senza seme ricevono un generatore nuovo
+          return readSave(raw, this.ctx, randomSeed());
+        } catch {
+          return null;
+        }
+      },
+    });
+    this.lastLoadCode = res.code;
+    if (res.data) {
+      this.open(res.data);
+      this.tabGuard.remember(store ? getStored(store, KEYS.save) : null);
+    } else if (res.code === 'ok') {
+      this.tabGuard.remember(null);
     }
+    return res.code;
   }
 
   // Apre una partita salvata con un nome o importata da un file.
@@ -123,10 +152,24 @@ export class GameSession {
     return { version: SAVE_VERSION, initial: this.initial, actions: this.actions, state: this.state, board: currentBoard(), ...custom };
   }
 
-  save(): void {
+  save(opts: { force?: boolean } = {}): SaveCode | 'conflict' {
+    const store = this.store();
+    if (!opts.force && this.tabGuard.hasConflict(store)) {
+      this.lastSaveCode = 'conflict';
+      return 'conflict';
+    }
     const file = this.toFile();
-    if (file) writePref(KEYS.save, JSON.stringify(file));
-    else removePref(KEYS.save);
+    if (file) {
+      const json = JSON.stringify(file);
+      const res = safeWrite(store, KEYS.save, json, { maxVersion: SAVE_VERSION });
+      this.lastSaveCode = res.code;
+      if (res.code === 'ok' || res.code === 'unchanged') this.tabGuard.remember(json);
+      return res.code;
+    }
+    const code = safeRemove(store, KEYS.save);
+    this.lastSaveCode = code;
+    if (code === 'ok' || code === 'unchanged') this.tabGuard.remember(null);
+    return code;
   }
 
   start(state: GameState): void {

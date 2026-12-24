@@ -9,6 +9,7 @@ import { FLOOD_BURST, FLOOD_EVERY_MS, RateLimiter, SAY_BURST, SAY_EVERY_MS, SAY_
 import type { Transport } from './transport';
 import { CONTENT_VERSION } from '../contracts/cycle2';
 import { compareVersions, publicSnapshot, SeqWindow, versionCheck } from './continuity';
+import { applySeatSecret, compareClaims, rebuildHostState, type SeatSecret } from './failover';
 import { privateView, type PrivateExtras } from './privateView';
 import type { PrivateSeatView } from '../contracts/cycle3';
 import { rematchSetup } from '../ui/session';
@@ -31,6 +32,8 @@ export interface HostSnapshot {
   boardId?: string;
   // partita sullo stesso schermo con i telefoni collegati col QR (startLocal)
   phoneSeats?: number[];
+  // ciclo 5 (B1): epoca dell'oste (cresce a ogni cambio d'oste, evita due partite parallele)
+  epoch?: number;
 }
 
 export class HostRoom {
@@ -51,6 +54,13 @@ export class HostRoom {
   hostSeat = 0;
   boardId: string;
   moves = 0;
+  // ciclo 5 (B1): epoca corrente dell'oste (0 all'inizio, cresce a ogni cambio d'oste)
+  epoch = 0;
+  private detached = false;
+  // posti con obiettivo segreto provvisorio dopo un cambio d'oste (rimpiazzato quando il posto rientra)
+  private placeholderGoals = new Set<number>();
+  // chiamato se un oste più recente prende la guida (evita due partite parallele)
+  onDemoted: ((newHost: string, newEpoch: number) => void) | null = null;
   // proposta di rivincita in corso a fine partita (null se non c'è)
   rematch: { accepted: Set<number>; declined: Set<number>; pending: Set<number>; startedAt: number; seed: number } | null = null;
   onChange: ((prev: GameState | null, next: GameState, action: Action | null) => void) | null = null;
@@ -88,6 +98,22 @@ export class HostRoom {
     this.members = [{ id: 'oste', name: cleanName(name, t('online.hostName')), look, ready: true, host: true }];
     transport.onMessage((msg, from) => this.receive(msg, from));
     transport.onPeerLeave((peer) => this.left(peer));
+    transport.onPeerJoin((peer) => {
+      if (this.detached || !this.started) return;
+      // se l'oste originale rientra dopo un cambio d'oste, scopre subito la nuova epoca e cede la guida
+      if (this.epoch > 0) this.publishPresence(peer);
+    });
+  }
+
+  // Scollega i listener senza chiudere il canale (serve se questo oste cede la guida).
+  detach(): void {
+    this.detached = true;
+  }
+
+  // Questo oste ha ceduto la guida: esce dal canale senza dire che il tavolo è chiuso.
+  leave(): void {
+    this.detach();
+    this.transport.leave();
   }
 
   get started(): boolean {
@@ -160,7 +186,7 @@ export class HostRoom {
     const seat = this.seats.get(peer) ?? null;
     // la vista privata va solo a chi siede a quel posto (mai a chi guarda), dentro lo stato
     const priv = this.privateFor(seat);
-    this.transport.send({ t: 'state', state: publicSnapshot(this.state, seat), n: this.moves, action, boardId: this.boardId, ...(priv ? { priv } : {}) }, peer);
+    this.transport.send({ t: 'state', state: publicSnapshot(this.state, seat), n: this.moves, action, boardId: this.boardId, ...(priv ? { priv } : {}), ...(this.epoch > 0 ? { epoch: this.epoch } : {}) }, peer);
     this.seqs.sent(peer, this.now());
   }
 
@@ -216,10 +242,11 @@ export class HostRoom {
 
   private publishPresence(to?: string): void {
     if (!this.started) return;
-    this.transport.send({ t: 'presence', offline: this.offlineSeats(), away: [...this.away], limitMs: this.limitMs }, to);
+    this.transport.send({ t: 'presence', offline: this.offlineSeats(), away: [...this.away], limitMs: this.limitMs, ...(this.epoch > 0 ? { epoch: this.epoch, hostSeat: this.hostSeat } : {}), ...(this.phoneSeats ? { shared: true } : {}) }, to);
   }
 
   private left(peer: string): void {
+    if (this.detached) return;
     if (!this.started) {
       this.members = this.members.filter((m) => m.id !== peer);
       this.computers = Math.min(this.computers, MAX_SEATS - this.members.length);
@@ -244,7 +271,37 @@ export class HostRoom {
   }
 
   private receive(msg: NetMessage, from: string): void {
-    if (!msg || typeof msg !== 'object') return;
+    if (this.detached || !msg || typeof msg !== 'object') return;
+    // ciclo 5 (B1): se arriva un messaggio da un oste con epoca più nuova (o pari ma vincitore),
+    // questo oste cede subito la guida per evitare due partite parallele.
+    if (msg.t === 'presence' || msg.t === 'welcome' || msg.t === 'state' || msg.t === 'claimHost') {
+      // coi telefoni del QR la partita è di questo schermo: nessuno può prenderne la guida
+      if (this.phoneSeats) return;
+      const otherEpoch = msg.epoch ?? 0;
+      const otherSeat = msg.t === 'presence' && typeof msg.hostSeat === 'number' ? msg.hostSeat : -1;
+      if (msg.t !== 'claimHost' && otherEpoch > this.epoch) {
+        this.detach();
+        this.onDemoted?.(from, otherEpoch);
+        return;
+      }
+      if (otherEpoch === this.epoch && otherEpoch > 0 && msg.t === 'presence' && otherSeat >= 0) {
+        const beat = compareClaims(
+          { epoch: otherEpoch, seat: otherSeat, moves: this.moves, peerId: from },
+          { epoch: this.epoch, seat: this.hostSeat, moves: this.moves, peerId: this.transport.selfId },
+        );
+        if (beat > 0) {
+          this.detach();
+          this.onDemoted?.(from, otherEpoch);
+          return;
+        }
+      }
+      // Se un ospite isolato manda claimHost mentre siamo vivi alla stessa epoca, gli ricordiamo che ci siamo.
+      if (msg.t === 'claimHost' && this.started) {
+        this.transport.send({ t: 'hostAlive', epoch: this.epoch }, from);
+        if (otherEpoch <= this.epoch) this.publishPresence(from);
+      }
+      return;
+    }
     // un dispositivo che manda troppi messaggi: quelli in più si scartano. Mosse e conferme no:
     // le mosse fuori turno si rifiutano subito e le conferme seguono gli stati mandati dall'oste.
     if (msg.t !== 'action' && msg.t !== 'ack' && !this.flood.allow(from, this.now())) {
@@ -280,10 +337,13 @@ export class HostRoom {
         this.publishLobby();
         return;
       }
-      const seat = this.seatFor(from);
+      const seat = this.seatFor(from, typeof msg.seat === 'number' ? msg.seat : undefined);
       if (seat === null) this.watchers.add(from);
-      else this.watchers.delete(from);
-      this.transport.send({ t: 'welcome', seat, ...this.boardInfo() }, from);
+      else {
+        this.watchers.delete(from);
+        if (this.state && this.epoch > 0 && msg.mySecret) applySeatSecret(this.state, seat, msg.mySecret as SeatSecret, this.placeholderGoals);
+      }
+      this.transport.send({ t: 'welcome', seat, ...this.boardInfo(), ...(this.epoch > 0 ? { epoch: this.epoch } : {}) }, from);
       this.sendState(from, null);
       if (seat !== null) {
         this.publishPresence();
@@ -341,9 +401,9 @@ export class HostRoom {
     }
   }
 
-  // Posto per chi entra a partita iniziata: il suo (stessa chiave), altrimenti uno rimasto
-  // senza nessuno, altrimenti si guarda soltanto.
-  private seatFor(peer: string): number | null {
+  // Posto per chi entra a partita iniziata: il suo (stessa chiave o posto richiesto dopo un cambio d'oste),
+  // altrimenti uno rimasto senza nessuno, altrimenti si guarda soltanto.
+  private seatFor(peer: string, preferredSeat?: number): number | null {
     const known = this.seats.get(peer);
     if (known !== undefined) return known;
     const offline = this.offlineSeats();
@@ -351,6 +411,7 @@ export class HostRoom {
     const mine = key !== undefined ? this.seatOfKey.get(key) : undefined;
     let seat: number | null = null;
     if (mine !== undefined && offline.includes(mine)) seat = mine;
+    else if (preferredSeat !== undefined && Number.isInteger(preferredSeat) && offline.includes(preferredSeat)) seat = preferredSeat;
     else {
       // prima i posti di cui nessuno conosce la chiave, poi gli altri senza nessuno
       const claimed = new Set(this.seatOfKey.values());
@@ -427,10 +488,23 @@ export class HostRoom {
       if (key !== undefined) this.seatOfKey.set(key, seat);
     }
     this.lastMoveAt = this.now();
-    for (const [peer, seat] of this.seats) this.transport.send({ t: 'welcome', seat, ...this.boardInfo() }, peer);
+    for (const [peer, seat] of this.seats) this.transport.send({ t: 'welcome', seat, ...this.boardInfo(), ...(this.epoch > 0 ? { epoch: this.epoch } : {}) }, peer);
     this.broadcastState(null);
     this.publishPresence();
     this.onChange?.(null, state, null);
+  }
+
+  // Ciclo 5 (B1): questo dispositivo era ospite e prende la guida del tavolo con una nuova epoca.
+  takeover(opts: { state: GameState; moves: number; hostSeat: number; epoch: number; limitMs: number | null; boardId?: string; seed: number }): void {
+    this.epoch = Math.max(1, opts.epoch);
+    this.moves = opts.moves + 1;
+    this.hostSeat = opts.hostSeat;
+    this.limitMs = opts.limitMs;
+    this.phoneSeats = null;
+    if (typeof opts.boardId === 'string' && opts.boardId) this.boardId = opts.boardId;
+    const { state, placeholderGoals } = rebuildHostState(opts.state, this.ctx, opts.hostSeat, opts.seed);
+    this.placeholderGoals = placeholderGoals;
+    this.startWith(state, new Map());
   }
 
   // Riprende il tavolo dopo che la pagina dell'oste si è ricaricata: gli ospiti, ritrovato l'oste,
@@ -441,13 +515,14 @@ export class HostRoom {
     this.limitMs = snap.limitMs;
     this.phoneSeats = Array.isArray(snap.phoneSeats) ? new Set(snap.phoneSeats.filter((s) => Number.isInteger(s))) : null;
     this.hostSeat = typeof snap.hostSeat === 'number' && Number.isInteger(snap.hostSeat) ? snap.hostSeat : 0;
+    this.epoch = typeof snap.epoch === 'number' && snap.epoch >= 0 ? snap.epoch : 0;
     if (typeof snap.boardId === 'string' && snap.boardId) this.boardId = snap.boardId;
     this.startWith(snap.state, new Map());
   }
 
   snapshot(): HostSnapshot | null {
     if (!this.state) return null;
-    return { state: this.state, moves: this.moves, keys: [...this.seatOfKey], limitMs: this.limitMs, hostSeat: this.hostSeat, boardId: this.boardId, ...(this.phoneSeats ? { phoneSeats: [...this.phoneSeats] } : {}) };
+    return { state: this.state, moves: this.moves, keys: [...this.seatOfKey], limitMs: this.limitMs, hostSeat: this.hostSeat, boardId: this.boardId, ...(this.epoch > 0 ? { epoch: this.epoch } : {}), ...(this.phoneSeats ? { phoneSeats: [...this.phoneSeats] } : {}) };
   }
 
   // Mossa della persona che usa lo schermo dell'oste.

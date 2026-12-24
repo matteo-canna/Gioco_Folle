@@ -161,8 +161,8 @@ export interface SlotsOffer {
   onLoad: (id: string) => void;
   onExport: (id: string) => void;
   onDelete: (id: string) => void;
-  // false se il file non è una partita di Gioco Folle!
-  onImport: (file: File) => Promise<boolean>;
+  // false se il file non è una partita di Gioco Folle!, 'future' se viene da una versione più nuova
+  onImport: (file: File) => Promise<boolean | 'future'>;
 }
 
 function slotsHtml(list: Slot[]): string {
@@ -869,8 +869,9 @@ export function renderSetup(
     savedBox.addEventListener('change', async (e) => {
       const input = e.target as HTMLInputElement;
       if (!input.matches('[data-import]') || !input.files?.[0]) return;
-      const ok = await slots.onImport(input.files[0]);
-      if (!ok) savedBox.querySelector('.slot-msg')!.textContent = t('slots.badFile');
+      const res = await slots.onImport(input.files[0]);
+      if (res === 'future') savedBox.querySelector('.slot-msg')!.textContent = t('save.future');
+      else if (!res) savedBox.querySelector('.slot-msg')!.textContent = t('slots.badFile');
       input.value = '';
     });
   }

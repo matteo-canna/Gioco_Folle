@@ -72,7 +72,7 @@ jobs:
       # stessa versione del sito anche nei file dell'app (tauri.conf.json, Cargo.toml), solo per questa build
       - name: Numero di versione
         id: versione
-        run: echo "v=$(npx vite-node scripts/scrivi-versione.ts)" >> "$GITHUB_OUTPUT"
+        run: echo "v=$(npx tsx scripts/scrivi-versione.ts)" >> "$GITHUB_OUTPUT"
       - run: npx tauri build --target universal-apple-darwin
       # senza queste due voci macOS blocca il mini lettore di Spotify senza chiedere il permesso
       - name: Controlla il permesso per comandare Spotify

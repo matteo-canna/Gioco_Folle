@@ -46,7 +46,7 @@ import { setupOffline } from './pwa';
 import { DESKTOP, setupDesktopLinks } from './platform';
 import { reportUrl } from './report';
 import { logToText } from './logText';
-import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, listSlots, parseSaveText, saveSlot } from './slots';
+import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, inspectSaveText, listSlots, parseSaveText, saveSlot } from './slots';
 import { cleanCode, codeFromHash, tableCode } from './onlineCode';
 import type { LobbyView } from './online';
 // il tavolo online (oste e ospite) si scarica solo quando serve
@@ -189,8 +189,28 @@ function phoneTable(): typeof phones {
 }
 
 // salva la partita in corso, tranne quelle online
-function persist(): void {
-  if (!online) {session.save(); if(journey.active)journey.persist(); rememberLocal();}
+let tabConflictWarned = false;
+let futureWarned = false;
+function persist(force = false): void {
+  if (online) return;
+  const code = session.save({ force });
+  if (code === 'conflict') {
+    if (!tabConflictWarned) {
+      tabConflictWarned = true;
+      showNotices([{ k: 'save.otherTab' }], 1.5);
+    }
+    return;
+  }
+  tabConflictWarned = false;
+  if (code === 'quota' && !quotaWarned) {
+    quotaWarned = true;
+    showNotices([{ k: 'save.quota' }], 1.5);
+  } else if (code === 'future' && !futureWarned) {
+    futureWarned = true;
+    showNotices([{ k: 'save.future' }], 1.5);
+  }
+  if (journey.active) journey.persist();
+  rememberLocal();
 }
 
 // ---------- ciclo 3 (L8): ripresa sicura ----------
@@ -465,7 +485,7 @@ setInterval(() => {
   });
 }, 1000);
 
-async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSnapshot): Promise<void> {
+async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSnapshot, seat: number | null = null): Promise<void> {
   bots.cancel();
   destroy3d();
   visitBoard(null);
@@ -510,6 +530,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     room.onChange = onTableChange;
     room.onSaid = showSaid;
     room.onRematch = () => render();
+    room.onDemoted = () => yieldTable(room, code);
     if (restore) {
       if (restore.phoneSeats) void loadPhones().then(render);
       room.restore(restore);
@@ -517,6 +538,8 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     }
   } else {
     const room = new (net as typeof import('../net/guest')).GuestRoom(transport, name, onlineLook, guestKey());
+    // chi teneva il tavolo e ha ceduto la guida chiede il posto che aveva
+    room.seat = seat;
     online = { role, room, code };
     room.onLobby = () => render();
     room.onChange = onTableChange;
@@ -549,6 +572,10 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
       error = '';
       render();
     };
+    room.onTakeover = (payload) => {
+      if (online?.room !== room) return;
+      void promoteGuestToHost(room, code, payload);
+    };
     room.onPresence = () => render();
     room.onSaid = showSaid;
     room.onSlowDown = (ms) => slowDownNote(ms);
@@ -563,6 +590,45 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     history.replaceState(null, '', `#tavolo=${code}`);
   }
   render();
+}
+
+// Ciclo 5 (B1): un altro dispositivo tiene già il tavolo. Si esce dal canale (due collegamenti allo
+// stesso tavolo non sono ammessi) e si rientra come ospite, nello stesso posto.
+function yieldTable(room: HostRoom, code: string): void {
+  if (online?.room !== room) return;
+  room.leave();
+  online = null;
+  writeSession(HOST_TABLE, null);
+  forgetResume();
+  showNotices([{ k: 'online.hostDemoted' }], 1.5);
+  void enterTable('guest', code, undefined, room.hostSeat);
+}
+
+// L'oste non c'è più: prendere la guida (se c'è qualcun altro al tavolo) o continuare da soli.
+function hostGoneHtml(): string {
+  if (online?.role !== 'guest' || !online.room.hostGone) return '';
+  const take = online.room.canTakeover;
+  return `<div class="actions">${take ? `<button type="button" class="primary" data-action="takeHost">${t('online.takeHost')}</button>` : ''}<button type="button" class="${take ? '' : 'primary'}" data-action="detachLocal">${t('online.saveLocal')}</button></div>`;
+}
+
+// Ciclo 5 (B1): questo ospite ha vinto l'elezione e diventa il nuovo oste sullo stesso canale.
+async function promoteGuestToHost(guest: GuestRoom, code: string, payload: import('../net/failover').TakeoverPayload): Promise<void> {
+  const { HostRoom: HostRoomClass } = await import('../net/host');
+  if (online?.room !== guest) return;
+  guest.detach();
+  const hostName = onlineName || guest.name || t('online.hostName');
+  const room = new HostRoomClass(guest.transport, ctx, hostName, onlineLook, () => Date.now(), payload.boardId || currentBoard());
+  online = { role: 'host', room, code };
+  room.onLobby = () => render();
+  room.onChange = onTableChange;
+  room.onSaid = showSaid;
+  room.onRematch = () => render();
+  room.onDemoted = () => yieldTable(room, code);
+  error = '';
+  lobbyStatus = '';
+  room.takeover({ ...payload, seed: randomSeed() });
+  showNotices([{ k: 'online.hostTaken' }], 1.5);
+  bots.schedule();
 }
 
 // Ciclo 3 (L10): troppe reazioni di fila, l'oste chiede di aspettare
@@ -670,6 +736,12 @@ function showSetup(): void {
     ? {
         summary: resumeSummary(s),
         onContinue: () => {
+          // un'altra scheda può averla mandata avanti nel frattempo: si riprende da lì
+          if (session.tabGuard.conflicted) {
+            session.clear();
+            session.load();
+            tabConflictWarned = false;
+          }
           resumeOffered = false;
           render();
         },
@@ -688,9 +760,9 @@ function showSetup(): void {
     },
     onDelete: (id) => deleteSlot(id),
     onImport: async (f) => {
-      const file = parseSaveText(await f.text(), ctx, randomSeed());
-      if (!file) return false;
-      openFile(file);
+      const res = inspectSaveText(await f.text(), ctx, randomSeed());
+      if (!res.ok) return res.code === 'future' ? 'future' : false;
+      openFile(res.file);
       return true;
     },
   }, DESKTOP ? undefined : {
@@ -719,7 +791,7 @@ function showSetup(): void {
       error='';
       newsFrom=session.state?.eventCount??0;
       lastActorBot=false;
-      session.save();
+      session.save({ force: true });
       render();
     },
     onStartTournament: (players, rules) => startTournament(players, rules),
@@ -754,7 +826,7 @@ function openFile(file: SaveFile): void {
   selected = null;
   error = '';
   newsFrom = file.state.eventCount ?? 0;
-  session.save();
+  session.save({ force: true });
   render();
 }
 
@@ -808,7 +880,7 @@ async function startGame(choice: SetupChoice, keepTournament = false): Promise<v
     // La nuova partita deve essere recuperabile anche durante la presentazione.
     if(!link){
       session.start(state);
-      session.save();
+      session.save({ force: true });
     }
     try {
       const {matchLoading}=await import('./matchLoading');
@@ -874,7 +946,7 @@ function startScenario(scenarioId: string, humanName: string): void {
   newGoals = [];
   newsFrom = 0;
   lastActorBot = false;
-  session.save();
+  session.save({ force: true });
   render();
 }
 
@@ -998,6 +1070,7 @@ function controlsHtml(s: GameState): string {
     ${waiting || (buildOpen && kit) ? '' : helpHtml(s)}
     ${saysHtml()}
     ${error && !(tradeDraft && !waiting) ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+    ${hostGoneHtml()}
     ${tipHtml(s)}`;
 }
 
@@ -1520,7 +1593,7 @@ function fillPhone(game: HTMLElement, s: GameState): void {
     view: { three: viewMode === '3d', webgl: webglAvailable(), follow: cameraMode === 'follow', sky: skyMode, speed: speed.id, sfx: audio.sfxOn, music: audio.musicOn, photo: currentBoard() === 'lago' },
     pills: clockPill() + goalPill(s) + (activeTournament ? `<span class="pill">${toolIcon('trophy')} ${Math.min(activeTournament.stage + 1, activeTournament.boards.length)}/${activeTournament.boards.length}</span>` : ''),
     tip: tipHtml(s),
-    help: helpHtml(s),
+    help: hostGoneHtml() + helpHtml(s),
     canAdvise: helper !== null && adviceAt !== eventNo(s),
     alerts: helper === null ? 0 : dangers(s, helper).length,
     tasks: mine && !s.trade && !botToPlay() ? journey.controls(s) : '',
@@ -2503,6 +2576,29 @@ app.addEventListener('click', (e) => {
       cameraMode = cameraMode === 'follow' ? 'overview' : 'follow';
       if (board3d) board3d.cameraMode = cameraMode;
       return render();
+    case 'takeHost':
+      if (online?.role === 'guest') online.room.requestTakeover();
+      return;
+    case 'detachLocal': {
+      if (online?.role !== 'guest' || !online.room.state) return;
+      const snap = online.room.state;
+      const seat = online.room.seat;
+      void import('../net/failover').then(({ detachToLocalState }) => {
+        // il file porta con sé il tabellone del tavolo, che uscendo lascia il posto al proprio
+        session.start(detachToLocalState(snap, ctx, seat, randomSeed()));
+        const file = session.toFile()!;
+        leaveTable();
+        // la partita che c'era già su questo dispositivo non si perde: va tra quelle salvate
+        const own = session.toFile();
+        if (own && own.state.phase !== 'gameOver' && !saveSlot('', own).ok) downloadSave(defaultSlotName(), own);
+        openFile(file);
+        persist(true);
+        showNotices([{ k: 'online.detachedLocal' }], 1.5);
+        render();
+        bots.schedule();
+      });
+      return;
+    }
     case 'newGame':
     case 'quit':
       if (action === 'quit' && !confirmTwice(target)) return;
@@ -2511,7 +2607,7 @@ app.addEventListener('click', (e) => {
       session.clear();
       selected = null;
       error = '';
-      persist();
+      persist(true);
       return render();
     case 'exportGame': {
       const file = session.toFile();
@@ -2807,6 +2903,14 @@ window.addEventListener('hashchange', () => {
 });
 
 render();
+if (session.lastLoadCode === 'recovered') showNotices([{ k: 'save.recovered' }], 1.5);
+else if (session.lastLoadCode === 'future') showNotices([{ k: 'save.future' }], 1.5);
+session.tabGuard.attachStorageListener(window, () => {
+  if (!online && session.state && !resumeOffered && !tabConflictWarned) {
+    tabConflictWarned = true;
+    showNotices([{ k: 'save.otherTab' }], 1.5);
+  }
+});
 void (linkCode || savedTable ? loadResumeKit() : restoreFromResume());
 void runLoading([
   ...(viewMode === '3d' ? [{ label: t('board3d.loading'), run: () => load3d(currentBoard()) }] : []),
@@ -2855,3 +2959,72 @@ app.addEventListener('toggle', async event => {
     slot.removeAttribute('aria-busy');
   }
 }, true);
+
+// Gestore globale degli errori imprevisti (B2): carica crashRecovery.ts solo se serve.
+let crashPending = false;
+function handleUnexpectedError(err: unknown, fallback = ''): void {
+  if (crashPending) return;
+  crashPending = true;
+  resumeWriter?.flush();
+  void import('./crashRecovery').then(({ isBenignError, formatCrashSummary, RecoveryLoopGuard, showCrashRecovery }) => {
+    if (isBenignError(err, fallback)) {
+      crashPending = false;
+      return;
+    }
+    let sStore: Storage | null = null;
+    try { sStore = window.sessionStorage; } catch { sStore = null; }
+    const guard = new RecoveryLoopGuard(sStore);
+    const looping = guard.isLooping();
+    const summary = formatCrashSummary(err, fallback);
+    const canResume = !!(session.state || readPref(KEYS.save) || localStore()?.getItem('sdrogopoli-ripresa'));
+    const state = session.state ?? online?.room.state ?? null;
+    showCrashRecovery({
+      summary,
+      canResume,
+      looping,
+      reportHref: reportUrl(state, viewMode, navigator.userAgent, summary),
+      onResume: async () => {
+        crashPending = false;
+        const exceeded = guard.record();
+        if (exceeded) return;
+        animating = false;
+        error = '';
+        tradeDraft = null;
+        activeModal = null;
+        secretRevealedFor = null;
+        botThinking = false;
+        bots.cancel();
+        destroy3d();
+        if (!online) {
+          session.clear();
+          session.load();
+          if (!session.state) await restoreFromResume();
+        }
+        resumeOffered = false;
+        render();
+      },
+      onHome: () => {
+        crashPending = false;
+        guard.reset();
+        animating = false;
+        error = '';
+        tradeDraft = null;
+        activeModal = null;
+        secretRevealedFor = null;
+        botThinking = false;
+        bots.cancel();
+        destroy3d();
+        if (online) return leaveTable();
+        // la partita salvata resta proposta con "Continua"
+        session.clear();
+        session.load();
+        resumeOffered = !!session.state;
+        render();
+      },
+    });
+  }).catch(() => {
+    crashPending = false;
+  });
+}
+window.addEventListener('error', (e) => handleUnexpectedError(e.error ?? e.message, e.message));
+window.addEventListener('unhandledrejection', (e) => handleUnexpectedError(e.reason));

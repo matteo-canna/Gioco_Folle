@@ -1,9 +1,10 @@
 // Partite salvate con un nome (fino a cinque) ed esportate in un file .folle da reimportare.
 // La partita in corso si salva comunque da sola: questi sono salvataggi in più, scelti da chi gioca.
-import { fileBoard, fileBoardData, readSave, type GameContext, type GameState, type SaveFile } from '../engine';
+import { fileBoard, fileBoardData, readSave, SAVE_VERSION, type GameContext, type GameState, type SaveFile } from '../engine';
 import { setBoard } from '../data';
 import { adoptBoard } from './boardStore';
 import { KEYS, readPref } from './prefs';
+import { dataVersion } from '../progression/safeStore';
 import { getLang, t } from '../i18n';
 
 export const MAX_SLOTS = 5;
@@ -66,16 +67,32 @@ export function deleteSlot(id: string): void {
   store(listSlots().filter((s) => s.id !== id));
 }
 
+export type SaveInspectResult = { ok: true; file: SaveFile } | { ok: false; code: 'invalid' | 'future' };
+
+// Controlla un file esportato distinguendo un file rovinato da uno creato con una versione più nuova.
+export function inspectSaveText(text: string, ctx: GameContext, seed: number): SaveInspectResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, code: 'invalid' };
+  }
+  if (!raw || typeof raw !== 'object') return { ok: false, code: 'invalid' };
+  if (dataVersion(raw) > SAVE_VERSION) return { ok: false, code: 'future' };
+  try {
+    ctx.board = setBoard(adoptBoard(fileBoard(raw), fileBoardData(raw)));
+    const file = readSave(raw, ctx, seed);
+    return file ? { ok: true, file } : { ok: false, code: 'invalid' };
+  } catch {
+    return { ok: false, code: 'invalid' };
+  }
+}
+
 // Legge un file esportato (o un vecchio salvataggio): null se non è una partita di Gioco Folle!
 // Il tabellone del file va scelto prima di leggere lo stato, perché i suoi dati servono già qui.
 export function parseSaveText(text: string, ctx: GameContext, seed: number): SaveFile | null {
-  try {
-    const raw: unknown = JSON.parse(text);
-    ctx.board = setBoard(adoptBoard(fileBoard(raw), fileBoardData(raw)));
-    return readSave(raw, ctx, seed);
-  } catch {
-    return null;
-  }
+  const res = inspectSaveText(text, ctx, seed);
+  return res.ok ? res.file : null;
 }
 
 export function fileName(name: string): string {

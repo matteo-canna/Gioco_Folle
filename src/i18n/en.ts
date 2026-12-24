@@ -1679,4 +1679,24 @@ export const en: Record<MsgKey, string> = {
   'lake.collapse': 'Collapse',
   'lake.details': 'Details',
   'lake.suggestedCap': 'Suggested cap',
+  // ---- unexpected error recovery ----
+  'crash.title': 'Something went wrong',
+  'crash.body': 'An unexpected error occurred. Your saved match is safe: you can resume it or go back to the start.',
+  'crash.loopBody': 'The error occurred several times in a row. To avoid a loop, go back to the start or report the problem.',
+  'crash.resume': 'Resume from last save',
+  'crash.home': 'Back to start',
+  'crash.report': 'Report the problem',
+  'crash.details': 'Technical details',
+  'crash.privacy': 'No data is sent automatically.',
+  // ---- fault-tolerant saves ----
+  'save.recovered': 'The saved match was damaged: the previous backup was restored.',
+  'save.future': 'This match was saved by a newer version of the game: update the page to open it.',
+  'save.quota': 'Browser storage is full: could not save the match. Export a .folle file or free up space.',
+  'save.otherTab': 'This match progressed in another tab: reload this page so no moves are lost.',
+  // ---- online host failover ----
+  'online.takeHost': 'Take over as host',
+  'online.saveLocal': 'Save and continue against bots',
+  'online.hostTaken': 'You are now hosting the table: the match continues.',
+  'online.hostDemoted': 'Another player took over the table: rejoining as a guest.',
+  'online.detachedLocal': 'Match saved on this device: bots will play the other seats.',
 };

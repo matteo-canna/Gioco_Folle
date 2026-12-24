@@ -1701,4 +1701,5 @@ export const es: Record<MsgKey, string> = {
   'online.hostTaken': 'Ahora llevas tú la mesa: la partida continúa.',
   'online.hostDemoted': 'Otro jugador tomó el mando de la mesa: vuelves como invitado.',
   'online.detachedLocal': 'Partida guardada en este dispositivo: la máquina jugará los demás puestos.',
+  'rules.bigDeck': 'Mazo grande (+8 cartas originales por mazo)',
 };

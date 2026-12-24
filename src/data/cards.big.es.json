@@ -1,0 +1,98 @@
+{
+  "big-sorte-01": {
+    "text": "Encuentras un billete de tranvía aún válido junto a la marquesina.",
+    "options": [
+      "Subes de inmediato: ve a la estación más cercana",
+      "Se lo cedes a un viajero: cobras 30"
+    ]
+  },
+  "big-sorte-02": {
+    "text": "Tu moto pincha una rueda justo delante del taller.",
+    "options": [
+      "Pagas la reparación al momento: 45",
+      "La dejas mal aparcada y discutes con los guardias: ve a {jail}"
+    ]
+  },
+  "big-sorte-03": {
+    "text": "Te invitan a una inauguración en el barrio más elegante de la ciudad.",
+    "options": [
+      "Vas corriendo: ve a {space}",
+      "Vendes la invitación en la puerta: cobras 65"
+    ]
+  },
+  "big-sorte-04": {
+    "text": "Un chaparrón repentino te pilla en mitad de un reparto.",
+    "options": [
+      "Compras una lona al instante: pagas 35",
+      "Te refugias bajo los soportales: retrocedes 4 casillas"
+    ]
+  },
+  "big-sorte-05": {
+    "text": "Renuevan la acera delante de tus inmuebles.",
+    "options": [
+      "Pagas por edificio: 20 por cada casa y 65 por cada hotel",
+      "Eliges la tarifa municipal única: pagas 65"
+    ]
+  },
+  "big-sorte-06": {
+    "text": "Has perdido una apuesta deportiva en el bar del barrio.",
+    "options": [
+      "Invitas a una ronda a todos: pagas 15 a cada jugador",
+      "Pagas la cuenta única en la barra: pagas 40"
+    ]
+  },
+  "big-sorte-07": {
+    "text": "Un anticuario se enamora de un cuadro olvidado en tu desván. Cobra 75."
+  },
+  "big-sorte-08": {
+    "text": "Pierdes el último autobús y tomas un taxi nocturno. Paga 45."
+  },
+  "big-quartiere-01": {
+    "text": "El panadero del barrio te pide ayuda con los repartos de la mañana.",
+    "options": [
+      "Aceptas el pago en efectivo: cobras 35",
+      "Aprovechas la furgoneta para atajar: avanzas 5 casillas"
+    ]
+  },
+  "big-quartiere-02": {
+    "text": "La comunidad organiza una cena sorpresa en el patio.",
+    "options": [
+      "Traes algo para cada uno: pagas 15 a cada jugador",
+      "Aportas a la caja común: pagas 40"
+    ]
+  },
+  "big-quartiere-03": {
+    "text": "Abre un mercadillo de segunda mano justo debajo de tu casa.",
+    "options": [
+      "Vendes tus objetos a los demás: cobras 20 de cada jugador",
+      "Alquilas tu mesa en la entrada: cobras 35"
+    ]
+  },
+  "big-quartiere-04": {
+    "text": "Revisión extraordinaria de calderas en todo el barrio.",
+    "options": [
+      "Revisión individual: pagas 25 por cada casa y 75 por cada hotel",
+      "Plan anual único: pagas 70"
+    ]
+  },
+  "big-quartiere-05": {
+    "text": "La calle está cortada por la carrera popular del domingo.",
+    "options": [
+      "Vuelves sobre tus pasos: retrocedes 2 casillas",
+      "Atajas hacia el transporte: ve a la estación más cercana"
+    ]
+  },
+  "big-quartiere-06": {
+    "text": "Olvidaste renovar el permiso de aparcamiento de residentes.",
+    "options": [
+      "Pagas enseguida la multa reducida: 45",
+      "Recurres en persona: ve a {jail}"
+    ]
+  },
+  "big-quartiere-07": {
+    "text": "Devolución a tu favor en los gastos de comunidad. Cobra 85."
+  },
+  "big-quartiere-08": {
+    "text": "La lavadora se avería justo antes del fin de semana. Paga 45."
+  }
+}

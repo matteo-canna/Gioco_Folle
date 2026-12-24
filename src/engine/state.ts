@@ -102,6 +102,8 @@ export interface GameRules {
   landmarks?: boolean;
   // Imprevisti del Cantiere: portando un quartiere a 3 case totali si pesca dal terzo mazzo (regola facoltativa)
   buildCards?: boolean;
+  // Mazzo grande: aggiunge 8 carte originali per mazzo a Colpo di Sorte e Voci di Quartiere (regola facoltativa)
+  bigDeck?: boolean;
   // aste con rilancio minimo crescente: parte da 10 e raddoppia ogni 3 rilanci (regola facoltativa)
   fastAuctions?: boolean;
   // prestiti bancari: 200 o 400 fino a 600 di debito con 15% di interesse (regola facoltativa)
@@ -458,7 +460,7 @@ export function createGame(players: (string | PlayerSetup)[], gameCtx: GameConte
   const decks = {} as GameState['decks'];
   for (const d of deckIds) {
     decks[d] = shuffle(
-      deckCards(gameCards(ctx), d).map((c) => c.id),
+      deckCards(gameCards(ctx), d, !!fullRules.bigDeck).map((c) => c.id),
       ctx.rng,
     );
   }

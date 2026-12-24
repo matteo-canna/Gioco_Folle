@@ -1,0 +1,98 @@
+{
+  "big-sorte-01": {
+    "text": "You spot a still-valid tram ticket by the shelter.",
+    "options": [
+      "Hop on right away: move to the nearest station",
+      "Hand it to a commuter for a tip: collect 30"
+    ]
+  },
+  "big-sorte-02": {
+    "text": "Your scooter gets a flat tyre right outside the repair shop.",
+    "options": [
+      "Pay for the quick fix: 45",
+      "Park illegally and argue with the wardens: go to {jail}"
+    ]
+  },
+  "big-sorte-03": {
+    "text": "You receive an invitation to an opening night in the poshest district.",
+    "options": [
+      "Head straight there: go to {space}",
+      "Sell the invitation at the door: collect 65"
+    ]
+  },
+  "big-sorte-04": {
+    "text": "A sudden downpour catches you mid-delivery.",
+    "options": [
+      "Buy a waterproof tarp on the spot: pay 35",
+      "Duck under the arcades: move back 4 spaces"
+    ]
+  },
+  "big-sorte-05": {
+    "text": "The council is repaving the pavement in front of your buildings.",
+    "options": [
+      "Pay per building: 20 per house and 65 per hotel",
+      "Choose the flat municipal fee: pay 65"
+    ]
+  },
+  "big-sorte-06": {
+    "text": "You lost a friendly sports bet at the corner café.",
+    "options": [
+      "Buy a round for everyone: pay 15 to each player",
+      "Settle the single tab at the counter: pay 40"
+    ]
+  },
+  "big-sorte-07": {
+    "text": "An antique dealer loves an old painting from your attic. Collect 75."
+  },
+  "big-sorte-08": {
+    "text": "You miss the last bus and take a night cab. Pay 45."
+  },
+  "big-quartiere-01": {
+    "text": "The local baker asks for a hand with morning deliveries.",
+    "options": [
+      "Take the cash pay: collect 35",
+      "Borrow the delivery van for a shortcut: move forward 5 spaces"
+    ]
+  },
+  "big-quartiere-02": {
+    "text": "Your building is throwing a surprise courtyard dinner.",
+    "options": [
+      "Bring a treat for everyone: pay 15 to each player",
+      "Chip into the shared pot: pay 40"
+    ]
+  },
+  "big-quartiere-03": {
+    "text": "A flea market opens right outside your front door.",
+    "options": [
+      "Sell your curiosities to the others: collect 20 from each player",
+      "Rent out your spare stall table: collect 35"
+    ]
+  },
+  "big-quartiere-04": {
+    "text": "Unscheduled boiler inspection across the neighbourhood.",
+    "options": [
+      "Pay per property: 25 per house and 75 per hotel",
+      "Take the annual service plan: pay 70"
+    ]
+  },
+  "big-quartiere-05": {
+    "text": "The street is closed for the Sunday fun run.",
+    "options": [
+      "Retrace your steps: move back 2 spaces",
+      "Cut across to transit: move to the nearest station"
+    ]
+  },
+  "big-quartiere-06": {
+    "text": "You forgot to renew your residents' parking permit.",
+    "options": [
+      "Pay the reduced fine right away: 45",
+      "Contest it in person: go to {jail}"
+    ]
+  },
+  "big-quartiere-07": {
+    "text": "Building service-charge rebate in your favour. Collect 85."
+  },
+  "big-quartiere-08": {
+    "text": "The washing machine breaks down right before the weekend. Pay 45."
+  }
+}

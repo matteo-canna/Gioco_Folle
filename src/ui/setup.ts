@@ -520,6 +520,7 @@ export function renderSetup(
               <label class="check"><input type="checkbox" name="events"> ${t('rules.events')}</label>
               <label class="check"><input type="checkbox" name="wheel"> ${t('rules.wheel', { n: WHEEL_EVERY })}</label>
               <label class="check"><input type="checkbox" name="buildCards"> ${t('rules.buildCards')}</label>
+              <label class="check"><input type="checkbox" name="bigDeck"> ${t('rules.bigDeck')}</label>
               <label class="check"><input type="checkbox" name="secretGoals"> ${t('rules.secretGoals', { amount: `${money} ${SECRET_GOAL_BONUS}` })}</label>
               </fieldset>
               <fieldset class="rules-group"><legend>${t('rulesGroup.deals')}</legend><p class="hint">${t('rulesGroup.dealsHint')}</p>
@@ -828,6 +829,7 @@ export function renderSetup(
           secretAuctions: data.get('secretAuctions') === 'on',
           fastAuctions: data.get('fastAuctions') === 'on',
           buildCards: data.get('buildCards') === 'on',
+        bigDeck: data.get('bigDeck') === 'on',
           seatBonus: data.get('bonus') === 'on' ? SEAT_BONUS : 0,
         });
       }
@@ -984,6 +986,7 @@ export function renderSetup(
     field<HTMLInputElement>('shares').checked = !!r.shares;
     field<HTMLInputElement>('landmarks').checked = !!r.landmarks;
     field<HTMLInputElement>('buildCards').checked = !!r.buildCards;
+    field<HTMLInputElement>('bigDeck').checked = !!r.bigDeck;
     field<HTMLInputElement>('fastAuctions').checked = !!r.fastAuctions;
     field<HTMLInputElement>('loans').checked = !!r.loans;
     field<HTMLInputElement>('wealthTax').checked = !!r.wealthTax;
@@ -1089,7 +1092,7 @@ export function renderSetup(
       syncSummary();
     } else if (el.name === 'preset') applyPreset(el.value);
     else if (el.name === 'evening') showDuration();
-    else if (['rounds', 'quick', 'sprint', 'goal', 'pot', 'money', 'buildCards', 'fastAuctions', 'loans', 'wealthTax', 'mortgageChoice', 'secretAuctions', 'heroes', 'secretGoals', 'bankerRole'].includes(el.name)) {
+    else if (['rounds', 'quick', 'sprint', 'goal', 'pot', 'money', 'buildCards', 'bigDeck', 'fastAuctions', 'loans', 'wealthTax', 'mortgageChoice', 'secretAuctions', 'heroes', 'secretGoals', 'bankerRole'].includes(el.name)) {
       form.querySelector<HTMLInputElement>('input[name=preset][value=custom]')!.checked = true;
       showDuration();
     } else if (el.matches('select[name^=t]')) showDuration();
@@ -1229,6 +1232,7 @@ export function renderSetup(
         shares: data.get('shares') === 'on',
         landmarks: data.get('landmarks') === 'on',
         buildCards: data.get('buildCards') === 'on',
+        bigDeck: data.get('bigDeck') === 'on',
         fastAuctions: data.get('fastAuctions') === 'on',
         loans: data.get('loans') === 'on',
         wealthTax: data.get('wealthTax') === 'on',

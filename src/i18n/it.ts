@@ -1690,6 +1690,7 @@ export const it = {
   'online.hostTaken': 'Ora tieni tu il tavolo: la partita continua.',
   'online.hostDemoted': 'Un altro giocatore ha preso la guida del tavolo: rientri come ospite.',
   'online.detachedLocal': 'Partita salvata sul dispositivo: gli altri posti li gioca il computer.',
+  'rules.bigDeck': 'Mazzo grande (+8 carte originali per mazzo)',
 } as const;
 
 export type MsgKey = keyof typeof it;

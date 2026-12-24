@@ -2,7 +2,7 @@
 // la lingua e si compongono le frasi con i loro valori ({name}, {amount}, ...).
 // I nomi delle vie e dei quartieri sono nomi propri della città e restano in italiano; le altre
 // caselle (Partenza, Caserma, fermate...) e le carte hanno la traduzione in src/data/*.en.json e *.es.json.
-import { ALL_BUILTIN_BOARDS, board, cantiereCards, cards, currentChoice } from '../data';
+import { ALL_BUILTIN_BOARDS, bigCards, board, cantiereCards, cards, currentChoice } from '../data';
 import { it, type MsgKey } from './it';
 import type { LangPack } from './packs';
 
@@ -21,8 +21,8 @@ export interface Message {
   p?: Params;
 }
 
-// Le carte di base, quelle del Cantiere e quelle proprie dei tabelloni illustrati.
-const ALL_CARDS = [...cards.cards, ...cantiereCards.cards, ...ALL_BUILTIN_BOARDS.flatMap((b) => b.data.cards ?? [])];
+// Le carte di base, quelle del Mazzo grande, quelle del Cantiere e quelle proprie dei tabelloni illustrati.
+const ALL_CARDS = [...cards.cards, ...bigCards.cards, ...cantiereCards.cards, ...ALL_BUILTIN_BOARDS.flatMap((b) => b.data.cards ?? [])];
 type CardTexts = Record<string, { text: string; options?: string[] }>;
 // L'italiano è sempre pronto; inglese e spagnolo si caricano a parte (loadLang) per alleggerire
 // l'avvio. Finché una lingua non è arrivata, le frasi escono in italiano.

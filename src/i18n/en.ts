@@ -1699,4 +1699,5 @@ export const en: Record<MsgKey, string> = {
   'online.hostTaken': 'You are now hosting the table: the match continues.',
   'online.hostDemoted': 'Another player took over the table: rejoining as a guest.',
   'online.detachedLocal': 'Match saved on this device: bots will play the other seats.',
+  'rules.bigDeck': 'Big deck (+8 original cards per deck)',
 };

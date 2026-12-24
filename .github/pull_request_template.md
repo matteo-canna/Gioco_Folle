@@ -14,11 +14,11 @@
 ## Test
 - [ ] Test aggiunti o aggiornati (quali): 
 - [ ] Nessun test aggiunto (perché): 
-- [ ] `npm test` passa
-- [ ] `npm run build` passa (e `npm run e2e` dopo la build, se tocchi l'interfaccia)
+- [ ] `npm run test:all` (o `npm test`) passa
+- [ ] `npm run build` e `npm run peso` passano (e `npm run e2e` dopo la build, se tocchi l'interfaccia)
 
 ## Controlli finali
 - [ ] Riga aggiunta in fondo a "Fatto finora" di `STATO.md`, con la data di oggi
-- [ ] Testi nuovi sia in `src/i18n/it.ts` sia in `src/i18n/en.ts` (se ce ne sono)
-- [ ] Nessuna cartella del progetto copiata dentro il repository (niente `sdrogopoli/src/…`)
-- [ ] Chiavi `sdrogopoli-…` non cambiati
+- [ ] Testi nuovi in tutte e 3 le lingue (`src/i18n/it.ts`, `src/i18n/en.ts`, `src/i18n/es.ts`, se ce ne sono)
+- [ ] Nessuna cartella del progetto copiata dentro il repository (niente `Gioco_Folle/src/…` o `sdrogopoli/src/…`)
+- [ ] Chiavi `sdrogopoli-…`, codici dei file esportati e canali online non cambiati

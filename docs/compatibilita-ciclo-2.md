@@ -7,6 +7,7 @@ prima del ciclo 2. Controllo: `npm run impronte` gioca 10 partite tra computer (
 Città; 2-4 giocatori; con e senza obiettivi segreti, prestiti, aste segrete, edifici speciali) e stampa un'impronta
 dello stato finale. Le impronte misurate su `1e181e3` (main) e su questo ramo coincidono; sono salvate in
 `tests/fixtures/ciclo2/impronte-classiche.json` e `invarianti-ciclo2.test.ts` le controlla a ogni giro di prove.
+(Il 24 dicembre 2026, con l'OK di Matteo, i riferimenti sono stati rimisurati: nel ciclo 5 i computer giocano in modo diverso, le regole no.)
 
 ## Peso iniziale
 

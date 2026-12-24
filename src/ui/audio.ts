@@ -7,7 +7,7 @@
 import type { AmbientPlayer } from './ambient';
 import type { SceneConfig, SpatialInput } from './audioScenes';
 import type { BurstGate, VoiceLimiter } from './audioMix';
-import type { CueGate } from './uiSounds';
+import type { CueGate, CueRecipe } from './uiSounds';
 import type { Beat, BeatWeight, UiCue } from '../contracts/cycle3';
 import {lakePrefs} from './lakePrefs';
 import { sceneKeyFor, type Mood } from './audioKeys';
@@ -511,6 +511,21 @@ export class AudioEngine {
     return true;
   }
 
+  // Suona una ricetta sintetizzata arbitraria (usato anche da characterSounds.ts) rispettando
+  // effetti spenti, volume master, limite di voci e posizione stereo.
+  playRecipe(recipe: CueRecipe, scale: number, where?: SpatialInput): boolean {
+    if (!this.sfxOn || !this.ctx || this.ctx.state !== 'running') return false;
+    const t = this.ctx.currentTime + 0.01;
+    const dur = Math.max(...recipe.layers.map((l) => l.at + l.dur));
+    if (this.voices && this.voices.admit(t, dur, recipe.priority) === null) return false;
+    const out = this.spatialOut(where);
+    for (const l of recipe.layers) {
+      if (l.kind === 'tone') this.tone(l.freq, t + l.at, l.dur, l.wave, Math.max(l.gain * scale, 0.0002), l.to, out);
+      else this.burst(t + l.at, l.dur, l.freq, Math.max(l.gain * scale, 0.0002), out);
+    }
+    return true;
+  }
+
   // Suono di una battuta di describeStep (null = la battuta non ha suono o è stata filtrata).
   playBeat(beat: Beat, where?: SpatialInput): UiCue | null {
     if (!this.lib) return null;
@@ -639,17 +654,7 @@ export class AudioEngine {
   }
 
   // ---------- musica ----------
-  // Un piccolo brano originale: accordi morbidi e un arpeggio leggero, in loop.
-
-  // giro di accordi (note MIDI): Do, La minore, Fa, Sol, Mi minore, Fa, Re minore, Sol
-  private static readonly CHORDS = [
-    [60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62],
-    [52, 55, 59], [53, 57, 60], [50, 53, 57], [55, 59, 62],
-  ];
-  // schema dell'arpeggio sugli 8 ottavi di ogni battuta (indice della nota dell'accordo, -1 = pausa)
-  private static readonly ARP = [0, 2, 1, 2, 0, -1, 2, 1];
-  // melodia: un ottavo ogni due, sopra l'accordo (gradi della scala di Do)
-  private static readonly MELODY = [76, -1, 74, 72, 69, -1, 72, -1, 72, -1, 71, 69, 67, -1, -1, -1];
+  // Le partiture originali per ciascuna mappa (base, lago, alpi, isola) stanno in audioScenes.ts.
 
   private midi(n: number): number {
     return 440 * Math.pow(2, (n - 69) / 12);
@@ -706,10 +711,10 @@ export class AudioEngine {
     const bus = this.moodBus ?? this.musicGain!;
     const style = this.lib.scenes.MOOD_STYLES[this.mood];
     const { transpose, bpm, wave } = this.scene.music;
+    const score = this.lib.scenes.scoreFor(this.currentScene);
     const eighth = 60 / (bpm * style.tempo) / 2;
-    const chords = style.minor ? AudioEngine.TENSION : this.mood === 'victory' ? AudioEngine.VICTORY : AudioEngine.CHORDS;
     while (this.nextBeat < ctx.currentTime + 0.3) {
-      const bar = Math.floor(this.beat / 8) % chords.length;
+      const totalBars = Math.floor(this.beat / 8);
       const step = this.beat % 8;
       // cambio di stato musicale in attesa: parte sul primo ottavo della battuta
       if (step === 0 && this.pendingMood) {
@@ -717,6 +722,13 @@ export class AudioEngine {
         this.pendingMood = null;
         this.setMood(m);
       }
+      const turn = Math.floor(totalBars / 4) % score.order.length;
+      const sectionIdx = score.order[turn];
+      // quando una sezione torna nello stesso giro la melodia tace, per non stancare (non in vittoria e progetti)
+      const rests = score.order.indexOf(sectionIdx) < turn;
+      const section = score.sections[sectionIdx];
+      const chords = style.minor ? AudioEngine.TENSION : this.mood === 'victory' ? AudioEngine.VICTORY : section.chords;
+      const bar = totalBars % chords.length;
       const chord = chords[bar].map((n) => n + transpose);
       const t = this.nextBeat;
       if (step === 0) {
@@ -724,13 +736,13 @@ export class AudioEngine {
         for (const n of chord) this.tone(this.midi(n - 12), t, eighth * 8, 'sine', 0.12, undefined, bus);
         this.tone(this.midi(chord[0] - 24), t, eighth * 4, 'triangle', 0.18, undefined, bus);
       }
-      const a = style.busy ? step % 3 : AudioEngine.ARP[step];
+      const a = style.busy ? step % 3 : section.arp[step];
       if (a >= 0) this.tone(this.midi(chord[a] + 12), t, eighth * 0.9, wave, 0.07, undefined, bus);
       // asta: ticchettio leggero a ogni ottavo, più forte sul battere
       if (style.tick && this.noise) this.tickAt(t, step % 2 === 0 ? 0.05 : 0.025, bus);
-      const mel = AudioEngine.MELODY[(this.beat / 2 + (bar % 2) * 8) % 16];
-      if (step % 2 === 0 && mel > 0 && (style.melody || Math.floor(this.beat / 64) % 2 === 1)) {
-        // la melodia entra un giro sì e uno no, per non stancare (sempre nella vittoria)
+      const melIndex = (bar * 4 + Math.floor(step / 2)) % section.melody.length;
+      const mel = section.melody[melIndex];
+      if (step % 2 === 0 && mel > 0 && (style.melody || !rests)) {
         this.tone(this.midi(mel + transpose), t, eighth * 1.8, 'sine', 0.1, undefined, bus);
       }
       this.nextBeat += eighth;

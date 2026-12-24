@@ -32,7 +32,12 @@ export function usesCityRules(rules: Partial<GameRules> | undefined): boolean {
   return !!(rules?.projects || rules?.chains);
 }
 
-// Carica le regole della campagna (una volta sola; le volte dopo è immediato).
+// Il pezzo caricato a parte porta anche le carte del Mazzo grande: serve pure a chi accende solo quello.
+export function needsCityCode(rules: Partial<GameRules> | undefined): boolean {
+  return usesCityRules(rules) || !!rules?.bigDeck;
+}
+
+// Carica le regole della campagna e le carte del Mazzo grande (una volta sola; le volte dopo è immediato).
 export function ensureCityRules(): Promise<void> {
   return installed ? Promise.resolve() : import('./cityRules').then(() => undefined);
 }

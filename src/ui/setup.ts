@@ -302,6 +302,23 @@ export function renderGoals(who = ''): string {
       return `<li>${escapeHtml(t('profile.historyRow', { date: h.date, board: boardTitle(h.board), result: res, rounds: h.rounds, worth: `${board.currency.symbol} ${h.worth}` }))}</li>`;
     })
     .join('');
+  const h2hEntries = Object.values(p.profile.headToHead ?? {}).sort((a, b) => b.games - a.games || b.lastDate.localeCompare(a.lastDate));
+  const h2hRows = h2hEntries
+    .map((h) => {
+      const streak = h.streak > 0 ? t('h2h.streakWin', { n: h.streak }) : h.streak < 0 ? t('h2h.streakLoss', { n: -h.streak }) : t('h2h.streakNone');
+      return `<li><strong>${escapeHtml(h.name)}</strong> · ${escapeHtml(
+        t('h2h.row', {
+          games: h.games,
+          wins: h.wins,
+          losses: h.losses,
+          paid: `${board.currency.symbol} ${h.rentPaid}`,
+          received: `${board.currency.symbol} ${h.rentReceived}`,
+          trades: h.trades,
+          streak,
+        }),
+      )}</li>`;
+    })
+    .join('');
   return `<details class="goals">
       <summary>${toolIcon('trophy')} ${t('goals.title2', { done: have.size, all: ACHIEVEMENTS.length })}</summary>
       <h4>${t('profile.title')} · ${have.size}/${ACHIEVEMENTS.length}</h4>
@@ -319,6 +336,8 @@ export function renderGoals(who = ''): string {
       </div>
       <p class="hint">${t('profile.hint')}</p>`}
       <p class="profile-msg" data-profile-msg hidden></p>
+      <h4>${toolIcon('trade')} ${t('h2h.title')}</h4>
+      ${h2hRows ? `<ul class="profile-history">${h2hRows}</ul>` : `<p class="hint">${t('h2h.empty')}</p>`}
       <h4>${toolIcon('card')} ${t('profile.history')}</h4>
       ${historyRows ? `<ul class="profile-history">${historyRows}</ul>` : `<p class="hint">${t('profile.historyEmpty')}</p>`}
       ${chooser}
@@ -520,6 +539,7 @@ export function renderSetup(
               <label class="check"><input type="checkbox" name="events"> ${t('rules.events')}</label>
               <label class="check"><input type="checkbox" name="wheel"> ${t('rules.wheel', { n: WHEEL_EVERY })}</label>
               <label class="check"><input type="checkbox" name="buildCards"> ${t('rules.buildCards')}</label>
+              <label class="check"><input type="checkbox" name="bigDeck"> ${t('rules.bigDeck')}</label>
               <label class="check"><input type="checkbox" name="secretGoals"> ${t('rules.secretGoals', { amount: `${money} ${SECRET_GOAL_BONUS}` })}</label>
               </fieldset>
               <fieldset class="rules-group"><legend>${t('rulesGroup.deals')}</legend><p class="hint">${t('rulesGroup.dealsHint')}</p>
@@ -828,6 +848,7 @@ export function renderSetup(
           secretAuctions: data.get('secretAuctions') === 'on',
           fastAuctions: data.get('fastAuctions') === 'on',
           buildCards: data.get('buildCards') === 'on',
+          bigDeck: data.get('bigDeck') === 'on',
           seatBonus: data.get('bonus') === 'on' ? SEAT_BONUS : 0,
         });
       }
@@ -984,6 +1005,7 @@ export function renderSetup(
     field<HTMLInputElement>('shares').checked = !!r.shares;
     field<HTMLInputElement>('landmarks').checked = !!r.landmarks;
     field<HTMLInputElement>('buildCards').checked = !!r.buildCards;
+    field<HTMLInputElement>('bigDeck').checked = !!r.bigDeck;
     field<HTMLInputElement>('fastAuctions').checked = !!r.fastAuctions;
     field<HTMLInputElement>('loans').checked = !!r.loans;
     field<HTMLInputElement>('wealthTax').checked = !!r.wealthTax;
@@ -1089,7 +1111,7 @@ export function renderSetup(
       syncSummary();
     } else if (el.name === 'preset') applyPreset(el.value);
     else if (el.name === 'evening') showDuration();
-    else if (['rounds', 'quick', 'sprint', 'goal', 'pot', 'money', 'buildCards', 'fastAuctions', 'loans', 'wealthTax', 'mortgageChoice', 'secretAuctions', 'heroes', 'secretGoals', 'bankerRole'].includes(el.name)) {
+    else if (['rounds', 'quick', 'sprint', 'goal', 'pot', 'money', 'buildCards', 'bigDeck', 'fastAuctions', 'loans', 'wealthTax', 'mortgageChoice', 'secretAuctions', 'heroes', 'secretGoals', 'bankerRole'].includes(el.name)) {
       form.querySelector<HTMLInputElement>('input[name=preset][value=custom]')!.checked = true;
       showDuration();
     } else if (el.matches('select[name^=t]')) showDuration();
@@ -1211,7 +1233,7 @@ export function renderSetup(
     savePreset(presetId.startsWith('mine:') ? 'custom' : presetId);
     closePicker();
     const projects=data.has('projects'),chains=data.has('chains');
-    if(projects||chains){
+    if(projects||chains||data.has('bigDeck')){
       await ensureCityRules();
       if(!form.isConnected)return;
     }
@@ -1229,6 +1251,7 @@ export function renderSetup(
         shares: data.get('shares') === 'on',
         landmarks: data.get('landmarks') === 'on',
         buildCards: data.get('buildCards') === 'on',
+        bigDeck: data.get('bigDeck') === 'on',
         fastAuctions: data.get('fastAuctions') === 'on',
         loans: data.get('loans') === 'on',
         wealthTax: data.get('wealthTax') === 'on',

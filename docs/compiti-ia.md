@@ -62,8 +62,9 @@ caricato ma nel gioco non compare niente, e chi viene dopo trova due versioni de
   dei file presi da `main` in quel momento, non copie vecchie.
 - **Conflitto su `STATO.md`?** Nella PR premi "Resolve conflicts", tieni le righe di entrambi
   (cancella solo i segni `<<<<<<<`, `=======`, `>>>>>>>`), "Mark as resolved", "Commit merge".
-- **Cosa non toccare mai senza motivo**: il nome del repository, l'indirizzo `/sdrogopoli/`, le chiavi
-  `sdrogopoli-…` salvate nel browser e i codici interni dei file esportati (rompono partite e link).
+- **Cosa non toccare mai senza motivo**: le chiavi `sdrogopoli-…` salvate nel browser, i codici
+  interni dei file esportati e il canale online (rompono partite salvate e collegamenti). Il
+  repository e il sito pubblico sono `matteo-canna/Gioco_Folle` (`/Gioco_Folle/`).
 - **Se il controllo build non parte** su una PR aperta dal sito, va bene lo stesso aspettare un minuto
   e ricaricare: parte da solo per ogni PR.
 
@@ -73,19 +74,21 @@ caricato ma nel gioco non compare niente, e chi viene dopo trova due versioni de
 
 ```text
 Lavori sul gioco "Gioco Folle!", un gioco da tavolo di compravendita immobiliare nel browser
-(repository GitHub matteo-canna/sdrogopoli). Nome, caselle, carte e grafica sono originali: non usare
-mai nomi, carte, testi o grafica di giochi esistenti. La moneta si chiama foulbucks, simbolo Ƒ.
+(repository GitHub matteo-canna/Gioco_Folle, sito https://matteo-canna.github.io/Gioco_Folle/). Nome,
+caselle, carte e grafica sono originali: non usare mai nomi, carte, testi o grafica di giochi esistenti.
+La moneta si chiama foulbucks, simbolo Ƒ.
 Il gioco è e resta completamente gratuito: niente server, pubblicità, acquisti, servizi a pagamento.
 
 Stack: TypeScript + Vite, interfaccia HTML/CSS (niente React), 3D con three.js, test con Vitest
-(cartella tests/) e Playwright (cartella e2e/). Comandi: npm test, npm run build, npm run e2e.
+(cartella tests/) e Playwright (cartella e2e/). Comandi: npm test, npm run test:all, npm run build,
+npm run peso, npm run e2e.
 
 Struttura:
 - src/engine/ logica di gioco pura, senza DOM né grafica; testabile da sola. Il generatore casuale
   arriva come parametro (Rng), così i test sono deterministici.
-- src/data/ tabelloni e carte in JSON (con traduzione inglese *.en.json).
-- src/ui/ interfaccia; src/ui/three/ vista 3D; src/i18n/it.ts ed en.ts tutte le frasi (stesse chiavi).
-- src/net/ gioco online peer-to-peer.
+- src/data/ tabelloni e carte in JSON (con le traduzioni inglese *.en.json e spagnola *.es.json).
+- src/ui/ interfaccia; src/ui/three/ vista 3D; src/i18n/it.ts, en.ts ed es.ts tutte le frasi (3 lingue, stesse chiavi).
+- src/net/ gioco online peer-to-peer e telefoni come telecomandi.
 - tests/ test del motore (tests/helpers.ts ha newGame, ctxWith, own, indexOf).
 
 Regole per il codice:
@@ -93,8 +96,8 @@ Regole per il codice:
 - Ogni nuova regola di gioco ha almeno un test in tests/.
 - Nuovi campi in GameState o GameRules (src/engine/state.ts) devono essere facoltativi o ricevere un
   valore in migrateState (src/engine/save.ts): le partite salvate prima devono continuare ad aprirsi.
-- Ogni testo nuovo visibile va in src/i18n/it.ts E in src/i18n/en.ts.
-- Non cambiare le chiavi del browser "sdrogopoli-…" né l'indirizzo /sdrogopoli/.
+- Ogni testo nuovo visibile va in tutte e 3 le lingue: src/i18n/it.ts, src/i18n/en.ts E src/i18n/es.ts.
+- Non cambiare le chiavi del browser "sdrogopoli-…", i codici interni dei file esportati né i canali online.
 - Non toccare file che il compito non nomina; se devi farlo, dillo chiaramente alla fine.
 - Non aggiungere dipendenze npm senza dirlo e spiegare perché.
 - Alla fine aggiungi una riga in fondo alla sezione "Fatto finora" di STATO.md, in italiano semplice,

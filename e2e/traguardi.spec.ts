@@ -8,7 +8,7 @@ test('i traguardi si sbloccano a fine partita e restano', async ({ page }, info)
   page.on('pageerror', (e) => errori.push(e.message));
   await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-velocita': 'istantanea' });
   // nella schermata iniziale i traguardi sono tutti da raggiungere
-  await expect(page.locator('.goals > summary')).toContainText('0 su 40');
+  await expect(page.locator('.goals > summary')).toContainText('0 su 50');
   // tipo di partita "Breve": 15 giri e poi vince chi ha il patrimonio più alto
   await page.check('input[name=preset][value=breve]');
   await nuovaPartita(page);
@@ -65,7 +65,7 @@ test('i traguardi si sbloccano a fine partita e restano', async ({ page }, info)
 
   // tornando alla schermata iniziale il conto è aggiornato e il titolo si può scegliere
   await page.reload();
-  await expect(page.locator('.goals > summary')).not.toContainText('0 su 40');
+  await expect(page.locator('.goals > summary')).not.toContainText('0 su 50');
   await page.click('[data-tab=friends]');
   await page.locator('.goals > summary').click();
   await page.selectOption('.goals [data-title]', 'prima-partita');

@@ -19,6 +19,18 @@ const TIPS: { tip: { id: string }; when: (s: GameState, ctx: GameContext, me: nu
   },
   {
     tip: {
+      id: 'cardChoice',
+    },
+    when: (s) => s.phase === 'cardChoice',
+  },
+  {
+    tip: {
+      id: 'secretAuction',
+    },
+    when: (s) => s.phase === 'auction' && !!s.auction?.secret,
+  },
+  {
+    tip: {
       id: 'jail',
     },
     when: (s, _c, me) => s.players[me].inJail && s.phase === 'roll',
@@ -27,7 +39,7 @@ const TIPS: { tip: { id: string }; when: (s: GameState, ctx: GameContext, me: nu
     tip: {
       id: 'auction',
     },
-    when: (s) => s.phase === 'auction',
+    when: (s) => s.phase === 'auction' && !s.auction?.secret,
   },
   {
     tip: {
@@ -37,9 +49,29 @@ const TIPS: { tip: { id: string }; when: (s: GameState, ctx: GameContext, me: nu
   },
   {
     tip: {
+      id: 'chain',
+    },
+    when: (s, _c, me) => !!s.rules.chains && (s.chains?.pending ?? []).some((p) => p.player === me),
+  },
+  {
+    tip: {
       id: 'doubles',
     },
     when: (s) => s.phase === 'roll' && s.extraRoll && !!s.lastRoll && s.lastRoll[0] === s.lastRoll[1],
+  },
+  {
+    tip: {
+      id: 'mortgage',
+    },
+    when: (s, _c, me) =>
+      s.phase === 'mortgageChoice' ||
+      ((s.phase === 'endTurn' || s.phase === 'roll') && Object.values(s.ownership).some((o) => o.owner === me && o.mortgaged)),
+  },
+  {
+    tip: {
+      id: 'loan',
+    },
+    when: (s, _c, me) => !!s.rules.loans && ((s.players[me].loan ?? 0) > 0 || (s.phase === 'endTurn' && s.players[me].money < 250)),
   },
   {
     tip: {
@@ -66,6 +98,18 @@ const TIPS: { tip: { id: string }; when: (s: GameState, ctx: GameContext, me: nu
       id: 'start',
     },
     when: (s) => s.phase === 'roll' && s.round === 1,
+  },
+  {
+    tip: {
+      id: 'secretGoal',
+    },
+    when: (s, _c, me) => !!s.rules.secretGoals && !!s.secretGoals?.[me] && s.secretGoals[me].doneRound === undefined,
+  },
+  {
+    tip: {
+      id: 'project',
+    },
+    when: (s) => !!s.rules.projects && (s.phase === 'roll' || s.phase === 'endTurn') && Object.values(s.projects ?? {}).some((p) => !p.completed),
   },
 ];
 

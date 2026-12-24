@@ -16,5 +16,5 @@ export * from './secretGoals';
 export * from './projects';
 export * from './chains';
 export * from './botPlans';
-export { ensureCityRules, usesCityRules, cityRules } from './cityHooks';
+export { ensureCityRules, usesCityRules, needsCityCode, cityRules } from './cityHooks';
 export { ensureSeatRules, isSeatAction, seatRules, type SeatAction } from './seatHooks';

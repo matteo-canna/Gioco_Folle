@@ -4,7 +4,7 @@
 // test) calcola direttamente nella pagina, con lo stesso risultato.
 // Una richiesta con la stessa "key" di una ancora in corso la sostituisce: la vecchia finisce con
 // EngineError("superseded"). Si carica con import() quando serve.
-import { usesCityRules, type Action, type GameContext, type GameState } from '../engine';
+import { needsCityCode, type Action, type GameContext, type GameState } from '../engine';
 import type { EngineErrorCode, EngineMode } from '../contracts/cycle3';
 import type { BotPlan, ChoiceComparison, Forecast, TradeAlternative } from '../contracts/cycle2';
 import type { ForecastOptions } from './forecast';
@@ -180,12 +180,12 @@ export class EngineClient {
       this.pending.set(id, p);
       // un contesto con un generatore proprio (prove) non si può spedire: si calcola qui
       if (this.worker && this.modeNow === 'worker' && !ctx.rng) {
-        this.worker.postMessage({ t: 'run', id, ctx: this.ctxId(ctx), task, args, cityRules: usesCityRules(state.rules) });
+        this.worker.postMessage({ t: 'run', id, ctx: this.ctxId(ctx), task, args, cityRules: needsCityCode(state.rules) });
       } else if (this.worker && !ctx.rng) {
         // il Worker sta ancora partendo: si aspetta di sapere se c'è
         void this.ready.then(() => {
           if (!this.pending.has(id)) return;
-          if (this.worker && this.modeNow === 'worker') this.worker.postMessage({ t: 'run', id, ctx: this.ctxId(ctx), task, args, cityRules: usesCityRules(state.rules) });
+          if (this.worker && this.modeNow === 'worker') this.worker.postMessage({ t: 'run', id, ctx: this.ctxId(ctx), task, args, cityRules: needsCityCode(state.rules) });
           else this.settleDirect(id, p);
         });
       } else this.settleDirect(id, p);

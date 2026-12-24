@@ -1,11 +1,18 @@
 // Valore in soldi di un effetto di carta: serve al computer per scegliere tra due opzioni
 // e ai test per controllare che i mazzi siano equilibrati (valore medio vicino a zero).
 import cantiereJson from '../data/cards.cantiere.json';
-import bigJson from '../data/cards.big.json';
 import type { BoardData, Card, CardEffect, CardsData, DeckId } from './types';
 
 export const cantiereCardsData = cantiereJson as CardsData;
-export const bigCardsData = bigJson as CardsData;
+
+// Carte del Mazzo grande: arrivano con cityRules.ts, caricato a parte (vedi needsCityCode in cityHooks.ts).
+let bigCards: Card[] = [];
+export function installBigCards(data: CardsData): void {
+  bigCards = data.cards;
+}
+export function bigCard(id: string): Card | undefined {
+  return bigCards.find((c) => c.id === id);
+}
 
 // Carte di un mazzo: per "cantiere" usa quelle nel contesto o il mazzo predefinito in src/data.
 // Con includeBig aggiunge le 8 carte facoltative del "Mazzo grande" (regola bigDeck).
@@ -14,7 +21,8 @@ export function deckCards(data: CardsData, deck: DeckId, includeBig = false): Ca
   if (found.length === 0 && deck === 'cantiere') return cantiereCardsData.cards;
   if (!includeBig || (deck !== 'sorte' && deck !== 'quartiere')) return found;
   const known = new Set(found.map((c) => c.id));
-  const extra = bigCardsData.cards.filter((c) => c.deck === deck && !known.has(c.id));
+  if (!bigCards.length) throw new Error('ensureCityRules'); // carte non ancora caricate
+  const extra = bigCards.filter((c) => c.deck === deck && !known.has(c.id));
   return [...found, ...extra];
 }
 
@@ -38,7 +46,7 @@ export function gameCards(ctx: { cards: CardsData; board: BoardData }): CardsDat
 // Trova una carta per id nel contesto della partita, nel mazzo Cantiere o nel Mazzo grande.
 export function findCard(data: CardsData, id: string | null | undefined): Card | undefined {
   if (!id) return undefined;
-  return data.cards.find((c) => c.id === id) ?? cantiereCardsData.cards.find((c) => c.id === id) ?? bigCardsData.cards.find((c) => c.id === id);
+  return data.cards.find((c) => c.id === id) ?? cantiereCardsData.cards.find((c) => c.id === id) ?? bigCard(id);
 }
 
 export interface CardValueContext {

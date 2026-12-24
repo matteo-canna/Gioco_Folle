@@ -244,6 +244,10 @@ describe('traguardi', () => {
       s.chains = { pending: [], scheduled: [], resolved: [{ chainId: 'lago-foto-turisti', option: 'a', player: 0, round: 5, amount: 140, outcome: 'paid' }] };
       expect(hasGoal(base(s, 0), 'lungimirante')).toBe(true);
       expect(hasGoal(base(s, 1), 'lungimirante')).toBe(false);
+      // una conseguenza che fa pagare non è un successo
+      s.chains.resolved[0].amount = -30;
+      expect(hasGoal(base(s, 0), 'lungimirante')).toBe(false);
+      s.chains.resolved[0].amount = 140;
       s.chains.resolved[0].outcome = 'void';
       expect(hasGoal(base(s, 0), 'lungimirante')).toBe(false);
     });

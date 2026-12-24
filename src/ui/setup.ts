@@ -1233,7 +1233,7 @@ export function renderSetup(
     savePreset(presetId.startsWith('mine:') ? 'custom' : presetId);
     closePicker();
     const projects=data.has('projects'),chains=data.has('chains');
-    if(projects||chains){
+    if(projects||chains||data.has('bigDeck')){
       await ensureCityRules();
       if(!form.isConnected)return;
     }

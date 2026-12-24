@@ -46,6 +46,8 @@ describe('trattini morbidi nei nomi delle caselle', () => {
     expect(shown(softHyphens('Lingotto Station'))).toBe('Lin-got-to Sta-tion');
     expect(shown(softHyphens('Disabled Parking Fine'))).toBe('Dis-abled Park-ing Fine');
     expect(shown(softHyphens('Lakeside'))).toBe('Lake-side');
+    // un tabellone dell'editor può avere una casella con un nome qualsiasi
+    expect(softHyphens('Constructor').replace(/\u00AD/g, '')).toBe('Constructor');
     expect(shown(softHyphens('Parco Valentino', true))).toBe('Parco Va-len-ti-no');
   });
 });

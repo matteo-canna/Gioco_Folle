@@ -1,5 +1,5 @@
 // Misura riproducibile su semi indipendenti per i caratteri/livelli (A3) e le trattative del computer (A4).
-// Uso: npx vite-node scripts/misura-computer.ts -- [partite] [semeCaratteri] [semeLivelli]
+// Uso: npx tsx scripts/misura-computer.ts -- [partite] [semeCaratteri] [semeLivelli]
 import { board, cards } from '../src/data';
 import {
   BOT_LEVELS,

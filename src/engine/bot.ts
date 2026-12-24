@@ -136,10 +136,10 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       break;
     case 'collezionista':
       k.reserve = Math.round(k.reserve * 0.55);
-      k.buildReserve = Math.round(k.buildReserve * 0.75);
+      k.buildReserve = Math.round(k.buildReserve * 0.9);
       k.buildSafety *= 0.85;
       k.stationBonus = 0.5;
-      k.auction = { ...k.auction, base: k.auction.base + 0.1, completes: k.auction.completes + 0.2 };
+      k.auction = { ...k.auction, base: k.auction.base + 0.1 };
       k.collector = true;
       break;
     case 'prudente':
@@ -154,8 +154,8 @@ export function botKnobs(profile: BotProfile = DEFAULT_BOT): Knobs {
       break;
     case 'mercante':
       k.proposeTrades = true;
-      k.offerMult = Math.max(k.offerMult, 2.65);
-      k.acceptMargin = Math.max(1, k.acceptMargin - 0.08);
+      k.offerMult = Math.max(k.offerMult, 2.8);
+      k.acceptMargin = Math.max(1, k.acceptMargin - 0.1);
       k.tradeVariety = profile.level !== 'facile';
       k.blockWeight *= 0.8;
       break;
@@ -753,7 +753,8 @@ export function tradeCandidates(state: GameState, ctx: GameContext, k: Knobs): O
     const offer = Math.min(desired, money - k.reserve);
     // su più turni: completare il quartiere serve solo se poi restano i soldi per costruirci
     // almeno una casa per via (altrimenti si regala cassa all'altro e il quartiere resta spoglio)
-    const canDevelop = !k.lookahead || money - offer >= target.housePrice * group.length;
+    const canBuildAfter = (spent: number, share = 1) => !k.lookahead || money - spent >= target.housePrice * group.length * share;
+    const canDevelop = canBuildAfter(offer);
     // sotto questa cifra l'altro computer rifiuterebbe comunque
     if (offer >= minOffer && canDevelop) {
       out.push({ to: own.owner, give: { money: offer, spaces: [] }, get: { money: 0, spaces: [target.id] } });
@@ -774,7 +775,8 @@ export function tradeCandidates(state: GameState, ctx: GameContext, k: Knobs): O
     const lone = spare[0];
     if (lone) {
       const cash = Math.max(0, Math.ceil((minOffer - lone.space.price) / 10) * 10);
-      if (money - cash >= cashFloor && interestOn(state, ctx, [lone.id]) <= state.players[own.owner].money) {
+      // il mercante rischia di più: gli bastano due terzi dei soldi per la prima casa in ogni via
+      if (money - cash >= cashFloor && canBuildAfter(cash, k.tradeVariety ? 2 / 3 : 1) && interestOn(state, ctx, [lone.id]) <= state.players[own.owner].money) {
         out.push({ to: own.owner, give: { money: cash, spaces: [lone.id] }, get: { money: 0, spaces: [target.id] } });
       }
     }
@@ -793,7 +795,7 @@ export function tradeCandidates(state: GameState, ctx: GameContext, k: Knobs): O
           if (pairValue > target.price * 3) continue;
           const cash = Math.max(0, Math.ceil((minOffer - pairValue) / 10) * 10);
           if (pairValue + cash > target.price * 3.2) continue;
-          if (money - cash < cashFloor) continue;
+          if (money - cash < cashFloor || !canBuildAfter(cash)) continue;
           if (interestOn(state, ctx, pairIds) > state.players[own.owner].money) continue;
           out.push({ to: own.owner, give: { money: cash, spaces: pairIds }, get: { money: 0, spaces: [target.id] } });
         }

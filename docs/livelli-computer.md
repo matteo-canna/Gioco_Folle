@@ -1,53 +1,44 @@
 # Livelli e caratteri del computer
 
-Misurato su partite da al massimo 60 giri (vince il patrimonio più alto), usando semi fissi di controllo (`scripts/misura-computer.ts`), separati dai semi usati durante la taratura (`scripts/livelli.ts`).
+Partite di al massimo 60 giri (vince il patrimonio più alto). "Prima" è il gioco senza le modifiche del quinto ciclo, "dopo" è quello attuale: le due colonne usano **gli stessi semi**, diversi da quelli usati per tarare. Per rifare la misura: `npx tsx scripts/misura-computer.ts [partite] [seme dei caratteri] [seme dei livelli]`.
 
-## Livelli (600 partite a 3, ordine a rotazione)
+## Livelli
 
-| Livello | Prima (semi 50000–50599) | Dopo (semi 70000–70599) |
+1400 partite a tre (facile, normale, difficile), con l'ordine al tavolo che cambia a ogni partita. Semi 1200000–1201399, margine di errore circa ±2,5 punti.
+
+| Livello | Prima | Dopo |
 |---|---|---|
-| Facile | 101 (16,8%) | 136 (22,7%) |
-| Normale | 160 (26,7%) | 176 (29,3%) |
-| Difficile | 339 (56,5%) | 288 (48,0%) |
+| Facile | 208 (14,9%) | 254 (18,1%) |
+| Normale | 401 (28,6%) | 385 (27,5%) |
+| Difficile | 791 (56,5%) | 761 (54,4%) |
 
-L'ordine **Facile < Normale < Difficile** resta chiaro e nettamente separato.
+L'ordine facile, normale, difficile resta netto.
 
-## Caratteri (600 partite a 5, tutti a livello Normale, a rotazione)
+## Caratteri
 
-Atteso teorico: **20,0%** ciascuno (margine di errore al 95% su 600 partite: **±3,2 punti**). Medie per partita; il patrimonio è quello al giro 10.
+1200 partite a cinque, un computer normale per carattere, a rotazione. Semi 1500000–1501199. In equilibrio perfetto ognuno vincerebbe il 20%; margine di errore circa ±2,3 punti. Le altre colonne sono medie per partita, dopo le modifiche.
 
-### Prima (semi 200000–200599, scarto 7,5 punti: 17,2%–24,7%)
-
-| Carattere | Vittorie | Proprietà comprate | Case costruite | Scambi | Patrimonio al giro 10 |
+| Carattere | Vittorie prima | Vittorie dopo | Proprietà comprate | Case costruite | Scambi |
 |---|---|---|---|---|---|
-| Equilibrato | 17,5% | 5,51 | 9,45 | 1,80 | 1780 |
-| Costruttore | 23,0% | 5,64 | 13,16 | 1,98 | 1805 |
-| Collezionista | 17,7% | 6,58 | 10,17 | 1,97 | 1759 |
-| Prudente | 17,2% | 4,83 | 9,68 | 1,35 | 1724 |
-| Mercante | 24,7% | 5,41 | 12,29 | 2,02 | 1693 |
+| Equilibrato | 18,4% | 18,8% | 5,6 | 10,4 | 2,1 |
+| Costruttore | 25,9% | 22,4% | 5,3 | 12,7 | 2,2 |
+| Collezionista | 17,1% | 21,0% | 6,5 | 11,7 | 2,3 |
+| Prudente | 16,4% | 18,3% | 4,9 | 10,0 | 2,0 |
+| Mercante | 22,2% | 19,5% | 5,6 | 10,2 | 2,2 |
 
-### Dopo (semi indipendenti 400000–400599, scarto 6,0 punti: 17,8%–23,8%)
+La distanza tra il più forte e il più debole passa da 9,5 a 4,1 punti.
 
-| Carattere | Vittorie | Proprietà comprate | Case costruite | Scambi | Patrimonio al giro 10 |
-|---|---|---|---|---|---|
-| Equilibrato | 18,5% | 5,67 | 10,04 | 2,28 | 1757 |
-| Costruttore | 19,0% | 5,17 | 10,85 | 2,13 | 1726 |
-| Collezionista | 23,8% | 6,44 | 12,43 | 2,41 | 1739 |
-| Prudente | 17,8% | 4,90 | 9,83 | 2,20 | 1756 |
-| Mercante | 20,8% | 5,58 | 10,77 | 2,32 | 1761 |
+Ognuno resta riconoscibile: il **Costruttore** costruisce più case di tutti, il **Collezionista** compra circa una via in più degli altri, il **Prudente** compra meno e resta in prigione quando conviene, il **Mercante** rischia di più per chiudere uno scambio, l'**Equilibrato** sta nel mezzo.
 
-Ogni carattere conserva un comportamento riconoscibile in partita: il **Collezionista** compra circa una via in più degli altri (6,44), il **Prudente** compra meno vie rischiose (4,90), resta in prigione quando conviene e protegge la cassa davanti agli affitti alti, il **Costruttore** risparmia per portare prima ogni quartiere a 3 case e salta fermate/servizi, il **Mercante** scende di più con la riserva per concludere scambi misti, e l'**Equilibrato** resta al centro.
+## Trattative
 
-## Trattative dei computer (A4, stesse 600 partite a 5)
+Stesse 1200 partite a cinque.
 
-| Metrica | Prima | Dopo |
+| Per partita | Prima | Dopo |
 |---|---|---|
-| Proposte di scambio per partita | 6,38 | 5,67 |
-| Scambi accettati per partita | 4,56 | **5,67** (+24%) |
-| Tasso di accettazione | 71,5% | **100,0%** |
-| Scambi solo contanti (totale) | 2593 | 1607 |
-| Scambi via + contanti (totale) | 472 | **1063** (2,3×) |
-| Scambi 2 vie contro 1 (totale) | 476 | **545** |
-| Scambi reciproci (totale) | 289 | 187 |
+| Proposte di scambio | 6,3 | 5,4 |
+| Scambi accettati | 4,5 | 5,4 |
 
-Con CPU rallentata 6× (`npm run prestazioni:telefono`), `chooseBotAction` impiega **0,0 ms (p50) / 5,2 ms (p95)** contro una soglia di **50 ms**.
+Tra computer le proposte vengono sempre accettate, perché chi propone conosce già la soglia dell'altro. Con le persone restano rifiuti e controproposte.
+
+Un computer propone una via più soldi, o due vie contro una, solo se poi gli restano i soldi per costruire una casa in ogni via del quartiere (al Mercante bastano due terzi).

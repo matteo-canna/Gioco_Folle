@@ -163,4 +163,23 @@ describe('statistiche testa a testa tra amici (C1)', () => {
     applyBundle(store, accA); // torna all'account A
     expect(parseProgress(store.getItem(KEYS.profile)).profile.headToHead?.luca?.games).toBe(2);
   });
+
+  it('a squadre la vittoria vale per tutta la squadra e il compagno non è un avversario', () => {
+    const s = createGame(['Ada', 'Bea', 'Ciro', 'Dora'], { board, cards }, { teams: true, maxRounds: 10 }, 3);
+    s.phase = 'gameOver';
+    s.winner = 2; // Ciro, compagno di Ada
+    const ada = recordHeadToHead(undefined, s, 0)!;
+    expect(ada.ciro).toMatchObject({ games: 1, wins: 0, losses: 0, streak: 0 });
+    expect(ada.bea).toMatchObject({ games: 1, wins: 1, losses: 0, streak: 1 });
+    expect(ada.dora).toMatchObject({ games: 1, wins: 1, losses: 0, streak: 1 });
+    const bea = recordHeadToHead(undefined, s, 1)!;
+    expect(bea.ada).toMatchObject({ wins: 0, losses: 1, streak: -1 });
+    expect(bea.dora).toMatchObject({ games: 1, wins: 0, losses: 0 });
+  });
+
+  it('un nome come "constructor" è un amico come gli altri', () => {
+    expect(recordHeadToHead(undefined, finishedGame(['Ada', 'constructor'], 0), 0)!.constructor).toMatchObject({ games: 1, wins: 1 });
+    const saved = parseHeadToHead(JSON.parse('{"constructor":{"name":"constructor","games":2,"wins":1}}'));
+    expect(saved!.constructor).toMatchObject({ games: 2, wins: 1 });
+  });
 });

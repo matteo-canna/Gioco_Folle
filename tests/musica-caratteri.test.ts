@@ -27,6 +27,34 @@ describe('musica varia per mappa (C3)', () => {
     expect(scoreFor('venti')).toBe(SCENE_SCORES.isola);
   });
 
+  it('la melodia tace quando una sezione torna nello stesso giro, e suona nelle altre', async () => {
+    vi.useFakeTimers();
+    try {
+      const { e, ctx } = engine();
+      e.setScene('lago');
+      e.unlock();
+      await e.ready();
+      const inner = e as unknown as { tone: (...a: unknown[]) => void; beat: number };
+      const played = [0, 0, 0, 0]; // note di melodia (volume 0,1) in ognuna delle 4 sezioni del giro
+      const tone = inner.tone.bind(e);
+      inner.tone = (...a: unknown[]) => {
+        if (a[4] === 0.1) played[Math.floor(inner.beat / 32) % 4]++;
+        tone(...a);
+      };
+      while (inner.beat < 128) {
+        ctx.currentTime += 0.2;
+        vi.advanceTimersByTime(200);
+      }
+      // Lago: approdo, pontile, approdo (riposo), riflessi
+      expect(played[0]).toBeGreaterThan(0);
+      expect(played[1]).toBeGreaterThan(0);
+      expect(played[2]).toBe(0);
+      expect(played[3]).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rispetta volumi, silenzio, musica personale e sospensione a pagina nascosta', async () => {
     vi.useFakeTimers();
     try {

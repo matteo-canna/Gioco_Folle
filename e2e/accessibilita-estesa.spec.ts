@@ -106,6 +106,31 @@ test('nomi delle caselle in IT, EN ed ES su 4 misure di schermo: trattini morbid
           return bad;
         });
         expect(overflow, `overflow nomi caselle (${lang} @ ${vp.name}px)`).toEqual([]);
+        // nessuna parola va a capo senza trattino: si confronta la riga di ogni lettera con la precedente
+        const broken = await page.evaluate(() => {
+          const bad = new Set<string>();
+          const range = document.createRange();
+          for (const el of document.querySelectorAll<HTMLElement>('.board .space .name')) {
+            if (el.clientWidth === 0) continue;
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              const text = node.textContent ?? '';
+              let last: DOMRect | null = null;
+              for (let i = 0; i < text.length; i++) {
+                if (/[\s\u00AD]/.test(text[i])) continue;
+                range.setStart(node, i);
+                range.setEnd(node, i + 1);
+                const box = range.getBoundingClientRect();
+                const inWord = i > 0 && /\p{L}/u.test(text[i]) && /\p{L}/u.test(text[i - 1]);
+                // sui lati verticali del tabellone le righe scorrono in orizzontale
+                if (inWord && last && box.top > last.top + last.height * 0.6 && box.left < last.left) bad.add(`${text.replace(/\u00AD/g, '')} (${text.slice(0, i)}|${text.slice(i)})`);
+                last = box;
+              }
+            }
+          }
+          return [...bad];
+        });
+        expect.soft(broken, `parole spezzate senza trattino (${lang} @ ${vp.name}px)`).toEqual([]);
       }
     } finally {
       await context.close();

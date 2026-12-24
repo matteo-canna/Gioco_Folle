@@ -103,7 +103,7 @@ export function forecast(state: GameState, ctx: GameContext, player: number, opt
   const jailIdx = ctx.board.spaces.findIndex((s) => s.type === 'jail');
   const salary = salaryOf(state, ctx);
   const all = gameCards(ctx);
-  const decks = { sorte: deckCards(all, 'sorte'), quartiere: deckCards(all, 'quartiere') };
+  const decks = { sorte: deckCards(all, 'sorte', !!state.rules.bigDeck), quartiere: deckCards(all, 'quartiere', !!state.rules.bigDeck) };
   const me = state.players[player];
   const alive = state.players.filter((p) => !p.bankrupt);
   const others = alive.length - 1;

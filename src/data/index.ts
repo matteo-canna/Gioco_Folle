@@ -4,7 +4,6 @@
 // per questo non si copia il tabellone in una costante al caricamento del modulo.
 import type { BoardData, CardsData } from '../engine/types';
 import cardsJson from './cards.json';
-import bigJson from './cards.big.json';
 import cantiereJson from './cards.cantiere.json';
 import cantiereEnJson from './cards.cantiere.en.json';
 import cantiereEsJson from './cards.cantiere.es.json';
@@ -13,7 +12,6 @@ import { boardChoice, DEFAULT_BOARD, type BoardChoice } from './boards';
 export { ALL_BUILTIN_BOARDS, BOARDS, DEFAULT_BOARD, LEGACY_BOARDS, isLegacyBoard, addCustomBoard, boardChoice, customBoards, isBuiltinBoard, removeCustomBoard, applyModel, boardForGuests, visitBoard, type BoardChoice } from './boards';
 
 export const cards = cardsJson as CardsData;
-export const bigCards = bigJson as CardsData;
 export const cantiereCards = cantiereJson as CardsData;
 export const cantiereCardsEn = cantiereEnJson as Record<string, { text: string; options?: string[] }>;
 export const cantiereCardsEs = cantiereEsJson as Record<string, { text: string; options?: string[] }>;

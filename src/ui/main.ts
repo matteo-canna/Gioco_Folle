@@ -10,7 +10,7 @@ import { specGameFrom,recordSpecGame } from '../progression/specializations';
 import { tradeVerdict } from '../engine';
 import type { Forecast } from '../contracts/cycle2';
 import { outlook, alternatives } from './journal';
-import { ensureCityRules,usesCityRules } from '../engine';
+import { cityRules,ensureCityRules,needsCityCode } from '../engine';
 import { StageSession } from './campaignView';
 import { expedition, readStyle } from './expedition';
 import { toolIcon, type ToolIconName } from './mapTools';
@@ -276,12 +276,12 @@ async function restoreFromResume(): Promise<void> {
   if (rec.table) {
     const snap = kit.tableSnapshot(rec);
     if (!snap || DESKTOP || Date.now() - rec.savedAt > TABLE_RESUME_MS || !cleanCode(rec.table.code)) return;
-    if (usesCityRules(snap.state.rules)) await ensureCityRules();
+    if (needsCityCode(snap.state.rules)) await ensureCityRules();
     void enterTable('host', rec.table.code, snap as HostSnapshot);
     return;
   }
   if (rec.board) useBoard(rec.board);
-  if (usesCityRules(rec.state.rules)) await ensureCityRules();
+  if (needsCityCode(rec.state.rules)) await ensureCityRules();
   if (session.state || online) return;
   session.open({ version: SAVE_VERSION, initial: rec.initial, actions: rec.actions, state: rec.state, board: rec.board });
   // il salvataggio di sempre torna subito al suo posto
@@ -822,6 +822,11 @@ function showSetup(): void {
 
 // Apre una partita salvata con un nome o importata: prende il posto di quella in corso.
 function openFile(file: SaveFile): void {
+  // progetti, catene e Mazzo grande hanno il codice in un pezzo a parte: prima si aspetta quello
+  if (needsCityCode(file.state.rules) && !cityRules()) {
+    void ensureCityRules().then(() => openFile(file));
+    return;
+  }
   bots.cancel();
   session.open(file);
   resumeOffered = false;
@@ -2846,7 +2851,7 @@ document.addEventListener('keydown', (e) => {
 async function boot(){
 try { await loadLang(initialLanguage); }
 catch { startSettings.lang='it'; }
-if(usesCityRules(session.state?.rules))await ensureCityRules();
+if(needsCityCode(session.state?.rules))await ensureCityRules();
 applySettings(startSettings);
 audio.setPace(gameRate());
 document.documentElement.dataset.pace = speed.id;

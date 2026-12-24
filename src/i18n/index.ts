@@ -2,9 +2,11 @@
 // la lingua e si compongono le frasi con i loro valori ({name}, {amount}, ...).
 // I nomi delle vie e dei quartieri sono nomi propri della città e restano in italiano; le altre
 // caselle (Partenza, Caserma, fermate...) e le carte hanno la traduzione in src/data/*.en.json e *.es.json.
-import { ALL_BUILTIN_BOARDS, bigCards, board, cantiereCards, cards, currentChoice } from '../data';
+import { bigCard } from '../engine/cards';
+import { ALL_BUILTIN_BOARDS, board, cantiereCards, cards, currentChoice } from '../data';
 import { it, type MsgKey } from './it';
 import type { LangPack } from './packs';
+import type { Card } from '../engine/types';
 
 export type { MsgKey } from './it';
 export type Lang = 'it' | 'en' | 'es';
@@ -21,15 +23,18 @@ export interface Message {
   p?: Params;
 }
 
-// Le carte di base, quelle del Mazzo grande, quelle del Cantiere e quelle proprie dei tabelloni illustrati.
-const ALL_CARDS = [...cards.cards, ...bigCards.cards, ...cantiereCards.cards, ...ALL_BUILTIN_BOARDS.flatMap((b) => b.data.cards ?? [])];
+// Le carte di base, quelle del Cantiere e quelle proprie dei tabelloni illustrati.
+const ALL_CARDS = [...cards.cards, ...cantiereCards.cards, ...ALL_BUILTIN_BOARDS.flatMap((b) => b.data.cards ?? [])];
 type CardTexts = Record<string, { text: string; options?: string[] }>;
 // L'italiano è sempre pronto; inglese e spagnolo si caricano a parte (loadLang) per alleggerire
 // l'avvio. Finché una lingua non è arrivata, le frasi escono in italiano.
 const CATALOGS: Partial<Record<Lang, Record<MsgKey, string>>> = { it };
+const italianText = (c: Card): CardTexts[string] => ({ text: c.text, options: c.effect.kind === 'choice' ? c.effect.options.map((o) => o.label) : undefined });
 const CARD_TEXT: Partial<Record<Lang, CardTexts>> = {
-  it: Object.fromEntries(ALL_CARDS.map((c) => [c.id, { text: c.text, options: c.effect.kind === 'choice' ? c.effect.options.map((o) => o.label) : undefined }])),
+  it: Object.fromEntries(ALL_CARDS.map((c) => [c.id, italianText(c)])),
 };
+// Divisione in sillabe propria di una lingua (oggi solo l'inglese), usata da tileCaption.ts.
+export const HYPHENATE: Partial<Record<Lang, (word: string) => string>> = {};
 const loading: Partial<Record<Lang, Promise<void>>> = {};
 // Evento della pagina quando una lingua caricata a parte è pronta (lo stesso del cambio lingua).
 export const LANG_READY_EVENT = 'sdrogopoli-lingua';
@@ -45,6 +50,7 @@ export function loadLang(lang: Lang): Promise<void> {
     const pack: LangPack = await m.loadPack(lang as Exclude<Lang, 'it'>);
     CATALOGS[lang] = pack.messages;
     CARD_TEXT[lang] = pack.cards;
+    if (pack.hyphenate) HYPHENATE[lang] = pack.hyphenate;
   });
   return loading[lang]!;
 }
@@ -87,15 +93,24 @@ const SPACE_NAMES: Record<Lang, Record<string, string>> = {
 const GROUP_NAMES: Record<string, string> = Object.fromEntries(ALL_BUILTIN_BOARDS.flatMap((b) => b.data.groups.map((g) => [g.id, g.name])));
 
 // Il ruolo a cui punta una carta ("lusso") diventa la casella del tabellone in uso.
-const CARD_TARGET: Record<string, string> = Object.fromEntries(
-  ALL_CARDS.flatMap((c) => {
-    if (c.effect.kind === 'moveTo') return [[c.id, c.effect.space]];
-    if (c.effect.kind === 'choice') {
-      return c.effect.options.flatMap((o, i) => (o.effect.kind === 'moveTo' ? [[`${c.id}#${i}`, o.effect.space]] : []));
-    }
-    return [];
-  }),
-);
+const targetsOf = (c: Card): [string, string][] => {
+  if (c.effect.kind === 'moveTo') return [[c.id, c.effect.space]];
+  if (c.effect.kind === 'choice') {
+    return c.effect.options.flatMap((o, i): [string, string][] => (o.effect.kind === 'moveTo' ? [[`${c.id}#${i}`, o.effect.space]] : []));
+  }
+  return [];
+};
+const CARD_TARGET: Record<string, string> = Object.fromEntries(ALL_CARDS.flatMap(targetsOf));
+
+// Le carte del Mazzo grande arrivano dopo l'avvio: il loro testo italiano si aggiunge la prima volta che serve.
+function italianCard(cardId: string): CardTexts[string] | undefined {
+  const known = CARD_TEXT.it![cardId];
+  if (known) return known;
+  const late = bigCard(cardId);
+  if (!late) return undefined;
+  Object.assign(CARD_TARGET, Object.fromEntries(targetsOf(late)));
+  return (CARD_TEXT.it![cardId] = italianText(late));
+}
 
 export function spaceName(spaceId: string, lang: Lang = current): string {
   // un tabellone fatto con l'editor ha i nomi suoi, in una lingua sola, anche se riusa gli id
@@ -137,7 +152,8 @@ export function deckName(deck: string, lang: Lang = current): string {
 }
 
 export function cardText(cardId: string, lang: Lang = current): string {
-  const raw = withJail(CARD_TEXT[lang]?.[cardId]?.text ?? CARD_TEXT.it![cardId]?.text ?? cardId, lang);
+  const italian = italianCard(cardId);
+  const raw = withJail(CARD_TEXT[lang]?.[cardId]?.text ?? italian?.text ?? cardId, lang);
   // alcune carte nominano la casella dove mandano: cambia col tabellone, quindi si scrive al momento
   if (!raw.includes('{space}')) return raw;
   const role = CARD_TARGET[cardId];
@@ -145,7 +161,8 @@ export function cardText(cardId: string, lang: Lang = current): string {
 }
 
 export function cardOption(cardId: string, option: number, lang: Lang = current): string {
-  const raw = withJail(CARD_TEXT[lang]?.[cardId]?.options?.[option] ?? CARD_TEXT.it![cardId]?.options?.[option] ?? String(option + 1), lang);
+  const italian = italianCard(cardId);
+  const raw = withJail(CARD_TEXT[lang]?.[cardId]?.options?.[option] ?? italian?.options?.[option] ?? String(option + 1), lang);
   if (!raw.includes('{space}')) return raw;
   const role = CARD_TARGET[`${cardId}#${option}`];
   return role ? raw.replace('{space}', spaceName(board.targets?.[role] ?? role, lang)) : raw;

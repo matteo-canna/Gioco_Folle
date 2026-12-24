@@ -142,7 +142,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   // ---- traguardi per le regole nuove (C2) ----
   { id: 'mecenate', icon: 'project', unlock: { kind: 'title', id: 'mecenate' }, done: (a) => Object.values(a.state.projects ?? {}).some((p) => (p.contributors[a.seat] ?? 0) > 0) },
   { id: 'grande-opera', icon: 'project', unlock: { kind: 'title', id: 'grande-opera' }, done: (a) => Object.values(a.state.projects ?? {}).some((p) => p.stage >= 1 && (p.contributors[a.seat] ?? 0) > 0) },
-  { id: 'lungimirante', icon: 'chain', unlock: { kind: 'title', id: 'lungimirante' }, done: (a) => (a.state.chains?.resolved ?? []).some((r) => r.player === a.seat && r.outcome === 'paid') },
+  { id: 'lungimirante', icon: 'chain', unlock: { kind: 'title', id: 'lungimirante' }, done: (a) => (a.state.chains?.resolved ?? []).some((r) => r.player === a.seat && r.outcome === 'paid' && r.amount > 0) },
   { id: 'senza-debiti', icon: 'vault', unlock: { kind: 'title', id: 'senza-debiti' }, done: (a) => won(a) && !!a.state.rules.loans && !(a.state.players[a.seat].loan ?? 0) },
   { id: 'obiettivo-nascosto', icon: 'follow', unlock: { kind: 'title', id: 'obiettivo-nascosto' }, done: (a) => a.state.secretGoals?.[a.seat]?.doneRound !== undefined },
   { id: 'campagna-citta', icon: 'flag', unlock: { kind: 'title', id: 'campagna-citta' }, done: (a) => won(a) && !!a.state.rules.projects && !!a.state.rules.chains },

@@ -4,10 +4,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bigCards, BOARDS, board, cards } from '../src/data';
-import { applyAction, chooseBotAction, createGame, deckCards, findCard, readSave, targetSpace, typicalCardValue } from '../src/engine';
+import bigJson from '../src/data/cards.big.json';
+import { BOARDS, board, cards } from '../src/data';
+import { applyAction, chooseBotAction, createGame, deckCards, findCard, readSave, targetSpace, typicalCardValue, type CardsData } from '../src/engine';
 import { cardOption, cardText, loadLang } from '../src/i18n';
 
+const bigCards = bigJson as CardsData;
 const CLASSIC: Record<string, number[]> = {
   gain: [10, 20, 25, 45, 50, 100, 150, 200],
   pay: [15, 50, 100, 150],

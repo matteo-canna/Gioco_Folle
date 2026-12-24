@@ -1,8 +1,8 @@
-import { Body, GOLD, INK, RED, mix, skull } from './body';
+import { Body, GOLD, INK, RED, STEEL, mix, skull } from './body';
 import { lerp, move, push, type CastDef } from './act';
-import { Form, type Paint, type V3 } from './sculpt';
+import { Form, gloss, type Paint, type V3 } from './sculpt';
 
-const DENIM = 0x2f6ba6, SHIRT = 0xe98a24, HELMET = 0xf9bb1c, HAIR = 0x5e3420, GLOVE = 0xb38a35, LEATHER = 0x8d5529, BOOT = 0x935a2c, STEEL = 0xa8b2bb;
+const DENIM = 0x2f6ba6, SHIRT = 0xe98a24, HELMET = gloss(0xf9bb1c), HAIR = 0x5e3420, GLOVE = 0xb38a35, LEATHER = 0x8d5529, BOOT = 0x935a2c;
 
 export const muratore: CastDef = {
   tempo: .91, free: 1,
@@ -68,10 +68,10 @@ export const muratore: CastDef = {
       const shell = new Form([[1.79, .405, .425], [1.89, .402, .422], [2.0, .365, .38], [2.09, .26, .275], [2.13, .12, .13], [2.137, .001, .001]]);
       s.loft(shell, HELMET, cap, { seg: 28, sub: 3 });
       // Falda, più lunga sul davanti
-      s.grid(4, 32, (r, c) => { const a = c / 32 * Math.PI * 2, f = Math.max(0, Math.cos(a)) ** 2, w = [0, 1, 1.03, .1, 0][r] * (.05 + .1 * f), y = 1.79 + [.022, .004, -.02, -.022, -.022][r] - .035 * f * [0, 1, 1, 0, 0][r]; return [(.402 + w) * Math.sin(a), y, (.422 + w) * Math.cos(a)]; }, mix(HELMET, 0xd27d00, .22), cap);
+      s.grid(4, 32, (r, c) => { const a = c / 32 * Math.PI * 2, f = Math.max(0, Math.cos(a)) ** 2, w = [0, 1, 1.03, .1, 0][r] * (.05 + .1 * f), y = 1.79 + [.022, .004, -.02, -.022, -.022][r] - .035 * f * [0, 1, 1, 0, 0][r]; return [(.402 + w) * Math.sin(a), y, (.422 + w) * Math.cos(a)]; }, gloss(0xf0a916), cap);
       for (const x of [-.13, 0, .13]) {
         const w = x ? .85 : 1, path = Array.from({ length: 9 }, (_, i) => { const u = -.86 + 1.72 * i / 8, q = Math.cos(u * Math.PI / 2); return [x * (1 - .25 * q), 1.875 + .268 * q ** .72 * w, .425 * Math.sin(u * Math.PI / 2)] as V3; });
-        s.tube(path, x ? .02 : .034, x ? mix(HELMET, 0xffffff, .24) : mix(HELMET, 0xffffff, .12), cap, { seg: 7, rows: 20 });
+        s.tube(path, x ? .02 : .034, HELMET, cap, { seg: 7, rows: 20 });
       }
       for (const k of [-1, 1]) s.box([k * .4, 1.835, .07], [.035, .06, .1], mix(HELMET, 0xd27d00, .3), cap, undefined, 4);
     }

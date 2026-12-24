@@ -22,7 +22,7 @@ export const ladro: CastDef = {
     s.loft(jersey, bands, b.skirt, { seg: 24, sub: 3, caps: true });
     b.neck(.1);
     s.loft([[1.185, .16, .148], [1.23, .132, .13], [1.27, .118, .116]], stripe, chest, { seg: 16, sub: 1 });
-    s.loft([[.595, .234, .19], [.665, .236, .19]], mix(stripe, 0xffffff, .08), b.skirt, { seg: 22, sub: 1 });
+    s.loft([[.6, .232, .186], [.66, .233, .186]], stripe, b.skirt, { seg: 22, sub: 1 });
     for (const i of [0, 1] as const) {
       const x = (i ? 1 : -1) * b.b.legs;
       b.leg(i, PANTS, [.092, .09, .092, .106, .118], .11);
@@ -32,9 +32,7 @@ export const ladro: CastDef = {
       b.armTube(i, (r) => r > 14 ? stripe : bands(r, 0, 0, 0, 0), [.08, .08, .08, .084, .09, .094], { from: .08, sub: 3, seg: 14 });
       b.fist(i, BLACK, { size: 1, open: i === 1, cuff: 0x3a3e47 });
     }
-    b.face({ iris: 0x5a3317, hair: 0x2a1c17, eye: [.062, .062], gap: .125, nose: [.055, .05, .062], noseTint: 0xe39d75, brow: .021, browTilt: .3, mouth: .1, ears: 1.05, grin: true, lash: 0x0d0e12 });
-    // Barba di due giorni
-    b.shell(() => -.35, (a) => Math.abs(a) < .6 ? -.27 + .16 * (Math.abs(a) / .6) ** 2 : -.11 + .09 * (Math.abs(a) - .6), .003, mix(b.b.skin, 0x54483f, .3), head, { from: -1.4, to: 1.4, seg: 28, rows: 6 });
+    b.face({ iris: 0x5a3317, hair: 0x2a1c17, eye: [.062, .062], gap: .125, nose: [.055, .05, .062], noseTint: 0xe39d75, brow: .021, browTilt: .3, mouth: .1, ears: 1.05, grin: true, stubble: 0x4a4038, blush: 0xe08a6a, lash: 0x0d0e12 });
     // Mascherina con i fori: la stoffa gira attorno agli occhi.
     b.shell((a) => { const q = Math.abs(a); return q < .16 ? -.035 - .02 * q / .16 : q < .8 ? -.088 + .02 * Math.cos((q - .42) * 5) : -.05 + .05 * (q - .8); }, (a) => { const q = Math.abs(a); return q < .8 ? .088 + .03 * Math.sin(q * 3) : .1 - .06 * (q - .8); }, .009, BLACK, head, { from: -1.75, to: 1.75, seg: 36, rows: 5 });
     b.shell(() => -.02, () => .05, .012, BLACK, head, { from: 1.7, to: Math.PI * 2 - 1.7, seg: 16, rows: 3 });

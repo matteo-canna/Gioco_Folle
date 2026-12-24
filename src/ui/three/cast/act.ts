@@ -9,7 +9,8 @@ export interface Frame {
   hands: number[][]; poles: number[][]; wrists: number[][];
   feet: number[][]; // x, y, z, inclinazione
   grip: number[]; // per ogni mano: 0 segue l'avambraccio, 1 tiene l'oggetto dritto come nella posa di scena
-  face: number[]; // sorriso, bocca aperta, sopracciglia su, corruccio, palpebre, sguardo x, sguardo y
+  face: number[]; // sorriso, bocca aperta, sopracciglia su, corruccio, palpebre, sguardo x, sguardo y, occhi che ridono
+  prop: number[]; // rotazione dell'oggetto appeso al busto (volante, sacco)
 }
 
 export interface Gait {
@@ -19,7 +20,9 @@ export interface Gait {
 export interface CastDef {
   tempo: number;
   gait: Gait;
+  grip?: readonly [number, number]; // quanto ogni mano tiene dritto il proprio oggetto, di norma 0
   free: 0 | 1; // mano con cui saluta e batte il cinque
+  mood?: { open?: number; joy?: number; frown?: number; smile?: number }; // espressione a riposo
   sculpt(look: Appearance, detail: number): Body;
   // Il gesto di mestiere, ogni tanto mentre aspetta (k va da 0 a 1 e torna a 0).
   habit(f: Frame, t: number, k: number): void;

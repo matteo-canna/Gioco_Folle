@@ -1,8 +1,8 @@
 import { Body, GOLD, INK, RED, WHITE, mix, skull } from './body';
 import { lerp, move, push, type CastDef } from './act';
-import { Form, type V3 } from './sculpt';
+import { Form, gloss, type V3 } from './sculpt';
 
-const CLOTH = 0xf4f6fa, NAVY = 0x18243f, BEARD = 0xf3f1ea, BRASS = 0xc58a34, WOOD = 0x7d4a26;
+const CLOTH = 0xf4f6fa, NAVY = 0x18243f, BEARD = 0xf3f1ea, BRASS = gloss(0xc58a34), WOOD = gloss(0x7d4a26);
 
 export const capitano: CastDef = {
   tempo: .94, free: 1,
@@ -63,7 +63,7 @@ export const capitano: CastDef = {
       const crown = new Form([[1.885, .4, .405, 0, -.01], [1.95, .455, .465, 0, -.005], [2.03, .485, .49, 0, 0], [2.085, .44, .445, 0, 0], [2.105, .25, .26], [2.11, .001, .001]]);
       s.grid(14, 32, (r, c) => { const p = crown.at(r / 14 * 5), a = c / 32 * Math.PI * 2, x = p[1] * Math.sin(a), z = p[4] + p[2] * Math.cos(a); return [x, p[0] + lift(z) * (p[0] - 1.885) * 5, z]; }, CLOTH, cap);
       s.tube(Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 6.283; return [.486 * Math.sin(a), 2.03 + lift(.49 * Math.cos(a)) * .73, .491 * Math.cos(a)] as V3; }), .009, 0xb9c4d6, cap, { closed: true, rows: 48, seg: 5 });
-      s.grid(5, 20, (r, c) => { const a = -1.2 + 2.4 * c / 20, q = [0, .5, 1, 1, .3][r] ?? 0, out = .2 * q * Math.cos(a * .95) ** .7, y = r < 3 ? 0 : -.018; return [(.385 + out * .55) * Math.sin(a), 1.8 + y - out * .36, -.008 + (.385 + out) * Math.cos(a)]; }, 0x141a2b, cap);
+      s.grid(5, 20, (r, c) => { const a = -1.2 + 2.4 * c / 20, q = [0, .5, 1, 1, .3][r] ?? 0, out = .2 * q * Math.cos(a * .95) ** .7, y = r < 3 ? 0 : -.018; return [(.385 + out * .55) * Math.sin(a), 1.8 + y - out * .36, -.008 + (.385 + out) * Math.cos(a)]; }, gloss(0x141a2b), cap);
       s.tube(Array.from({ length: 9 }, (_, i) => { const a = -1.05 + 2.1 * i / 8, out = .165 * Math.cos(a * .95) ** .7; return [(.385 + out * .55) * Math.sin(a), 1.807 - out * .3, (.385 + out) * Math.cos(a)] as V3; }), .009, GOLD, cap, { seg: 5, rows: 20 });
       s.tube(Array.from({ length: 11 }, (_, i) => { const a = -1.35 + 2.7 * i / 10; return [.4 * Math.sin(a), 1.822, .4 * Math.cos(a) - .004] as V3; }), .0155, GOLD, cap, { seg: 6, rows: 22 });
       for (const k of [-1, 1]) s.ball([k * .392, 1.822, .09], [.022, .022, .022], GOLD, cap, { seg: 8 });

@@ -13,7 +13,7 @@ export const dottoressa: CastDef = {
       hip: .76, waist: .95, chest: .98, shoulder: [.205, 1.2], arm: .25, fore: .235, legs: .098, head: 1.71, neck: 1.33,
       skull: skull(.352, .4, .84), skin: 0xa8653f, shade: 0x8a4c2e,
     }, {
-      hands: [umbrella ? [-.36, .98, .25] : [-.37, .79, .08], holds ? [.25, .95, .29] : [.36, .77, .06]],
+      hands: [umbrella ? [-.36, .98, .25] : [-.4, .79, .08], holds ? [.25, .95, .29] : [.36, .77, .06]],
       poles: [[-.6, 0, -.8], [.9, -.3, -.5]], lean: 0,
     }, look, detail, { tail: [.1, 1.6, -.33] });
     const { s, chest, head } = b, coat = b.coat ?? COAT, fold = mix(coat, 0x5a7d9a, .28), deep = mix(TEAL, 0x0d4a4a, .4);
@@ -58,7 +58,7 @@ export const dottoressa: CastDef = {
     // Capelli raccolti con la riga di lato
     const part = (a: number) => Math.abs(a) < 1.15 ? .195 + .06 * Math.cos((a + .34) * 2.3) - .13 * Math.max(0, Math.abs(a) - .6) : Math.abs(a) < 1.75 ? .06 - .16 * (Math.abs(a) - 1.15) : -.06 - .16 * Math.min(1, (Math.abs(a) - 1.75) * 1.2);
     const strand = mix(HAIR, 0x9a6038, .13);
-    b.shell(part, null, (a, v) => .032 + .022 * Math.sin(v * Math.PI) + (Math.abs(a) > 1.8 ? .018 : 0), (_r, c) => c % 5 === 2 ? strand : HAIR, head, { seg: 40, rows: 9 });
+    b.shell(part, null, (a, v) => .034 + .022 * Math.sin(v * Math.PI) + .005 * Math.cos(a * 13) + (Math.abs(a) > 1.8 ? .018 : 0), (_r, c) => c % 5 === 2 ? strand : HAIR, head, { seg: 40, rows: 9 });
     for (const k of [-1, 1]) s.tube([[k * .335, 1.86, .1], [k * .372, 1.74, .062], [k * .36, 1.62, .015]], (u) => .034 * (1 - u) + .006, HAIR, head, { seg: 6 });
     s.ball([.1, 1.6, -.36], [.05, .05, .045], 0x2fa292, b.tail);
     s.ball([.16, 1.53, -.4], [.105, .13, .1], HAIR, b.tail, { turn: [0, 0, .45] });
@@ -69,12 +69,12 @@ export const dottoressa: CastDef = {
     }
     if (holds && !umbrella) b.hold(0, (hand, [x, y, z]) => {
       const cy = y - .27;
-      s.box([x - .02, cy, z + .01], [.2, .24, .36], 0xf3f5f7, hand, undefined, 6);
-      s.box([x - .02, cy + .075, z + .01], [.208, .018, .368], 0x9db0bd, hand, undefined, 6);
-      s.box([x - .02, cy - .02, z + .192], [.045, .13, .014], RED, hand, undefined, 7); s.box([x - .02, cy - .02, z + .192], [.13, .045, .014], RED, hand, undefined, 7);
-      for (const k of [-1, 1]) { s.box([x - .02 + k * .102, cy - .02, z + .02], [.012, .13, .045], RED, hand, undefined, 7); s.box([x - .02 + k * .102, cy - .02, z + .02], [.012, .045, .13], RED, hand, undefined, 7); }
-      s.tube([[x - .02, cy + .11, z - .1], [x - .01, cy + .18, z - .08], [x, y - .1, z], [x - .01, cy + .18, z + .1], [x - .02, cy + .11, z + .12]], .017, 0x3a4754, hand);
-      for (const k of [-1, 1]) s.box([x - .02 + k * .05, cy + .1, z + .19], [.03, .04, .012], GOLD, hand, undefined, 5);
+      s.box([x - .02, cy, z + .01], [.31, .23, .17], 0xf3f5f7, hand, undefined, 6);
+      s.box([x - .02, cy + .075, z + .01], [.318, .018, .178], 0x9db0bd, hand, undefined, 6);
+      s.box([x - .02, cy - .02, z + .098], [.045, .13, .014], RED, hand, undefined, 7); s.box([x - .02, cy - .02, z + .098], [.13, .045, .014], RED, hand, undefined, 7);
+      for (const k of [-1, 1]) { s.box([x - .02 + k * .158, cy - .02, z + .01], [.012, .1, .035], RED, hand, undefined, 7); s.box([x - .02 + k * .158, cy - .02, z + .01], [.012, .035, .1], RED, hand, undefined, 7); }
+      s.tube([[x - .11, cy + .1, z + .01], [x - .09, cy + .165, z + .01], [x - .02, y - .1, z + .005], [x + .05, cy + .165, z + .01], [x + .07, cy + .1, z + .01]], .017, 0x3a4754, hand);
+      for (const k of [-1, 1]) s.box([x - .02 + k * .09, cy + .075, z + .1], [.03, .04, .012], GOLD, hand, undefined, 5);
     });
     if (holds) b.hold(1, (hand, [x, y, z]) => {
       const turn: V3 = [-.32, -.3, -.12];

@@ -16,6 +16,10 @@ export const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+// Colori lucidi: metalli, vetro, cuoio verniciato. Gli altri restano opachi come stoffa e pelle.
+const shiny = new Set<number>();
+export function gloss(col: number) { shiny.add(col); return col; }
+
 const power = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** (2 / e);
 const spline = (a: number, b: number, c: number, d: number, t: number) =>
   .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
@@ -52,7 +56,9 @@ export class Form {
   }
 }
 
-export interface Surface { seg?: number; sub?: number; from?: number; to?: number; caps?: boolean; grow?: number }
+export interface Surface { seg?: number; sub?: number; from?: number; to?: number; caps?: boolean; grow?: number; tint?: Tint }
+// Sfumatura morbida, calcolata vertice per vertice (guance, naso, barba di un giorno).
+export type Tint = (x: number, y: number, z: number, base: number) => number
 
 export class Sculptor {
   readonly bones: T.Bone[] = [];
@@ -64,6 +70,7 @@ export class Sculptor {
   private position: number[] = [];
   private normal: number[] = [];
   private color: number[] = [];
+  private shine: number[] = [];
   private index: number[] = [];
   private bone: number[] = [];
   private weight: number[] = [];
@@ -90,7 +97,7 @@ export class Sculptor {
   }
 
   // Griglia rows × cols di punti, eventualmente chiusa in giro.
-  grid(rows: number, cols: number, at: (r: number, c: number) => V3, paint: Paint, skin: Skin) {
+  grid(rows: number, cols: number, at: (r: number, c: number) => V3, paint: Paint, skin: Skin, tint?: Tint) {
     const points: V3[] = [];
     for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) points.push(at(r, c));
     const index: number[] = [];
@@ -98,10 +105,10 @@ export class Sculptor {
       const a = r * (cols + 1) + c, b = a + cols + 1;
       index.push(a, a + 1, b + 1, a, b + 1, b);
     }
-    this.surface(points, index, paint, skin, cols);
+    this.surface(points, index, paint, skin, cols, tint);
   }
 
-  private surface(points: V3[], index: number[], paint: Paint, skin: Skin, cols = 1) {
+  private surface(points: V3[], index: number[], paint: Paint, skin: Skin, cols = 1, tint?: Tint) {
     const v = points.map((p) => new T.Vector3(...p));
     if (this.frame) for (const p of v) p.applyMatrix4(this.frame);
     // Normali fuse sui bordi coincidenti: nessuna cucitura.
@@ -122,7 +129,11 @@ export class Sculptor {
       const p = v[i], n = sums.get(key[i]) ?? new T.Vector3(0, 1, 0);
       this.position.push(p.x, p.y, p.z);
       this.normal.push(n.x, n.y, n.z);
-      c.set(col);
+      c.set(tint ? tint(p.x, p.y, p.z, col) : col);
+      // Ombra dipinta: ciò che guarda in basso è un po' più scuro e freddo.
+      const low = .5 - .5 * n.y;
+      c.multiplyScalar(1.04 - .27 * low * low); c.b *= 1 + .05 * low;
+      this.shine.push(shiny.has(col) ? 1 : 0);
       this.color.push(c.r, c.g, c.b);
       const w = typeof skin === 'function' ? skin(p.x, p.y, p.z) : [[skin, 1]] as Weights;
       const total = w.reduce((s, [, q]) => s + q, 0) || 1;
@@ -155,7 +166,7 @@ export class Sculptor {
       const a = from + (to - from) * c / seg;
       return [cx + (rx + g) * power(Math.sin(a), f.e), y, cz + (rz + g) * power(Math.cos(a), f.e)];
     };
-    this.grid(rows, seg, at, paint, skin);
+    this.grid(rows, seg, at, paint, skin, o.tint);
     if (o.caps) for (const r of [0, rows]) {
       const [y, , , cx, cz] = f.at(r ? f.rings.length - 1 : 0);
       this.grid(1, seg, (k, c) => k === (r ? 1 : 0) ? [cx, y, cz] : at(r, c), typeof paint === 'number' ? paint : paint(r ? rows - 1 : 0, 0, cx, y, cz), skin);
@@ -220,6 +231,7 @@ export class Sculptor {
     g.setAttribute('position', new T.Float32BufferAttribute(this.position, 3));
     g.setAttribute('normal', new T.Float32BufferAttribute(this.normal, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(this.color, 3));
+    g.setAttribute('gloss', new T.Float32BufferAttribute(this.shine, 1));
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.bone, 4));
     g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.weight, 4));
     return g;

@@ -6,8 +6,6 @@ import { lerp, move, push, type CastDef, type Frame } from './act';
 import { reach } from './limb';
 import type { Body } from './body';
 
-const FACE = [1, 0, 0, 0, 1, 0, 0];
-
 // Anima un personaggio rifatto. Ogni posa scrive un fotogramma obiettivo, che si raggiunge con
 // uno smorzamento; poi braccia e gambe si piegano per arrivarci e i piedi restano appoggiati.
 export class Performer extends PieceStage {
@@ -18,15 +16,18 @@ export class Performer extends PieceStage {
   private spin = new T.Quaternion();
   private foot = new T.Vector3();
   private walkPhase = 0;
+  private mouthZ = 0;
   private grips = [new T.Quaternion(), new T.Quaternion()];
   private level = new T.Quaternion();
   private euler = new T.Euler();
 
   private constructor(private def: CastDef, private body: Body, look: Appearance, height: number) {
     super(body.finish(), look, height);
+    this.mouthZ = body.laugh.position.z;
     this.now = this.rest();
     this.channels = this.flat(this.now);
-    this.solve(this.now);
+    // La presa si misura nella posa di scena, con i polsi liberi.
+    this.solve({ ...this.now, grip: [0, 0] });
     body.arms.forEach(({ arm, elbow, hand }, i) => this.grips[i].copy(arm.quaternion).multiply(elbow.quaternion).multiply(hand.quaternion));
   }
 
@@ -35,7 +36,7 @@ export class Performer extends PieceStage {
   }
 
   private flat(f: Frame) {
-    return [f.hips, f.turn, f.chest, f.head, ...f.hands, ...f.poles, ...f.wrists, ...f.feet, f.grip, f.face];
+    return [f.hips, f.turn, f.chest, f.head, ...f.hands, ...f.poles, ...f.wrists, ...f.feet, f.grip, f.prop, f.face];
   }
 
   // Posa di scena
@@ -43,10 +44,12 @@ export class Performer extends PieceStage {
     const { stance: s, b } = this.body, lean = s.lean ?? 0, hips = s.hips ?? [0, 0, 0];
     const wrists = s.wrists ?? [[0, 0, 0], [0, 0, 0]];
     return {
-      hips: [...hips], turn: [lean * .35, 0, 0], chest: [lean * .65, 0, 0], head: [-lean * .8 - .1, 0, 0],
+      // Il peso sta su una gamba: bacino e spalle si inclinano in versi opposti.
+      hips: [hips[0] + .02, hips[1] - .012, hips[2]], turn: [lean * .35, -.05, -.035], chest: [lean * .65, .1, .055], head: [-lean * .8 - .1, -.03, -.03],
       hands: s.hands.map((h) => [...h]), poles: s.poles.map((p) => [...p]), wrists: wrists.map((w) => [...w]),
-      feet: (s.feet ?? [[-b.legs - .015, 0, 0], [b.legs + .015, 0, 0]]).map((q) => [q[0], q[1], q[2], 0]),
-      grip: [0, 0], face: [...FACE],
+      feet: (s.feet ?? [[-b.legs - .035, 0, .05], [b.legs + .015, 0, -.02]]).map((q) => [q[0], q[1], q[2], 0]),
+      grip: [...(this.def.grip ?? [0, 0])], prop: [0, 0, 0],
+      face: [this.def.mood?.smile ?? 1, this.def.mood?.open ?? 0, 0, this.def.mood?.frown ?? 0, 1, 0, 0, this.def.mood?.joy ?? 0],
     };
   }
 
@@ -58,6 +61,8 @@ export class Performer extends PieceStage {
     const breath = Math.sin(this.time * 2.4 * tempo) * live;
     const weight = still ? 0 : Math.sin(this.landing * Math.PI * 2) * (1 - this.landing);
     const free = def.free, side = free ? 1 : -1, [sx, sy] = body.b.shoulder;
+    // Chi ride a occhi stretti ogni tanto li apre; con le altre pose l'espressione cambia davvero.
+    if (f.face[7] && (still || pose !== 'idle' && pose !== 'walk' && pose !== 'run' || (this.time * tempo) % 6 > 3.6)) f.face[7] = 0;
     const travel = pose === 'run' || pose === 'walk';
 
     push(f.chest, [-.012 * breath, 0, 0]);
@@ -91,7 +96,7 @@ export class Performer extends PieceStage {
       f.turn = [-.12, 0, 0]; f.chest = [sulk ? .34 : .2, 0, 0]; f.head = [sulk ? -.02 : -.1 + .05 * breath, live * .35 * Math.sin(this.time * .7 * tempo), .05 * breath];
       f.feet.forEach((q, i) => { q[0] = (i ? 1 : -1) * (body.b.legs + .05); q[1] = 0; q[2] = .34; q[3] = -.1; });
       f.hands[free] = [side * .15, sy - .22, .35]; f.poles[free] = [side, -.6, 0];
-      f.face[0] = sulk ? -1 : -.35; f.face[2] = .02; f.face[3] = -.5; f.face[4] = sulk ? .6 : .82; f.face[6] = -.014;
+      f.face[0] = sulk ? -1 : -.35; f.face[1] = 0; f.face[2] = .02; f.face[3] = -.5; f.face[4] = sulk ? .6 : .82; f.face[6] = -.014;
     } else if (pose === 'hit') {
       const shake = Math.sin(t * 34) * Math.exp(-3 * t) * live;
       push(f.chest, [.32 * power, .2 * shake, 0]); push(f.turn, [0, 0, .12 * shake * power]); push(f.head, [-.24, .3 * shake, 0]);
@@ -99,11 +104,11 @@ export class Performer extends PieceStage {
       f.face[0] = -1; f.face[1] = .15; f.face[2] = .012; f.face[3] = -.7; f.face[4] = .55;
     } else if (pose === 'surprise') {
       f.hips[1] += .05 * Math.max(0, Math.sin(t * 9)) * live; push(f.head, [-.16, 0, 0]);
-      f.face[0] = .5; f.face[1] = 1; f.face[2] = .05; f.face[4] = 1.2;
+      f.face[0] = .5; f.face[1] = 1; f.face[3] = -.2; f.face[2] = .05; f.face[4] = 1.2;
     } else if (pose === 'build') {
-      f.face[3] = .45; f.face[4] = .85; f.face[6] = -.016;
+      f.face[1] *= .4; f.face[3] = .45; f.face[4] = .85; f.face[6] = -.016;
     } else if (pose === 'cheer' || pose === 'collect') {
-      f.face[0] = 1.25; f.face[1] = pose === 'cheer' ? 1 : .55; f.face[2] = .03; f.face[4] = pose === 'cheer' ? .7 : .85;
+      f.face[0] = 1.25; f.face[1] = pose === 'cheer' ? 1 : .55; f.face[2] = .03; f.face[4] = .85; if (pose === 'cheer') f.face[7] = 1; f.face[3] = 0;
     } else if (!still) this.wait(f, t, breath);
 
     if (!travel) {
@@ -175,10 +180,12 @@ export class Performer extends PieceStage {
   }
 
   private expression(v: number[], still: boolean) {
-    const { eyes, pupils, brows, smile, laugh, b } = this.body, [mood, open, raise, frown, lid, gx, gy] = v;
+    const { eyes, pupils, brows, smile, laugh, joy, b } = this.body, [mood, open, raise, frown, lid, gx, gy, glee] = v;
     const blink = (this.time * this.def.tempo + 1) % 3.7;
     const lids = still ? 1 : Math.min(1, Math.abs(blink - .06) / (blink < .06 ? .06 : .11));
-    eyes.scale.y = Math.max(.07, lid * (.08 + .92 * lids));
+    const shutEyes = glee > .55;
+    eyes.scale.set(shutEyes ? .001 : 1, shutEyes ? .001 : Math.max(.07, lid * (.08 + .92 * lids)), shutEyes ? .001 : 1);
+    joy.scale.setScalar(shutEyes ? 1 : .001);
     pupils.position.x = gx; pupils.position.y = gy;
     brows.forEach((o, i) => {
       const s = i ? 1 : -1;
@@ -189,6 +196,8 @@ export class Performer extends PieceStage {
     const shut = Math.max(0, 1 - open * 1.6);
     smile.scale.set(.35 + .65 * Math.max(shut, .02), Math.max(.02, shut) * (mood < 0 ? Math.min(-.25, mood) : Math.max(.3, mood)), 1);
     smile.visible = shut > .03;
+    // Socchiusa, la bocca sale verso la parte più sporgente del viso.
+    laugh.position.z = this.mouthZ + .03 * (1 - Math.min(1, open));
     laugh.scale.set(.5 + .5 * open, Math.max(.001, open), open < .03 ? .001 : 1);
   }
 
@@ -203,7 +212,7 @@ export class Performer extends PieceStage {
     tail.rotation.set(-d.x * 1.1 * q, d.z * .5 * q, (d.y + .04 * breath + d.z * .4) * q);
     fabric.rotation.set((d.x * 1.3 + .03 * breath) * q, 0, d.y * .5 * q);
     scarf.rotation.set(-d.x * .6 * q, 0, (d.y + .05 * breath) * q);
-    load.rotation.set(-d.x * .22 * q, 0, d.y * .45 * q);
+    load.rotation.set(f.prop[0] - d.x * .22 * q, f.prop[1], f.prop[2] + d.y * .45 * q);
     cap.position.y = this.body.b.head + .16 - this.body.b.neck + (still ? 0 : Math.max(0, .05 * weight));
   }
 }

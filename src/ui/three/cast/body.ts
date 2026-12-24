@@ -1,9 +1,9 @@
 import * as T from 'three';
 import type { Appearance } from '../../../engine';
 import { reach } from './limb';
-import { Form, Sculptor, smooth, type Paint, type Ring, type Skin, type V3, type Weights } from './sculpt';
+import { Form, Sculptor, gloss, smooth, type Paint, type Ring, type Skin, type V3, type Weights } from './sculpt';
 
-export const INK = 0x1c2030, GOLD = 0xf2b632, WHITE = 0xfbfaf4, RED = 0xc9333a;
+export const INK = 0x1c2030, GOLD = gloss(0xf2b632), WHITE = 0xfbfaf4, RED = 0xc9333a, STEEL = gloss(0xa8b2bb), GLASS = gloss(0x9fd8e0), PATENT = gloss(0x1b1c26);
 
 export interface Build {
   hip: number; waist: number; chest: number;
@@ -13,6 +13,7 @@ export interface Build {
   head: number; neck: number;
   skull: Form; // altezze riferite al centro della testa
   skin: number; shade: number;
+  mouth?: number; // distanza della bocca dal centro della testa
 }
 
 // Posa di scena: dove stanno le mani quando il personaggio aspetta. Indice 0 = sinistra di chi guarda.
@@ -39,11 +40,29 @@ export function skull(w: number, h: number, jaw = 1, d = w): Form {
   ] as Ring[], 2.15);
 }
 
+const EYE = gloss(0xfcfbf6);
+
+// Come nei disegni: bordo scuro sulle forme tonde, luce morbida sulla stoffa, riflessi sui metalli.
+function paintedMaterial() {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .74, side: T.DoubleSide });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float gloss; varying float vGloss;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss=gloss;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGloss;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.24,vGloss);')
+      .replace('#include <opaque_fragment>', `float facing=abs(dot(normalize(normal),normalize(vViewPosition)));
+        outgoingLight*=mix(.42,1.,smoothstep(.06,.44,facing));
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'personaggi';
+  return m;
+}
+
 export class Body {
   readonly s: Sculptor;
   readonly hips: T.Bone; readonly chest: T.Bone; readonly head: T.Bone;
   readonly fabric: T.Bone; readonly scarf: T.Bone; readonly cap: T.Bone; readonly tail: T.Bone; readonly load: T.Bone;
-  readonly eyes: T.Bone; readonly pupils: T.Bone; readonly brows: T.Bone[]; readonly smile: T.Bone; readonly laugh: T.Bone;
+  readonly eyes: T.Bone; readonly pupils: T.Bone; readonly brows: T.Bone[]; readonly smile: T.Bone; readonly laugh: T.Bone; readonly joy: T.Bone;
   readonly arms: { arm: T.Bone; elbow: T.Bone; hand: T.Bone }[];
   readonly legs: { thigh: T.Bone; calf: T.Bone; foot: T.Bone }[];
   readonly coat?: number;
@@ -69,8 +88,10 @@ export class Body {
     this.eyes = s.joint('eyes', this.head, 0, b.head, f(.13, 0));
     this.pupils = s.joint('pupils', this.eyes, 0, b.head, f(.13, 0));
     this.brows = [-1, 1].map((k) => s.joint('brow' + k, this.head, k * .14, b.head + .13, f(.14, .13)));
-    this.smile = s.joint('smile', this.head, 0, b.head - .19, f(0, -.19));
-    this.laugh = s.joint('laugh', this.head, 0, b.head - .19, f(0, -.19));
+    const my = -(b.mouth ?? .19);
+    this.smile = s.joint('smile', this.head, 0, b.head + my, f(0, my));
+    this.laugh = s.joint('laugh', this.head, 0, b.head + my, f(0, my));
+    this.joy = s.joint('joy', this.head, 0, b.head, f(.13, 0));
     this.arms = [-1, 1].map((k) => {
       const [x, y] = b.shoulder;
       const arm = s.joint('arm' + k, this.chest, k * x, y);
@@ -131,7 +152,7 @@ export class Body {
 
   leg(i: 0 | 1, paint: Paint, radii: readonly number[], hem = .1) {
     const { legs, hip } = this.b, x = (i ? 1 : -1) * legs, n = radii.length - 1;
-    this.s.loft(new Form(radii.map((r, j) => [hem + (hip + .03 - hem) * j / n, r, r * 1.06, x, 0] as Ring), 2.2), paint, this.trouser(i), { seg: 12, caps: true });
+    this.s.loft(new Form(radii.map((r, j) => [hem + (hip + .03 - hem) * j / n, r, r * 1.06, x, 0] as Ring), 2.2), paint, this.trouser(i), { seg: typeof paint === 'number' ? 12 : 24, caps: true });
   }
 
   shoe(i: 0 | 1, upper: number, sole: number, o: { w?: number; l?: number; h?: number; toe?: number } = {}) {
@@ -139,12 +160,12 @@ export class Body {
     const w = o.w ?? .1, l = o.l ?? .175, h = o.h ?? .1;
     s.ball([x, .035, .055], [w, h, l], upper, foot, { e: 2.5, floor: .03 });
     s.ball([x, .07, -.03], [w * .86, h * .95, .1], upper, foot, { floor: .03 });
-    if (o.toe) s.ball([x, .03, .055 + l * .48], [w * .93, h * .74, l * .57], o.toe, foot, { e: 2.5, floor: .03 });
+    if (o.toe) s.ball([x, .03, .055 + l * .48], [w * 1.01, h * .82, l * .6], o.toe, foot, { e: 2.5, floor: .03 });
     s.box([x, .019, .055], [w * 2.1, .036, l * 2.09], sole, foot, undefined, 3.4);
   }
 
   // Mano chiusa attorno all'impugnatura, oppure aperta con le dita morbide.
-  fist(i: 0 | 1, col: number, o: { size?: number; open?: boolean; cuff?: number } = {}) {
+  fist(i: 0 | 1, col: number, o: { size?: number; open?: boolean; cuff?: number; thumb?: boolean } = {}) {
     const s = this.s, { hand } = this.arms[i], { shoulder: [sx, y], arm, fore } = this.b;
     const k = i ? 1 : -1, x = k * sx, y0 = y - arm - fore, q = o.size ?? 1, dark = mix(col, 0x3a1608, .2);
     if (o.cuff) s.loft([[y0 - .005, .071 * q, .071 * q, x], [y0 + .05, .083 * q, .083 * q, x]], o.cuff, hand, { seg: 12, sub: 1, caps: true });
@@ -154,6 +175,7 @@ export class Body {
       if (o.open) s.tube([[x + k * .01, y0 - .09 * q, z], [x + k * .012, y0 - .14 * q, z * 1.3], [x - k * .012, y0 - .178 * q, z * 1.36]], .0195 * q, col, hand, { seg: 6, rows: 3 });
       else s.tube([[x + k * .04 * q, y0 - .075 * q, z], [x + k * .016 * q, y0 - .128 * q, z], [x - k * .05 * q, y0 - .103 * q, z], [x - k * .056 * q, y0 - .064 * q, z]], .021 * q, j % 2 ? col : mix(col, dark, .22), hand, { seg: 6, rows: 5 });
     }
+    if (o.thumb) { s.tube([[x - k * .02, y0 - .05 * q, .05 * q], [x - k * .025, y0 - .06 * q, .11 * q], [x - k * .02, y0 - .055 * q, .185 * q]], (u) => (.027 + .006 * Math.sin(u * Math.PI)) * q, col, hand, { seg: 8, rows: 5 }); return; }
     s.tube(o.open ? [[x, y0 - .03, .055 * q], [x - k * .012, y0 - .08 * q, .098 * q], [x - k * .016, y0 - .125 * q, .1 * q]]
       : [[x - k * .02, y0 - .02 * q, .062 * q], [x - k * .05 * q, y0 - .06 * q, .086 * q], [x - k * .062 * q, y0 - .1 * q, .045 * q]], .0235 * q, col, hand, { seg: 6, rows: 4 });
   }
@@ -184,11 +206,17 @@ export class Body {
 
   face(o: {
     iris: number; hair: number; eye?: readonly [number, number]; gap?: number; lash?: number; lashes?: boolean; nose?: V3; noseTint?: number;
-    brow?: number; browTilt?: number; lips?: number; mouth?: number; blush?: number; ears?: number; grin?: boolean; cover?: number;
+    brow?: number; browTilt?: number; lips?: number; mouth?: number; blush?: number; ears?: number; grin?: boolean; teeth?: boolean; white?: number; stubble?: number; tooth?: number;
   }) {
     const { s, head } = this, { skull: f, head: hy, skin, shade } = this.b;
     const [ew, eh] = o.eye ?? [.066, .078], gap = o.gap ?? .135;
-    s.loft(new Form(f.rings.map(([y, ...r]) => [y + hy, ...r] as unknown as Ring), f.e), skin, head, { seg: 28, sub: 2 });
+    s.loft(new Form(f.rings.map(([y, ...r]) => [y + hy, ...r] as unknown as Ring), f.e), skin, head, { seg: 32, sub: 3, tint: (x, y, z, base) => {
+      if (z < 0) return base;
+      const cheek = Math.exp(-(((Math.abs(x) - .2) / .07) ** 2) - ((y - hy + .115) / .055) ** 2);
+      const chin = o.stubble === undefined ? 0 : smooth(-.08, -.17, y - hy + .1 * Math.max(0, .14 - Math.abs(x)));
+      const c = mix(base, o.blush ?? shade, (o.blush === undefined ? .15 : .62) * cheek);
+      return chin ? mix(c, o.stubble!, .3 * chin) : c;
+    } });
     for (const k of [-1, 1]) {
       const wide = f.at(4)[1], ear = o.ears ?? 1;
       s.ball([k * (wide + .012), hy - .035, -.02], [.045 * ear, .083 * ear, .058 * ear], skin, head, { turn: [0, k * .35, -k * .12] });
@@ -196,7 +224,9 @@ export class Body {
       const x = k * gap, z = f.front(x, 0), turn: V3 = [0, k * .32, 0];
       const lid = o.lash ?? INK;
       s.ball([x, hy, z - .012], [ew * 1.13, eh * 1.12, .026], lid, this.eyes, { turn });
-      s.ball([x, hy - .004, z - .003], [ew, eh, .028], WHITE, this.eyes, { turn });
+      s.ball([x, hy - .004, z - .003], [ew, eh, .028], o.white ?? EYE, this.eyes, { turn, seg: 14 });
+      // Occhi che ridono: due archi che prendono il posto degli occhi aperti.
+      s.tube([[x - ew, hy - .018, f.front(x - ew, -.018) + .006], [x - ew * .5, hy + .022, z + .012], [x, hy + .036, z + .016], [x + ew * .5, hy + .022, z + .012], [x + ew, hy - .018, f.front(x + ew, -.018) + .006]], (u) => .006 + .009 * Math.sin(u * Math.PI), lid, this.joy, { seg: 6 });
       const px = x - k * .008, pz = z + .017;
       s.ball([px, hy - .004, pz], [ew * .66, eh * .72, .013], mix(o.iris, 0x120a06, .45), this.pupils, { turn });
       s.ball([px, hy - .009, pz + .005], [ew * .53, eh * .59, .012], o.iris, this.pupils, { turn });
@@ -208,13 +238,12 @@ export class Body {
       const brow = this.brows[k < 0 ? 0 : 1], by = hy + .13 + (eh - .078), tilt = o.browTilt ?? 0, bw = .078, br = o.brow ?? .015;
       const bz = (bx: number) => f.front(k * bx, .14) + .012;
       s.tube([[k * (.14 - bw), by - tilt * .12, bz(.14 - bw)], [k * .13, by + .018 - tilt * .02, bz(.13)], [k * (.14 + bw), by - .02 + tilt * .13, bz(.14 + bw)]], (u) => br * (1.15 - .75 * u), o.hair, brow, { seg: 6, flat: .8 });
-      if (o.blush !== undefined) s.ball([k * .215, hy - .118, f.front(.215, -.118) - .0105], [.062, .04, .014], mix(skin, o.blush, .34), head, { turn: [0, k * .65, 0], seg: 9 });
     }
     const n = o.nose ?? [.045, .042, .05], nt = o.noseTint ?? mix(skin, shade, .35);
     s.ball([0, hy - .083, f.front(0, -.083) + n[2] * .45], n, nt, head);
     s.ball([0, hy - .035, f.front(0, -.035) + .002], [n[0] * .5, .06, n[2] * .55], skin, head);
     // Bocca chiusa e bocca aperta stanno su due ossa: l'espressione passa dall'una all'altra.
-    const m = o.mouth ?? .085, z = (x: number, y: number) => f.front(x, y - hy) + .004, my = hy - .19;
+    const m = o.mouth ?? .085, z = (x: number, y: number) => f.front(x, y - hy) + .004, my = hy - (this.b.mouth ?? .19);
     if (o.grin) {
       const p = (u: number, v: number): V3 => { const x = -m * 1.05 + m * 2.35 * u, y = my + .035 * (2 * u - .8) ** 2 - .012 + v; return [x, y, z(x, y) + .01]; };
       s.grid(2, 12, (r, c) => { const u = c / 12, h = .044 * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** .6 + .012; return p(u, (r - 1) * h); }, INK, this.smile);
@@ -282,7 +311,7 @@ export class Body {
   }
 
   finish() {
-    const mesh = new T.SkinnedMesh(this.s.build(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .6, side: T.DoubleSide }));
+    const mesh = new T.SkinnedMesh(this.s.build(), paintedMaterial());
     mesh.add(this.hips);
     mesh.bind(new T.Skeleton(this.s.bones));
     mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4);

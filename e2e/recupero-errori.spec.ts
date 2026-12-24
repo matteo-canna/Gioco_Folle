@@ -31,3 +31,17 @@ test('recupero errori (B2): un errore imprevisto in partita si riprende senza pe
   expect(dopo?.round).toBe(prima?.round);
   expect(dopo?.phase).toBe(prima?.phase);
 });
+
+test('recupero errori (B2): "Torna all\'inizio" lascia la partita da continuare, la rete assente non ferma il gioco', async ({ page }) => {
+  await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-velocita': 'istantanea' });
+  await nuovaPartita(page);
+  await giocaUnPasso(page);
+  await page.evaluate(() => void Promise.reject(new TypeError('Failed to fetch')));
+  await page.waitForTimeout(500);
+  await expect(page.locator('dialog.crash-dialog')).toHaveCount(0);
+
+  await page.evaluate(() => void Promise.reject(new Error('Guasto simulato')));
+  await page.locator('dialog.crash-dialog [data-crash-action=home]').click();
+  await expect(page.locator('.resume-players')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('sdrogopoli-partita'))).not.toBeNull();
+});

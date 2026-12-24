@@ -163,6 +163,8 @@ interface BackHooks {
 let hooks: BackHooks | null = null;
 let pushed = false;
 let skipPop = false;
+// indirizzo della pagina quando si toglie la voce: quella sotto può avere ancora il tavolo lasciato
+let keepUrl = '';
 let exitArmed = false;
 let exitTimer = 0;
 
@@ -172,6 +174,13 @@ export function installBack(h: BackHooks): void {
   addEventListener('popstate', () => {
     if (skipPop) {
       skipPop = false;
+      // senza questo, uscendo da un tavolo il ritorno a "#tavolo=..." ci farebbe rientrare subito
+      if (location.href !== keepUrl) history.replaceState(history.state, '', keepUrl);
+      // una partita aperta mentre si tornava indietro: la sua voce va rimessa
+      if (pushed && (history.state as { gf?: number } | null)?.gf !== 1) {
+        pushed = false;
+        syncBack();
+      }
       return;
     }
     pushed = false;
@@ -204,6 +213,7 @@ export function syncBack(): void {
     // chiusa dall'interfaccia: si toglie la voce senza reagire al ritorno
     pushed = false;
     skipPop = true;
+    keepUrl = location.href;
     history.back();
   }
 }

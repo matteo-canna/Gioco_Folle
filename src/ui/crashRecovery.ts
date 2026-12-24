@@ -13,14 +13,20 @@ const BENIGN_PATTERNS = [
   /Script error\.?$/i,
   /NotAllowedError/i,
   /play\(\) failed because the user didn't interact/i,
+  // rete assente o file non scaricato: la funzione in più non parte, la partita sì
+  /Failed to fetch|Load failed|NetworkError when attempting|Importing a module script failed|error loading dynamically imported module/i,
 ];
+// Errori del browser (rete, audio, video, collegamenti tra dispositivi) che non fermano la partita.
+const BENIGN_NAMES = new Set(['AbortError', 'RuleError', 'NotAllowedError', 'NotSupportedError', 'NetworkError', 'InvalidStateError', 'OperationError', 'TimeoutError', 'EncodingError', 'QuotaExceededError']);
 
 // Vero se l'errore è innocuo o già gestito altrove e non richiede di fermare la partita.
 export function isBenignError(err: unknown, message = ''): boolean {
   const name = typeof err === 'object' && err !== null && 'name' in err ? String((err as { name?: unknown }).name ?? '') : '';
   const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';
   const text = `${name} ${message || (err instanceof Error ? err.message : typeof err === 'string' ? err : '')}`.trim();
-  if (name === 'AbortError' || name === 'RuleError') return true;
+  if (BENIGN_NAMES.has(name)) return true;
+  // errori delle estensioni del browser: non sono del gioco
+  if (err instanceof Error && /(?:chrome|moz|safari-web)-extension:\/\//.test(err.stack ?? '')) return true;
   if (name === 'EngineError' && (code === 'superseded' || code === 'aborted' || code === 'disposed')) return true;
   if (!err && !text) return true;
   return BENIGN_PATTERNS.some((re) => re.test(text));

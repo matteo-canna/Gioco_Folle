@@ -190,6 +190,7 @@ function phoneTable(): typeof phones {
 
 // salva la partita in corso, tranne quelle online
 let tabConflictWarned = false;
+let futureWarned = false;
 function persist(force = false): void {
   if (online) return;
   const code = session.save({ force });
@@ -204,7 +205,8 @@ function persist(force = false): void {
   if (code === 'quota' && !quotaWarned) {
     quotaWarned = true;
     showNotices([{ k: 'save.quota' }], 1.5);
-  } else if (code === 'future') {
+  } else if (code === 'future' && !futureWarned) {
+    futureWarned = true;
     showNotices([{ k: 'save.future' }], 1.5);
   }
   if (journey.active) journey.persist();
@@ -483,7 +485,7 @@ setInterval(() => {
   });
 }, 1000);
 
-async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSnapshot): Promise<void> {
+async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSnapshot, seat: number | null = null): Promise<void> {
   bots.cancel();
   destroy3d();
   visitBoard(null);
@@ -528,11 +530,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     room.onChange = onTableChange;
     room.onSaid = showSaid;
     room.onRematch = () => render();
-    room.onDemoted = () => {
-      if (online?.room !== room) return;
-      showNotices([{ k: 'online.hostDemoted' }], 1.5);
-      void enterTable('guest', code);
-    };
+    room.onDemoted = () => yieldTable(room, code);
     if (restore) {
       if (restore.phoneSeats) void loadPhones().then(render);
       room.restore(restore);
@@ -540,6 +538,8 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
     }
   } else {
     const room = new (net as typeof import('../net/guest')).GuestRoom(transport, name, onlineLook, guestKey());
+    // chi teneva il tavolo e ha ceduto la guida chiede il posto che aveva
+    room.seat = seat;
     online = { role, room, code };
     room.onLobby = () => render();
     room.onChange = onTableChange;
@@ -592,6 +592,25 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
   render();
 }
 
+// Ciclo 5 (B1): un altro dispositivo tiene già il tavolo. Si esce dal canale (due collegamenti allo
+// stesso tavolo non sono ammessi) e si rientra come ospite, nello stesso posto.
+function yieldTable(room: HostRoom, code: string): void {
+  if (online?.room !== room) return;
+  room.leave();
+  online = null;
+  writeSession(HOST_TABLE, null);
+  forgetResume();
+  showNotices([{ k: 'online.hostDemoted' }], 1.5);
+  void enterTable('guest', code, undefined, room.hostSeat);
+}
+
+// L'oste non c'è più: prendere la guida (se c'è qualcun altro al tavolo) o continuare da soli.
+function hostGoneHtml(): string {
+  if (online?.role !== 'guest' || !online.room.hostGone) return '';
+  const take = online.room.canTakeover;
+  return `<div class="actions">${take ? `<button type="button" class="primary" data-action="takeHost">${t('online.takeHost')}</button>` : ''}<button type="button" class="${take ? '' : 'primary'}" data-action="detachLocal">${t('online.saveLocal')}</button></div>`;
+}
+
 // Ciclo 5 (B1): questo ospite ha vinto l'elezione e diventa il nuovo oste sullo stesso canale.
 async function promoteGuestToHost(guest: GuestRoom, code: string, payload: import('../net/failover').TakeoverPayload): Promise<void> {
   const { HostRoom: HostRoomClass } = await import('../net/host');
@@ -604,11 +623,7 @@ async function promoteGuestToHost(guest: GuestRoom, code: string, payload: impor
   room.onChange = onTableChange;
   room.onSaid = showSaid;
   room.onRematch = () => render();
-  room.onDemoted = () => {
-    if (online?.room !== room) return;
-    showNotices([{ k: 'online.hostDemoted' }], 1.5);
-    void enterTable('guest', code);
-  };
+  room.onDemoted = () => yieldTable(room, code);
   error = '';
   lobbyStatus = '';
   room.takeover({ ...payload, seed: randomSeed() });
@@ -721,6 +736,12 @@ function showSetup(): void {
     ? {
         summary: resumeSummary(s),
         onContinue: () => {
+          // un'altra scheda può averla mandata avanti nel frattempo: si riprende da lì
+          if (session.tabGuard.conflicted) {
+            session.clear();
+            session.load();
+            tabConflictWarned = false;
+          }
           resumeOffered = false;
           render();
         },
@@ -1049,7 +1070,7 @@ function controlsHtml(s: GameState): string {
     ${waiting || (buildOpen && kit) ? '' : helpHtml(s)}
     ${saysHtml()}
     ${error && !(tradeDraft && !waiting) ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
-    ${online?.role === 'guest' && online.room.canTakeover ? `<div class="actions"><button type="button" class="primary" data-action="takeHost">${t('online.takeHost')}</button><button type="button" data-action="detachLocal">${t('online.saveLocal')}</button></div>` : ''}
+    ${hostGoneHtml()}
     ${tipHtml(s)}`;
 }
 
@@ -1572,7 +1593,7 @@ function fillPhone(game: HTMLElement, s: GameState): void {
     view: { three: viewMode === '3d', webgl: webglAvailable(), follow: cameraMode === 'follow', sky: skyMode, speed: speed.id, sfx: audio.sfxOn, music: audio.musicOn, photo: currentBoard() === 'lago' },
     pills: clockPill() + goalPill(s) + (activeTournament ? `<span class="pill">${toolIcon('trophy')} ${Math.min(activeTournament.stage + 1, activeTournament.boards.length)}/${activeTournament.boards.length}</span>` : ''),
     tip: tipHtml(s),
-    help: helpHtml(s),
+    help: hostGoneHtml() + helpHtml(s),
     canAdvise: helper !== null && adviceAt !== eventNo(s),
     alerts: helper === null ? 0 : dangers(s, helper).length,
     tasks: mine && !s.trade && !botToPlay() ? journey.controls(s) : '',
@@ -2563,12 +2584,14 @@ app.addEventListener('click', (e) => {
       const snap = online.room.state;
       const seat = online.room.seat;
       void import('../net/failover').then(({ detachToLocalState }) => {
-        const local = detachToLocalState(snap, ctx, seat, randomSeed());
+        // il file porta con sé il tabellone del tavolo, che uscendo lascia il posto al proprio
+        session.start(detachToLocalState(snap, ctx, seat, randomSeed()));
+        const file = session.toFile()!;
         leaveTable();
-        session.start(local);
-        resumeOffered = false;
-        error = '';
-        newsFrom = local.eventCount ?? 0;
+        // la partita che c'era già su questo dispositivo non si perde: va tra quelle salvate
+        const own = session.toFile();
+        if (own && own.state.phase !== 'gameOver' && !saveSlot('', own).ok) downloadSave(defaultSlotName(), own);
+        openFile(file);
         persist(true);
         showNotices([{ k: 'online.detachedLocal' }], 1.5);
         render();
@@ -2883,7 +2906,7 @@ render();
 if (session.lastLoadCode === 'recovered') showNotices([{ k: 'save.recovered' }], 1.5);
 else if (session.lastLoadCode === 'future') showNotices([{ k: 'save.future' }], 1.5);
 session.tabGuard.attachStorageListener(window, () => {
-  if (!online && session.state && !tabConflictWarned) {
+  if (!online && session.state && !resumeOffered && !tabConflictWarned) {
     tabConflictWarned = true;
     showNotices([{ k: 'save.otherTab' }], 1.5);
   }
@@ -2969,6 +2992,7 @@ function handleUnexpectedError(err: unknown, fallback = ''): void {
         tradeDraft = null;
         activeModal = null;
         secretRevealedFor = null;
+        botThinking = false;
         bots.cancel();
         destroy3d();
         if (!online) {
@@ -2987,11 +3011,14 @@ function handleUnexpectedError(err: unknown, fallback = ''): void {
         tradeDraft = null;
         activeModal = null;
         secretRevealedFor = null;
+        botThinking = false;
         bots.cancel();
-        if (online) leaveTable();
         destroy3d();
+        if (online) return leaveTable();
+        // la partita salvata resta proposta con "Continua"
         session.clear();
-        resumeOffered = !!readPref(KEYS.save);
+        session.load();
+        resumeOffered = !!session.state;
         render();
       },
     });

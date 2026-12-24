@@ -110,6 +110,12 @@ export class HostRoom {
     this.detached = true;
   }
 
+  // Questo oste ha ceduto la guida: esce dal canale senza dire che il tavolo è chiuso.
+  leave(): void {
+    this.detach();
+    this.transport.leave();
+  }
+
   get started(): boolean {
     return this.state !== null;
   }
@@ -236,7 +242,7 @@ export class HostRoom {
 
   private publishPresence(to?: string): void {
     if (!this.started) return;
-    this.transport.send({ t: 'presence', offline: this.offlineSeats(), away: [...this.away], limitMs: this.limitMs, ...(this.epoch > 0 ? { epoch: this.epoch, hostSeat: this.hostSeat } : {}) }, to);
+    this.transport.send({ t: 'presence', offline: this.offlineSeats(), away: [...this.away], limitMs: this.limitMs, ...(this.epoch > 0 ? { epoch: this.epoch, hostSeat: this.hostSeat } : {}), ...(this.phoneSeats ? { shared: true } : {}) }, to);
   }
 
   private left(peer: string): void {
@@ -269,6 +275,8 @@ export class HostRoom {
     // ciclo 5 (B1): se arriva un messaggio da un oste con epoca più nuova (o pari ma vincitore),
     // questo oste cede subito la guida per evitare due partite parallele.
     if (msg.t === 'presence' || msg.t === 'welcome' || msg.t === 'state' || msg.t === 'claimHost') {
+      // coi telefoni del QR la partita è di questo schermo: nessuno può prenderne la guida
+      if (this.phoneSeats) return;
       const otherEpoch = msg.epoch ?? 0;
       const otherSeat = msg.t === 'presence' && typeof msg.hostSeat === 'number' ? msg.hostSeat : -1;
       if (msg.t !== 'claimHost' && otherEpoch > this.epoch) {
@@ -288,7 +296,10 @@ export class HostRoom {
         }
       }
       // Se un ospite isolato manda claimHost mentre siamo vivi alla stessa epoca, gli ricordiamo che ci siamo.
-      if (msg.t === 'claimHost' && this.started && otherEpoch <= this.epoch) this.publishPresence(from);
+      if (msg.t === 'claimHost' && this.started) {
+        this.transport.send({ t: 'hostAlive', epoch: this.epoch }, from);
+        if (otherEpoch <= this.epoch) this.publishPresence(from);
+      }
       return;
     }
     // un dispositivo che manda troppi messaggi: quelli in più si scartano. Mosse e conferme no:
@@ -330,7 +341,7 @@ export class HostRoom {
       if (seat === null) this.watchers.add(from);
       else {
         this.watchers.delete(from);
-        if (this.state && msg.mySecret) applySeatSecret(this.state, seat, msg.mySecret as SeatSecret, this.placeholderGoals);
+        if (this.state && this.epoch > 0 && msg.mySecret) applySeatSecret(this.state, seat, msg.mySecret as SeatSecret, this.placeholderGoals);
       }
       this.transport.send({ t: 'welcome', seat, ...this.boardInfo(), ...(this.epoch > 0 ? { epoch: this.epoch } : {}) }, from);
       this.sendState(from, null);

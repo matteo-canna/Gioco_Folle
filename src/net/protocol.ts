@@ -44,7 +44,9 @@ export type ToHost =
   | NetAck
   | NetResendRequest
   // ciclo 5 (B1): candidatura per prendere la guida del tavolo quando l'oste non torna
-  | { t: 'claimHost'; epoch: number; seat: number; moves: number };
+  | { t: 'claimHost'; epoch: number; seat: number; moves: number }
+  // risposta a una candidatura da chi è ancora collegato all'oste (o dall'oste): l'elezione si annulla
+  | { t: 'hostAlive'; epoch: number };
 
 // Dall'oste agli ospiti.
 export type ToGuest =
@@ -65,7 +67,8 @@ export type ToGuest =
   // reason è il testo in italiano; key e p la frase da mostrare nella lingua di chi la riceve
   | { t: 'rejected'; seq: number; reason: string; key?: MsgKey; p?: Params }
   // posti scollegati, posti mossi dal computer perché il tempo è scaduto, tempo per ogni mossa
-  | { t: 'presence'; offline: number[]; away: number[]; limitMs: number | null; epoch?: number; hostSeat?: number }
+  // shared: partita sullo stesso schermo coi telefoni del QR (la guida resta sempre allo schermo)
+  | { t: 'presence'; offline: number[]; away: number[]; limitMs: number | null; epoch?: number; hostSeat?: number; shared?: boolean }
   | { t: 'said'; seat: number; id: string }
   // proposta di rivincita a fine partita: chi ha accettato, chi ha rifiutato e chi deve ancora rispondere
   | { t: 'rematch'; accepted: number[]; declined: number[]; pending: number[]; timeoutMs: number }

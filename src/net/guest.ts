@@ -77,6 +77,15 @@ export class GuestRoom {
   private lastMoves = -1;
   private hostLeftAt: number | null = null;
   private claim: (HostClaim & { startedAt: number; resent: boolean }) | null = null;
+  // ospiti che confermano di aver perso anche loro l'oste: senza almeno uno non si prende la guida
+  // (potrebbe essere questo dispositivo ad aver perso la rete, per esempio un telefono bloccato)
+  private supporters = new Set<string>();
+  // nuovo oste riconosciuto: solo a lui si mandano i propri segreti
+  private heir: string | null = null;
+  // partita sullo stesso schermo: questo dispositivo è solo un telecomando
+  private shared = false;
+  // l'oste ha chiuso la pagina a partita in corso: il tavolo può continuare senza di lui
+  private hostClosed = false;
   // dispositivi nella stanza e ultima presentazione (per ripresentarsi se si perde)
   private peers = new Set<string>();
   private helloAt = -Infinity;
@@ -100,6 +109,8 @@ export class GuestRoom {
     transport.onPeerLeave((peer) => {
       if (this.detached) return;
       this.peers.delete(peer);
+      this.supporters.delete(peer);
+      if (this.heir === peer) this.heir = null;
       if (this.claim?.peerId === peer) this.claim = null;
       if (peer !== this.host) return;
       // si resta collegati: se l'oste torna (ricaricando la pagina) ci si ripresenta
@@ -118,9 +129,14 @@ export class GuestRoom {
     this.detached = true;
   }
 
-  // Vero se l'oste è assente a partita iniziata e questo posto può prendere la guida.
+  // Vero se l'oste è assente a partita iniziata: si può almeno continuare da soli sul dispositivo.
+  get hostGone(): boolean {
+    return !!this.state && this.state.phase !== 'gameOver' && !this.host && (!this.closed || this.hostClosed) && !this.shared && this.seat !== null;
+  }
+
+  // Vero se questo posto può candidarsi a tenere il tavolo: serve almeno un altro dispositivo.
   get canTakeover(): boolean {
-    return !!this.state && this.state.phase !== 'gameOver' && !this.host && !this.closed && this.seat !== null;
+    return this.hostGone && this.peers.size > 0;
   }
 
   // Avvia subito l'elezione per diventare il nuovo oste (anche prima della scadenza automatica).
@@ -128,6 +144,7 @@ export class GuestRoom {
     if (!this.canTakeover || this.seat === null) return false;
     const nextEpoch = this.epoch + 1;
     const mine: HostClaim = { epoch: nextEpoch, seat: this.seat, moves: Math.max(0, this.lastMoves), peerId: this.transport.selfId };
+    if (!this.claim) this.supporters.clear();
     if (!this.claim || compareClaims(mine, this.claim) > 0) {
       this.claim = { ...mine, startedAt: this.now(), resent: false };
     }
@@ -137,7 +154,8 @@ export class GuestRoom {
 
   private hello(peer: string): void {
     this.helloAt = this.now();
-    const mySecret = extractOwnSecret(this.state, this.seat);
+    // i segreti vanno solo al nuovo oste, mai agli altri ospiti
+    const mySecret = peer === this.heir ? extractOwnSecret(this.state, this.seat) : undefined;
     this.transport.send(
       {
         t: 'hello',
@@ -173,9 +191,13 @@ export class GuestRoom {
     if (this.detached || !msg || typeof msg !== 'object') return;
     // ciclo 5 (B1): candidatura di un altro ospite quando l'oste manca
     if (msg.t === 'claimHost') {
+      if (!Number.isInteger(msg.epoch) || msg.epoch <= this.epoch || !Number.isInteger(msg.seat) || !Number.isInteger(msg.moves)) return;
+      // per me l'oste c'è: chi si candida ha perso solo il suo collegamento
+      if (this.host) this.transport.send({ t: 'hostAlive', epoch: this.epoch }, from);
       if (!this.canTakeover || this.seat === null) return;
-      if (msg.epoch <= this.epoch || !Number.isInteger(msg.seat) || !Number.isInteger(msg.moves)) return;
       const incoming: HostClaim = { epoch: msg.epoch, seat: msg.seat, moves: msg.moves, peerId: from };
+      if (!this.claim) this.supporters.clear();
+      this.supporters.add(from);
       if (!this.claim) {
         const mine: HostClaim = { epoch: msg.epoch, seat: this.seat, moves: Math.max(0, this.lastMoves), peerId: this.transport.selfId };
         const best = compareClaims(incoming, mine) >= 0 ? incoming : mine;
@@ -186,11 +208,21 @@ export class GuestRoom {
       }
       return;
     }
+    if (msg.t === 'hostAlive') {
+      if (this.host || !Number.isInteger(msg.epoch) || msg.epoch < this.epoch) return;
+      this.claim = null;
+      if (this.hostLeftAt !== null) this.hostLeftAt = this.now();
+      return;
+    }
     // scarta messaggi di un vecchio oste tornato dopo un cambio d'oste
     if (msg.t === 'welcome' || msg.t === 'state' || msg.t === 'presence') {
       const msgEpoch = msg.epoch ?? 0;
       if (msgEpoch < this.epoch) return;
+      // finché il mio oste c'è si resta con lui: se cede la guida esce, e allora si segue il nuovo
+      if (msgEpoch > this.epoch && this.host && from !== this.host) return;
       if (msgEpoch > this.epoch) {
+        const known = this.heir === from;
+        this.heir = from;
         this.epoch = msgEpoch;
         this.claim = null;
         this.hostLeftAt = null;
@@ -206,6 +238,9 @@ export class GuestRoom {
           this.host = from;
           this.moves = -1;
           this.pending = null;
+          this.hostReturned();
+          // si era presentato senza segreti: ora che il nuovo oste è riconosciuto li riceve
+          if (!known && extractOwnSecret(this.state, this.seat)) this.hello(from);
           if (this.hadHost) this.onHostBack?.();
           this.hadHost = true;
         }
@@ -216,6 +251,7 @@ export class GuestRoom {
       this.host = from;
       this.hostLeftAt = null;
       this.claim = null;
+      this.hostReturned();
       if (this.hadHost) this.onHostBack?.();
       this.hadHost = true;
     }
@@ -238,6 +274,7 @@ export class GuestRoom {
         this.offline = Array.isArray(msg.offline) ? msg.offline.filter(Number.isInteger) : [];
         this.away = Array.isArray(msg.away) ? msg.away.filter(Number.isInteger) : [];
         this.limitMs = typeof msg.limitMs === 'number' && msg.limitMs > 0 ? msg.limitMs : null;
+        this.shared = msg.shared === true;
         this.onPresence?.();
         return;
       case 'state': {
@@ -294,9 +331,16 @@ export class GuestRoom {
       case 'bye':
         if (msg.verdict === 'guestOld' || msg.verdict === 'hostOld' || msg.verdict === 'incompatible' || msg.verdict === 'same') this.closedVerdict = msg.verdict;
         this.closed = reasonText(msg);
+        this.hostClosed = msg.key === 'net.closed' && !!this.state && this.state.phase !== 'gameOver';
         this.onError?.(this.closed);
         return;
     }
+  }
+
+  // L'oste che aveva chiuso la pagina è tornato (o ce n'è uno nuovo): il tavolo è di nuovo aperto.
+  private hostReturned(): void {
+    if (this.hostClosed) this.closed = '';
+    this.hostClosed = false;
   }
 
   // Vista privata arrivata (con lo stato o da sola): solo del proprio posto, mai più vecchia.
@@ -337,7 +381,7 @@ export class GuestRoom {
   checkPending(): boolean {
     this.checkFailover();
     // ciclo 3: senza risposta dell'oste (presentazione persa per strada) ci si ripresenta
-    if (!this.host && !this.closed && !this.claim && this.peers.size && this.now() - this.helloAt >= ACTION_RETRY_MS) for (const peer of this.peers) this.hello(peer);
+    if (!this.host && (!this.closed || this.hostClosed) && !this.claim && this.peers.size && this.now() - this.helloAt >= ACTION_RETRY_MS) for (const peer of this.peers) this.hello(peer);
     const p = this.pending;
     if (!p || !this.host || this.now() - p.at < ACTION_RETRY_MS) return false;
     if (p.tries >= MAX_ACTION_RETRIES) {
@@ -370,6 +414,11 @@ export class GuestRoom {
     if (elapsed < this.claimWindowMs) return false;
     const winner = this.claim;
     this.claim = null;
+    // nessun altro conferma che l'oste manca: probabilmente è caduta la rete di questo dispositivo
+    if (!this.supporters.size) {
+      this.hostLeftAt = now;
+      return false;
+    }
     if (winner.peerId === this.transport.selfId) {
       this.epoch = winner.epoch;
       this.hostLeftAt = null;
@@ -385,6 +434,7 @@ export class GuestRoom {
       return true;
     }
     // Ha vinto un altro ospite: ci presentiamo subito a lui con il nostro posto e i nostri segreti.
+    this.heir = winner.peerId;
     this.hello(winner.peerId);
     // Se il vincitore non risponde entro un altro turno d'attesa, si potrà ritentare.
     this.hostLeftAt = now;

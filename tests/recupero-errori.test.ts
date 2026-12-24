@@ -25,6 +25,11 @@ describe('B2 · recupero dagli errori imprevisti', () => {
     expect(isBenignError(Object.assign(new Error('superseded'), { name: 'EngineError', code: 'superseded' }))).toBe(true);
     expect(isBenignError(Object.assign(new Error('regola'), { name: 'RuleError' }))).toBe(true);
     expect(isBenignError(null, 'Script error.')).toBe(true);
+    // rete assente, collegamento tra dispositivi caduto, estensioni del browser: la partita va avanti
+    expect(isBenignError(new TypeError('Failed to fetch dynamically imported module: x.js'))).toBe(true);
+    expect(isBenignError(new TypeError('Load failed'))).toBe(true);
+    expect(isBenignError(Object.assign(new Error('ICE'), { name: 'OperationError' }))).toBe(true);
+    expect(isBenignError(Object.assign(new Error('x'), { stack: 'Error: x\n at chrome-extension://abc/c.js:1' }))).toBe(true);
     expect(isBenignError(new TypeError('Cannot read properties of undefined'))).toBe(false);
     expect(isBenignError('Errore imprevisto nel turno')).toBe(false);
   });

@@ -53,6 +53,7 @@ export function parseResume(raw: unknown): ResumeRecord | null {
             ...(Array.isArray(t.phoneSeats) ? { phoneSeats: t.phoneSeats.filter((s) => Number.isInteger(s)) } : {}),
             ...(t.hostSeat === null || Number.isInteger(t.hostSeat) ? { hostSeat: t.hostSeat } : {}),
             ...(Number.isInteger(t.moves) ? { moves: t.moves } : {}),
+            ...(Number.isInteger(t.epoch) && t.epoch! > 0 ? { epoch: t.epoch } : {}),
             ...(t.limitMs === null || (typeof t.limitMs === 'number' && t.limitMs > 0) ? { limitMs: t.limitMs } : {}),
           },
         }
@@ -226,6 +227,8 @@ export interface TableSnapshot {
   hostSeat?: number;
   boardId?: string;
   phoneSeats?: number[];
+  // cambio d'oste (net/failover.ts): senza, chi ha preso la guida e ricarica verrebbe ignorato
+  epoch?: number;
 }
 
 // Record del tavolo (telefoni o online) dallo snapshot dell'oste. initial e registro: per i
@@ -245,6 +248,7 @@ export function tableRecord(kind: 'online' | 'phones', code: string, snap: Table
       ...(snap.phoneSeats ? { phoneSeats: snap.phoneSeats } : {}),
       ...(snap.hostSeat !== undefined ? { hostSeat: snap.hostSeat } : {}),
       moves: snap.moves,
+      ...(snap.epoch ? { epoch: snap.epoch } : {}),
       limitMs: snap.limitMs,
     },
   };
@@ -261,5 +265,6 @@ export function tableSnapshot(rec: ResumeRecord): TableSnapshot | null {
     ...(typeof rec.table.hostSeat === 'number' ? { hostSeat: rec.table.hostSeat } : {}),
     ...(rec.board ? { boardId: rec.board } : {}),
     ...(rec.table.phoneSeats ? { phoneSeats: rec.table.phoneSeats } : {}),
+    ...(rec.table.epoch ? { epoch: rec.table.epoch } : {}),
   };
 }

@@ -4,10 +4,11 @@
 // e via d'uscita locale contro i computer.
 import { describe, expect, it, vi } from 'vitest';
 import { board, cards } from '../src/data';
-import { actingPlayer, applyAction, chooseBotAction, SECRET_GOAL_IDS } from '../src/engine';
+import { actingPlayer, applyAction, chooseBotAction, createGame, openRound, SECRET_GOAL_IDS } from '../src/engine';
+import { tableRecord, tableSnapshot } from '../src/progression/resume';
 import { GuestRoom } from '../src/net/guest';
 import { HostRoom } from '../src/net/host';
-import { FakeNetwork } from '../src/net/transport';
+import { FakeNetwork, type FakeTransport } from '../src/net/transport';
 import { HIDDEN_GOAL, leaksSecrets, publicSnapshot } from '../src/net/continuity';
 import { CLAIM_WINDOW_MS, compareClaims, detachToLocalState, HOST_TAKEOVER_MS, type TakeoverPayload } from '../src/net/failover';
 
@@ -278,5 +279,141 @@ describe('cambio d\'oste sicuro (B1)', () => {
       s = applyAction(s, chooseBotAction(s, ctx), ctx);
     }
     expect(s.phase).toBe('gameOver');
+  });
+
+  // Revisione: casi in cui la guida NON deve passare di mano, segreti e ricarica della pagina.
+  function elect(t: ReturnType<typeof startOnlineMatch>, guests = t.guests): void {
+    t.tick(HOST_TAKEOVER_MS);
+    guests.forEach((g) => g.checkFailover());
+    t.net.flush();
+    t.tick(CLAIM_WINDOW_MS);
+    guests.forEach((g) => g.checkFailover());
+    t.net.flush();
+  }
+
+  it('chi perde solo la propria rete (telefono bloccato) non ruba il tavolo agli altri', () => {
+    const t = startOnlineMatch(['Bea', 'Ciro', 'Dora'], { maxRounds: 10 }, 71);
+    const { promoted } = wireTakeover(t.guests, t.now, 907);
+    const bea = t.guests[0];
+    // per Bea spariscono tutti, ma l'oste e gli altri continuano a giocare
+    for (const id of ['oste', 'ospite1', 'ospite2']) (bea.transport as FakeTransport).emitLeave(id);
+    t.net.fault = (from, to) => (from === 'ospite0' || to === 'ospite0' ? 'drop' : 'ok');
+    elect(t, [bea]);
+    elect(t, [bea]);
+    expect(promoted).toHaveLength(0);
+    expect(bea.canTakeover).toBe(false);
+    // da soli si può comunque continuare sul proprio dispositivo
+    expect(bea.hostGone).toBe(true);
+    // la rete torna: Bea ritrova il suo posto dall'oste di sempre
+    t.net.fault = null;
+    (bea.transport as FakeTransport).emitJoin('oste');
+    t.net.flush();
+    expect(bea.connected).toBe(true);
+    expect(bea.seat).toBe(1);
+    expect(t.host.epoch).toBe(0);
+  });
+
+  it('chi perde solo il collegamento con l\'oste viene fermato da chi lo vede ancora', () => {
+    const t = startOnlineMatch(['Bea', 'Ciro', 'Dora'], { maxRounds: 10 }, 72);
+    const { promoted } = wireTakeover(t.guests, t.now, 908);
+    const bea = t.guests[0];
+    (bea.transport as FakeTransport).emitLeave('oste');
+    t.net.fault = (from, to) => ([from, to].includes('oste') && [from, to].includes('ospite0') ? 'drop' : 'ok');
+    expect(bea.requestTakeover()).toBe(true);
+    t.net.flush();
+    elect(t);
+    expect(promoted).toHaveLength(0);
+    expect(t.guests[1].connected && t.guests[2].connected).toBe(true);
+    expect(t.guests[1].epoch).toBe(0);
+  });
+
+  it('coi telefoni del QR nessun telefono può prendere la partita allo schermo', () => {
+    const net = new FakeNetwork();
+    let clock = 0;
+    const now = () => clock;
+    const host = new HostRoom(net.join('schermo'), ctx, 'Ada', null, now);
+    const phones = ['Bea', 'Ciro'].map((n, i) => new GuestRoom(net.join(`tel${i}`), n, null, `k${i}`, now));
+    net.flush();
+    const demoted = vi.fn();
+    host.onDemoted = demoted;
+    const state = openRound(createGame(['Ada', 'Bea', 'Ciro'].map((name) => ({ name, isBot: false })), ctx, {}, 5), ctx);
+    host.startLocal(state, new Map([['tel0', 1], ['tel1', 2]]));
+    net.flush();
+    const taken = vi.fn();
+    for (const p of phones) {
+      p.onTakeover = taken;
+      (p.transport as FakeTransport).emitLeave('schermo');
+      expect(p.canTakeover).toBe(false);
+      expect(p.requestTakeover()).toBe(false);
+    }
+    clock += HOST_TAKEOVER_MS + CLAIM_WINDOW_MS;
+    phones.forEach((p) => p.checkFailover());
+    net.flush();
+    expect(taken).not.toHaveBeenCalled();
+    // anche un messaggio falso non toglie la partita allo schermo
+    phones[0].transport.send({ t: 'presence', offline: [], away: [], limitMs: null, epoch: 9, hostSeat: 1 });
+    net.flush();
+    expect(demoted).not.toHaveBeenCalled();
+    expect(host.act({ type: 'roll' })).toBeNull();
+  });
+
+  it('i segreti viaggiano solo verso il nuovo oste, mai verso gli altri ospiti', () => {
+    const t = startOnlineMatch(['Bea', 'Ciro', 'Dora'], { secretGoals: true }, 73);
+    wireTakeover(t.guests, t.now, 909);
+    const sentTo: string[] = [];
+    t.net.fault = (_from, to, msg) => {
+      if (msg.t === 'hello' && msg.mySecret) sentTo.push(to);
+      return 'ok';
+    };
+    t.net.leave('oste');
+    t.net.flush();
+    // mentre si aspetta, gli ospiti si ripresentano a tutti
+    t.tick(5000);
+    t.guests.forEach((g) => g.checkPending());
+    t.net.flush();
+    expect(sentTo).toEqual([]);
+    elect(t);
+    expect(sentTo.length).toBeGreaterThan(0);
+    expect([...new Set(sentTo)]).toEqual(['ospite0']);
+  });
+
+  it('se chi ha creato il tavolo chiude la pagina gli altri possono continuare, e se torna si riparte', () => {
+    const t = startOnlineMatch(['Bea', 'Ciro'], { maxRounds: 10 }, 74);
+    const { promoted } = wireTakeover(t.guests, t.now, 910);
+    const snap = t.host.snapshot()!;
+    t.host.close();
+    t.net.flush();
+    expect(t.guests[0].closed).toContain('chiuso');
+    expect(t.guests[0].canTakeover).toBe(true);
+    // torna prima dell'elezione: il tavolo non è più "chiuso"
+    const back = new HostRoom(t.net.join('oste-2'), ctx, 'Ada', null, t.now);
+    back.restore(snap);
+    t.net.flush();
+    expect(t.guests.every((g) => g.connected && g.closed === '')).toBe(true);
+    // chiude di nuovo e non torna: si elegge un nuovo oste
+    back.close();
+    t.net.flush();
+    elect(t);
+    expect(promoted).toHaveLength(1);
+    expect(t.guests[1].connected).toBe(true);
+    expect(t.guests[1].closed).toBe('');
+  });
+
+  it('chi ha preso la guida e ricarica la pagina resta il tavolo valido (anche dalla copia di ripresa)', () => {
+    const t = startOnlineMatch(['Bea', 'Ciro'], { maxRounds: 10 }, 75);
+    const { promoted } = wireTakeover(t.guests, t.now, 911);
+    t.net.leave('oste');
+    t.net.flush();
+    elect(t);
+    const rec = tableRecord('online', 'ABC234', promoted[0].host.snapshot()!, 1);
+    const snap = tableSnapshot(JSON.parse(JSON.stringify(rec)))!;
+    expect(snap.epoch).toBe(1);
+    t.net.leave('ospite0');
+    t.net.flush();
+    const again = new HostRoom(t.net.join('ospite0-bis'), ctx, 'Bea', null, t.now);
+    again.restore(snap);
+    t.net.flush();
+    expect(t.guests[1].connected).toBe(true);
+    expect(t.guests[1].state).toEqual(publicSnapshot(again.state!, 2));
   });
 });

@@ -51,7 +51,7 @@ export const aviatore: CastDef = {
       s.grid(12, 16, (r, c) => { const u = c / 16, v = r / 12; return [cx + (u - .5) * w, cy + (v - .5) * h + .05 * (u - .5), cz + zig(u) + .06 * (u - .5)]; }, (r, c) => { const u = c / 16, v = r / 12; return r === 0 || r === 11 || c === 0 || c === 15 ? 0xe6d3a2 : land(u, v) > .75 ? 0x9fbf7c : land(u, v) > .25 ? 0xd9d29a : land(u, v) > -.7 ? 0xe6d3a2 : 0x7fb6cf; }, hand);
       s.tube([[-.17, -.08], [-.08, .02], [.02, -.02], [.09, .07], [.17, .06]].map(([u, v]) => [cx + u, cy + v + .1 * u, cz + zig(u / w + .5) + .13 * u + .006] as V3), .0055, 0xc8433c, hand, { seg: 5, rows: 14 });
     });
-    b.extras(.37, .22);
+    b.extras(.37, .22, .235);
     return b;
   },
   // Studia la rotta, poi pollice in su.

@@ -30,7 +30,7 @@ export const pasticcera: CastDef = {
     s.loft(new Form([.8, .86].map((y) => { const [, x, z, cx, cz] = wrap.level(y); return [y, x + .02, z + .02, cx, cz] as const; }), 2.2), dark, torso, { seg: 26, sub: 1 });
     for (const k of [-1, 1]) {
       s.tube([[k * .115, 1.07, wrap.front(.115, 1.07) + .014], [k * .135, 1.14, .16], [k * .12, 1.2, .02], [k * .1, 1.12, -.14], [k * .13, .84, -.215]], .021, pink, chest, { seg: 6, rows: 14, flat: .6 });
-      s.tube([[0, .83, -.23], [k * .09, .88, -.27], [k * .11, .8, -.27], [0, .83, -.235], [k * .05, .7, -.28], [k * .08, .56, -.31]], .017, dark, b.hips, { seg: 6, rows: 16 });
+      if (!b.cloaked) s.tube([[0, .83, -.23], [k * .09, .88, -.27], [k * .11, .8, -.27], [0, .83, -.235], [k * .05, .7, -.28], [k * .08, .56, -.31]], .017, dark, b.hips, { seg: 6, rows: 16 });
     }
     s.grid(4, 8, (r, c) => { const v = r / 4, x = .105 * (c / 8 * 2 - 1) * (.72 + .28 * Math.sin(Math.min(1, v * 1.6) * Math.PI / 2)), y = .52 + .15 * v; return [x, y, wrap.front(x, y) + .024]; }, mix(pink, 0xffffff, .16), skirt); s.seam([[-.105, .672], [0, .667], [.105, .672]], wrap, .008, pale, skirt, .025);
     buttons(b, wrap, -.05, [1.125], GOLD, .014, .002); buttons(b, wrap, .05, [1.125], GOLD, .014, .002);

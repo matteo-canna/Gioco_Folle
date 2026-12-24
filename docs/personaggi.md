@@ -21,27 +21,28 @@ cilindro dorato, fascia blu con bordi d'oro, occhiali tondi al posto del monocol
   piedistallo del colore del giocatore.
 - Tabellone 2D (`renderBoard` in `src/ui/view.ts`): la figurina sopra un dischetto del colore del
   giocatore, con la sigla in un angolo per chi non distingue i colori.
-- Vista 3D e anteprima nel selettore. `src/ui/three/puppet.ts` costruisce un modello per
-  personaggio con un unico `SkinnedMesh` e 15 ossa. Il busto, gli arti, la testa, gli occhi e la
-  bocca si muovono in `characters3d.ts`. Ciascuna professione ha un ritmo e un accessorio.
-  La pedina corre sui tratti lunghi, rallenta prima di arrivare e reagisce a incassi, pagamenti,
-  costruzioni e carte. Con il movimento ridotto le pose cambiano senza transizioni.
+- Vista 3D e anteprima nel selettore: un modello animato per ogni personaggio, costruito dal codice in
+  `src/ui/three/cast/`. La pedina corre sui tratti lunghi, rallenta prima di arrivare e reagisce a
+  incassi, pagamenti, costruzioni e carte. Con il movimento ridotto le pose cambiano senza transizioni.
 - Nel selettore 3D puoi attivare copricapo, mantello e accessorio e scegliere la basetta. Le
   illustrazioni 2D restano invariate. Se WebGL non è disponibile il selettore mostra la figurina.
 
-## Personaggi rifatti dai disegni
+## I personaggi 3D
 
-Dottoressa, capitano, muratore e ladro (24 dicembre 2026, prova prima degli altri 16) non usano più
-`puppet.ts`: stanno in `src/ui/three/cast/`, un file per personaggio.
+Dal 24 dicembre 2026 tutti i 20 personaggi hanno corpo, abiti, oggetti e movimenti propri, modellati sul
+disegno. Ciascuno sta in un file di `src/ui/three/cast/`.
 
 - `sculpt.ts`: superfici modellate (anelli, tubi, blocchi morbidi, toppe) in un'unica `SkinnedMesh`,
-  con vertici legati a più ossa: gomiti, ginocchia e orli si piegano senza spezzarsi.
-- `body.ts`: anatomia regolabile, volto con espressioni, mani, scarpe, abiti e accessori della collezione.
+  con vertici legati a più ossa: gomiti, ginocchia e orli si piegano senza spezzarsi. `gloss` rende
+  lucido un colore (vernice, metallo, vetro).
+- `body.ts`: anatomia regolabile, volto con espressioni, mani, scarpe e accessori della collezione.
+- `wardrobe.ts`: capi e dettagli ricorrenti (cappotti, camicie, cravatte, cappelli, occhiali, baffi, stivali).
 - `performer.ts`: ogni posa indica dove vanno mani e piedi, `limb.ts` piega braccia e gambe di conseguenza.
-- Ogni file definisce anche `gait` e `walk` (camminata), `habit` (gesto d'attesa) e `acts` (reazioni).
+- Ogni file definisce anche `gait` e `walk` (camminata), `habit` (gesto d'attesa), `acts` (reazioni) e
+  `mood` (espressione a riposo).
 
-Sul tabellone il modello ha meno triangoli che nell'anteprima (`detail`). Per aggiungerne uno basta un
-file come `muratore.ts` e la voce in `cast/index.ts`; i personaggi assenti continuano con `puppet.ts`.
+Sul tabellone il modello ha meno triangoli che nell'anteprima (`detail`). Saluto fra vicini di casella,
+cinque dopo uno scambio e sguardo ai dadi funzionano su tutte le mappe.
 
 ## Partite e profili vecchi
 
@@ -61,7 +62,7 @@ per esempio il banchiere ha "Contabile", il muratore "Mastro muratore", il ladro
 1. Mettere l'immagine trasparente in `public/pedine/<id>.webp`.
 2. Aggiungere `[id, emoji]` a `PIECES` in `src/ui/characters.ts`.
 3. Aggiungere il nome `char.<id>` in `src/i18n/it.ts`, `en.ts` ed `es.ts`.
-4. Aggiungere colori, copricapo, oggetto e ritmo in `src/ui/three/puppet.ts`.
+4. Modellarlo in `src/ui/three/cast/<id>.ts` (un buon esempio è `muratore.ts`) e aggiungerlo a `cast/index.ts`.
 5. Scegliere l'abilità in `CHARACTER_TO_HERO`.
 
 `tests/pedine.test.ts` controlla che ogni pedina abbia immagine, nome e abilità.

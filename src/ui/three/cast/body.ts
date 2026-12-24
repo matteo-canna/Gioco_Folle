@@ -67,6 +67,8 @@ export class Body {
   readonly legs: { thigh: T.Bone; calf: T.Bone; foot: T.Bone }[];
   readonly coat?: number;
   readonly holds: boolean; readonly umbrella: boolean; readonly hat: 'own' | 'straw' | 'crown' | 'none';
+  // Con un mantello addosso spariscono fiocchi e bombole che lo bucherebbero.
+  readonly cloaked: boolean;
 
   constructor(readonly b: Build, readonly stance: Stance, readonly look: Appearance, detail = 1, extra: { tail?: V3; load?: V3 } = {}) {
     const s = this.s = new Sculptor(detail), gear = look.accessory;
@@ -74,6 +76,7 @@ export class Body {
       : look.accentColor && /^#[0-9a-f]{6}$/i.test(look.accentColor) ? parseInt(look.accentColor.slice(1), 16) : undefined;
     this.umbrella = gear === 'acc-ombrello';
     this.holds = look.item !== 'empty' && look.item !== 'capeOnly';
+    this.cloaked = !!look.cape && (look.item === 'cape' || look.item === 'capeOnly');
     this.hat = gear === 'acc-corona' ? 'crown' : gear === 'acc-cappello-paglia' ? 'straw' : look.hat ? 'own' : 'none';
 
     this.hips = s.joint('hips', null, 0, b.hip);
@@ -267,10 +270,10 @@ export class Body {
   }
 
   // Accessori della collezione, uguali per tutti i personaggi nuovi.
-  extras(crown: number, girth: number) {
+  extras(crown: number, girth: number, scarf = .17) {
     const { s, look, b, head, cap } = this, gear = look.accessory, hy = b.head;
     if (look.outfit) for (const k of [-1, 1]) s.ball([k * .055, b.neck - .075, .2], [.055, .038, .035], GOLD, this.chest, { turn: [0, 0, k * .4] });
-    if (look.cape && (look.item === 'cape' || look.item === 'capeOnly')) {
+    if (this.cloaked) {
       const col = this.coat ?? parseInt(look.color.slice(1), 16) ?? RED, [sx, sy] = b.shoulder;
       s.grid(8, 12, (r, c) => {
         const a = Math.PI * (.5 + c / 12), v = r / 8, w = sx + .05 + .15 * v;
@@ -278,8 +281,8 @@ export class Body {
       }, col, (_x, y) => { const k = smooth(sy + .05, sy - .3, y); return [[this.chest, 1 - k], [this.fabric, k]]; });
     }
     if (gear === 'acc-sciarpa') {
-      s.tube(Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2; return [Math.sin(a) * .17, b.neck - .015, Math.cos(a) * .16 + .01] as V3; }), .055, RED, this.chest, { closed: true, rows: 18, seg: 8 });
-      s.box([.1, b.neck - .18, girth + .05], [.11, .32, .04], (r) => r > 1 && r < 3 ? WHITE : RED, this.scarf, [0, 0, .1], 4);
+      s.tube(Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2; return [Math.sin(a) * scarf, b.neck - .015, Math.cos(a) * (scarf - .01) + .01] as V3; }), .055, RED, this.chest, { closed: true, rows: 18, seg: 8 });
+      s.box([.1, b.neck - .18, Math.max(girth, scarf + .04) + .05], [.11, .32, .04], (r) => r > 1 && r < 3 ? WHITE : RED, this.scarf, [0, 0, .1], 4);
     }
     if (gear === 'acc-occhiali-sole') {
       for (const k of [-1, 1]) {

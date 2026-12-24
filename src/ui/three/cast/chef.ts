@@ -28,7 +28,7 @@ export const chef: CastDef = {
     s.loft(apron, WHITE, skirt, { from: -1.25, to: 1.25, seg: 22, sub: 3 });
     s.tube(Array.from({ length: 24 }, (_, i) => apron.point(i / 24 * 6.2832, .765, .001)), .012, fold, torso, { closed: true, rows: 40, seg: 6 });
     s.tube(Array.from({ length: 9 }, (_, i) => apron.point(-1.25 + 2.5 * i / 8, .275, 0)), .006, fold, skirt, { seg: 5 });
-    for (const k of [-1, 1]) s.tube([[0, .77, -.3], [k * .07, .81, -.335], [k * .085, .75, -.335], [0, .77, -.3], [k * .05, .66, -.33], [k * .07, .57, -.32]], .012, WHITE, b.hips, { seg: 6, rows: 14 });
+    if (!b.cloaked) for (const k of [-1, 1]) s.tube([[0, .77, -.3], [k * .07, .81, -.335], [k * .085, .75, -.335], [0, .77, -.3], [k * .05, .66, -.33], [k * .07, .57, -.32]], .012, WHITE, b.hips, { seg: 6, rows: 14 });
     for (const i of [0, 1] as const) {
       b.leg(i, (_r, c) => c % 4 ? 0x363a44 : 0x767b88, [.115, .108, .112, .125, .14], .1); b.shoe(i, PATENT, 0x0c0c12, { w: .104, l: .175, h: .09 });
       b.armTube(i, linen, [.09, .092, .098, .11, .116], { from: .1, seg: 14 }); b.armTube(i, mix(linen, fold, .3), [.1, .1], { from: .08, to: .18, sub: 1 });

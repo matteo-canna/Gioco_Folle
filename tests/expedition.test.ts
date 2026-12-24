@@ -1,3 +1,4 @@
+import { SkinnedMesh } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { cleanLook } from '../src/net/sanitize';
@@ -5,7 +6,7 @@ import { newGame } from './helpers';
 import { missionProgress } from '../src/ui/expedition';
 import { defaultAppearance, CHARACTERS } from '../src/ui/characters';
 import { createCharacter } from '../src/ui/three/characters3d';
-import { puppet } from '../src/ui/three/puppet';
+import { CAST } from '../src/ui/three/cast';
 import { Terrain, dioramaData } from '../src/ui/three/diorama';
 import { streets, streetLife, alpineRiver, scenery } from '../src/ui/three/landscape';
 import { weatherFor } from '../src/ui/three/weather';
@@ -54,33 +55,30 @@ describe('Attori e scenari', () => {
     expect(invalid.baseStyle).toBeUndefined();
   });
   it('tutte le pedine hanno uno scheletro coerente con la geometria', () => {
-    const poses = new Set<number>();
     for (const c of CHARACTERS) {
-      const {mesh,tempo} = puppet({...defaultAppearance(0),character:c.id});
-      poses.add(tempo);
-      mesh.updateMatrixWorld(true);
+      const piece = createCharacter({...defaultAppearance(0),character:c.id},1);
+      let mesh!:SkinnedMesh;
+      piece.root.traverse(o => { if(o instanceof SkinnedMesh) mesh=o; });
+      piece.root.updateMatrixWorld(true);
       mesh.skeleton.update();
-      expect(mesh.skeleton.bones).toHaveLength(20);
-      const skin=mesh.geometry.attributes.skinIndex;
+      const {bones,boneMatrices}=mesh.skeleton;
+      const {skinIndex:skin,skinWeight:weight,position:positions}=mesh.geometry.attributes;
       const used=new Set<number>();
-      for(let i=0;i<skin.count;i++) used.add(skin.getX(i));
-      for(const name of ['pupils','brow-1','brow1']){
-        const index=mesh.skeleton.bones.findIndex(b=>b.name===name);
+      for(let i=0;i<skin.count;i++) for(let j=0;j<4;j++) if(weight.getComponent(i,j)>0) used.add(skin.getComponent(i,j));
+      for(const name of ['pupils','brow-1','brow1','elbow-1','elbow1','calf-1','calf1','smile']){
+        const index=bones.findIndex(b=>b.name===name);
         expect(index).toBeGreaterThanOrEqual(0);
         expect(used.has(index)).toBe(true);
-        expect(mesh.skeleton.bones[index].parent?.name).toBe(name==='pupils'?'eyes':'head');
       }
-      expect(mesh.skeleton.bones.map(b=>b.name)).toEqual(expect.arrayContaining(['fabric','scarf']));
-      expect(mesh.skeleton.boneMatrices.every(Number.isFinite)).toBe(true);
-      const positions = mesh.geometry.attributes.position;
+      for(const name of ['brow-1','brow1','eyes']) expect(bones.find(b=>b.name===name)!.parent?.name).toBe('head');
+      expect(bones.map(b=>b.name)).toEqual(expect.arrayContaining(['fabric','scarf']));
+      expect(boneMatrices.every(Number.isFinite)).toBe(true);
       expect(positions.count).toBeGreaterThan(1000);
       expect(positions.array.every(Number.isFinite)).toBe(true);
-      expect(mesh.geometry.attributes.skinIndex.array.every(i => i < mesh.skeleton.bones.length)).toBe(true);
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-      mesh.skeleton.dispose();
+      expect([...used].every(i => i < bones.length)).toBe(true);
+      piece.dispose();
     }
-    expect(poses.size).toBe(20);
+    expect(Object.keys(CAST).sort()).toEqual(CHARACTERS.map(c=>c.id).sort());
   });
   it('le reazioni lasciano il posto alla posa di base, anche con movimento ridotto', () => {
     const piece = createCharacter(defaultAppearance(0),0.5);

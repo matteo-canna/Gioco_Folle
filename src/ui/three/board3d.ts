@@ -410,7 +410,7 @@ export class Board3D {
       this.lastState = null;
     }
     const prev = this.lastState;
-    if(this.lake && prev?.trade && !state.trade && state.log.slice(-3).some(row=>typeof row!=='string' && row.k==='log.accepts')){
+    if(prev?.trade && !state.trade && state.log.slice(-3).some(row=>typeof row!=='string' && row.k==='log.accepts')){
       this.salute={from:prev.trade.from,to:prev.trade.to,start:this.clock.elapsedTime};
     }
     if (prev && prev !== state && !this.reduceMotion && Number.isFinite(this.speed)) {
@@ -530,7 +530,7 @@ export class Board3D {
     mesh.rotation.y = restYaw(mesh.position);
     mesh.visible = !p.bankrupt;
     this.scene.add(mesh);
-    const character = createCharacter(appearanceOf(p), CHARACTER_HEIGHT * size,!!this.lake);
+    const character = createCharacter(appearanceOf(p), CHARACTER_HEIGHT * size);
     mesh.add(character.root);
     const view: TokenView = { mesh, shownPosition: p.position, queue: [], hopTime: 0, character, hideAt: 0, wasBankrupt: p.bankrupt, inJail: p.inJail, pendingReaction: null };
     return view;
@@ -825,19 +825,17 @@ export class Board3D {
     const turnK = 1 - Math.exp(-dt * 10);
     // le reazioni partono quando tutti sono fermi (chi incassa aspetta che arrivi chi paga)
     const allStill = !diceRolling && !this.tokens.some((t) => t.queue.length);
-    if(this.lake){
-      this.seats.fill(-1);this.neighbours.fill(-1);
-      for(let i=this.tokens.length-1;i>=0;i--){
-        const t=this.tokens[i];
-        if(!t.mesh.visible)continue;
-        this.neighbours[t.shownPosition]=this.seats[t.shownPosition];
-        this.seats[t.shownPosition]=i;
-      }
+    this.seats.fill(-1);this.neighbours.fill(-1);
+    for(let i=this.tokens.length-1;i>=0;i--){
+      const t=this.tokens[i];
+      if(!t.mesh.visible)continue;
+      this.neighbours[t.shownPosition]=this.seats[t.shownPosition];
+      this.seats[t.shownPosition]=i;
     }
     for (let seat=0;seat<this.tokens.length;seat++) {
       const t=this.tokens[seat];
       const other=this.seats[t.shownPosition];
-      const neighbour=this.lake && this.tokens[other===seat?this.neighbours[t.shownPosition]:other];
+      const neighbour=this.tokens[other===seat?this.neighbours[t.shownPosition]:other];
       if(this.lake && !t.mesh.visible && t.wasBankrupt && !t.queue.length && !t.hideAt)continue;
       if(this.lake && t.hideAt){
         const exit=1-THREE.MathUtils.clamp((t.hideAt-this.clock.elapsedTime)*this.speed/1.8,0,1);
@@ -849,22 +847,20 @@ export class Board3D {
         t.hideAt = 0;
       }
       const hop = t.queue[0];
-      if(this.lake){
-        const age=this.salute?(this.clock.elapsedTime-this.salute.start)*this.speed:2;
-        const partner=age<1.3 && !still && this.salute ? seat===this.salute.from?this.salute.to:seat===this.salute.to?this.salute.from:-1:-1;
-        t.character.five=partner>=0?Math.sin(Math.PI*age/1.3):0;
-        t.character.lean=0;
-        if(!hop){
-          const crowded=!!neighbour;
-          const step=crowded && !still ? .043*Math.sin(this.clock.elapsedTime*3+seat):0;
-          t.character.root.position.x+=(step-t.character.root.position.x)*turnK;
-        }
-        t.character.anticipate=diceRolling && !!hop && !still;
-        const die=this.dice.diceObjects[0].position;
-        const dx=die.x-t.mesh.position.x,dz=die.z-t.mesh.position.z;
-        const side=dx*Math.cos(t.mesh.rotation.y)-dz*Math.sin(t.mesh.rotation.y);
-        t.character.diceGaze=diceRolling && !still ? Math.tanh(side*1.6) : undefined;
+      const age=this.salute?(this.clock.elapsedTime-this.salute.start)*this.speed:2;
+      const partner=age<1.3 && !still && this.salute ? seat===this.salute.from?this.salute.to:seat===this.salute.to?this.salute.from:-1:-1;
+      t.character.five=partner>=0?Math.sin(Math.PI*age/1.3):0;
+      t.character.lean=0;
+      if(!hop){
+        const crowded=!!neighbour;
+        const step=crowded && !still ? .043*Math.sin(this.clock.elapsedTime*3+seat):0;
+        t.character.root.position.x+=(step-t.character.root.position.x)*turnK;
       }
+      t.character.anticipate=diceRolling && !!hop && !still;
+      const die=this.dice.diceObjects[0].position;
+      const toDieX=die.x-t.mesh.position.x,toDieZ=die.z-t.mesh.position.z;
+      const side=toDieX*Math.cos(t.mesh.rotation.y)-toDieZ*Math.sin(t.mesh.rotation.y);
+      t.character.diceGaze=diceRolling && !still ? Math.tanh(side*1.6) : undefined;
       if (!hop || diceRolling) {
         if (hop) moving = true;
         // fermo: guarda verso l'esterno; il vincitore esulta, in Caserma si siede
@@ -884,10 +880,8 @@ export class Board3D {
           }
           const trade=this.lastState?.trade;
           const peer=trade && (trade.from===seat || trade.to===seat) ? this.tokens[trade.from===seat?trade.to:trade.from].mesh.position : null;
-          if(this.lake){
-            t.character.social=!!neighbour && !still;
-            t.character.reply=!!neighbour && seat>this.tokens.indexOf(neighbour);
-          }
+          t.character.social=!!neighbour && !still;
+          t.character.reply=!!neighbour && seat>this.tokens.indexOf(neighbour);
           const friend=t.character.five && this.salute ? this.tokens[this.salute.from===seat?this.salute.to:this.salute.from].mesh.position:null;
           const face = friend ?? peer ?? neighbour?.mesh.position ?? (winner || t.character.reacting ? this.camera.position : null);
           const angle = face ? Math.atan2(face.x - t.mesh.position.x, face.z - t.mesh.position.z)

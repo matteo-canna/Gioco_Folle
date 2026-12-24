@@ -6,6 +6,8 @@ import { lerp, move, push, type CastDef, type Frame } from './act';
 import { reach } from './limb';
 import type { Body } from './body';
 
+const clamp = (v: number, most: number) => T.MathUtils.clamp(v, -most, most);
+
 // Anima un personaggio rifatto. Ogni posa scrive un fotogramma obiettivo, che si raggiunge con
 // uno smorzamento; poi braccia e gambe si piegano per arrivarci e i piedi restano appoggiati.
 export class Performer extends PieceStage {
@@ -120,6 +122,12 @@ export class Performer extends PieceStage {
     }
     if (this.anticipate && live) { f.hips[1] -= .07; push(f.chest, [.16, 0, 0]); push(f.head, [-.1, 0, 0]); }
     if (this.diceGaze !== undefined && live) { f.head[1] = .55 * this.diceGaze; f.head[0] += .1; f.face[5] = .02 * this.diceGaze; f.face[6] = -.014; f.face[2] = .02; }
+    // L'ombrello resta dritto e lontano dal viso, qualunque gesto stia facendo.
+    if (body.umbrella) {
+      const [x, y, z] = body.stance.hands[0], h = f.hands[0];
+      f.hands[0] = [x + clamp(h[0] - x, .06), y + clamp(h[1] - y, .1), z + clamp(h[2] - z, .06)];
+      f.poles[0] = [...body.stance.poles[0]]; f.wrists[0] = [0, 0, 0]; f.grip[0] = 1;
+    }
     if (this.five && live) {
       const k = Math.min(1, this.five * 1.4);
       move(f.hands[free], [side * .16, sy + .28, .4], k); move(f.poles[free], [side, -.5, 0], k); f.face[1] = Math.max(f.face[1], .8 * k);

@@ -1,4 +1,4 @@
-import { signature } from '../src/ui/three/gestures';
+import { Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
 import { islands } from '../src/ui/three/islands';
 import { createCharacter } from '../src/ui/three/characters3d';
@@ -36,8 +36,19 @@ it('la sorpresa solleva le sopracciglia, poi torna la posa di riposo',()=>{
 });
 
 
-it('ogni mestiere ha una sequenza distinta di movimenti delle braccia e del busto',()=>{
-  const poses=CHARACTERS.map(({id})=>[.12,.34,.61].flatMap(t=>signature(id,t)));
-  expect(poses.every(values=>values.every(Number.isFinite))).toBe(true);
-  expect(new Set(poses.map(values=>values.join(','))).size).toBe(20);
+it('ogni mestiere festeggia, lavora e aspetta con movimenti suoi',()=>{
+  const poses=CHARACTERS.map(({id})=>{
+    const piece=createCharacter({...defaultAppearance(0),character:id},1), seen:string[]=[];
+    for(const pose of ['cheer','collect','build','idle'] as const){
+      piece.play(pose);
+      for(let i=0;i<30;i++) piece.update(1/30,false,false);
+      for(const name of ['hand-1','hand1','head']) piece.root.getObjectByName(name)!.getWorldPosition(new Vector3()).toArray().forEach(v=>{
+        expect(Number.isFinite(v)).toBe(true);
+        seen.push(v.toFixed(2));
+      });
+    }
+    piece.dispose();
+    return seen.join();
+  });
+  expect(new Set(poses).size).toBe(20);
 });

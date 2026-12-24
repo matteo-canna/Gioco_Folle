@@ -63,6 +63,7 @@ export function toque(b: Body, col: number) {
 
 // Lenti tonde o quadrate; con «strap» diventano occhialoni con l'elastico.
 export function glasses(b: Body, col: number, o: { r?: number; e?: number; q?: number; lift?: number; wire?: number; lens?: number; strap?: number; bone?: Skin; z?: number } = {}) {
+  if (!o.bone && b.look.accessory === 'acc-occhiali-sole') return; // un paio alla volta
   const { s, head } = b, f = b.b.skull, q = o.q ?? 0, r = o.r ?? .088, y = b.b.head + q, bone = o.bone ?? head, gap = o.strap === undefined ? .135 : .125;
   const z0 = o.z ?? f.front(gap, q) + (o.lift ?? .046), wire = o.wire ?? .0105, e = o.e ?? 2, p = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / e);
   for (const k of [-1, 1]) {

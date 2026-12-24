@@ -67,3 +67,14 @@ it('ogni personaggio rifatto cammina a modo suo', () => {
   const gaits = Object.values(CAST).map((c) => JSON.stringify(c.gait));
   expect(new Set(gaits).size).toBe(gaits.length);
 });
+
+it("l'ombrello resta lontano dal viso durante l'attesa", () => {
+  for (const id of Object.keys(CAST)) {
+    const piece = createCharacter({ ...look(id), accessory: 'acc-ombrello' }, 1);
+    let up = 0;
+    const height = () => { piece.root.updateMatrixWorld(true); return at(piece.root, 'hand-1').y - at(piece.root, 'head').y; };
+    for (let i = 0; i < 360; i++) { piece.update(1 / 30); up = Math.max(up, height()); }
+    expect(up, id).toBeLessThan(.02);
+    piece.dispose();
+  }
+});

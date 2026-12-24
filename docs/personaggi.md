@@ -29,6 +29,20 @@ cilindro dorato, fascia blu con bordi d'oro, occhiali tondi al posto del monocol
 - Nel selettore 3D puoi attivare copricapo, mantello e accessorio e scegliere la basetta. Le
   illustrazioni 2D restano invariate. Se WebGL non è disponibile il selettore mostra la figurina.
 
+## Personaggi rifatti dai disegni
+
+Dottoressa, capitano, muratore e ladro (24 dicembre 2026, prova prima degli altri 16) non usano più
+`puppet.ts`: stanno in `src/ui/three/cast/`, un file per personaggio.
+
+- `sculpt.ts`: superfici modellate (anelli, tubi, blocchi morbidi, toppe) in un'unica `SkinnedMesh`,
+  con vertici legati a più ossa: gomiti, ginocchia e orli si piegano senza spezzarsi.
+- `body.ts`: anatomia regolabile, volto con espressioni, mani, scarpe, abiti e accessori della collezione.
+- `performer.ts`: ogni posa indica dove vanno mani e piedi, `limb.ts` piega braccia e gambe di conseguenza.
+- Ogni file definisce anche `gait` e `walk` (camminata), `habit` (gesto d'attesa) e `acts` (reazioni).
+
+Sul tabellone il modello ha meno triangoli che nell'anteprima (`detail`). Per aggiungerne uno basta un
+file come `muratore.ts` e la voce in `cast/index.ts`; i personaggi assenti continuano con `puppet.ts`.
+
 ## Partite e profili vecchi
 
 Un aspetto con una pedina che non esiste più (per esempio `knight` o `char_samurai`) riceve la pedina

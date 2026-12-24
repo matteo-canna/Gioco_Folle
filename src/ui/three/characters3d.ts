@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import type { Appearance } from '../../engine';
 import { puppet } from './puppet';
 import { motionReduced } from '../motion';
+import { characterDef } from '../characters';
+import { CAST } from './cast';
+import { Performer } from './cast/performer';
+import { PieceStage, type Piece } from './pieceStage';
 
-export type Pose = 'idle' | 'run' | 'walk' | 'jump' | 'cheer' | 'defeat' | 'sit' | 'hit' | 'collect' | 'build' | 'surprise';
-export type Reaction = 'cheer' | 'hit' | 'collect' | 'build' | 'surprise';
+export type { Piece, Pose, Reaction } from './pieceStage';
 
 // Un ciclo comune interpolato, mantenendo fase e tempo individuali.
 const cycle=Float64Array.from({length:4097},(_,i)=>Math.sin(i*Math.PI/2048));
@@ -14,137 +17,17 @@ function poseWave(angle:number){
   return cycle[j]+(cycle[j+1]-cycle[j])*(u-i);
 }
 
-let sharedContactShadow: THREE.CanvasTexture | null = null;
-function contactShadowTex(): THREE.CanvasTexture | null {
-  if (typeof document === 'undefined') return null;
-  if (sharedContactShadow) return sharedContactShadow;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 62);
-  g.addColorStop(0, 'rgba(10, 18, 14, 0.42)');
-  g.addColorStop(0.55, 'rgba(10, 18, 14, 0.2)');
-  g.addColorStop(1, 'rgba(10, 18, 14, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  sharedContactShadow = new THREE.CanvasTexture(c);
-  return sharedContactShadow;
-}
-
-export interface Piece {
-  readonly root: THREE.Group;
-  readonly reacting: boolean;
-  play(pose: Pose, fade?: number): void;
-  setBase(pose: Pose, fade?: number, interrupt?: boolean): void;
-  react(reaction: Reaction): void;
-  lean?:number;
-  five?:number;
-  diceGaze?:number;
-  anticipate?:boolean;
-  reply?:boolean;
-  celebration?:'district'|'hotel'|'winner';
-  social?:boolean;
-  intensity?: number;
-  land(): void;
-  update(dt: number,distant?:boolean,reduced?:boolean): void;
-  dispose(): void;
-}
-
-// durata delle reazioni (secondi)
-const REACTION_TIME: Record<Reaction, number> = { cheer: 1.8, hit: 0.6, surprise: 0.83, collect: 0.8, build: 0.8 };
-
-class Figure implements Piece {
-  readonly root = new THREE.Group();
+class Figure extends PieceStage {
   private model: ReturnType<typeof puppet>;
-  private basePose: Pose = 'idle';
-  private pose: Pose = 'idle';
-  private poseTime = 0;
-  private reactionUntil = 0;
-  private time = 0;
-  private landing = 1;
-  private shadow?: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
-
-  diceGaze?:number;
-  lean=0;
-  five=0;
-  anticipate=false;
-  reply=false;
-  celebration?:'district'|'hotel'|'winner';
-  social=false;
-  intensity=1;
   constructor(look: Appearance, height: number,private lake=false) {
-    this.model = puppet(look,lake);
-    const body = new THREE.Group();
-    body.scale.setScalar(height * 0.53);
-    body.add(this.model.mesh);
-    this.root.add(body);
-    const r = height * 0.293;
-    if (look.baseStyle !== 'none') {
-      const finish = { minimal: 0xffdf83, marble: 0xe7fff9, walnut: 0x844022, coin: 0xffac20, carbon: 0x262b43 };
-      const disc = new THREE.Mesh(
-        new THREE.CylinderGeometry(r, r * 1.075, height * 0.1, 32),
-        new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.33 }),
-      );
-      disc.position.y = height * 0.05;
-      disc.receiveShadow = true;
-      const rim = new THREE.Mesh(
-        new THREE.TorusGeometry(r * 0.99, height * (look.baseStyle === 'coin' ? 0.033 : 0.021), 8, 32),
-        new THREE.MeshStandardMaterial({ color: finish[look.baseStyle ?? 'minimal'], metalness: 0.36, roughness: 0.27 }),
-      );
-      rim.rotation.x = Math.PI / 2;
-      rim.position.y = body.position.y = height * 0.1;
-      this.root.add(disc, rim);
-    }
-    const shadowTex = contactShadowTex();
-    if (shadowTex) {
-      const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(r * 1.35, 24),
-        new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }),
-      );
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.position.y = 0.004;
-      this.shadow = shadow;
-      this.root.add(shadow);
-
-    }
-  }
-
-  play(pose: Pose): void {
-    if (pose === this.pose) return;
-    this.pose = pose;
-    this.poseTime = 0;
-  }
-
-  setBase(pose: Pose, _fade = 0.2, interrupt = false): void {
-    this.basePose = pose;
-    if (interrupt) this.reactionUntil = 0;
-    if (this.time >= this.reactionUntil) this.play(pose);
-  }
-
-  react(reaction: Reaction): void {
-    this.pose = reaction;
-    this.poseTime = 0;
-    this.reactionUntil = this.time + REACTION_TIME[reaction];
-  }
-
-  get reacting(): boolean {
-    return this.time < this.reactionUntil;
-  }
-
-  land(): void {
-    this.landing = 0;
+    const model=puppet(look,lake);
+    super(model.mesh,look,height);
+    this.model=model;
   }
 
   private faceTime=0;
   update(dt: number,distant=false,reduced?:boolean): void {
-    this.time += dt;
-    this.poseTime += dt;
-    const still = reduced??motionReduced();
-    if (this.reactionUntil && (still || this.time >= this.reactionUntil)) {
-      this.reactionUntil = 0;
-      this.play(this.basePose);
-    }
+    const still = this.advance(dt,reduced??motionReduced());
     const {root, chest, head, eyes, pupils, brows, smile, limbs, tempo, prop} = this.model;
     const t = still ? 0 : this.poseTime;
     const pose = this.pose;
@@ -171,7 +54,6 @@ class Figure implements Piece {
     const seated = pose === 'sit' || pose === 'defeat';
     const k = still ? 1 : 1 - Math.exp(-dt * (pose === 'defeat' ? 5 : speed ? 36 : 20));
     const mix = (a: number, b: number) => a + (b - a) * k;
-    this.landing = Math.min(1, this.landing + dt / 0.32);
     const weight = still ? 0 : Math.sin(this.landing * Math.PI * 2) * (1 - this.landing);
     // Le mani seguono la torsione, i piedi restano sulla base durante la pausa.
     const gaze = this.diceGaze!==undefined && !still ? this.diceGaze : !still && pose === 'idle' ? Math.sin(t*tempo*1.35) ** 7 : 0;
@@ -249,26 +131,11 @@ class Figure implements Piece {
       hand.rotation.y = holding && prop === 'parasol' ? t * 1.6 : 0;
       hand.rotation.x = mix(hand.rotation.x,holding && (prop === 'pan' || prop === 'wand') && happy ? wave * 0.58 : show ? -.23 : 0);
     }
-    if (this.shadow) {
-      const y = this.root.parent?.position.y ?? 0;
-      this.shadow.position.y = 0.006 - y;
-      this.shadow.material.opacity = Math.max(0, 1 - y * 1.8);
-      this.shadow.scale.setScalar(1 + y * 0.7);
-    }
-  }
-
-  dispose(): void {
-    this.model.mesh.customDepthMaterial?.dispose();
-    this.model.mesh.skeleton.dispose();
-    this.root.traverse((m) => {
-      if (m instanceof THREE.Mesh) {
-        m.geometry.dispose();
-        m.material.dispose();
-      }
-    });
+    this.ground();
   }
 }
 
 export function createCharacter(look: Appearance, height: number,lake=false): Piece {
-  return new Figure(look, height,lake);
+  const def = CAST[characterDef(look.character).id];
+  return def ? Performer.create(def, look, height) : new Figure(look, height,lake);
 }

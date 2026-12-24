@@ -5,6 +5,7 @@ import { emptyProgress, type Progress } from './prefs';
 import { t } from '../i18n';
 import { mergeCareer } from '../progression/career';
 import { mergeStyle } from '../progression/playStyle';
+import { mergeHeadToHead } from '../progression/headToHead';
 
 import { mergeSpecs } from '../progression/specializations';
 export const PROFILE_EXT = '.folle-profilo';
@@ -73,6 +74,8 @@ export function mergeProgress(mine: Progress, other: Progress): Progress {
   if (career) profile.career = career;
   const style = mergeStyle(a.style, b.style);
   if (style) profile.style = style;
+  const headToHead = mergeHeadToHead(a.headToHead, b.headToHead);
+  if (headToHead) profile.headToHead = headToHead;
   return { profile, unlocked, title: mine.title || other.title };
 }
 

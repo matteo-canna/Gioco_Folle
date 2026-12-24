@@ -6,6 +6,7 @@ import { t, type MsgKey } from '../i18n';
 import type { ToolIconName } from './mapTools';
 import { recordCareerGame, type Career } from '../progression/career';
 import { recordStyle, type StyleTotals } from '../progression/playStyle';
+import { recordHeadToHead, type HeadToHeadMap, type PairwiseTracker } from '../progression/headToHead';
 
 export const MAX_HISTORY = 30;
 
@@ -42,15 +43,19 @@ export interface Profile {
   specs?: import('../contracts/cycle2').SpecProgress;
   // totali per "Il tuo stile di gioco" (src/progression/playStyle.ts; assente nei profili di prima)
   style?: StyleTotals;
+  // confronto diretto con gli amici incontrati (src/progression/headToHead.ts; assente nei profili di prima)
+  headToHead?: HeadToHeadMap;
 }
 
-// Opzioni facoltative di updateProfile per la carriera.
+// Opzioni facoltative di updateProfile per la carriera e il testa a testa.
 export interface CareerOptions {
   // chi guarda soltanto o una partita rivista non prende XP
   spectator?: boolean;
   replay?: boolean;
   // scarto dell'ora locale in minuti per calcolare la settimana (predefinito: quello di "now")
   offsetMinutes?: number;
+  // affitti e scambi diretti di coppia raccolti nella partita (C1)
+  pairwise?: PairwiseTracker;
 }
 
 export function emptyProfile(): Profile {
@@ -134,6 +139,17 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'senza-case', icon: 'flag', unlock: { kind: 'title', id: 'senza-case' }, done: (a) => won(a) && a.stats.built === 0 },
   { id: 'poche-vie', icon: 'collection', unlock: { kind: 'title', id: 'poche-vie' }, done: (a) => won(a) && Object.values(a.state.ownership).filter((o) => o.owner === a.seat).length < 3 },
   { id: 'grande-rimonta', icon: 'istantanea', unlock: { kind: 'color', id: 'rubino' }, done: (a) => won(a) && (a.state.history ?? []).some((row) => (row[a.seat] ?? Infinity) <= 500) },
+  // ---- traguardi per le regole nuove (C2) ----
+  { id: 'mecenate', icon: 'project', unlock: { kind: 'title', id: 'mecenate' }, done: (a) => Object.values(a.state.projects ?? {}).some((p) => (p.contributors[a.seat] ?? 0) > 0) },
+  { id: 'grande-opera', icon: 'project', unlock: { kind: 'title', id: 'grande-opera' }, done: (a) => Object.values(a.state.projects ?? {}).some((p) => p.stage >= 1 && (p.contributors[a.seat] ?? 0) > 0) },
+  { id: 'lungimirante', icon: 'chain', unlock: { kind: 'title', id: 'lungimirante' }, done: (a) => (a.state.chains?.resolved ?? []).some((r) => r.player === a.seat && r.outcome === 'paid') },
+  { id: 'senza-debiti', icon: 'vault', unlock: { kind: 'title', id: 'senza-debiti' }, done: (a) => won(a) && !!a.state.rules.loans && !(a.state.players[a.seat].loan ?? 0) },
+  { id: 'obiettivo-nascosto', icon: 'follow', unlock: { kind: 'title', id: 'obiettivo-nascosto' }, done: (a) => a.state.secretGoals?.[a.seat]?.doneRound !== undefined },
+  { id: 'campagna-citta', icon: 'flag', unlock: { kind: 'title', id: 'campagna-citta' }, done: (a) => won(a) && !!a.state.rules.projects && !!a.state.rules.chains },
+  { id: 'busta-vincente', icon: 'lock', unlock: { kind: 'title', id: 'busta-vincente' }, done: (a) => won(a) && !!a.state.rules.secretAuctions },
+  { id: 'eroe-citta', icon: 'trophy', unlock: { kind: 'title', id: 'eroe-citta' }, done: (a) => won(a) && !!a.state.rules.heroes },
+  { id: 'contribuente-doro', icon: 'tax', unlock: { kind: 'title', id: 'contribuente-doro' }, done: (a) => won(a) && !!a.state.rules.wealthTax },
+  { id: 'cantiere-aperto', icon: 'house', unlock: { kind: 'title', id: 'cantiere-aperto' }, done: (a) => won(a) && !!a.state.rules.buildCards && a.stats.built >= 6 },
 ];
 
 function hotels(a: AchievementCtx): number {
@@ -176,6 +192,8 @@ export function updateProfile(profile: Profile, a: Omit<AchievementCtx, 'profile
   if (!opts.spectator && !opts.replay) {
     const me = a.state.players[a.seat];
     next.style = recordStyle(profile.style, a.stats, me.bankrupt ? 0 : me.money, me.bankrupt ? 0 : myWorth);
+    const h2h = recordHeadToHead(profile.headToHead, a.state, a.seat, opts.pairwise, now);
+    if (h2h) next.headToHead = h2h;
   }
   next.games++;
   next.bestWorth = Math.max(next.bestWorth, myWorth);

@@ -3,11 +3,23 @@
 import { actingPlayer, type GameState } from '../engine';
 import { t, text } from '../i18n';
 
+// Elimina righe vuote e duplicati consecutivi così nessuna mossa viene annunciata due volte.
+function dedupeLines(lines: string[]): string[] {
+  const out: string[] = [];
+  for (const line of lines) {
+    const clean = line.trim();
+    if (!clean) continue;
+    if (out[out.length - 1] === clean) continue;
+    out.push(clean);
+  }
+  return out;
+}
+
 // Le frasi da leggere dopo una mossa: le righe nuove del registro (dadi, pagamenti, carte)
 // e, se cambia chi deve giocare, di chi è il turno. `me` è il posto di chi usa questo dispositivo.
 export function moveAnnouncement(prev: GameState, next: GameState, me: number | null): string[] {
   const fresh = Math.min(Math.max((next.eventCount ?? 0) - (prev.eventCount ?? 0), 0), next.log.length, 8);
-  const lines = fresh ? next.log.slice(-fresh).map(text) : [];
+  const lines = fresh ? dedupeLines(next.log.slice(-fresh).map(text)) : [];
   if (next.phase === 'gameOver') return lines;
   const who = actingPlayer(next);
   if (who !== actingPlayer(prev) || next.current !== prev.current) {
@@ -17,9 +29,9 @@ export function moveAnnouncement(prev: GameState, next: GameState, me: number | 
     const said = lines.indexOf(plain);
     const line = who === me && !p.isBot ? t('announce.yourTurn', { name: p.name }) : plain;
     if (said >= 0) lines[said] = line;
-    else lines.push(line);
+    else if (lines[lines.length - 1] !== line) lines.push(line);
   }
-  return lines;
+  return dedupeLines(lines);
 }
 
 let region: HTMLElement | null = null;
@@ -38,16 +50,19 @@ function liveRegion(): HTMLElement {
   return region;
 }
 
-// Le frasi che arrivano insieme (per esempio le mosse veloci del computer) si leggono in un colpo solo.
+// Le frasi che arrivano insieme (per esempio le mosse veloci del computer) si leggono in un colpo solo,
+// senza ripetere la stessa frase due volte nella stessa finestra.
 export function announce(...lines: string[]): void {
-  const text = lines.filter(Boolean);
-  if (!text.length) return;
+  const fresh = dedupeLines(lines);
+  if (!fresh.length) return;
   const el = liveRegion();
-  queue.push(...text);
+  for (const line of fresh) {
+    if (queue[queue.length - 1] !== line) queue.push(line);
+  }
   if (timer) return;
   timer = setTimeout(() => {
     timer = null;
-    el.textContent = queue.slice(-10).join(' ');
+    el.textContent = dedupeLines(queue).slice(-10).join(' ');
     queue = [];
   }, 120);
 }

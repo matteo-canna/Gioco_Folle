@@ -59,6 +59,126 @@ export interface SceneMusic {
   wave: OscillatorType;
 }
 
+// Una sezione musicale di una mappa (4 battute): giro di accordi, schema arpeggio (8 ottavi) e melodia (16 quarti).
+export interface MusicSection {
+  id: string;
+  chords: readonly (readonly [number, number, number])[];
+  arp: readonly number[];
+  melody: readonly number[];
+}
+
+export interface SceneScore {
+  sections: readonly MusicSection[];
+  // ordine di alternanza delle sezioni (indici in sections, almeno 3 sezioni diverse)
+  order: readonly number[];
+}
+
+// Partiture originali distinte per Lago, Alpi (montagna), Venti (isola) e base (tutte con 3 sezioni alternate).
+export const SCENE_SCORES: Record<'lago' | 'montagna' | 'isola' | 'base', SceneScore> = {
+  // Lago dell'Imbarcadero: barcarola morbida e distesa (3 sezioni A-B-A-C)
+  lago: {
+    sections: [
+      {
+        id: 'approdo',
+        chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+        arp: [0, 1, 2, 1, 0, 2, 1, -1],
+        melody: [72, -1, 76, 74, 72, -1, 69, -1, 69, 72, 74, -1, 71, -1, 67, -1],
+      },
+      {
+        id: 'pontile',
+        chords: [[52, 55, 59], [53, 57, 60], [50, 53, 57], [55, 59, 62]],
+        arp: [0, 2, 1, 2, -1, 1, 2, 0],
+        melody: [76, 79, 76, -1, 77, -1, 74, 72, 74, -1, 72, 71, 74, -1, -1, -1],
+      },
+      {
+        id: 'riflessi',
+        chords: [[57, 60, 64], [52, 55, 59], [53, 57, 60], [60, 64, 67]],
+        arp: [2, 1, 0, 1, 2, -1, 1, 0],
+        melody: [81, -1, 79, 76, 79, -1, 76, -1, 77, 76, 74, 72, 72, -1, -1, -1],
+      },
+    ],
+    order: [0, 1, 0, 2],
+  },
+  // Passo Alpino: respiro di montagna, quinte aperte e passi regolari (3 sezioni A-B-C-B)
+  montagna: {
+    sections: [
+      {
+        id: 'valle',
+        chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]],
+        arp: [0, 2, 0, 1, 2, 1, 0, -1],
+        melody: [67, 72, 74, -1, 76, 74, 71, -1, 72, -1, 69, 72, 74, 72, 69, -1],
+      },
+      {
+        id: 'cresta',
+        chords: [[50, 53, 57], [55, 59, 62], [60, 64, 67], [57, 60, 64]],
+        arp: [0, -1, 2, 1, 0, 2, -1, 1],
+        melody: [74, 77, 76, 74, 79, -1, 76, 74, 76, -1, 72, 74, 76, -1, 72, -1],
+      },
+      {
+        id: 'eco',
+        chords: [[53, 57, 60], [60, 64, 67], [55, 59, 62], [60, 64, 67]],
+        arp: [0, 1, 2, -1, 2, 1, 0, -1],
+        melody: [77, -1, 76, 72, 79, -1, 76, -1, 74, 76, 79, 74, 72, -1, -1, -1],
+      },
+    ],
+    order: [0, 1, 2, 1],
+  },
+  // Isola dei Venti: ritmo vivace e sincopato, aria di mare (3 sezioni A-B-A-C)
+  isola: {
+    sections: [
+      {
+        id: 'brezza',
+        chords: [[60, 64, 67], [53, 57, 60], [50, 53, 57], [55, 59, 62]],
+        arp: [0, 2, -1, 1, 2, 0, 1, 2],
+        melody: [72, 76, -1, 79, 77, 74, -1, 72, 74, 77, -1, 76, 74, -1, 71, -1],
+      },
+      {
+        id: 'vele',
+        chords: [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]],
+        arp: [0, 1, 2, 0, -1, 2, 1, 2],
+        melody: [76, -1, 81, 79, 77, 76, 74, -1, 79, 76, 72, 76, 74, -1, -1, -1],
+      },
+      {
+        id: 'faro',
+        chords: [[52, 55, 59], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+        arp: [2, 0, 1, 2, 0, -1, 2, 1],
+        melody: [79, 76, 74, 76, 72, -1, 76, 79, 81, 79, 77, 76, 74, -1, 79, -1],
+      },
+    ],
+    order: [0, 1, 0, 2],
+  },
+  // Base / altre mappe: progressione classica articolata in 3 sezioni
+  base: {
+    sections: [
+      {
+        id: 'tema',
+        chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+        arp: [0, 2, 1, 2, 0, -1, 2, 1],
+        melody: [76, -1, 74, 72, 69, -1, 72, -1, 72, -1, 71, 69, 67, -1, -1, -1],
+      },
+      {
+        id: 'ponte',
+        chords: [[52, 55, 59], [53, 57, 60], [50, 53, 57], [55, 59, 62]],
+        arp: [0, 1, 2, 1, 0, 2, 1, -1],
+        melody: [74, -1, 76, 79, 77, -1, 74, -1, 72, 74, 76, -1, 74, -1, -1, -1],
+      },
+      {
+        id: 'ritorno',
+        chords: [[53, 57, 60], [55, 59, 62], [57, 60, 64], [60, 64, 67]],
+        arp: [0, 2, 1, -1, 0, 2, 1, 2],
+        melody: [77, -1, 76, 74, 76, -1, 72, -1, 74, -1, 72, 71, 72, -1, -1, -1],
+      },
+    ],
+    order: [0, 1, 0, 2],
+  },
+};
+
+export function scoreFor(id: string | null | undefined): SceneScore {
+  const key = sceneKeyFor(id);
+  if (key === 'lago' || key === 'montagna' || key === 'isola') return SCENE_SCORES[key];
+  return SCENE_SCORES.base;
+}
+
 export interface SceneConfig {
   key: SceneKey;
   bed: AmbientBed;

@@ -38,6 +38,7 @@ import { GameSession, randomSeed, rematchSetup } from './session';
 import { BotScheduler } from './bots';
 import { explainBotAction,reactionReasons,fairTrade,teamName,SECRET_GOAL_BONUS } from '../engine';
 import { careerGameKey } from '../progression/career';
+import { createPairwiseTracker, extractPairwiseFromFrames, recordMovePairwise } from '../progression/headToHead';
 import { musicStateFor } from './audioKeys';
 import { soundFor } from './sounds';
 import { refreshBoards, renderSetup, setupLooks, type SetupChoice } from './setup';
@@ -499,6 +500,7 @@ async function enterTable(role: 'host' | 'guest', code: string, restore?: HostSn
   secretRevealedFor = null;
   lobbyStatus = '';
   lobbyShown = false;
+  pairwiseTracker = createPairwiseTracker();
   selected = null;
   tradeDraft = null;
   error = '';
@@ -872,6 +874,7 @@ async function startGame(choice: SetupChoice, keepTournament = false): Promise<v
   newGoals = [];
   newsFrom = 0;
   lastActorBot = false;
+  pairwiseTracker = createPairwiseTracker();
   // con dei telefoni seduti la partita la tiene questo schermo come un tavolo online
   const link = phones?.takeSeats(choice.players);
   startingMatch=true;
@@ -946,6 +949,7 @@ function startScenario(scenarioId: string, humanName: string): void {
   newGoals = [];
   newsFrom = 0;
   lastActorBot = false;
+  pairwiseTracker = createPairwiseTracker();
   session.save({ force: true });
   render();
 }
@@ -1908,6 +1912,8 @@ function soleHuman(s: GameState): number | null {
 
 // giorno della partita del giorno in corso (null se è una partita normale)
 let dailyDay: string | null = null;
+// affitti e scambi diretti tra giocatori nella partita in corso (per "Testa a testa", C1)
+let pairwiseTracker = createPairwiseTracker();
 
 // I posti giocati da una persona su questo dispositivo (online è solo il proprio).
 function mySeats(s: GameState): number[] {
@@ -1943,12 +1949,13 @@ function checkGoals(state: GameState): void {
       bonuses[trade.to].fairTrades++;
     }
   }
+  const pairwise = frames.length > 1 && file ? extractPairwiseFromFrames(frames, file.actions) : pairwiseTracker;
   for (const seat of seats) {
     // online il posto è sempre di chi ha il dispositivo; in casa ogni amico ha il suo profilo
     const who = state.players[seat].name;
     const progress = online ? loadProgress() : loadProgressFor(who);
     const base = { state, ctx, seat, stats: state.stats?.[seat] ?? emptyStats(), online: !!online };
-    const profile = updateProfile(progress.profile, base, presetId, currentBoard());
+    const profile = updateProfile(progress.profile, base, presetId, currentBoard(), new Date(), { pairwise });
     const earned=recordSpecGame(profile.specs,careerGameKey(state,seat),specGameFrom({...base,...bonuses[seat]}));
     profile.specs=earned.specs;
     for(const reward of earned.rewards){
@@ -2087,6 +2094,7 @@ function openReplayWith({ studio, analyzeStates }: StudioKit, startAt?: number):
 
 // Suoni, dadi, classifica e carta della casella dopo una mossa (fatta qui o arrivata dal tavolo).
 function afterMove(prev: GameState, state: GameState, action: Action, mine: boolean): void {
+  recordMovePairwise(pairwiseTracker, prev, state, action);
   announce(...moveAnnouncement(prev, state, online ? mySeat() : soleHuman(state)));
   // In 3D i messaggi e le carte aspettano che la pedina sia arrivata.
   stopStage();

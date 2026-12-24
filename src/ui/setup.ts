@@ -302,6 +302,23 @@ export function renderGoals(who = ''): string {
       return `<li>${escapeHtml(t('profile.historyRow', { date: h.date, board: boardTitle(h.board), result: res, rounds: h.rounds, worth: `${board.currency.symbol} ${h.worth}` }))}</li>`;
     })
     .join('');
+  const h2hEntries = Object.values(p.profile.headToHead ?? {}).sort((a, b) => b.games - a.games || b.lastDate.localeCompare(a.lastDate));
+  const h2hRows = h2hEntries
+    .map((h) => {
+      const streak = h.streak > 0 ? t('h2h.streakWin', { n: h.streak }) : h.streak < 0 ? t('h2h.streakLoss', { n: -h.streak }) : t('h2h.streakNone');
+      return `<li><strong>${escapeHtml(h.name)}</strong> · ${escapeHtml(
+        t('h2h.row', {
+          games: h.games,
+          wins: h.wins,
+          losses: h.losses,
+          paid: `${board.currency.symbol} ${h.rentPaid}`,
+          received: `${board.currency.symbol} ${h.rentReceived}`,
+          trades: h.trades,
+          streak,
+        }),
+      )}</li>`;
+    })
+    .join('');
   return `<details class="goals">
       <summary>${toolIcon('trophy')} ${t('goals.title2', { done: have.size, all: ACHIEVEMENTS.length })}</summary>
       <h4>${t('profile.title')} · ${have.size}/${ACHIEVEMENTS.length}</h4>
@@ -319,6 +336,8 @@ export function renderGoals(who = ''): string {
       </div>
       <p class="hint">${t('profile.hint')}</p>`}
       <p class="profile-msg" data-profile-msg hidden></p>
+      <h4>${toolIcon('trade')} ${t('h2h.title')}</h4>
+      ${h2hRows ? `<ul class="profile-history">${h2hRows}</ul>` : `<p class="hint">${t('h2h.empty')}</p>`}
       <h4>${toolIcon('card')} ${t('profile.history')}</h4>
       ${historyRows ? `<ul class="profile-history">${historyRows}</ul>` : `<p class="hint">${t('profile.historyEmpty')}</p>`}
       ${chooser}
@@ -829,7 +848,7 @@ export function renderSetup(
           secretAuctions: data.get('secretAuctions') === 'on',
           fastAuctions: data.get('fastAuctions') === 'on',
           buildCards: data.get('buildCards') === 'on',
-        bigDeck: data.get('bigDeck') === 'on',
+          bigDeck: data.get('bigDeck') === 'on',
           seatBonus: data.get('bonus') === 'on' ? SEAT_BONUS : 0,
         });
       }

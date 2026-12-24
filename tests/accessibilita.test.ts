@@ -1,11 +1,15 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { applyAction } from '../src/engine';
-import { moveAnnouncement } from '../src/ui/announce';
+import { announce, lastAnnouncement, moveAnnouncement } from '../src/ui/announce';
 import { DEFAULT_SETTINGS, parseSettings } from '../src/ui/settings';
 import { spaceLabel } from '../src/ui/view';
 import { ctxWith, indexOf, newGame, own } from './helpers';
 
 describe('annunci per il lettore di schermo', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('dopo il lancio si sentono i dadi e la casella', () => {
     const s = newGame();
     const next = applyAction(s, { type: 'roll' }, ctxWith(1, 2));
@@ -25,6 +29,34 @@ describe('annunci per il lettore di schermo', () => {
     const after = applyAction(s, { type: 'endTurn' }, ctxWith());
     expect(moveAnnouncement(s, after, 1)).toContain('Tocca a te, Bruno.');
     expect(moveAnnouncement(s, after, 0)).toContain('Tocca a Bruno.');
+  });
+
+  it('non ripete la stessa frase due volte in fila nella coda degli annunci', () => {
+    vi.useFakeTimers();
+    const region = {
+      id: '',
+      className: '',
+      textContent: '',
+      isConnected: true,
+      attrs: new Map<string, string>(),
+      setAttribute(k: string, v: string) { this.attrs.set(k, v); },
+    };
+    const fakeDoc = {
+      createElement: () => region,
+      body: { append: () => {} },
+    };
+    const prevDoc = globalThis.document;
+    // @ts-expect-error ambiente minimo per la prova della live region
+    globalThis.document = fakeDoc;
+    try {
+      announce('Tocca a te, Anna.', 'Tocca a te, Anna.');
+      announce('Tocca a te, Anna.');
+      announce('Carta aperta.');
+      vi.advanceTimersByTime(150);
+      expect(lastAnnouncement()).toBe('Tocca a te, Anna. Carta aperta.');
+    } finally {
+      globalThis.document = prevDoc;
+    }
   });
 
   it('descrive una casella: prezzo, proprietario, case, pedine', () => {

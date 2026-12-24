@@ -37,6 +37,9 @@ test('la mia musica · spegne quella del gioco, tiene il link e resta dopo la ri
   await apriAudio();
   await page.locator('input[name=musicSource][value=own]').check();
   await expect(music).toHaveAttribute('aria-pressed','false');
+  // il volume della musica del gioco non serve più: niente comando che non fa nulla
+  await expect(page.locator('input[name=musicVolume]')).toBeHidden();
+  await expect(page.locator('input[name=sfxVolume]')).toBeVisible();
   const open=page.locator('.own-music-open'),link=page.locator('input[name=musicLink]');
   await expect(open).toHaveAttribute('href','https://open.spotify.com/');
   await link.fill('ciao');

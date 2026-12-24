@@ -283,6 +283,16 @@
 .events .ev-festa, .events .ev-rialzo { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
 .events .ev-lavori, .events .ev-ribasso { background: color-mix(in srgb, var(--art-events-surface) 16%, var(--panel)); }
 
+/* ---------- finestre fuori dal modulo: account, anteprima 3D, editor ---------- */
+/* Le finestre non stanno dentro .setup: qui prendono gli stessi pulsanti e campi del resto della copertina. */
+:where(.account-dialog, .board-editor, .gallery) :where(button:not(.primary, .danger, .link), select, input:not([type=color], [type=checkbox], [type=radio], [type=range], [type=file]), .import-file) {
+  box-sizing: border-box; min-height: 44px; padding: 8px 14px; font: inherit; color: #351427; background: #fffaf4;
+  border: 2px solid #956877; border-radius: 12px;
+}
+:where(.account-dialog, .board-editor, .gallery) :where(button, .import-file) { font-weight: 700; cursor: pointer; }
+:where(.account-dialog, .board-editor, .gallery) :where(button:not(.primary, .danger, .link), .import-file):hover { background: #ffe3dd; }
+:where(.account-dialog, .board-editor) :where(.primary, .danger) { min-height: 44px; padding: 8px 18px; border: 2px solid transparent; border-radius: 12px; }
+
 /* ---------- editor di tabelloni ---------- */
 .boards [data-board-editor] { justify-self: start; }
 .board-editor {
@@ -293,13 +303,14 @@
 .board-editor h2 { margin: 0 0 6px; font-family: var(--font-title); color: var(--accent); }
 .board-editor fieldset { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); margin: 10px 0; padding: 8px 10px; }
 .board-editor legend { font-weight: 700; padding: 0 4px; }
-.board-editor input, .board-editor select { font: inherit; min-height: 36px; min-width: 0; }
+.board-editor input, .board-editor select { font: inherit; min-height: 44px; min-width: 0; }
+.board-editor :is(button, .import-file) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .board-editor [aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: 1px; }
-.be-field { display: grid; grid-template-columns: minmax(8em, auto) minmax(0, 1fr); align-items: center; gap: 8px; margin: 6px 0; }
+.be-field { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; gap: 8px; margin: 6px 0; }
 .be-groups, .be-spaces { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .be-groups { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .be-groups li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px; align-items: center; }
-.be-groups input[type=color] { width: 40px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-s); background: none; }
+.be-groups input[type=color] { box-sizing: border-box; width: 40px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-s); background: none; }
 .be-spaces { max-height: 40vh; overflow: auto; padding-right: 4px; }
 .be-space { display: grid; grid-template-columns: 1.8em minmax(0, 1fr) 9.5em; gap: 6px; align-items: center; }
 .be-num { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px; align-items: center; font-size: 0.85em; color: var(--muted); }

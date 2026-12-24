@@ -20,7 +20,7 @@
 .songs-dialog{width:min(480px,94vw);max-height:88dvh;overflow:auto;padding:18px;border:3px solid white;border-radius:26px;background:#fff9f3;color:#30253d;color-scheme:light}
 .songs-dialog::backdrop{background:#21162b80}
 .songs-dialog fieldset{border:0;margin:0;padding:0}
-.songs-dialog legend{padding:0 0 10px;font:900 1.5rem var(--font-title);color:#9e1728}
+.songs-dialog legend{padding:0 0 10px;font:400 1.5rem Titan,var(--font-title);color:#9e1728}
 .songs-dialog .hint{color:#675564;font-size:.9rem}
 .songs-dialog form{margin-top:12px;text-align:right}
 .songs-dialog form button{min-height:44px;padding:8px 20px;border:0;border-radius:14px;background:#cf2932;color:white;font-weight:800;box-shadow:0 3px #972332;cursor:pointer}

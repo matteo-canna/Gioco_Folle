@@ -527,8 +527,8 @@ body:has(main.setup) .phone-badge { background: #82f6d0; color: #32152a; border:
   .phone-qr.open:not(.in-game) { width: 236px; }
   .phone-qr.open:not(.in-game) .phone-qr-code { width: 150px; }
   body:has(main.setup) .phone-qr.open:not(.in-game) { padding: 14px 12px 10px; }
-  body:has(main.setup) .phone-qr:not(.in-game) h2 { font-size: 1rem; gap: 6px; }
-  body:has(main.setup) .phone-qr:not(.in-game) h2 > span { width: 28px; height: 28px; }
+  body:has(main.setup) .phone-qr:not(.in-game) h2 { font-size: .92rem; gap: 6px; }
+  body:has(main.setup) .phone-qr:not(.in-game) h2 > span { width: 24px; height: 24px; }
   body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-hide { min-height: 32px; padding: 2px 8px; font-size: .78rem; margin-bottom: 3px; }
   body:has(.phone-qr.open:not(.in-game)) .setup { max-width: min(1120px, calc(100vw - 268px));
     margin-left: max(0px, calc((100vw - 252px - min(1120px, 100vw - 268px)) / 2)); margin-right: 252px; }

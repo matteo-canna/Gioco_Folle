@@ -400,7 +400,7 @@ describe('nuove funzionalità e miglioramenti', () => {
     expect(overview).toContain('Anna');
     expect(overview).toContain('overview-table');
     const shortcuts = renderShortcutsModal();
-    expect(shortcuts).toContain('R / Space');
+    expect(shortcuts).toContain('R / Spazio');
     expect(shortcuts).toContain('Esc');
 
     s.phase = 'gameOver';

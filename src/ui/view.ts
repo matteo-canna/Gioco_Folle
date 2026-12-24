@@ -368,7 +368,8 @@ export function renderPlayers(state: GameState, privateSeat: number | null = nul
           return `<span class="own-group ${full ? 'full' : ''}" ${g ? `title="${escapeHtml(g.name)}"` : ''}>${squares}</span>`;
         })
         .join('');
-      const active = p.id === state.current && state.phase !== 'gameOver';
+      // all'asta e negli scambi il segno è su chi deve decidere, come nella barra del turno
+      const active = p.id === actingPlayer(state) && state.phase !== 'gameOver';
       const where = p.left ? t('player.left') : p.bankrupt ? t('player.bankrupt') : p.inJail ? `${toolIcon('lock')} ${t('player.inJail')}` : `${toolIcon('pin')} ${escapeHtml(spaceName(board.spaces[p.position].id))}`;
       return `
         <div class="player ${active ? 'active' : ''} ${p.bankrupt ? 'out' : ''}" data-seat="${p.id}" style="--c:${playerColor(p)}">
@@ -873,7 +874,7 @@ export function renderOverviewModal(state: GameState): string {
 // Legenda delle scorciatoie da tastiera disponibili durante la partita.
 export function renderShortcutsModal(): string {
   const rows: [string, MsgKey][] = [
-    ['R / Space', 'shortcuts.roll'],
+    [t('shortcuts.keyRoll'), 'shortcuts.roll'],
     ['B', 'shortcuts.buy'],
     ['A', 'shortcuts.decline'],
     ['E', 'shortcuts.endTurn'],
@@ -886,7 +887,7 @@ export function renderShortcutsModal(): string {
   return `<div class="modal-backdrop" data-action="closeModal">
     <div class="info-modal shortcuts-modal" role="dialog" aria-modal="true" aria-label="${t('shortcuts.title')}" data-modal-box>
       <div class="info-modal-head">
-        <h3>⌨️ ${t('shortcuts.title')}</h3>
+        <h3>${toolIcon('keyboard')} ${t('shortcuts.title')}</h3>
         <button type="button" class="card-close" data-action="closeModal" aria-label="${t('btn.close')}">${toolIcon('close')}</button>
       </div>
       <ul class="shortcuts-list">

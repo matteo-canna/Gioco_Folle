@@ -51,16 +51,16 @@ Se il Mac dice che l'app "è danneggiata", nel Terminale:
 xattr -dr com.apple.quarantine "/Applications/Gioco Folle!.app"
 ```
 
-## Le tue canzoni
+## Le mie canzoni
 
-Il pulsante **Canzoni** nella barra della partita (o **Impostazioni** → **Audio** → **Le tue canzoni**) apre un
+Il pulsante **Canzoni** nella barra della partita (o **Impostazioni** → **Audio** → **Le mie canzoni**) apre un
 lettore con i file musicali scelti dal computer (mp3, m4a, wav): elenco, pausa, avanti e indietro. Le canzoni
 si susseguono da sole e, dove il Mac lo permette, rispondono ai tasti musica della tastiera. I file sono copiati
 nell'archivio dell'app su quel Mac: non vanno online e non fanno parte del gioco (`src/ui/localTrack.ts`).
 
 ## Mini lettore di Spotify
 
-Il pulsante **Spotify** nella barra della partita (o **Impostazioni** → **Audio** → **La mia**) mostra un riquadro
+Il pulsante **Spotify** nella barra della partita (o **Impostazioni** → **Audio** → **Spotify o un'altra app**) mostra un riquadro
 che comanda l'app Spotify installata sullo stesso Mac: titolo e copertina, pausa, avanti, indietro, punto della
 canzone, volume, casuale, ripeti e avvio di una playlist da un link. La musica esce da Spotify; quella del gioco
 tace da sola e gli effetti restano. Il riquadro si sposta trascinando il titolo.

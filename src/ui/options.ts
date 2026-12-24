@@ -8,7 +8,7 @@ import {QUALITIES} from './quality';
 import {DESKTOP} from './platform';
 import {BACKGROUNDS} from './setupBackground';
 import {audio} from './audio';
-import {fillOwnMusic,handleOwnMusic,ownMusicHtml} from './ownMusic';
+import {fillOwnMusic,handleOwnMusic,ownMusicHtml,showMusicSource,type MusicSource} from './ownMusic';
 import {type Settings,TEXT_SIZES,MOTIONS,LANG_EVENT,loadSettings,saveSettings,parseSettings,applySettings,resolveLang} from './settings';
 
 const categories = [
@@ -43,7 +43,7 @@ function hapticsHtml(): string {
       <p class="hint">${t('settings.hapticsHelp')}</p></fieldset>`;
 }
 
-function dialogHtml(s: Settings): string {
+function dialogHtml(s: Settings, music: MusicSource): string {
   const langs = [{ id: 'auto', label: t('settings.langAuto') }, ...LANGS];
   const groups = categories.filter(([id])=>id!=='updates'||DESKTOP);
   const tabs=groups.map(([id,icon])=>{
@@ -65,13 +65,12 @@ function dialogHtml(s: Settings): string {
       <fieldset><legend>${t('settings.background')}</legend>${radios('background', BACKGROUNDS.map((b) => ({ id: b, label: t(`settings.background.${b}` as MsgKey) })), s.background)}</fieldset>
       </section>
       ${panel('audio')}
-      ${ownMusicHtml(audio.ownMusic)}
+      ${ownMusicHtml(music)}
       <fieldset><legend>${t('settings.volumes')}</legend>
         <label class="range">${toolIcon('sound')} ${t('tools.sfxShort')} <input type="range" name="sfxVolume" min="0" max="100" step="5" value="${s.sfxVolume}"><output>${s.sfxVolume}%</output></label>
-        <label class="range">${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
+        <label class="range" data-music-volume ${music==='own'?'hidden':''}>${toolIcon('music')} ${t('tools.music')} <input type="range" name="musicVolume" min="0" max="100" step="5" value="${s.musicVolume}"><output>${s.musicVolume}%</output></label>
       </fieldset>
-      ${DESKTOP ? '<fieldset data-local-track></fieldset>' : ''}
-      ${currentBoard()==='lago'?`<fieldset><legend>${t('settings.volumes')} · 3D</legend>${lakeControls(['ambient','characters'])}</fieldset>`:''}
+      ${currentBoard()==='lago'?`<fieldset><legend>${t('settings.volumes3d')}</legend>${lakeControls(['ambient','characters'])}</fieldset>`:''}
       <fieldset><legend>${t('settings.commentator')}</legend>${radios('commentator', [{ id: 'on', label: t('settings.commentator.on') }, { id: 'off', label: t('settings.commentator.off') }], s.commentator)}
         <p class="hint">${t('settings.commentatorHint')}</p></fieldset>
       </section>
@@ -96,7 +95,7 @@ function dialogHtml(s: Settings): string {
       ${currentBoard()==='lago'?`<fieldset><legend>${t('settings.cat.performance')} · 3D</legend>
         ${lakeControls(['fps','energy','counter','scale','shadows','water','trees'])}
       </fieldset>`:''}
-      <fieldset><legend>HUD${currentBoard()==='lago'?` · ${t('settings.motion')}`:''}</legend>${lakeControls(currentBoard()==='lago'?['hud','immersive','camera','motion','tempo']:['hud','immersive'])}</fieldset>
+      <fieldset><legend>${t('settings.table')}</legend>${lakeControls(currentBoard()==='lago'?['hud','immersive','camera','motion','tempo']:['hud','immersive'])}</fieldset>
       </section>
       ${DESKTOP ? panel('updates')+'<fieldset data-app-update></fieldset></section>' : ''}
     </form>
@@ -111,6 +110,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
   dialog.className = 'settings-dialog';
   dialog.setAttribute('aria-labelledby', 'settings-title');
   let active='graphics';
+  let music:MusicSource=audio.ownMusic?'own':'game';
   const tabs=()=>Array.from(dialog.querySelectorAll<HTMLButtonElement>('[role=tab]'));
   function select(id:string,focus=false){
     active=id;
@@ -142,7 +142,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
   };
   function render(settings:Settings){
     const meter=dialog.querySelector('.lake-fps');
-    dialog.innerHTML=dialogHtml(settings);
+    dialog.innerHTML=dialogHtml(settings,music);
     if(meter)dialog.querySelector('[data-quality-hint]')?.after(meter);
     select(active);
     fillOwnMusic(dialog);
@@ -154,14 +154,24 @@ export function openSettings(onChange: (s: Settings) => void): void {
     const box = dialog.querySelector<HTMLElement>('[data-app-update]');
     if (box) void import('./desktopUpdate').then((m) => m.mountUpdatePanel(box));
     const track = dialog.querySelector<HTMLElement>('[data-local-track]');
-    if (track) void import('./localTrack').then((m) => m.mountTrackPanel(track, () => {
-      // scegliere una canzone nel gioco vuol dire non ascoltare più la propria da un'altra app
-      const source = dialog.querySelector<HTMLInputElement>(`input[name=musicSource][value=${audio.ownMusic ? 'own' : 'game'}]`);
-      if (source) source.checked = true;
-      const own = dialog.querySelector<HTMLElement>('.own-music');
-      if (own) own.hidden = !audio.ownMusic;
+    if (track) void import('./localTrack').then((m) => m.mountTrackPanel(track, () => onChange(loadSettings()), true));
+  };
+  // canzoni del computer: il pezzo a parte sa se sono loro a suonare
+  if (DESKTOP && !audio.ownMusic) void import('./localTrack').then(async (m) => {
+    await m.restoreTrack().catch(() => {});
+    if (music !== 'game' || !m.songsActive() || !dialog.isConnected) return;
+    music = 'songs';
+    showMusicSource(dialog, music);
+  });
+  // una sola musica per volta: chi suonava prima si ferma
+  const chooseMusic = (source: MusicSource) => {
+    music = source;
+    if ((source === 'own') !== audio.ownMusic) audio.setOwnMusic(source === 'own');
+    if (DESKTOP && source !== 'own') void import('./localTrack').then(async (m) => {
+      if (source === 'songs') await m.useSongs();
+      else m.useGameMusic();
       onChange(loadSettings());
-    }));
+    });
   };
   render(loadSettings());
   let revision=0;
@@ -175,8 +185,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
       onChange(next);
       return;
     }
-    if (handleOwnMusic(input, dialog, (on) => audio.setOwnMusic(on))) {
-      if(DESKTOP)mountUpdate();
+    if (handleOwnMusic(input, dialog, chooseMusic)) {
       onChange(next);
       return;
     }

@@ -103,7 +103,7 @@ export function openBoardEditor(startId: string, onChange: (chosen: string | nul
       <div class="be-link" hidden><label>${t('editor.linkLabel')} <input readonly data-be-link></label></div>
       <div class="be-actions">
         <button type="button" class="primary" data-be-save>${toolIcon('save')} ${t('editor.save')}</button>
-        <button type="button" data-be-export>⬇️ ${t('editor.export')}</button>
+        <button type="button" data-be-export>${toolIcon('save')} ${t('editor.export')}</button>
         <button type="button" data-be-share>${toolIcon('trade')} ${t('editor.link')}</button>
         <label class="import-file">${toolIcon('save')} ${t('editor.import')}<input type="file" accept="${BOARD_FILE_EXT},${OLD_BOARD_FILE_EXT},.json,application/json" data-be-import></label>
         ${editing ? `<button type="button" class="danger" data-be-delete>${toolIcon('bin')} ${t('editor.delete')}</button>` : ''}

@@ -66,3 +66,25 @@ test('il selettore 3D conserva basetta e accessori', async ({page},info) => {
   await expect(picker.locator('[data-option=hat]')).toHaveAttribute('aria-pressed','false');
   await expect(picker.locator('[data-base]')).toHaveValue('coin');
 });
+
+test('il personaggio suona la sua firma quando lo scegli in 3D', async ({ page }, info) => {
+  test.skip(info.project.name === 'telefono', 'basta il computer');
+  await page.addInitScript(() => {
+    const heard: number[] = ((window as unknown as { heard: number[] }).heard = []);
+    const set = AudioParam.prototype.setValueAtTime;
+    AudioParam.prototype.setValueAtTime = function (value, at) {
+      heard.push(value);
+      return set.call(this, value, at);
+    };
+  });
+  await apri(page, { 'sdrogopoli-vista': '3d' });
+  await page.click('[data-look="0"]');
+  const editor = page.locator('.look-editor');
+  await expect(editor.locator('#look-preview.model-ready')).toBeVisible({ timeout: 30000 });
+  await editor.locator('[data-character=mago]').click();
+  // le quattro note del mago
+  await expect.poll(() => page.evaluate(() => {
+    const { heard } = window as unknown as { heard: number[] };
+    return [1047, 1319, 1568, 2093].filter((n) => heard.includes(n)).length;
+  }), { timeout: 20000 }).toBe(4);
+});

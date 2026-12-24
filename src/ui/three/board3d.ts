@@ -194,6 +194,12 @@ export class Board3D {
   private budget=new LakeBudget();
   private shadowAge=1;
   private studio?:LakeStudio;
+  // La firma sonora del personaggio, solo nei momenti importanti e con il volume scelto per il Lago.
+  private voice(seat: number, view: TokenView) {
+    const player = this.lastState?.players[seat];
+    if (!player || !Number.isFinite(this.speed) || this.lake && !lakePrefs.characters) return;
+    void import('../characterSounds').then((m) => m.playCharacterSound(appearanceOf(player).character, this.sourceAt(view.shownPosition)), () => undefined);
+  }
   private salute?:{from:number;to:number;start:number};
   private beforeStudio?:{phase:number;weather:Climate};
   private skyPhase = -1;
@@ -870,6 +876,7 @@ export class Board3D {
           if (allStill && t.pendingReaction) {
             if (!still && !winner) {
               t.character.react(t.pendingReaction);
+              if (t.pendingReaction === 'cheer' || t.pendingReaction === 'build') this.voice(seat, t);
               if (Number.isFinite(this.speed) && (t.pendingReaction === 'collect' || t.pendingReaction === 'cheer')) {
                 const origin = t.mesh.position.clone();
                 origin.y += 0.55;

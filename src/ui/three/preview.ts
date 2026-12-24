@@ -13,7 +13,7 @@ export function createPreview(box: HTMLElement) {
   back.position.set(-4, 3, -4);
   scene.add(sun, back, new T.HemisphereLight(0xfafcff, 0xe9c5ad, 1.65));
   box.append(renderer.domElement);
-  let piece: Piece | undefined;
+  let piece: Piece | undefined, shown = '';
   let frame = 0, last = 0, time = 0;
   function paint(now: number) {
     if (!piece || !box.isConnected) return;
@@ -50,6 +50,12 @@ export function createPreview(box: HTMLElement) {
     show(look: Appearance) {
       clear();
       piece = createCharacter(look, 1);
+      // Cambiando personaggio si presenta: la sua firma sonora e un gesto di festa.
+      if (shown && shown !== look.character) {
+        piece.react('cheer');
+        void import('../characterSounds').then((m) => m.playCharacterSound(look.character), () => undefined);
+      }
+      shown = look.character;
       scene.add(piece.root);
       time = 0;
       resize();

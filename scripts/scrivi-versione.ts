@@ -1,8 +1,8 @@
 // Scrive la versione calcolata da git (scripts/versione.ts) nei file dell'app per Mac prima della
 // build, così il Mac mostra lo stesso numero del gioco ("Informazioni su Gioco Folle!", Finder).
 // Usato solo dalla CI (mac.yml): le modifiche non vengono salvate nel repository.
-//   npx vite-node scripts/scrivi-versione.ts            → scrive i file e stampa la versione
-//   npx vite-node scripts/scrivi-versione.ts -- --stampa → stampa e basta
+//   npx tsx scripts/scrivi-versione.ts          → scrive i file e stampa la versione
+//   npx tsx scripts/scrivi-versione.ts --stampa → stampa e basta
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gameVersion } from './versione';
 

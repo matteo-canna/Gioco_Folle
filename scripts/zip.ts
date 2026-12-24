@@ -1,5 +1,5 @@
 // Crea un file .zip da una cartella, senza dipendenze (serve per itch.io).
-// Uso: npm run zip -- <cartella> <file.zip> (con vite-node)
+// Uso: npx tsx scripts/zip.ts <cartella> <file.zip>
 import { createHash } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';

@@ -5,7 +5,11 @@ _Aggiornare alla fine di ogni sessione di lavoro._
 ## Obiettivo attuale
 Prototipo giocabile nel browser, completamente gratuito (niente server, pubblicità o acquisti).
 
-## Stato attuale (23 dicembre 2026)
+## Stato attuale (24 dicembre 2026)
+- **Barra del turno sempre in vista** (24 dicembre): nell'app per Mac e su Safari la barra in basso e le schede dei giocatori sparivano, quindi mancava il pulsante per andare avanti e la partita sembrava bloccata.
+  - Causa: erano elementi fissi dentro il pannello che scorre, e WebKit li ritaglia sul pannello. Ora stanno fuori (`.turn-dock` e `.players-list` in `src/ui/main.ts`) e a ogni mossa restano gli stessi elementi (`refill`), perché quelli nuovi venivano disegnati in ritardo.
+  - Anche aste, carte a scelta, caserma e scambi hanno i pulsanti nella barra. Debito, cantiere ed editor dello scambio restano nel pannello, che torna in cima da solo.
+  - Prove in `e2e/barra.spec.ts`. Chromium non mostra il difetto: per vederlo serve un WebKit vero.
 - **Il tavolo buono, nuova veste grafica** (23 dicembre): panno verde, carta, lacca prugna e ottone, rosso per la mossa da fare, uguali su computer e telefono (`salotto.css`, caricato con la partita).
   - 2D: caselle stampate con figure originali (`src/assets/tavolo/`), fascia del quartiere verso il centro, gettone del proprietario sulla cornice, nomi più larghi sul telefono.
   - 3D: cornice di lacca con fregio d'ottone, le stesse figure sulle caselle, notte di luna leggibile, sul Lago cielo azzurro di giorno (il cielo di rame resta al tramonto).

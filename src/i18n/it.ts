@@ -823,6 +823,7 @@ export const it = {
   'moment.bankrupt': '{name} va in bancarotta.',
   'undo.title': "Annulla l'ultima mossa (non i dadi)",
   'side.label': 'Giocatori e registro',
+  'side.turnLabel': 'Turno e mosse',
   'side.players': 'Giocatori',
   'btn.close': 'Chiudi',
   'save.auto': 'La partita si salva da sola su questo dispositivo.',

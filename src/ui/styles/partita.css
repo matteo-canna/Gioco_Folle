@@ -45,6 +45,8 @@ body:has(.game) {
 @keyframes call-in {from{scale:.85;opacity:0}65%{scale:1.04}to{scale:1;opacity:1}}
 @keyframes cheer {40%{translate:0 -6px;rotate:-6deg}75%{rotate:3deg}}
 @keyframes toss {0%,22%,100%{transform:none}11%{transform:translateY(-5px) rotate(90deg)}}
+/* Solo un contenitore: la barra dentro è fissa e non deve stare in un pannello che scorre (WebKit la ritaglia). */
+.game .turn-dock {display:contents}
 @media(min-width:901px){
   .game .side,.game .players-list {max-height:calc(100dvh - var(--dock) - 2 * var(--gap))}
   .game .side {bottom:calc(var(--dock) + var(--gap))}
@@ -115,6 +117,11 @@ body:has(.game) {
   .game .hud .turn:has(.pop-main > button + button) {flex-wrap:nowrap;width:min(1160px,96vw);gap:8px 14px}
   .game .hud .turn:has(.pop-main > button + button) .pop-speaker {max-width:16vw}
   .game .hud .turn .pop-main > button:not(.primary) {flex:none;width:auto;white-space:nowrap;min-height:44px;padding:6px 14px}
+  /* carta a scelta: due risposte lunghe, larghe uguali e su due righe; asta: il saldo sotto l'offerta resta intero */
+  .game .hud .turn .pop-main:has([data-action=chooseCard]) {flex:1 1 0}
+  .game .hud .turn.turn .pop-main > button[data-action=chooseCard] {flex:1 1 0;width:auto;min-width:0;max-width:330px;white-space:normal;font-size:1rem;line-height:1.2;padding:6px 12px}
+  .game .hud .turn.turn .pop-main > button[data-action=bid] {width:auto;flex:none;white-space:nowrap;padding-inline:14px}
+  @media (max-width:1279px) {.game .hud .turn:has(.pop-main > button + button) .roll {display:none}}
 }
 /* I riquadri dentro i pannelli della partita: vino scuro, come la cornice (prima erano verdi). */
 .game {--space:#300e1a}

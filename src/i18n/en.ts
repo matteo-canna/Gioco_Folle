@@ -829,6 +829,7 @@ export const en: Record<MsgKey, string> = {
   'moment.bankrupt': '{name} goes bankrupt.',
   'undo.title': 'Undo the last move (not the dice)',
   'side.label': 'Players and log',
+  'side.turnLabel': 'Turn and moves',
   'side.players': 'Players',
   'btn.close': 'Close',
   'save.auto': 'The game saves itself on this device.',

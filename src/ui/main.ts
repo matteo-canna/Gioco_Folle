@@ -150,6 +150,11 @@ phoneQuery.addEventListener('change', () => {
   if (session.state && !resumeOffered) app.innerHTML = '';
   if (session.state && !resumeOffered) render();
 });
+// su uno schermo largo le schede dei giocatori hanno una colonna loro, a sinistra
+const wideQuery = window.matchMedia('(min-width: 1280px)');
+wideQuery.addEventListener('change', () => {
+  if (session.state && !resumeOffered && !phoneQuery.matches) render();
+});
 // con una partita salvata, all'avvio si sceglie tra "Continua" e "Nuova partita"
 let resumeOffered = !!session.state;
 
@@ -1436,6 +1441,7 @@ function gameShell(stage: string, mode: ViewMode): string {
         ${mode==='3d' && currentBoard()==='lago' ? '<button class="lake-photo" data-action="lakePhoto">'+toolIcon('cinema')+' PNG</button>' : ''}
         ${mode === '3d' ? `<button class="leave-film" data-action="cinema">${toolIcon('backward')} ${t('tools.return')}</button>` : ''}
       </div>
+      <section class="hud turn-dock" aria-label="${t('side.turnLabel')}"></section>
       <aside class="side" aria-label="${t('side.label')}">
         <ol class="last-moves" aria-hidden="true"></ol>
         <div class="hud"></div>
@@ -1551,13 +1557,31 @@ function fillPanels(s: GameState): void {
   const handoffSlot = app.querySelector('.handoff-slot');
   if (handoffSlot) handoffSlot.innerHTML = handoffHtml(s);
   const passing=!!handoffSlot?.innerHTML;
-  for(const el of game.querySelectorAll<HTMLElement>('.side > .players-list,.hud,.side,.ph-players,.ph-dock,.ph-sheet,.ph-tabs,.ph > .card-slot')){
+  for(const el of game.querySelectorAll<HTMLElement>('.game:not(.ph) .players-list,.hud,.side,.ph-players,.ph-dock,.ph-sheet,.ph-tabs,.ph > .card-slot')){
     el.inert=passing;
     el.classList.toggle('shielded',passing);
   }
   game.classList.toggle('has-overlay', !!(finalSlot?.innerHTML || handoffSlot?.innerHTML));
 }
 
+// Aggiorna un riquadro tenendo gli stessi elementi e cambiando solo quello che c'è dentro. Un elemento nuovo sta
+// su un livello grafico nuovo, e WebKit lo disegna in ritardo se intorno ci sono animazioni: per qualche secondo spariva.
+function refill(box: Element, fresh: DocumentFragment): void {
+  const old = [...box.children] as HTMLElement[];
+  const next = [...fresh.children] as HTMLElement[];
+  if (old.length !== next.length || old.some((el, i) => el.tagName !== next[i].tagName || el.dataset.seat !== next[i].dataset.seat)) {
+    box.replaceChildren(fresh);
+    return;
+  }
+  next.forEach((el, i) => {
+    const keep = old[i];
+    for (const { name } of [...keep.attributes]) if (!el.hasAttribute(name)) keep.removeAttribute(name);
+    for (const { name, value } of [...el.attributes]) if (keep.getAttribute(name) !== value) keep.setAttribute(name, value);
+    keep.replaceChildren(...el.childNodes);
+  });
+}
+
+let decisionShown: { state: GameState; editing: boolean } | null = null;
 function fillDesktop(game: HTMLElement, s: GameState): void {
   const log = game.querySelector<HTMLOListElement>('.operations .log')!;
   const shownLog = operationLog.get(log);
@@ -1587,26 +1611,48 @@ function fillDesktop(game: HTMLElement, s: GameState): void {
     }
     operationLog.set(log, { state: s, language: getLang(), newsFrom, rows,total });
   }
-  app.querySelector('.hud')!.innerHTML = turnHtml(s) + controlsHtml(s) + infoHtml(s);
-  const actions = game.querySelector('.hud > .actions');
-  const primary = actions?.querySelector<HTMLButtonElement>(':scope > button.primary');
-  if (primary && actions) {
-    const optional = actions.querySelectorAll<HTMLButtonElement>(':scope > button:is([data-action=openTrade],[data-action=openBuild])');
-    // Scambio e cantiere stanno accanto alla mossa principale, sempre in vista.
-    // Le fasi con più alternative restano leggibili nel pannello, con il pulsante principale per primo.
-    if (!s.trade && !s.players[s.current].inJail && primary.matches('[data-action=roll],[data-action=endTurn],[data-action=buy]')) {
-      const slot = document.createElement('div');
-      slot.className = 'actions pop-main';
-      slot.dataset.skip = t('board3d.skip');
-      slot.append(...actions.querySelectorAll(':scope > .payment-preview'), primary, ...optional);
-      game.querySelector('.hud > .turn')!.append(slot);
-    }
+  // La barra del turno e la colonna dei giocatori sono fisse sullo schermo e stanno fuori da .side, che scorre:
+  // WebKit (app per Mac, Safari) ritaglia sul pannello anche gli elementi fissi che ci stanno dentro, e sparivano.
+  const side = game.querySelector<HTMLElement>('.side')!;
+  const hud = side.querySelector<HTMLElement>(':scope > .hud')!;
+  hud.innerHTML = controlsHtml(s) + infoHtml(s);
+  const bar = document.createElement('template');
+  bar.innerHTML = turnHtml(s);
+  const actions = hud.querySelector(':scope > .actions');
+  // Ogni scelta ha i pulsanti nella barra, sempre nello stesso punto: nel pannello restano i dettagli (offerta, carta, asta).
+  // Fanno eccezione le scelte con un modulo da compilare (cantiere, debito, offerta segreta), che stanno nel pannello.
+  if (actions && !buildOpen && actions.querySelector(':scope > button.primary')) {
+    const slot = document.createElement('div');
+    slot.className = 'actions pop-main';
+    slot.dataset.skip = t('board3d.skip');
+    slot.append(...actions.querySelectorAll(':scope > .payment-preview, :scope > button:not(.undo, .danger)'));
+    bar.content.querySelector('.turn')!.append(slot);
+  }
+  // se non è cambiata resta quella di prima: niente animazioni che ripartono
+  const dock = game.querySelector<HTMLElement>('.turn-dock')!;
+  if (panelMarkup.get(dock) !== bar.innerHTML) {
+    panelMarkup.set(dock, bar.innerHTML);
+    refill(dock, bar.content);
+  } else {
+    // un conteggio dei soldi interrotto a metà non resta scritto nella barra
+    const cash = dock.querySelector<HTMLElement>('[data-turn-money]')!;
+    cash.textContent = money(s.players[Number(cash.dataset.turnMoney)].money);
+  }
+  // una scelta che sta solo nel pannello (asta, Caserma, carta, debito) deve essere in vista, anche se si leggeva il registro
+  const editing = !!tradeDraft || buildOpen;
+  if (decisionShown?.state !== s || decisionShown.editing !== editing) {
+    decisionShown = { state: s, editing };
+    if (!botToPlay() && myTurn(s) && hud.querySelector(':scope > .actions button:not(.undo), :scope > .trade-editor')) side.scrollTop = 0;
   }
   game.classList.toggle('compact-players',compact);
   const list=game.querySelector('.players-list')!;
+  if (wideQuery.matches !== (list.parentElement === game)) (wideQuery.matches ? dock : hud).after(list);
   const markup=`<button type="button" class="fold-players" data-fold aria-expanded="${!compact}">${t(compact ? 'journey.expanded' : 'journey.compact')}</button>` + renderPlayers(s, forecastSeat(s));
   if(currentBoard()!=='lago'||viewMode!=='3d'||panelMarkup.get(list)!==markup){
-    list.innerHTML=markup;
+    const cards=document.createElement('template');
+    cards.innerHTML=markup;
+    list.querySelectorAll('.ledger,.lake-current').forEach(el=>el.remove());
+    refill(list,cards.content);
     panelMarkup.set(list,markup);
   }
   const tools = game.querySelector('.view-buttons.overlay')!;
@@ -1754,9 +1800,11 @@ function act(action: Action): void {
       error = t(e.key, e.params);
       audio.play('error');
     } else throw e;
+  } finally {
+    // la mossa ormai vale: anche se una scena o un suono si rompe, si salva e si disegna lo stato nuovo
+    persist();
+    render();
   }
-  persist();
-  render();
 }
 
 // Mossa del "giocatore uno" sui posti (seatAdmin.ts): online la applica il tavolo, qui la sessione.

@@ -38,7 +38,7 @@ async function avviaDuePersone(page: Page): Promise<void> {
 
 // Avanza i turni finché non si raggiunge la fase di acquisto ("buy") su una casella libera.
 async function arrivaSuCasellaLibera(page: Page): Promise<SavedState> {
-  const pannello = page.getByRole('complementary', { name: 'Giocatori e registro' });
+  const pannello = page.locator('.turn-dock, .side'); // la barra con le mosse, poi il pannello
   for (let passi = 0; passi < 40; passi++) {
     const s = await leggiStato(page);
     if (s.phase === 'buy') return s;
@@ -93,7 +93,7 @@ test.describe('flussi di gioco nel browser', () => {
     page.on('pageerror', (e) => errori.push(e.message));
 
     await avviaDuePersone(page);
-    const pannello = page.getByRole('complementary', { name: 'Giocatori e registro' });
+    const pannello = page.locator('.turn-dock, .side'); // la barra con le mosse, poi il pannello
 
     // Se l'avversario non ha ancora vie (partita classica), ne facciamo comprare una prima di scambiare
     let primaScambio = await leggiStato(page);

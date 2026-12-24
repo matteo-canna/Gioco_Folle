@@ -820,6 +820,7 @@ export const es: Record<MsgKey, string> = {
   'moment.bankrupt': '{name} cae en bancarrota.',
   'undo.title': 'Deshacer la última jugada (no los dados)',
   'side.label': 'Jugadores y registro',
+  'side.turnLabel': 'Turno y jugadas',
   'side.players': 'Jugadores',
   'btn.close': 'Cerrar',
   'save.auto': 'La partida se guarda sola en este dispositivo.',

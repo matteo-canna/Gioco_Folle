@@ -1690,4 +1690,9 @@ export const es: Record<MsgKey, string> = {
   'crash.report': 'Informar del problema',
   'crash.details': 'Detalles técnicos',
   'crash.privacy': 'No se envía ningún dato automáticamente.',
+  // ---- guardados a prueba de fallos ----
+  'save.recovered': 'La partida guardada estaba dañada: se recuperó la copia anterior.',
+  'save.future': 'Esta partida se guardó con una versión más nueva del juego: actualiza la página para abrirla.',
+  'save.quota': 'Memoria del navegador llena: no se pudo guardar la partida. Exporta un archivo .folle o libera espacio.',
+  'save.otherTab': 'La partida avanzó en otra pestaña: recarga esta página para no perder jugadas.',
 };

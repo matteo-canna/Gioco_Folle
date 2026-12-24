@@ -1688,4 +1688,9 @@ export const en: Record<MsgKey, string> = {
   'crash.report': 'Report the problem',
   'crash.details': 'Technical details',
   'crash.privacy': 'No data is sent automatically.',
+  // ---- fault-tolerant saves ----
+  'save.recovered': 'The saved match was damaged: the previous backup was restored.',
+  'save.future': 'This match was saved by a newer version of the game: update the page to open it.',
+  'save.quota': 'Browser storage is full: could not save the match. Export a .folle file or free up space.',
+  'save.otherTab': 'This match progressed in another tab: reload this page so no moves are lost.',
 };

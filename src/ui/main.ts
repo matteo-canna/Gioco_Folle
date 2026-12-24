@@ -46,7 +46,7 @@ import { setupOffline } from './pwa';
 import { DESKTOP, setupDesktopLinks } from './platform';
 import { reportUrl } from './report';
 import { logToText } from './logText';
-import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, listSlots, parseSaveText, saveSlot } from './slots';
+import { defaultSlotName, deleteSlot, downloadSave, FILE_EXT, inspectSaveText, listSlots, parseSaveText, saveSlot } from './slots';
 import { cleanCode, codeFromHash, tableCode } from './onlineCode';
 import type { LobbyView } from './online';
 // il tavolo online (oste e ospite) si scarica solo quando serve
@@ -189,8 +189,26 @@ function phoneTable(): typeof phones {
 }
 
 // salva la partita in corso, tranne quelle online
-function persist(): void {
-  if (!online) {session.save(); if(journey.active)journey.persist(); rememberLocal();}
+let tabConflictWarned = false;
+function persist(force = false): void {
+  if (online) return;
+  const code = session.save({ force });
+  if (code === 'conflict') {
+    if (!tabConflictWarned) {
+      tabConflictWarned = true;
+      showNotices([{ k: 'save.otherTab' }], 1.5);
+    }
+    return;
+  }
+  tabConflictWarned = false;
+  if (code === 'quota' && !quotaWarned) {
+    quotaWarned = true;
+    showNotices([{ k: 'save.quota' }], 1.5);
+  } else if (code === 'future') {
+    showNotices([{ k: 'save.future' }], 1.5);
+  }
+  if (journey.active) journey.persist();
+  rememberLocal();
 }
 
 // ---------- ciclo 3 (L8): ripresa sicura ----------
@@ -688,9 +706,9 @@ function showSetup(): void {
     },
     onDelete: (id) => deleteSlot(id),
     onImport: async (f) => {
-      const file = parseSaveText(await f.text(), ctx, randomSeed());
-      if (!file) return false;
-      openFile(file);
+      const res = inspectSaveText(await f.text(), ctx, randomSeed());
+      if (!res.ok) return res.code === 'future' ? 'future' : false;
+      openFile(res.file);
       return true;
     },
   }, DESKTOP ? undefined : {
@@ -719,7 +737,7 @@ function showSetup(): void {
       error='';
       newsFrom=session.state?.eventCount??0;
       lastActorBot=false;
-      session.save();
+      session.save({ force: true });
       render();
     },
     onStartTournament: (players, rules) => startTournament(players, rules),
@@ -754,7 +772,7 @@ function openFile(file: SaveFile): void {
   selected = null;
   error = '';
   newsFrom = file.state.eventCount ?? 0;
-  session.save();
+  session.save({ force: true });
   render();
 }
 
@@ -808,7 +826,7 @@ async function startGame(choice: SetupChoice, keepTournament = false): Promise<v
     // La nuova partita deve essere recuperabile anche durante la presentazione.
     if(!link){
       session.start(state);
-      session.save();
+      session.save({ force: true });
     }
     try {
       const {matchLoading}=await import('./matchLoading');
@@ -874,7 +892,7 @@ function startScenario(scenarioId: string, humanName: string): void {
   newGoals = [];
   newsFrom = 0;
   lastActorBot = false;
-  session.save();
+  session.save({ force: true });
   render();
 }
 
@@ -2511,7 +2529,7 @@ app.addEventListener('click', (e) => {
       session.clear();
       selected = null;
       error = '';
-      persist();
+      persist(true);
       return render();
     case 'exportGame': {
       const file = session.toFile();
@@ -2807,6 +2825,14 @@ window.addEventListener('hashchange', () => {
 });
 
 render();
+if (session.lastLoadCode === 'recovered') showNotices([{ k: 'save.recovered' }], 1.5);
+else if (session.lastLoadCode === 'future') showNotices([{ k: 'save.future' }], 1.5);
+session.tabGuard.attachStorageListener(window, () => {
+  if (!online && session.state && !tabConflictWarned) {
+    tabConflictWarned = true;
+    showNotices([{ k: 'save.otherTab' }], 1.5);
+  }
+});
 void (linkCode || savedTable ? loadResumeKit() : restoreFromResume());
 void runLoading([
   ...(viewMode === '3d' ? [{ label: t('board3d.loading'), run: () => load3d(currentBoard()) }] : []),
@@ -2888,7 +2914,7 @@ function handleUnexpectedError(err: unknown, fallback = ''): void {
         tradeDraft = null;
         activeModal = null;
         secretRevealedFor = null;
-        bots.stop();
+        bots.cancel();
         destroy3d();
         if (!online) {
           session.clear();
@@ -2906,7 +2932,7 @@ function handleUnexpectedError(err: unknown, fallback = ''): void {
         tradeDraft = null;
         activeModal = null;
         secretRevealedFor = null;
-        bots.stop();
+        bots.cancel();
         if (online) leaveTable();
         destroy3d();
         session.clear();

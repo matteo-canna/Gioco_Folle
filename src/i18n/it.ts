@@ -1679,6 +1679,11 @@ export const it = {
   'crash.report': 'Segnala il problema',
   'crash.details': 'Dettagli tecnici',
   'crash.privacy': 'Nessun dato viene inviato da solo.',
+  // ---- salvataggi a prova di guasto ----
+  'save.recovered': 'Il salvataggio era rovinato: è stata ripresa la copia precedente.',
+  'save.future': 'Questa partita è stata salvata con una versione più nuova del gioco: aggiorna la pagina per aprirla.',
+  'save.quota': 'Memoria del browser piena: impossibile salvare la partita. Esporta un file .folle o libera spazio.',
+  'save.otherTab': 'La partita è andata avanti in un\'altra scheda: ricarica questa pagina per non perdere le mosse.',
 } as const;
 
 export type MsgKey = keyof typeof it;

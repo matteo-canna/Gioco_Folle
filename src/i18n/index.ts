@@ -106,6 +106,17 @@ export function spaceName(spaceId: string, lang: Lang = current): string {
   return SPACE_NAMES[lang][spaceId] ?? SPACE_NAMES.it[spaceId] ?? spaceId;
 }
 
+// La prigione si chiama come la sua casella ("Mazzini Bar"), senza la nota tra parentesi: {jail} nelle frasi.
+// Il nome può arrivare da un tabellone dell'editor e finisce anche nell'HTML: via i segni che aprono un tag.
+export function jailName(lang: Lang = current): string {
+  const id = board.spaces.find((sp) => sp.type === 'jail')?.id;
+  return id ? spaceName(id, lang).replace(/\s*\([^)]*\)\s*$/, '').replace(/[<>"`]/g, '') : '';
+}
+const withJail = (raw: string, lang: Lang): string => {
+  const name = jailName(lang);
+  return raw.replace(/ a \{jail\}/, lang === 'it' && /^[AÀ]/i.test(name) ? ` ad ${name}` : ` a ${name}`).replace('{jail}', name);
+};
+
 export function groupName(groupId: string): string {
   if (currentChoice().custom) {
     const own = board.groups.find((g) => g.id === groupId)?.name;
@@ -126,7 +137,7 @@ export function deckName(deck: string, lang: Lang = current): string {
 }
 
 export function cardText(cardId: string, lang: Lang = current): string {
-  const raw = CARD_TEXT[lang]?.[cardId]?.text ?? CARD_TEXT.it![cardId]?.text ?? cardId;
+  const raw = withJail(CARD_TEXT[lang]?.[cardId]?.text ?? CARD_TEXT.it![cardId]?.text ?? cardId, lang);
   // alcune carte nominano la casella dove mandano: cambia col tabellone, quindi si scrive al momento
   if (!raw.includes('{space}')) return raw;
   const role = CARD_TARGET[cardId];
@@ -134,7 +145,7 @@ export function cardText(cardId: string, lang: Lang = current): string {
 }
 
 export function cardOption(cardId: string, option: number, lang: Lang = current): string {
-  const raw = CARD_TEXT[lang]?.[cardId]?.options?.[option] ?? CARD_TEXT.it![cardId]?.options?.[option] ?? String(option + 1);
+  const raw = withJail(CARD_TEXT[lang]?.[cardId]?.options?.[option] ?? CARD_TEXT.it![cardId]?.options?.[option] ?? String(option + 1), lang);
   if (!raw.includes('{space}')) return raw;
   const role = CARD_TARGET[`${cardId}#${option}`];
   return role ? raw.replace('{space}', spaceName(board.targets?.[role] ?? role, lang)) : raw;
@@ -143,6 +154,7 @@ export function cardOption(cardId: string, option: number, lang: Lang = current)
 // Valori con un significato: {space} è l'id di una casella, {group} di un quartiere,
 // {card} di una carta, {choice} è "idCarta#numeroOpzione". Gli altri si scrivono così come sono.
 function value(name: string, v: string | number | undefined, lang: Lang): string {
+  if (name === 'jail') return jailName(lang);
   if (v === undefined) return `{${name}}`;
   const s = String(v);
   if (name === 'space') return spaceName(s, lang);

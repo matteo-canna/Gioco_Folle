@@ -1227,11 +1227,8 @@ function viewButtons(): string {
     three ? button('cinema', 'cinema', t('tools.cinema'), t('cap.cinema')) : '',
     button('openShortcuts', 'keyboard', t('shortcuts.title'), t('shortcuts.button').replace(/^\S+ /, '')),
     button('toggleSfx', audio.sfxOn ? 'sound' : 'muted', t('tools.sfx'), t('tools.sfxShort'), audio.sfxOn),
-    button('toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
-    // solo app per Mac: lettore con le canzoni del giocatore (./localTrack)
-    DESKTOP ? ((name) => button('openSongs', 'collection', name, name))({ it: 'Canzoni', en: 'Songs', es: 'Canciones' }[getLang()]) : '',
-    // mini lettore che comanda l'app Spotify dello stesso Mac (./spotify)
-    DESKTOP ? button('spotify', 'disc', 'Spotify', 'Spotify') : '',
+    // app per Mac: un pulsante solo per musica del gioco, canzoni proprie e Spotify (./musicDialog)
+    button(DESKTOP ? 'openMusic' : 'toggleMusic', 'music', t('tools.music'), t('tools.music'), audio.musicOn),
   ].join('');
 }
 
@@ -2366,11 +2363,8 @@ app.addEventListener('click', (e) => {
       });
       return;
     }
-    case 'openSongs':
-      if (DESKTOP) void import('./localTrack').then((m) => m.openSongs(render));
-      return;
-    case 'spotify':
-      if (DESKTOP) void import('./spotify').then((m) => m.toggleSpotify(render));
+    case 'openMusic':
+      if (DESKTOP) void import('./musicDialog').then((m) => m.openMusic(render));
       return;
     case 'toggleMusic':
       audio.setMusic(!audio.musicOn);

@@ -12,8 +12,8 @@
     { "id": "sorte-06", "deck": "sorte", "text": "Vinci la gara di torte del quartiere. Incassa 130.", "effect": { "kind": "gain", "amount": 130 } },
     { "id": "sorte-07", "deck": "sorte", "text": "Il gatto ha rovesciato il vaso del vicino. Paga 40.", "effect": { "kind": "pay", "amount": 40 } },
     { "id": "sorte-08", "deck": "sorte", "text": "Organizzi una grigliata e offri tu. Paga 25 a ogni giocatore.", "effect": { "kind": "payEachPlayer", "amount": 25 } },
-    { "id": "sorte-09", "deck": "sorte", "text": "Ti fermano i Vigili per un monopattino senza campanello. Vai in Caserma.", "effect": { "kind": "goToJail" } },
-    { "id": "sorte-10", "deck": "sorte", "text": "Un amico avvocato ti deve un favore. Esci gratis dalla Caserma (conserva la carta).", "effect": { "kind": "getOutOfJailFree" } },
+    { "id": "sorte-09", "deck": "sorte", "text": "Ti fermano i Vigili per un monopattino senza campanello. Vai a {jail}.", "effect": { "kind": "goToJail" } },
+    { "id": "sorte-10", "deck": "sorte", "text": "Un amico avvocato ti deve un favore. Esci gratis da {jail} (conserva la carta).", "effect": { "kind": "getOutOfJailFree" } },
     { "id": "sorte-11", "deck": "sorte", "text": "Tegole volate via col vento. Paga 30 per ogni casa e 90 per ogni palazzo.", "effect": { "kind": "repairs", "perHouse": 30, "perHotel": 90 } },
     { "id": "sorte-12", "deck": "sorte", "text": "Trovi un biglietto vincente nella giacca dell'anno scorso. Incassa 60.", "effect": { "kind": "gain", "amount": 60 } },
 
@@ -24,14 +24,14 @@
     { "id": "quartiere-05", "deck": "quartiere", "text": "Iscrizione alla palestra che non userai mai. Paga 90.", "effect": { "kind": "pay", "amount": 90 } },
     { "id": "quartiere-06", "deck": "quartiere", "text": "Vendi la bici vecchia al mercatino. Incassa 35.", "effect": { "kind": "gain", "amount": 35 } },
     { "id": "quartiere-07", "deck": "quartiere", "text": "Si va al mare! Torna alla Partenza e ritira lo stipendio.", "effect": { "kind": "moveTo", "space": "partenza" } },
-    { "id": "quartiere-08", "deck": "quartiere", "text": "Hai parcheggiato sul marciapiede. Vai in Caserma.", "effect": { "kind": "goToJail" } },
-    { "id": "quartiere-09", "deck": "quartiere", "text": "La nonna ti lascia una busta nel cappotto. Esci gratis dalla Caserma (conserva la carta).", "effect": { "kind": "getOutOfJailFree" } },
+    { "id": "quartiere-08", "deck": "quartiere", "text": "Hai parcheggiato sul marciapiede. Vai a {jail}.", "effect": { "kind": "goToJail" } },
+    { "id": "quartiere-09", "deck": "quartiere", "text": "La nonna ti lascia una busta nel cappotto. Esci gratis da {jail} (conserva la carta).", "effect": { "kind": "getOutOfJailFree" } },
     { "id": "quartiere-10", "deck": "quartiere", "text": "L'assemblea di condominio vota i lavori. Paga 35 per ogni casa e 110 per ogni palazzo.", "effect": { "kind": "repairs", "perHouse": 35, "perHotel": 110 } },
     { "id": "quartiere-11", "deck": "quartiere", "text": "Il tuo cane vince il premio simpatia alla sagra. Incassa 15.", "effect": { "kind": "gain", "amount": 15 } },
     { "id": "quartiere-12", "deck": "quartiere", "text": "Gli interessi del libretto postale maturano. Incassa 40.", "effect": { "kind": "gain", "amount": 40 } },
 
     { "id": "sorte-13", "deck": "sorte", "text": "Un turista ti chiede la strada e ti offre un passaggio.", "effect": { "kind": "choice", "options": [{ "label": "Accetti il passaggio fino alla fermata più vicina", "effect": { "kind": "moveToNearest", "spaceType": "station" } }, { "label": "Rifiuti e accetti la mancia: incassi 40", "effect": { "kind": "gain", "amount": 40 } }] } },
-    { "id": "sorte-14", "deck": "sorte", "text": "Multa per la musica troppo alta dopo mezzanotte.", "effect": { "kind": "choice", "options": [{ "label": "Paghi subito 55", "effect": { "kind": "pay", "amount": 55 } }, { "label": "Fai storie con i Vigili: vai in Caserma", "effect": { "kind": "goToJail" } }] } },
+    { "id": "sorte-14", "deck": "sorte", "text": "Multa per la musica troppo alta dopo mezzanotte.", "effect": { "kind": "choice", "options": [{ "label": "Paghi subito 55", "effect": { "kind": "pay", "amount": 55 } }, { "label": "Fai storie con i Vigili: vai a {jail}", "effect": { "kind": "goToJail" } }] } },
     { "id": "sorte-15", "deck": "sorte", "text": "Ti offrono un lavoretto al mercato rionale.", "effect": { "kind": "choice", "options": [{ "label": "Accetti: incassi 70", "effect": { "kind": "gain", "amount": 70 } }, { "label": "Preferisci la scorciatoia: avanzi di 3 caselle", "effect": { "kind": "moveBy", "steps": 3 } }] } },
     { "id": "sorte-16", "deck": "sorte", "text": "Il motorino ti lascia a piedi in salita. Riparazione: paga 110.", "effect": { "kind": "pay", "amount": 110 } },
 

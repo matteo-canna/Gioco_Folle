@@ -8,7 +8,7 @@ import {QUALITIES} from './quality';
 import {DESKTOP} from './platform';
 import {BACKGROUNDS} from './setupBackground';
 import {audio} from './audio';
-import {fillOwnMusic,handleOwnMusic,ownMusicHtml,showMusicSource,type MusicSource} from './ownMusic';
+import {applyMusicSource,currentMusicSource,fillOwnMusic,handleOwnMusic,ownMusicHtml,showMusicSource,type MusicSource} from './ownMusic';
 import {type Settings,TEXT_SIZES,MOTIONS,LANG_EVENT,loadSettings,saveSettings,parseSettings,applySettings,resolveLang} from './settings';
 
 const categories = [
@@ -154,24 +154,17 @@ export function openSettings(onChange: (s: Settings) => void): void {
     const box = dialog.querySelector<HTMLElement>('[data-app-update]');
     if (box) void import('./desktopUpdate').then((m) => m.mountUpdatePanel(box));
     const track = dialog.querySelector<HTMLElement>('[data-local-track]');
-    if (track) void import('./localTrack').then((m) => m.mountTrackPanel(track, () => onChange(loadSettings()), true));
+    if (track) void import('./localTrack').then((m) => m.mountTrackPanel(track, () => onChange(loadSettings())));
   };
   // canzoni del computer: il pezzo a parte sa se sono loro a suonare
-  if (DESKTOP && !audio.ownMusic) void import('./localTrack').then(async (m) => {
-    await m.restoreTrack().catch(() => {});
-    if (music !== 'game' || !m.songsActive() || !dialog.isConnected) return;
-    music = 'songs';
+  if (DESKTOP) void currentMusicSource().then((now) => {
+    if (music !== 'game' || now === 'game' || !dialog.isConnected) return;
+    music = now;
     showMusicSource(dialog, music);
   });
-  // una sola musica per volta: chi suonava prima si ferma
   const chooseMusic = (source: MusicSource) => {
     music = source;
-    if ((source === 'own') !== audio.ownMusic) audio.setOwnMusic(source === 'own');
-    if (DESKTOP && source !== 'own') void import('./localTrack').then(async (m) => {
-      if (source === 'songs') await m.useSongs();
-      else m.useGameMusic();
-      onChange(loadSettings());
-    });
+    void applyMusicSource(source).then(() => { if (DESKTOP) onChange(loadSettings()); });
   };
   render(loadSettings());
   let revision=0;

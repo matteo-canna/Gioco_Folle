@@ -356,6 +356,7 @@ html[data-pace=lenta] { --prize-time:.52s }
 .city-tasks button[data-action=chainPick]:hover:not(:disabled) { background:var(--art-gallery-surface-detail-107) }
 .city-tasks button[data-action=chainPick]:active:not(:disabled) { transform:translateY(2px); box-shadow:var(--art-gallery-edge-detail-103)}
 .city-tasks .chain-pick-title { margin:8px 0 0 }
+.city-tasks .chain-todo { margin-inline-start:auto; padding:3px 9px; border-radius:99px; background:#b91f1b; color:#fff; font-size:.8rem; white-space:nowrap }
 .city-tasks button[data-action=chainPick] :is(small,span) { color:var(--art-gallery-surface-detail-108) }
 .city-tasks [data-option=a] { border-inline-start:8px solid var(--art-gallery-surface-detail-109) }
 .city-tasks [data-option=b] { border-inline-start:8px solid var(--art-gallery-surface-detail-110) }

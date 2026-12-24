@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { board, cards } from '../src/data';
 import { addResult, awards, standings } from '../src/ui/summary';
+import { t } from '../src/i18n';
 import { newGame, own } from './helpers';
 
 const ctx = { board, cards, rng: () => 0.999 };
@@ -28,7 +29,7 @@ describe('riepilogo di fine partita', () => {
     const a = awards(finished());
     expect(a.find((x) => x.title === 'Re degli affitti')?.playerId).toBe(1);
     expect(a.find((x) => x.title === 'Costruttore')?.playerId).toBe(2);
-    expect(a.find((x) => x.title === 'Cliente della Caserma')).toBeUndefined();
+    expect(a.find((x) => x.title === t('award.jail'))).toBeUndefined();
   });
 
   it('la classifica tra amici somma partite e vittorie per nome', () => {
@@ -91,7 +92,7 @@ describe('riepilogo di fine partita', () => {
     const a = awards(s);
     expect(a.find((x) => x.title === 'Mano fortunata')).toBeUndefined();
     expect(a).toHaveLength(6);
-    expect(a.find((x) => x.title === 'Cliente della Caserma')).toBeUndefined();
+    expect(a.find((x) => x.title === t('award.jail'))).toBeUndefined();
     expect(a[0].title).toBe('Re degli affitti');
   });
 });

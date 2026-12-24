@@ -6,11 +6,11 @@ import { getLang } from '../i18n';
 import { audio } from './audio';
 import { toolIcon, type ToolIconName } from './mapTools';
 
-const it = { title: 'Le mie canzoni', empty: 'Aggiungi i tuoi file musicali (mp3, m4a, wav) e ascoltali mentre giochi.', game: 'Adesso c’è la musica del gioco', playing: 'In ascolto', paused: 'In pausa', prev: 'Canzone precedente', play: 'Ascolta', pause: 'Pausa', next: 'Canzone successiva', list: 'Elenco delle canzoni', add: 'Aggiungi canzoni…', back: 'Torna alla musica del gioco', remove: 'Rimuovi', bad: 'Non si riesce a riprodurre', full: 'Non è stato possibile salvare', hint: 'I file restano solo su questo Mac.', close: 'Chiudi' };
+const it = { title: 'Le mie canzoni', empty: 'Aggiungi i tuoi file musicali (mp3, m4a, wav) e ascoltali mentre giochi.', game: 'Adesso c’è la musica del gioco', playing: 'In ascolto', paused: 'In pausa', prev: 'Canzone precedente', play: 'Ascolta', pause: 'Pausa', next: 'Canzone successiva', list: 'Elenco delle canzoni', add: 'Aggiungi canzoni…', remove: 'Rimuovi', bad: 'Non si riesce a riprodurre', full: 'Non è stato possibile salvare', hint: 'I file restano solo su questo Mac.' };
 const copy: Record<'it' | 'en' | 'es', typeof it> = {
   it,
-  en: { title: 'My songs', empty: 'Add your own music files (mp3, m4a, wav) and listen while you play.', game: 'The game music is on', playing: 'Now playing', paused: 'Paused', prev: 'Previous song', play: 'Play', pause: 'Pause', next: 'Next song', list: 'Song list', add: 'Add songs…', back: 'Back to the game music', remove: 'Remove', bad: 'Cannot be played', full: 'Could not be saved', hint: 'The files stay on this Mac only.', close: 'Close' },
-  es: { title: 'Mis canciones', empty: 'Añade tus archivos de música (mp3, m4a, wav) y escúchalos mientras juegas.', game: 'Ahora está la música del juego', playing: 'Sonando', paused: 'En pausa', prev: 'Canción anterior', play: 'Escuchar', pause: 'Pausa', next: 'Canción siguiente', list: 'Lista de canciones', add: 'Añadir canciones…', back: 'Volver a la música del juego', remove: 'Quitar', bad: 'No se puede reproducir', full: 'No se ha podido guardar', hint: 'Los archivos se quedan solo en este Mac.', close: 'Cerrar' },
+  en: { title: 'My songs', empty: 'Add your own music files (mp3, m4a, wav) and listen while you play.', game: 'The game music is on', playing: 'Now playing', paused: 'Paused', prev: 'Previous song', play: 'Play', pause: 'Pause', next: 'Next song', list: 'Song list', add: 'Add songs…', remove: 'Remove', bad: 'Cannot be played', full: 'Could not be saved', hint: 'The files stay on this Mac only.' },
+  es: { title: 'Mis canciones', empty: 'Añade tus archivos de música (mp3, m4a, wav) y escúchalos mientras juegas.', game: 'Ahora está la música del juego', playing: 'Sonando', paused: 'En pausa', prev: 'Canción anterior', play: 'Escuchar', pause: 'Pausa', next: 'Canción siguiente', list: 'Lista de canciones', add: 'Añadir canciones…', remove: 'Quitar', bad: 'No se puede reproducir', full: 'No se ha podido guardar', hint: 'Los archivos se quedan solo en este Mac.' },
 };
 
 export interface Song { id: string; name: string; type: string }
@@ -234,8 +234,7 @@ export function restoreTrack(): Promise<void> {
 // ---------- pannello ----------
 const label = (song: Song) => song.name.replace(/\.[a-z0-9]{2,4}$/i, '');
 
-// inSettings: lì la musica del gioco si sceglie sopra, quindi il pulsante per tornarci non serve.
-export function mountTrackPanel(box: HTMLElement, onChange: () => void = () => {}, inSettings = false): void {
+export function mountTrackPanel(box: HTMLElement, onChange: () => void = () => {}): void {
   const ui = copy[getLang()];
   let message = '';
   let busy = false;
@@ -303,7 +302,6 @@ export function mountTrackPanel(box: HTMLElement, onChange: () => void = () => {
     };
     const row = make('div', box, '', 'songs-row');
     button(row, 'add', ui.add, () => input.click()).disabled = busy;
-    if (list.active && !inSettings) button(row, 'game', ui.back, useGameMusic);
     if (message) make('p', box, message).setAttribute('role', 'alert');
     make('p', box, ui.hint, 'hint');
     if (focus) (box.querySelector<HTMLElement>(`[data-key="${focus}"]`) ?? box.querySelector<HTMLElement>('[data-key=add]'))?.focus();
@@ -313,22 +311,4 @@ export function mountTrackPanel(box: HTMLElement, onChange: () => void = () => {
   views.add(draw);
   draw();
   void restoreTrack().then(draw, draw);
-}
-
-// Finestra del lettore, aperta dal pulsante "Canzoni" durante la partita.
-export function openSongs(onChange: () => void): void {
-  document.querySelector('.songs-dialog')?.remove();
-  const dialog = document.createElement('dialog');
-  dialog.className = 'songs-dialog';
-  dialog.setAttribute('aria-label', copy[getLang()].title);
-  dialog.innerHTML = '<fieldset data-local-track></fieldset><form method="dialog"><button></button></form>';
-  dialog.querySelector('form button')!.textContent = copy[getLang()].close;
-  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    document.querySelector<HTMLElement>('[data-action=openSongs]')?.focus();
-  });
-  document.body.append(dialog);
-  mountTrackPanel(dialog.querySelector<HTMLElement>('[data-local-track]')!, onChange);
-  dialog.showModal();
 }

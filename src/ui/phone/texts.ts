@@ -1,6 +1,6 @@
 // Testi della partita sul telefono e della schermata d'ingresso col QR, nelle tre lingue
 // (qui e non nei cataloghi, per non appesantire l'avvio).
-import { getLang, type Lang } from '../../i18n';
+import { getLang, type Lang, jailName } from '../../i18n';
 
 const it = {
   table: 'Tavolo', mine: 'Le mie vie', trade: 'Scambio', players: 'Giocatori', menu: 'Menu', log: 'Tutte le mosse',
@@ -13,7 +13,7 @@ const it = {
   buy: 'Compra per {amount}', auctionIt: 'Metti all’asta',
   auction: 'Asta: {space}', worth: 'Vale {amount}', highest: 'Offerta più alta', none: 'Nessuna', yourBid: 'Tocca a te: hai {amount}', bidTurn: 'Tocca a {name}', bid: 'Offri {amount}', pass: 'Passa',
   offers: '{name} ti propone uno scambio', considers: '{name} sta valutando la proposta', youGet: 'Ricevi', youGive: 'Dai', gets: 'Riceve {name}', gives: 'Dà {name}', nothing: 'niente',
-  jail: 'Sei in Caserma', jailTry: 'Tentativo {n} di {max}: con un doppio esci gratis.',
+  jail: 'Sei fermo a {jail}', jailTry: 'Tentativo {n} di {max}: con un doppio esci gratis.',
   debt: 'Devi {amount} a {name}', debtBank: 'Devi {amount} alla banca', debtCan: 'Vendendo o ipotecando puoi raccogliere {amount}.', debtNo: 'Anche vendendo tutto arrivi a {amount}. Prova a proporre uno scambio.', debtAuto: 'Ci pensa il gioco', debtPick: 'Oppure scegli tu:',
   advice: 'Consiglio del banchiere', undo: 'Annulla l’ultima mossa', chat: 'Frasi veloci', loans: 'Prestiti', dice: 'Dadi: {n}',
   cash: 'Contanti', wealth: 'Patrimonio', properties: 'Vie', noStreets: 'Non hai ancora nessuna via. Quando ti fermi su una casella libera puoi comprarla: la troverai qui.',
@@ -40,7 +40,7 @@ const en: Texts = {
   buy: 'Buy for {amount}', auctionIt: 'Send to auction',
   auction: 'Auction: {space}', worth: 'Worth {amount}', highest: 'Highest bid', none: 'None', yourBid: 'Your bid: you have {amount}', bidTurn: '{name}’s bid', bid: 'Bid {amount}', pass: 'Pass',
   offers: '{name} offers you a trade', considers: '{name} is considering the offer', youGet: 'You get', youGive: 'You give', gets: '{name} gets', gives: '{name} gives', nothing: 'nothing',
-  jail: 'You are in the Barracks', jailTry: 'Attempt {n} of {max}: a double gets you out for free.',
+  jail: 'You are held at {jail}', jailTry: 'Attempt {n} of {max}: a double gets you out for free.',
   debt: 'You owe {name} {amount}', debtBank: 'You owe the bank {amount}', debtCan: 'By selling or mortgaging you can raise {amount}.', debtNo: 'Even selling everything you reach {amount}. Try offering a trade.', debtAuto: 'Let the game do it', debtPick: 'Or choose yourself:',
   advice: 'Banker’s advice', undo: 'Undo the last move', chat: 'Quick phrases', loans: 'Loans', dice: 'Dice: {n}',
   cash: 'Cash', wealth: 'Net worth', properties: 'Streets', noStreets: 'You have no streets yet. When you land on a free space you can buy it: you will find it here.',
@@ -66,7 +66,7 @@ const es: Texts = {
   buy: 'Comprar por {amount}', auctionIt: 'Sacar a subasta',
   auction: 'Subasta: {space}', worth: 'Vale {amount}', highest: 'Oferta más alta', none: 'Ninguna', yourBid: 'Te toca: tienes {amount}', bidTurn: 'Le toca a {name}', bid: 'Ofrecer {amount}', pass: 'Pasar',
   offers: '{name} te propone un cambio', considers: '{name} está valorando la propuesta', youGet: 'Recibes', youGive: 'Das', gets: 'Recibe {name}', gives: 'Da {name}', nothing: 'nada',
-  jail: 'Estás en el Cuartel', jailTry: 'Intento {n} de {max}: con un doble sales gratis.',
+  jail: 'Estás detenido en {jail}', jailTry: 'Intento {n} de {max}: con un doble sales gratis.',
   debt: 'Debes {amount} a {name}', debtBank: 'Debes {amount} al banco', debtCan: 'Vendiendo o hipotecando puedes reunir {amount}.', debtNo: 'Aun vendiéndolo todo llegas a {amount}. Prueba a proponer un cambio.', debtAuto: 'Que lo haga el juego', debtPick: 'O elige tú:',
   advice: 'Consejo del banquero', undo: 'Deshacer la última jugada', chat: 'Frases rápidas', loans: 'Préstamos', dice: 'Dados: {n}',
   cash: 'Efectivo', wealth: 'Patrimonio', properties: 'Calles', noStreets: 'Todavía no tienes calles. Cuando caigas en una casilla libre puedes comprarla: la encontrarás aquí.',
@@ -89,7 +89,7 @@ export function px(key: PhoneText, p: Record<string, string | number> = {}): str
   const lang = getLang();
   return (ALL[lang] ?? it)[key].replace(/( a )?\{(\w+)\}/g, (_, a: string | undefined, k: string) => {
     // la cifra non si stacca dalla moneta andando a capo
-    const v = String(p[k] ?? '').replace(/Ƒ /g, 'Ƒ\u00a0');
+    const v = String(p[k] ?? (k === 'jail' ? jailName() : '')).replace(/Ƒ /g, 'Ƒ\u00a0');
     return (a ? (lang === 'it' && /^(<[^>]*>)*a/i.test(v) ? ' ad ' : a) : '') + v;
   });
 }

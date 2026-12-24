@@ -7,7 +7,7 @@
   "cantiere-06": { "text": "The neighbours chip in to thank you for the new pavement. Every player gives you 20." },
   "cantiere-07": { "text": "Special scaffolding inspection. Pay 20 for each house and 70 for each tower." },
   "cantiere-08": { "text": "The brick supplier gives you a bulk discount. Collect 35." },
-  "cantiere-09": { "text": "Building site open without the proper sign: the Wardens take you to the Barracks." },
+  "cantiere-09": { "text": "Building site open without the proper sign: the Wardens take you to {jail}." },
   "cantiere-10": { "text": "Back to the warehouse to fetch the bags of lime: move back 2 spaces." },
   "cantiere-11": { "text": "The work finishes ahead of schedule: how do you celebrate with the crew?", "options": ["Take the speed bonus: collect 60", "Hurry to {space} to sign a new contract"] },
   "cantiere-12": { "text": "A water pipe is leaking right under the scaffolding.", "options": ["Call the emergency plumber: pay 75", "Fix it house by house: pay 25 for each house and 80 for each tower"] }

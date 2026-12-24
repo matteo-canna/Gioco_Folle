@@ -675,8 +675,9 @@ function financePanel(state:GameState,id:number){
   const p=state.players[id];
   const risk=rentExposure(state,{board,cards},id,3);
   const rate=Math.min(LOAN_INSTALLMENT,p.loan??0);
-  return `<details class="finance" data-panel="finance-${id}"><summary>${t('studio.reserve')} · ${money(p.money-rate-risk.expected)}</summary>
+  return `<details class="finance" data-panel="finance-${id}"><summary>${t('studio.reserve')} · ${money(Math.max(0,p.money-rate-risk.expected))}</summary>
     <div><strong>${t('studio.next')}</strong>
+    <span>${t('overview.cash')} · ${money(p.money)}</span>
     <span>${t('studio.rent')} ≈ ${money(risk.expected)}</span>
     <span>${t('studio.installment')} · ${money(rate)}</span>
     <section data-outlook="${id}"></section>

@@ -32,7 +32,7 @@ function exercise(i:number){
 export function practice(){
   return `<details class="travel"><summary>${t('book.simulation')} · ${t('book.simulationHint', { n: EXERCISES.length })}</summary>
     ${EXERCISES.map((d,i)=>{const {state,labels}=exercise(i);return `<details class="journey-stage" data-exercise="${i}"><summary>${esc(boardTitle(d.boardId))} · ${i%4+1}</summary>
-      <div>${t('studio.reserve')} · ${money(state.players[0].money)}
+      <div>${t('overview.cash')} · ${money(state.players[0].money)}
       ${labels.map((label,j)=>`<button type="button" data-attempt="${j}">${esc(label)}</button>`).join('')}
       <button type="button" data-practice-hint>${t('spec.hint')} 1/3</button>
       <ol aria-live="polite"></ol>

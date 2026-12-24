@@ -368,7 +368,9 @@ function renderTournamentCard(): string {
 const SETUP_TABS = ['modes', 'friends', 'about'] as const;
 type SetupTab = (typeof SETUP_TABS)[number];
 const TAB_ICONS = { modes: 'dice', friends: 'trophy', about: 'help' } as const;
-let setupTab: SetupTab = 'modes';
+// null: tutte chiuse. Sul telefono si parte così, perché la pagina non diventi lunghissima.
+let setupTab: SetupTab | null = null;
+const narrowPage = () => window.matchMedia('(max-width: 700px)').matches;
 
 export function renderSetup(
   app: HTMLElement,
@@ -379,6 +381,7 @@ export function renderSetup(
   online?: OnlineOffer,
   extraModes?: ExtraModesOffer,
 ): void {
+  if (!setupTab && !narrowPage()) setupTab = 'modes';
   closePicker();
   const money = board.currency.symbol;
   // Ordine della pagina: 1) la partita da preparare (con il riepilogo e il pulsante sempre a portata),
@@ -460,7 +463,7 @@ export function renderSetup(
             <fieldset class="presets types">
               <legend class="visually-hidden">${t('setup.gameType')}</legend>
               <div class="preset-list" role="radiogroup">
-                ${PRESETS.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? 'checked' : ''}><span><strong>${t(`preset.${p.id}` as MsgKey)}</strong></span></label>`).join('')}
+                ${PRESETS.map((p, i) => `<label class="preset"><input type="radio" name="preset" value="${p.id}" ${i === 0 ? 'checked' : ''}><span><strong>${t(`preset.${p.id}` as MsgKey)}</strong><small data-minutes="${p.id}"></small></span></label>`).join('')}
                 <label class="preset"><input type="radio" name="preset" value="custom"><span><strong>${t('preset.custom')}</strong></span></label>
                 ${myRulesHtml()}
               </div>
@@ -570,7 +573,7 @@ export function renderSetup(
       </form>
       <section class="setup-tabs" aria-label="${t('tabs.label')}">
         <div class="tabs" role="tablist" aria-label="${t('tabs.label')}">
-          ${SETUP_TABS.map((id) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${id === setupTab}" tabindex="${id === setupTab ? 0 : -1}" data-tab="${id}">${toolIcon(TAB_ICONS[id])} ${t(`tabs.${id}` as MsgKey)}</button>`).join('')}
+          ${SETUP_TABS.map((id) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${id === setupTab}" tabindex="${id === (setupTab ?? SETUP_TABS[0]) ? 0 : -1}" data-tab="${id}">${toolIcon(TAB_ICONS[id])} ${t(`tabs.${id}` as MsgKey)}</button>`).join('')}
         </div>
         <div class="more-modes tab-panel" role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" ${setupTab === 'modes' ? '' : 'hidden'}>
           <h2 id="modes-title" class="visually-hidden">${t('setup.moreModes')}</h2>
@@ -614,12 +617,12 @@ export function renderSetup(
       ${pickerDialogHtml()}
     </main>`;
   const tabs = document.querySelector<HTMLElement>('.setup-tabs')!;
-  const chooseTab = (id: SetupTab, focus = false) => {
+  const chooseTab = (id: SetupTab | null, focus = false) => {
     setupTab = id;
     for (const b of tabs.querySelectorAll<HTMLButtonElement>('[role=tab]')) {
       const on = b.dataset.tab === id;
       b.setAttribute('aria-selected', String(on));
-      b.tabIndex = on ? 0 : -1;
+      b.tabIndex = on || (!id && b.dataset.tab === SETUP_TABS[0]) ? 0 : -1;
       if (on && focus) b.focus();
     }
     for (const panel of tabs.querySelectorAll<HTMLElement>('[role=tabpanel]')) panel.hidden = panel.id !== `panel-${id}`;
@@ -641,7 +644,7 @@ export function renderSetup(
     if (!key) return;
     if (key === 'settings' || key === 'phone') {
       document.querySelector<HTMLButtonElement>(key === 'settings' ? '[data-settings]' : '[data-phone-show]')?.click();
-      // su telefono e tablet la scheda del QR, già aperta, sta in fondo alla pagina
+      // su telefono e tablet la scheda del QR, già aperta, sta sotto "Chi gioca?"
       if (key === 'phone') document.querySelector('.phone-qr')?.scrollIntoView({ block: 'center' });
       return;
     }
@@ -658,13 +661,14 @@ export function renderSetup(
   });
   tabs.querySelector('[role=tablist]')!.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
-    if (b) chooseTab(b.dataset.tab as SetupTab);
+    // sul telefono un secondo tocco richiude
+    if (b) chooseTab(b.dataset.tab === setupTab && narrowPage() ? null : b.dataset.tab as SetupTab);
   });
   tabs.querySelector('[role=tablist]')!.addEventListener('keydown', (e) => {
     const k = (e as KeyboardEvent).key;
     if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'Home' && k !== 'End') return;
     e.preventDefault();
-    const i = SETUP_TABS.indexOf(setupTab);
+    const i = Math.max(0, SETUP_TABS.indexOf(setupTab ?? SETUP_TABS[0]));
     const next = k === 'Home' ? 0 : k === 'End' ? SETUP_TABS.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + SETUP_TABS.length) % SETUP_TABS.length;
     chooseTab(SETUP_TABS[next], true);
   });
@@ -1046,19 +1050,24 @@ export function renderSetup(
     syncSummary();
     const id = form.querySelector<HTMLInputElement>('input[name=preset]:checked')?.value;
     const p = PRESETS.find((x) => x.id === id);
+    const evening = Number(form.querySelector<HTMLSelectElement>('select[name=evening]')!.value);
     const out = form.querySelector<HTMLElement>('[data-duration]')!;
-    if (!p) {
-      out.textContent = t('setup.durationCustom');
-      return;
-    }
     const rows = [...form.querySelectorAll<HTMLElement>('.setup-row:not([hidden])')];
     const named = rows.filter((r) => r.querySelector<HTMLInputElement>('input[name^=p]')!.value.trim());
     const bots = named.filter((r) => r.querySelector<HTMLSelectElement>('select')!.value !== 'human').length;
     const people = Math.max(1, named.length - bots);
+    // la durata accanto a ogni nome: "Rapida", "Breve" e "Sprint" da soli si somigliano troppo
+    for (const el of form.querySelectorAll<HTMLElement>('[data-minutes]')) {
+      const preset = PRESETS.find((x) => x.id === el.dataset.minutes)!;
+      el.textContent = t('preset.minutes', { n: preset.id === 'serata' ? evening : estimatedMinutes(preset, people, bots) });
+    }
+    if (!p) {
+      out.textContent = t('setup.durationCustom');
+      return;
+    }
     const who = tn('setup.people', people) + (bots ? ` ${t('setup.and')} ${tn('setup.computers', bots)}` : '');
     if (p.id === 'serata') {
-      const minutes = Number(form.querySelector<HTMLSelectElement>('select[name=evening]')!.value);
-      out.textContent = t('setup.eveningRounds', { rounds: roundsForMinutes(minutes, people, bots), who });
+      out.textContent = t('setup.eveningRounds', { rounds: roundsForMinutes(evening, people, bots), who });
       return;
     }
     out.textContent = `${t('setup.duration', { rounds: p.rounds, who, minutes: estimatedMinutes(p, people, bots) })}`;

@@ -176,6 +176,10 @@ export function mountPhones(app: HTMLElement, ctx: GameContext): void {
   injectStyle();
   if (!listening) {
     listening = true;
+    const again = () => { const box = document.querySelector<HTMLElement>('.phone-qr:not(.in-game)'), f = form(); if (box && f) place(box, f); };
+    narrow?.addEventListener('change', again);
+    // "Nuova partita" mostra il modulo: la scheda ci entra
+    app.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-new-game]')) setTimeout(again); });
     // prima che la schermata iniziale legga il modulo: quale riga diventerà quale posto
     app.addEventListener('submit', (e) => onSubmit(e.target as HTMLFormElement), true);
     // il giocatore uno toglie il posto di un telefono, o ne cambia il personaggio (setup.ts)
@@ -394,6 +398,16 @@ export function forget(): void {
   pending = null;
 }
 
+// Sul telefono la scheda sta subito dopo "Chi gioca?", dove serve; altrove è un riquadro fisso di lato.
+let home: HTMLElement | null = null;
+const narrow = typeof window === 'undefined' ? null : window.matchMedia('(max-width: 900px)');
+function place(box: HTMLElement, f: HTMLElement): void {
+  const step = narrow?.matches && !f.hidden ? f.querySelector('.setup-steps > .step') : null;
+  if (step) {
+    if (step.nextElementSibling !== box) step.after(box);
+  } else if (home && box.parentElement !== home) home.append(box);
+}
+
 function draw(app: HTMLElement | null = null): void {
   const f = form();
   let box = document.querySelector<HTMLElement>('.phone-qr');
@@ -406,8 +420,9 @@ function draw(app: HTMLElement | null = null): void {
     box.className = 'phone-qr';
     box.setAttribute('aria-labelledby', 'phone-qr-title');
     box.addEventListener('click', onClick);
-    (app ?? f.closest('main') ?? document.body).append(box);
+    home = app ?? f.closest('main') ?? document.body;
   }
+  place(box, f);
   box.classList.toggle('open', open);
   if (!open) {
     box.innerHTML = `<h2 id="phone-qr-title" class="visually-hidden">${tx('title')}</h2>
@@ -552,10 +567,13 @@ body:has(main.setup) .phone-badge { background: #82f6d0; color: #32152a; border:
      invece di coprirla */
   body:has(main.setup) .phone-qr.open:not(.in-game) { position: static; width: auto; max-width: 520px; max-height: none;
     margin: 12px 16px 110px; }
+  body:has(main.setup) .setup-steps > .phone-qr.open:not(.in-game) { margin: 0; max-width: none; text-align: start; }
+  .setup-steps > .phone-qr [data-phone-hide] { flex: none; white-space: nowrap; }
   body:has(main.setup) .phone-qr.open:not(.in-game) .phone-qr-code { width: 184px; }
 }
 @media (min-width: 553px) and (max-width: 900px) {
   body:has(main.setup) .phone-qr.open:not(.in-game) { margin-inline: auto; }
+  body:has(main.setup) .setup-steps > .phone-qr.open:not(.in-game) { margin: 0; }
 }`;
   document.head.append(st);
 }

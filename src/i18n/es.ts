@@ -1681,4 +1681,5 @@ export const es: Record<MsgKey, string> = {
   'lake.collapse': 'Reducir',
   'lake.details': 'Detalles',
   'lake.suggestedCap': 'Límite recomendado',
+  'rules.bigDeck': 'Mazo grande (+8 cartas originales por mazo)',
 };

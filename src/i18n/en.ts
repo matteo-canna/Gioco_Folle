@@ -1679,4 +1679,5 @@ export const en: Record<MsgKey, string> = {
   'lake.collapse': 'Collapse',
   'lake.details': 'Details',
   'lake.suggestedCap': 'Suggested cap',
+  'rules.bigDeck': 'Big deck (+8 original cards per deck)',
 };

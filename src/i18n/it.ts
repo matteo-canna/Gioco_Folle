@@ -1670,6 +1670,7 @@ export const it = {
   'lake.collapse': 'Riduci',
   'lake.details': 'Dettagli',
   'lake.suggestedCap': 'Limite consigliato',
+  'rules.bigDeck': 'Mazzo grande (+8 carte originali per mazzo)',
 } as const;
 
 export type MsgKey = keyof typeof it;

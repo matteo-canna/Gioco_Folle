@@ -1,0 +1,177 @@
+{
+  "decks": {
+    "sorte": { "name": "Colpo di Sorte" },
+    "quartiere": { "name": "Voci di Quartiere" }
+  },
+  "cards": [
+    {
+      "id": "big-sorte-01",
+      "deck": "sorte",
+      "text": "Trovi un biglietto del tram ancora valido vicino alla pensilina.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Sali subito: vai alla fermata più vicina", "effect": { "kind": "moveToNearest", "spaceType": "station" } },
+          { "label": "Lo cedi a un pendolare: incassi 30", "effect": { "kind": "gain", "amount": 30 } }
+        ]
+      }
+    },
+    {
+      "id": "big-sorte-02",
+      "deck": "sorte",
+      "text": "Il motorino fora una gomma proprio davanti all'officina.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Paghi la riparazione al volo: 45", "effect": { "kind": "pay", "amount": 45 } },
+          { "label": "Lo lasci in divieto e discuti coi Vigili: vai a {jail}", "effect": { "kind": "goToJail" } }
+        ]
+      }
+    },
+    {
+      "id": "big-sorte-03",
+      "deck": "sorte",
+      "text": "Ti invitano all'inaugurazione nel quartiere più elegante della città.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Ci vai di corsa: vai a {space}", "effect": { "kind": "moveTo", "space": "lusso" } },
+          { "label": "Rivendi l'invito all'ingresso: incassi 65", "effect": { "kind": "gain", "amount": 65 } }
+        ]
+      }
+    },
+    {
+      "id": "big-sorte-04",
+      "deck": "sorte",
+      "text": "Acquazzone improvviso nel bel mezzo di una consegna.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Compri un telone al volo: paghi 35", "effect": { "kind": "pay", "amount": 35 } },
+          { "label": "Ti ripari sotto i portici: torni indietro di 4 caselle", "effect": { "kind": "moveBy", "steps": -4 } }
+        ]
+      }
+    },
+    {
+      "id": "big-sorte-05",
+      "deck": "sorte",
+      "text": "Rifanno il marciapiede davanti ai tuoi immobili.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Paghi la quota per edificio: 20 per casa e 65 per palazzo", "effect": { "kind": "repairs", "perHouse": 20, "perHotel": 65 } },
+          { "label": "Scegli il forfait comunale: paghi 65", "effect": { "kind": "pay", "amount": 65 } }
+        ]
+      }
+    },
+    {
+      "id": "big-sorte-06",
+      "deck": "sorte",
+      "text": "Hai perso una scommessa sportiva al bar del quartiere.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Offri da bere a tutti: paghi 15 a ogni giocatore", "effect": { "kind": "payEachPlayer", "amount": 15 } },
+          { "label": "Saldi il conto unico al bancone: paghi 40", "effect": { "kind": "pay", "amount": 40 } }
+        ]
+      }
+    },
+    {
+      "id": "big-sorte-07",
+      "deck": "sorte",
+      "text": "Un vecchio quadro dimenticato in soffitta piace all'antiquario. Incassa 75.",
+      "effect": { "kind": "gain", "amount": 75 }
+    },
+    {
+      "id": "big-sorte-08",
+      "deck": "sorte",
+      "text": "Perdi l'ultimo autobus e prendi il taxi notturno. Paga 45.",
+      "effect": { "kind": "pay", "amount": 45 }
+    },
+
+    {
+      "id": "big-quartiere-01",
+      "deck": "quartiere",
+      "text": "Il fornaio del quartiere ti chiede una mano per le consegne del mattino.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Accetti la paga in contanti: incassi 35", "effect": { "kind": "gain", "amount": 35 } },
+          { "label": "Prendi il furgone per il giro: avanzi di 5 caselle", "effect": { "kind": "moveBy", "steps": 5 } }
+        ]
+      }
+    },
+    {
+      "id": "big-quartiere-02",
+      "deck": "quartiere",
+      "text": "Il condominio organizza una cena a sorpresa in cortile.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Porti qualcosa per ciascuno: paghi 15 a ogni giocatore", "effect": { "kind": "payEachPlayer", "amount": 15 } },
+          { "label": "Metti la quota nella cassa comune: paghi 40", "effect": { "kind": "pay", "amount": 40 } }
+        ]
+      }
+    },
+    {
+      "id": "big-quartiere-03",
+      "deck": "quartiere",
+      "text": "Apre un mercatino dell'usato proprio sotto casa tua.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Vendi i tuoi cimeli agli altri: incassi 20 da ogni giocatore", "effect": { "kind": "collectFromEachPlayer", "amount": 20 } },
+          { "label": "Affitti il tuo tavolino all'ingresso: incassi 35", "effect": { "kind": "gain", "amount": 35 } }
+        ]
+      }
+    },
+    {
+      "id": "big-quartiere-04",
+      "deck": "quartiere",
+      "text": "Controllo straordinario delle caldaie nel quartiere.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Verifica singola: paghi 25 per ogni casa e 75 per ogni palazzo", "effect": { "kind": "repairs", "perHouse": 25, "perHotel": 75 } },
+          { "label": "Abbonamento annuale unico: paghi 70", "effect": { "kind": "pay", "amount": 70 } }
+        ]
+      }
+    },
+    {
+      "id": "big-quartiere-05",
+      "deck": "quartiere",
+      "text": "La via è chiusa per la corsa podistica della domenica.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Torni sui tuoi passi: indietreggi di 2 caselle", "effect": { "kind": "moveBy", "steps": -2 } },
+          { "label": "Tagli verso i trasporti: vai alla fermata più vicina", "effect": { "kind": "moveToNearest", "spaceType": "station" } }
+        ]
+      }
+    },
+    {
+      "id": "big-quartiere-06",
+      "deck": "quartiere",
+      "text": "Hai dimenticato di rinnovare il permesso di sosta residenti.",
+      "effect": {
+        "kind": "choice",
+        "options": [
+          { "label": "Paghi subito la sanzione ridotta: 45", "effect": { "kind": "pay", "amount": 45 } },
+          { "label": "Fai ricorso di persona: vai a {jail}", "effect": { "kind": "goToJail" } }
+        ]
+      }
+    },
+    {
+      "id": "big-quartiere-07",
+      "deck": "quartiere",
+      "text": "Conguaglio a tuo favore sulle spese condominiali. Incassa 85.",
+      "effect": { "kind": "gain", "amount": 85 }
+    },
+    {
+      "id": "big-quartiere-08",
+      "deck": "quartiere",
+      "text": "La lavatrice si ferma proprio prima del fine settimana. Paga 45.",
+      "effect": { "kind": "pay", "amount": 45 }
+    }
+  ]
+}

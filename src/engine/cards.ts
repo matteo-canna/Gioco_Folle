@@ -1,15 +1,21 @@
 // Valore in soldi di un effetto di carta: serve al computer per scegliere tra due opzioni
 // e ai test per controllare che i mazzi siano equilibrati (valore medio vicino a zero).
 import cantiereJson from '../data/cards.cantiere.json';
+import bigJson from '../data/cards.big.json';
 import type { BoardData, Card, CardEffect, CardsData, DeckId } from './types';
 
 export const cantiereCardsData = cantiereJson as CardsData;
+export const bigCardsData = bigJson as CardsData;
 
 // Carte di un mazzo: per "cantiere" usa quelle nel contesto o il mazzo predefinito in src/data.
-export function deckCards(data: CardsData, deck: DeckId): Card[] {
+// Con includeBig aggiunge le 8 carte facoltative del "Mazzo grande" (regola bigDeck).
+export function deckCards(data: CardsData, deck: DeckId, includeBig = false): Card[] {
   const found = data.cards.filter((c) => c.deck === deck);
-  if (found.length > 0 || deck !== 'cantiere') return found;
-  return cantiereCardsData.cards;
+  if (found.length === 0 && deck === 'cantiere') return cantiereCardsData.cards;
+  if (!includeBig || (deck !== 'sorte' && deck !== 'quartiere')) return found;
+  const known = new Set(found.map((c) => c.id));
+  const extra = bigCardsData.cards.filter((c) => c.deck === deck && !known.has(c.id));
+  return [...found, ...extra];
 }
 
 // Le carte della partita: quelle di base più quelle proprie del tabellone (se ne ha).
@@ -29,10 +35,10 @@ export function gameCards(ctx: { cards: CardsData; board: BoardData }): CardsDat
   return out;
 }
 
-// Trova una carta per id nel contesto della partita o nel mazzo Cantiere.
+// Trova una carta per id nel contesto della partita, nel mazzo Cantiere o nel Mazzo grande.
 export function findCard(data: CardsData, id: string | null | undefined): Card | undefined {
   if (!id) return undefined;
-  return data.cards.find((c) => c.id === id) ?? cantiereCardsData.cards.find((c) => c.id === id);
+  return data.cards.find((c) => c.id === id) ?? cantiereCardsData.cards.find((c) => c.id === id) ?? bigCardsData.cards.find((c) => c.id === id);
 }
 
 export interface CardValueContext {

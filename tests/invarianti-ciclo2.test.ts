@@ -27,7 +27,7 @@ function play(ctx: GameContext, seed: number, rules = {}, players = 4, onStep?: 
 }
 
 describe('partite classiche identiche a prima del ciclo 2', () => {
-  it('le impronte coincidono con quelle misurate su main (1e181e3)', () => {
+  it('le impronte coincidono con quelle di riferimento (aggiornate con i computer del ciclo 5)', () => {
     const expected = JSON.parse(readFileSync(new URL('./fixtures/ciclo2/impronte-classiche.json', import.meta.url), 'utf8'));
     expect(goldenHashes()).toEqual(expected);
   });

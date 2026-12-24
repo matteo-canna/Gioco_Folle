@@ -1,6 +1,6 @@
 // Firme sonore delle 20 pedine illustrate (C3): caricato su richiesta con import().
 // Ogni pedina ha una ricetta sintetizzata originale sotto 0,6 secondi e normalizzata entro
-// TARGET_PEAK (uiSounds.ts). Non è collegato qui alle animazioni: lo collegherà Claude.
+// TARGET_PEAK (uiSounds.ts). La fanno partire `three/board3d.ts` (esultanza e costruzione) e `three/preview.ts` (scelta).
 import { audio, type AudioEngine, type SpatialInput } from './audio';
 import { cuePeak, TARGET_PEAK, type CueLayer, type CueRecipe } from './uiSounds';
 

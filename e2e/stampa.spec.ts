@@ -8,11 +8,15 @@ for (const locale of ['it-IT', 'en-US', 'es-ES']) {
       test(`stampa di ${city} · nomi interi e scheda accessibile`, async ({ page }) => {
         await apri(page, { 'sdrogopoli-vista': '2d', 'sdrogopoli-tabellone': city });
         await nuovaPartita(page);
+        // il tavolo compare subito, la sua veste (mobileKit) può arrivare un attimo dopo
+        await page.waitForFunction(() => [...document.styleSheets].some((s) => s.href?.includes('mobileKit')));
         await page.evaluate(() => document.fonts.ready);
         const names = page.locator('.board .space .name');
         await expect(names).toHaveCount(40);
         for (const [width, height] of [[360, 800], [800, 360], [1280, 800]]) {
           await page.setViewportSize({ width, height });
+          // al cambio di misura il gioco ridisegna la pagina giusta: telefono fino a 900 px, poi computer
+          await page.waitForFunction((phone) => !!document.querySelector(phone ? '.game.ph .name' : '.game:not(.ph) .name'), width <= 900);
           const bad = await names.evaluateAll(labels => labels.flatMap(label => {
             const tile = label.closest('button')!;
             const bounds = tile.getBoundingClientRect();

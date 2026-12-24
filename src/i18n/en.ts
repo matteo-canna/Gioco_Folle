@@ -1679,4 +1679,13 @@ export const en: Record<MsgKey, string> = {
   'lake.collapse': 'Collapse',
   'lake.details': 'Details',
   'lake.suggestedCap': 'Suggested cap',
+  // ---- unexpected error recovery ----
+  'crash.title': 'Something went wrong',
+  'crash.body': 'An unexpected error occurred. Your saved match is safe: you can resume it or go back to the start.',
+  'crash.loopBody': 'The error occurred several times in a row. To avoid a loop, go back to the start or report the problem.',
+  'crash.resume': 'Resume from last save',
+  'crash.home': 'Back to start',
+  'crash.report': 'Report the problem',
+  'crash.details': 'Technical details',
+  'crash.privacy': 'No data is sent automatically.',
 };

@@ -1681,4 +1681,13 @@ export const es: Record<MsgKey, string> = {
   'lake.collapse': 'Reducir',
   'lake.details': 'Detalles',
   'lake.suggestedCap': 'Límite recomendado',
+  // ---- recuperación ante errores inesperados ----
+  'crash.title': 'Algo ha salido mal',
+  'crash.body': 'Se produjo un error inesperado. Tu partida guardada está a salvo: puedes reanudarla o volver al inicio.',
+  'crash.loopBody': 'El error se repitió varias veces seguidas. Para evitar bloqueos, vuelve al inicio o informa del problema.',
+  'crash.resume': 'Reanudar desde el último guardado',
+  'crash.home': 'Volver al inicio',
+  'crash.report': 'Informar del problema',
+  'crash.details': 'Detalles técnicos',
+  'crash.privacy': 'No se envía ningún dato automáticamente.',
 };

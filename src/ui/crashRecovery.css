@@ -1,0 +1,66 @@
+/* Finestra di recupero dagli errori imprevisti (B2): riusa i token e i pulsanti del gioco. */
+.crash-dialog {
+  max-width: min(460px, calc(100vw - 24px));
+  width: 100%;
+  padding: 20px;
+  border-radius: var(--radius-l, 16px);
+  border: 2px solid var(--border, #c8bba6);
+  background: var(--panel, #fffdf7);
+  color: var(--ink, #1e242b);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.38);
+}
+
+.crash-dialog::backdrop {
+  background: rgba(15, 18, 24, 0.65);
+}
+
+.crash-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.crash-dialog p {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+.crash-dialog .crash-details {
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border-radius: var(--radius, 10px);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-size: 0.85rem;
+}
+
+.crash-dialog .crash-details pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}
+
+.crash-dialog .crash-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crash-dialog .crash-actions button,
+.crash-dialog .crash-actions a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  text-align: center;
+  padding: 10px 14px;
+  border-radius: var(--radius, 10px);
+  font-weight: 700;
+}
+
+.crash-dialog .crash-privacy {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+  opacity: 0.78;
+}

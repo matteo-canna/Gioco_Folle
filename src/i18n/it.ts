@@ -1670,6 +1670,15 @@ export const it = {
   'lake.collapse': 'Riduci',
   'lake.details': 'Dettagli',
   'lake.suggestedCap': 'Limite consigliato',
+  // ---- recupero da errori imprevisti ----
+  'crash.title': 'Qualcosa è andato storto',
+  'crash.body': 'Si è verificato un errore imprevisto. La partita salvata è al sicuro: puoi riprenderla o tornare all\'inizio.',
+  'crash.loopBody': 'L\'errore si è ripetuto più volte di seguito. Per evitare blocchi torna all\'inizio oppure segnala il problema.',
+  'crash.resume': 'Riprendi dall\'ultimo salvataggio',
+  'crash.home': 'Torna all\'inizio',
+  'crash.report': 'Segnala il problema',
+  'crash.details': 'Dettagli tecnici',
+  'crash.privacy': 'Nessun dato viene inviato da solo.',
 } as const;
 
 export type MsgKey = keyof typeof it;

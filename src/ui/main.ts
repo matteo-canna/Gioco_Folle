@@ -2855,3 +2855,68 @@ app.addEventListener('toggle', async event => {
     slot.removeAttribute('aria-busy');
   }
 }, true);
+
+// Gestore globale degli errori imprevisti (B2): carica crashRecovery.ts solo se serve.
+let crashPending = false;
+function handleUnexpectedError(err: unknown, fallback = ''): void {
+  if (crashPending) return;
+  crashPending = true;
+  resumeWriter?.flush();
+  void import('./crashRecovery').then(({ isBenignError, formatCrashSummary, RecoveryLoopGuard, showCrashRecovery }) => {
+    if (isBenignError(err, fallback)) {
+      crashPending = false;
+      return;
+    }
+    let sStore: Storage | null = null;
+    try { sStore = window.sessionStorage; } catch { sStore = null; }
+    const guard = new RecoveryLoopGuard(sStore);
+    const looping = guard.isLooping();
+    const summary = formatCrashSummary(err, fallback);
+    const canResume = !!(session.state || readPref(KEYS.save) || localStore()?.getItem('sdrogopoli-ripresa'));
+    const state = session.state ?? online?.room.state ?? null;
+    showCrashRecovery({
+      summary,
+      canResume,
+      looping,
+      reportHref: reportUrl(state, viewMode, navigator.userAgent, summary),
+      onResume: async () => {
+        crashPending = false;
+        const exceeded = guard.record();
+        if (exceeded) return;
+        animating = false;
+        error = '';
+        tradeDraft = null;
+        activeModal = null;
+        secretRevealedFor = null;
+        bots.stop();
+        destroy3d();
+        if (!online) {
+          session.clear();
+          session.load();
+          if (!session.state) await restoreFromResume();
+        }
+        resumeOffered = false;
+        render();
+      },
+      onHome: () => {
+        crashPending = false;
+        guard.reset();
+        animating = false;
+        error = '';
+        tradeDraft = null;
+        activeModal = null;
+        secretRevealedFor = null;
+        bots.stop();
+        if (online) leaveTable();
+        destroy3d();
+        session.clear();
+        resumeOffered = !!readPref(KEYS.save);
+        render();
+      },
+    });
+  }).catch(() => {
+    crashPending = false;
+  });
+}
+window.addEventListener('error', (e) => handleUnexpectedError(e.error ?? e.message, e.message));
+window.addEventListener('unhandledrejection', (e) => handleUnexpectedError(e.reason));

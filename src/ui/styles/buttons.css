@@ -21,6 +21,7 @@ button.primary {
 button.danger { background: var(--danger); border-color: var(--danger); color: var(--on-danger); font-weight: 700; }
 .actions button.danger:not(:disabled):hover { background: color-mix(in srgb, var(--danger) 88%, var(--black)); }
 button.link { background: none; border: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 8px 0; font-size: 0.9em; }
+button.link:has(> svg), .credits button.link:has(> svg) { display: inline-flex; align-items: center; gap: 6px; }
 button.link:hover { color: var(--danger); }
 .error { color: var(--danger); font-weight: 600; }
 .warning { color: var(--danger); margin: 0; width: 100%; text-align: center; }

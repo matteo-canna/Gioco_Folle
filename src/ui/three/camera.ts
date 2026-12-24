@@ -22,6 +22,8 @@ export class CameraRig {
   private freeWidth = 1;
   private freeHeight = 1;
   private initialized = false;
+  // Spostamento verticale del quadro: segue con calma il pannello del telefono che si apre e si chiude.
+  private view = { w: 0, h: 0, x: 0, y: 0, aim: 0 };
   settled = false;
 
   constructor(private camera: THREE.PerspectiveCamera, private spread = 1) {}
@@ -105,8 +107,13 @@ export class CameraRig {
     const radius = this.distance * Math.cos(this.elevation);
     this.camera.position.set(radius * sin, this.distance * Math.sin(this.elevation), radius * cos).add(this.lookAt);
     this.camera.lookAt(this.lookAt);
+    if (this.view.y !== this.view.aim) {
+      const gap = this.view.aim - this.view.y;
+      this.view.y = Math.abs(gap) < .5 ? this.view.aim : this.view.y + gap * k;
+      this.applyView();
+    }
     this.initialized = true;
-    this.settled = this.lookAt.distanceToSquared(this.target) < 1e-5 &&
+    this.settled = this.view.y === this.view.aim && this.lookAt.distanceToSquared(this.target) < 1e-5 &&
       Math.abs(distance - this.distance) < 0.004 && Math.abs(Math.sin((this.orbit - bearing - this.yaw) / 2)) < 0.0004;
   }
 
@@ -131,6 +138,14 @@ export class CameraRig {
     this.freeWidth = Math.max(0.25, 1 - (left + right) / w);
     this.freeHeight = Math.max(0.4, 1 - (bottom + top) / h);
     this.camera.fov = w / h < 0.8 ? 55 : 42;
-    this.camera.setViewOffset(w, h, (right - left) / 2, (bottom - top) / 2, w, h);
+    const jump = !this.initialized || w !== this.view.w || h !== this.view.h;
+    const aim = (bottom - top) / 2;
+    this.view = { w, h, x: (right - left) / 2, y: jump ? aim : this.view.y, aim };
+    this.applyView();
+  }
+
+  private applyView(): void {
+    const { w, h, x, y } = this.view;
+    this.camera.setViewOffset(w, h, x, y, w, h);
   }
 }

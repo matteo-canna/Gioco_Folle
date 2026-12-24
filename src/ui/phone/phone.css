@@ -36,8 +36,10 @@
 .ph-p.now .negative { color: var(--red); }
 .ph-p .money-delta { position: absolute; right: 4px; top: 2px; font-size: .75em; padding: 1px 6px; border-radius: 8px; background: #1d6b46; color: #fff; z-index: 2; }
 .ph-p .money-delta.down { background: var(--red); }
-.ph-players:has(.ph-p:nth-child(4)) .ph-p { gap: 5px; padding: 3px 5px 3px 3px; }
-.ph-players:has(.ph-p:nth-child(4)) .portrait.token.big { width: 32px; height: 32px; }
+.ph-players:has(.ph-p:nth-child(4)) { gap: 4px; }
+.ph-players:has(.ph-p:nth-child(4)) .ph-p { gap: 4px; padding: 3px 4px 3px 2px; }
+.ph-players:has(.ph-p:nth-child(4)) .ph-p b { font-size: .84em; }
+.ph-players:has(.ph-p:nth-child(4)) .portrait.token.big { width: 30px; height: 30px; }
 .ph-players:has(.ph-p:nth-child(5)) .ph-p { flex: 0 0 100px; }
 
 /* tabellone */

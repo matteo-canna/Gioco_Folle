@@ -23,7 +23,7 @@
 
 /* ---------- regole della casa ---------- */
 .house-rules { text-align: left; background: var(--space); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
-.house-rules summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.house-rules summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; gap: 8px; }
 .house-rules label { display: grid; gap: 4px; margin: 8px 0; font-size: 0.95em; }
 .house-rules label.check { display: flex; gap: 8px; align-items: flex-start; }
 .house-rules input[type=checkbox] { flex: 0 0 20px; width: 20px; height: 20px; min-height: 0; padding: 0; margin-top: 2px; }

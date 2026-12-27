@@ -16,8 +16,11 @@ export function cleanCode(raw: string): string | null {
 }
 
 export function codeFromHash(hash: string): string | null {
-  const m = /tavolo=([^&]+)/.exec(hash);
-  return m ? cleanCode(decodeURIComponent(m[1])) : null;
+  try {
+    return cleanCode(decodeURIComponent(/tavolo=([^&]+)/.exec(hash)?.[1] ?? ''));
+  } catch {
+    return null; // link rovinato
+  }
 }
 
 // Link da mandare agli amici: stessa pagina con il codice dopo il #.

@@ -770,11 +770,6 @@ function showSetup(): void {
   }, DESKTOP ? undefined : {
     // nella versione per Mac non c'è il gioco online
     onCreate: () => void enterTable('host', tableCode()),
-    onJoin: (raw) => {
-      const code = cleanCode(raw);
-      if (code) void enterTable('guest', code);
-      return !!code;
-    },
   }, {
     onScenario: (scenarioId, humanName) => startScenario(scenarioId, humanName),
     onStage:(id,name)=>{
@@ -801,8 +796,9 @@ function showSetup(): void {
   });
   // la scheda col QR c'è sempre, anche con una partita da riprendere; di solito il suo codice è già
   // arrivato durante il caricamento e compare insieme alla schermata
-  if (phones) phones.mountPhones(app, ctx);
-  else void loadPhones().then(() => phones?.mountPhones(app, ctx));
+  const mount = () => phones?.mountPhones(app, ctx, (code) => void enterTable('guest', code));
+  if (phones) mount();
+  else void loadPhones().then(mount);
   const preview=app.querySelector<HTMLButtonElement>('[data-gallery]')!;
   preview.hidden=!webglAvailable();
   app.classList.toggle('has-gallery',!preview.hidden);

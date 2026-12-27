@@ -14,6 +14,7 @@ import type { Transport } from '../net/transport';
 import { openTransport, tableCode, tableLink } from './online';
 import { setupLooks } from './setup';
 import { DESKTOP } from './platform';
+import { mountJoinCard } from './joinCard';
 import { CHARACTERS, characterImg, defaultAppearance } from './characters';
 import { escapeHtml } from './view';
 import { getLang, type Lang } from '../i18n';
@@ -35,7 +36,8 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     hide: 'Nascondi',
     open: 'Telefoni',
     scan: 'Inquadra con la fotocamera del telefono',
-    code: 'Codice',
+    code: 'Codice stanza',
+    typeIt: 'Senza QR: apri il gioco sul telefono e scrivi il codice.',
     connecting: 'Codice QR in preparazione…',
     none: 'Nessun telefono collegato.',
     full: 'nessun posto libero',
@@ -60,7 +62,8 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     hide: 'Hide',
     open: 'Phones',
     scan: 'Scan it with your phone camera',
-    code: 'Code',
+    code: 'Room code',
+    typeIt: 'No QR? Open the game on your phone and type the code.',
     connecting: 'Preparing the QR code…',
     none: 'No phones connected.',
     full: 'no free seat',
@@ -85,7 +88,8 @@ const TEXTS: Record<Lang, Record<string, string>> = {
     hide: 'Ocultar',
     open: 'Móviles',
     scan: 'Escanéalo con la cámara del móvil',
-    code: 'Código',
+    code: 'Código de la sala',
+    typeIt: 'Sin QR: abre el juego en el móvil y escribe el código.',
     connecting: 'Preparando el código QR…',
     none: 'Ningún móvil conectado.',
     full: 'no hay sitio libre',
@@ -117,6 +121,11 @@ export function footerHtml(code: string): string {
     <button type="button" class="link" data-action="phonesQr">${tx('showQr')}</button></p>`;
 }
 
+// Il codice da scrivere sul telefono, grande abbastanza da leggerlo da lontano. A voce si legge lettera per lettera.
+function codeHtml(code: string): string {
+  return `<p class="phone-qr-room">${tx('code')} <strong data-phone-code>${escapeHtml(code)}</strong> <small>${tx('typeIt')}</small></p>`;
+}
+
 // Durante la partita: il QR di nuovo, per chi deve ricollegare il telefono.
 export function showGameQr(code: string): void {
   injectStyle();
@@ -128,7 +137,8 @@ export function showGameQr(code: string): void {
   box.innerHTML = `<header><h2 id="phone-qr-title"><span aria-hidden="true">${toolIcon('phone')}</span> ${tx('title')}</h2>
       <button type="button" class="phone-qr-hide" data-phone-close>${tx('close')}</button></header>
     <a class="phone-qr-code" href="${escapeHtml(phoneLink(code))}" target="_blank" rel="noopener" aria-label="${escapeHtml(tx('scan'))}">${qrSvg(phoneLink(code))}</a>
-    <p class="phone-qr-scan">${tx('scan')}<br><span>${tx('code')}: <strong>${escapeHtml(code)}</strong></span></p>
+    <p class="phone-qr-scan">${tx('scan')}</p>
+    ${codeHtml(code)}
     <p class="hint">${tx('rejoin')}</p>`;
   box.querySelector('[data-phone-close]')!.addEventListener('click', () => box.remove());
   document.body.append(box);
@@ -171,8 +181,10 @@ export function leftSetup(): void {
 }
 
 // Mostra il riquadro del QR sopra la schermata iniziale (e rimette i telefoni nelle loro righe).
-export function mountPhones(app: HTMLElement, ctx: GameContext): void {
+// enter: si entra in un tavolo aperto da altri, con il codice o con il lettore di QR.
+export function mountPhones(app: HTMLElement, ctx: GameContext, enter: (code: string) => void): void {
   ctxRef = ctx;
+  mountJoinCard(enter);
   injectStyle();
   if (!listening) {
     listening = true;
@@ -438,7 +450,8 @@ function draw(app: HTMLElement | null = null): void {
     : link?.status !== 'ready'
       ? `<p class="phone-qr-wait" role="status"><i aria-hidden="true"></i>${tx('connecting')}</p>`
       : `<a class="phone-qr-code" href="${escapeHtml(phoneLink(link.code))}" target="_blank" rel="noopener" aria-label="${escapeHtml(tx('scan'))}: ${escapeHtml(phoneLink(link.code))}">${qrSvg(phoneLink(link.code))}</a>
-        <p class="phone-qr-scan">${tx('scan')}<br><span>${tx('code')}: <strong data-phone-code>${link.code}</strong></span></p>`;
+        <p class="phone-qr-scan">${tx('scan')}</p>
+        ${codeHtml(link.code)}`;
   box.innerHTML = `
     <header><h2 id="phone-qr-title"><span aria-hidden="true">${toolIcon('phone')}</span> ${tx('title')}</h2>
       <button type="button" class="phone-qr-hide" data-phone-hide aria-expanded="true">${tx('hide')}</button></header>
@@ -503,9 +516,11 @@ function injectStyle(): void {
   animation: phone-qr-spin 1s linear infinite; }
 @keyframes phone-qr-spin { to { rotate: 1turn; } }
 @media (prefers-reduced-motion: reduce) { .phone-qr-wait i { animation-duration: 4s; } }
-.phone-qr-scan { text-align: center; margin: 4px 0 8px; color: #f3dfe4; }
-.phone-qr-scan strong { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-family: ui-monospace, monospace;
-  letter-spacing: .14em; font-size: 1.05rem; background: #8affda; color: #381429; }
+.phone-qr :is(.phone-qr-scan, .phone-qr-room) { text-align: center; margin: 4px 0 8px; color: #f3dfe4; }
+.phone-qr-room { display: grid; justify-items: center; gap: 4px; font-weight: 700; }
+.phone-qr-room strong { padding: 5px 8px 5px 14px; border-radius: 12px; font: 700 1.6rem/1.1 ui-monospace, monospace;
+  letter-spacing: .16em; background: #8affda; color: #381429; }
+.phone-qr-room small { font-size: .84rem; font-weight: 400; line-height: 1.35; }
 .phone-qr-list { list-style: none; margin: 6px 0; padding: 8px 0 0; border-top: 1px solid rgba(255,244,232,.25); display: grid; gap: 6px; }
 .phone-qr-list li { display: flex; align-items: center; gap: 8px; }
 .phone-qr-list .chip-img { width: 28px; height: 28px; }
@@ -522,15 +537,14 @@ body:has(main.setup) .phone-qr.open:not(.in-game) { background: #fffaf4; border:
   box-shadow: 0 4px #65172c; padding: 16px 16px 12px; }
 body:has(main.setup) .phone-qr:not(.in-game) h2 { font-size: 1.18rem; color: #401327; }
 body:has(main.setup) .phone-qr:not(.in-game) h2 > span { width: 32px; height: 32px; background: #bf2017; color: #fff; }
-body:has(main.setup) .phone-qr:not(.in-game) .hint, body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-scan,
+body:has(main.setup) .phone-qr:not(.in-game) .hint, body:has(main.setup) .phone-qr:not(.in-game) :is(.phone-qr-scan, .phone-qr-room),
 body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-list small, body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-privacy { color: #694254; }
 body:has(main.setup) .phone-qr:not(.in-game) .error { color: #ac1626; font-weight: 700; }
 body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-hide { background: #fff4ec; color: #401327; border-color: #461127;
   border-radius: 12px; box-shadow: 0 3px #65172c; font-weight: 800; }
 body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-hide:hover { background: #ffe3dd; }
 body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-code { border: 2px solid #461127; border-radius: 14px; box-shadow: 0 3px #65172c; }
-body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-scan strong { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px;
-  background: #ffddd3; color: #401327; border: 2px solid #461127; }
+body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-room strong { background: #ffddd3; color: #401327; border: 2px solid #461127; }
 body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-list { border-top-color: #dfb7b2; }
 body:has(main.setup) .phone-qr:not(.in-game) .phone-qr-list li:not(.hint) { padding: 4px 8px; border-radius: 12px; background: #fff0eb; }
 body:has(main.setup) .phone-qr-toggle { background: #fffaf4; color: #401327; border: 2px solid #461127; border-radius: 14px;

@@ -5,7 +5,11 @@ _Aggiornare alla fine di ogni sessione di lavoro._
 ## Obiettivo attuale
 Prototipo giocabile nel browser, completamente gratuito (niente server, pubblicità o acquisti).
 
-## Stato attuale (24 dicembre 2026)
+## Stato attuale (27 dicembre 2026)
+- **Entrare con il QR o con il codice stanza** (27 dicembre): su telefoni e tablet, in cima alla schermata iniziale, "Entra in una partita" ha il pulsante che inquadra il QR e la casella del codice (`src/ui/joinCard.ts`); sul computer la casella sta nella scheda del gioco online.
+  - Il lettore (`src/ui/qrScanner.ts`, libreria `qr`, MIT) si scarica solo al tocco. Safari non ha `BarcodeDetector`, quindi la libreria si usa ovunque. Dal QR si prende solo un codice valido dopo `#tavolo=`: l'indirizzo non si apre mai.
+  - Dal QR si entra subito al tavolo se il telefono ricorda nome e pedina (`sdrogopoli-nome-online`, `sdrogopoli-pedina-online`); la prima volta resta la sola domanda "Chi sei?".
+  - Il codice sotto il QR è più grande. Prove in `tests/entra.test.ts` ed `e2e/entra.telefono.spec.ts`. Da provare con la fotocamera di un telefono vero.
 - **Barra del turno sempre in vista** (24 dicembre): nell'app per Mac e su Safari la barra in basso e le schede dei giocatori sparivano, quindi mancava il pulsante per andare avanti e la partita sembrava bloccata.
   - Causa: erano elementi fissi dentro il pannello che scorre, e WebKit li ritaglia sul pannello. Ora stanno fuori (`.turn-dock` e `.players-list` in `src/ui/main.ts`) e a ogni mossa restano gli stessi elementi (`refill`), perché quelli nuovi venivano disegnati in ritardo.
   - Anche aste, carte a scelta, caserma e scambi hanno i pulsanti nella barra. Debito, cantiere ed editor dello scambio restano nel pannello, che torna in cima da solo.

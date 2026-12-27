@@ -91,6 +91,12 @@ function offline(): Plugin {
         '',
         '-'.repeat(60),
         '',
+        'qr (lettore di codici QR con la fotocamera), licenza MIT:',
+        '',
+        readFileSync('node_modules/qr/LICENSE-MIT', 'utf8').trim(),
+        '',
+        '-'.repeat(60),
+        '',
         "Pedine illustrate, icone, tabellone, testi, suoni e musica generativa sono originali di Gioco Folle!",
         '',
       ].join('\n');

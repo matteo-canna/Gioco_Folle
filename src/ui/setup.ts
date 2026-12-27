@@ -191,11 +191,9 @@ export interface ResumeOffer {
   onContinue: () => void;
 }
 
-// Gioco online: creare un tavolo o entrare con un codice.
+// Gioco online: creare un tavolo (per entrare con un codice c'è joinCard.ts).
 export interface OnlineOffer {
   onCreate: () => void;
-  // false se il codice non è valido
-  onJoin: (code: string) => boolean;
 }
 
 export interface ExtraModesOffer {
@@ -211,15 +209,8 @@ function onlineHtml(): string {
         <p>${t('setup.onlineText')}</p>
         <div class="online-buttons">
           <button type="button" class="primary" data-online-create>${t('setup.createTable')}</button>
-          <form class="online-join" data-online-join>
-            <label for="online-code">${t('setup.haveCode')}</label>
-            <div class="slot-row">
-              <input id="online-code" name="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234">
-              <button type="submit">${t('setup.join')}</button>
-            </div>
-          </form>
+          <div data-join-slot></div>
         </div>
-        <p class="error" role="alert" data-online-error hidden>${t('setup.badCode')}</p>
       </section>`;
 }
 
@@ -859,12 +850,6 @@ export function renderSetup(
     onlineBox.querySelector('[data-online-create]')!.addEventListener('click', () => {
       closePicker();
       online.onCreate();
-    });
-    onlineBox.querySelector('[data-online-join]')!.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const code = String(new FormData(e.target as HTMLFormElement).get('code') ?? '');
-      closePicker();
-      onlineBox.querySelector<HTMLElement>('[data-online-error]')!.hidden = online.onJoin(code);
     });
   }
   const savedBox = document.querySelector<HTMLElement>('.saved-games');

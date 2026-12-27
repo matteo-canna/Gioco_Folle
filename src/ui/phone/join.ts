@@ -6,6 +6,7 @@ import { DEFAULT_BOARD } from '../../data';
 import { boardTitle, t } from '../../i18n';
 import { CHARACTERS, characterArt, characterDef, characterImg } from '../characters';
 import { toolIcon } from '../mapTools';
+import { readPref, writePref } from '../prefs';
 import { escapeHtml as E } from '../view';
 import { px } from './texts';
 import './join.css';
@@ -13,11 +14,15 @@ import './join.css';
 let look: Appearance;
 // la pedina toccata con il dito resta quella; finché non si tocca niente, il gioco evita i doppioni
 let picked = false;
+// Chi ha già giocato da questo telefono entra subito, con il nome e la pedina dell'ultima volta.
+// Vale una volta per tavolo: poi "Cambia nome o pedina" riapre la scelta.
+let entered = false;
+const PIECE = 'sdrogopoli-pedina-online';
 let handlers: LobbyHandlers;
 
 export function renderJoin(app: HTMLElement, view: LobbyView, h: LobbyHandlers): void {
   look = view.look;
-  picked = false;
+  picked = entered = false;
   handlers = h;
   app.innerHTML = `
     <main class="lobby join">
@@ -70,6 +75,7 @@ export function renderJoin(app: HTMLElement, view: LobbyView, h: LobbyHandlers):
     if (b.dataset.lobbyCharacter) {
       picked = true;
       choose(main, b.dataset.lobbyCharacter);
+      writePref(PIECE, look.character);
       h.onProfile(myName(), look);
     } else if (b.hasAttribute('data-ready')) {
       h.onReady(b.getAttribute('aria-pressed') !== 'true');
@@ -102,6 +108,19 @@ export function updateJoin(app: HTMLElement, view: LobbyView): void {
   if (view.locked) {
     look = view.look;
     input.value = view.name;
+  } else if (view.connected && !entered) {
+    entered = true;
+    const saved = readPref(PIECE);
+    const free = CHARACTERS.find((c) => !owner(c.id));
+    if (saved && CHARACTERS.some((c) => c.id === saved)) look = { ...look, character: saved, item: '' };
+    if (owner(look.character) && free) look = { ...look, character: free.id, item: '' };
+    // senza un nome (o se al tavolo c'è già qualcuno con lo stesso) si chiede "Chi sei?"
+    const name = view.name.trim();
+    const known = !!name && name !== t('online.guestName') && !others.some((m) => m.name === name);
+    queueMicrotask(() => {
+      handlers.onProfile(name || t('online.guestName'), look);
+      if (known) handlers.onReady(true);
+    });
   } else if (view.connected && !view.ready && !picked) {
     // due telefoni partono con la stessa pedina: chi è arrivato dopo prende la prima libera
     const me = view.members.findIndex((m) => m.id === view.meId);
@@ -140,5 +159,5 @@ export function updateJoin(app: HTMLElement, view: LobbyView): void {
   main.querySelector('[data-lobby-status]')!.textContent = view.status;
   main.querySelector('[data-lobby-controls]')!.innerHTML = view.connected
     ? `<button type="button" class="${view.ready ? '' : 'go'}" data-ready aria-pressed="${view.ready}">${view.ready ? px(view.locked ? 'notReady' : 'change') : px('ready')}</button>`
-    : view.status ? '' : `<p class="join-wait"><i aria-hidden="true"></i>${px('connecting')}</p>`;
+    : view.status ? `<button type="button" data-lobby-leave>${px('otherCode')}</button>` : `<p class="join-wait"><i aria-hidden="true"></i>${px('connecting')}</p>`;
 }

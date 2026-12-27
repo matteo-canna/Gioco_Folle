@@ -35,7 +35,7 @@
 .join-board { margin: 9px 0 0; color: var(--soft); }
 .join-privacy summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; } .join-privacy p { line-height: 1.5; margin: 0 0 8px; }
 .join-foot { background: var(--cream); border-top: 3px solid var(--ink-d); padding: 11px var(--pad) max(14px, env(safe-area-inset-bottom)); display: grid; gap: 9px; }
-.lobby.join [data-ready] { width: 100%; min-height: 52px; border: 2px solid var(--ink-d); border-radius: 14px; background: #fff; color: var(--ink-d); font: 700 1.05em/1.2 var(--font); box-shadow: none; }
+.lobby.join :is([data-ready], .join-foot [data-lobby-leave]) { width: 100%; min-height: 52px; border: 2px solid var(--ink-d); border-radius: 14px; background: #fff; color: var(--ink-d); font: 700 1.05em/1.2 var(--font); box-shadow: none; }
 .lobby.join [data-ready].go { min-height: 58px; background: var(--red); border-color: var(--red-d); color: #fff; box-shadow: 0 4px 0 var(--red-d); font: 400 1.3em/1.2 var(--font-title); }
 .lobby.join [data-ready].go:active { translate: 0 3px; box-shadow: 0 1px 0 var(--red-d); }
 .join [data-lobby-status] { margin: 0; padding: 9px 12px; border-radius: 11px; background: #ffe0d8; color: #8c1118; font-weight: 700; line-height: 1.35; } .join [data-lobby-status]:empty { display: none; }

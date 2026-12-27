@@ -157,7 +157,7 @@ test('entrando dal QR si sceglie nome e pedina in una sola schermata', async ({ 
   await expect(altro.locator('[data-lobby-character=pilota]')).toHaveAttribute('aria-label', /già presa da Bea/);
 
   await pronto.click();
-  await expect(page.locator('h1')).toHaveText('Tutto a posto, Bea!');
+  await expect(page.locator('[data-join-title]')).toHaveText('Tutto a posto, Bea!');
   await expect(page.locator('.join-pieces')).toBeHidden();
   await expect(altro.locator('[data-lobby-members]')).toContainText('pronto');
   await pronto.click();
